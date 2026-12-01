@@ -13,7 +13,7 @@ Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessai
 - `nutrition.html` : approche personnelle de la nutrition
 - `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation
 - `force.html` et `course.html` : parcours détaillés en force et en course
-- `training.html` : programmes types SBD, course à pied et HYROX, avec le détail des séances au clic
+- `training.html` : hub des programmes Physique, Force SBD, Course et HYROX, avec des générateurs adaptés aux repères et un détail semaine par semaine
 - `dashboard.html` : saisie des performances, suivi des rangs et des progressions
 - `css/style.css` : identité visuelle sombre / lime et responsive
 - `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil

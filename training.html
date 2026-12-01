@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#080908" />
     <meta
       name="description"
-      content="Découvre les quatre objectifs d'entraînement LUXA FIT : construire un physique, force SBD, course à pied et HYROX."
+      content="Choisis ton programme LUXA FIT : musculation, force SBD, course à pied ou HYROX. Des plans à ajuster à ton niveau et tes repères."
     />
-    <title>Mes objectifs d'entraînement — LUXA FIT</title>
+    <title>Programmes d'entraînement — LUXA FIT</title>
     <link rel="canonical" href="https://luxaweb.netlify.app/training" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="LUXA FIT" />
-    <meta property="og:title" content="Mes objectifs d'entraînement — LUXA FIT" />
-    <meta property="og:description" content="Découvre les quatre objectifs d'entraînement LUXA FIT : construire un physique, force SBD, course à pied et HYROX." />
+    <meta property="og:title" content="Programmes d'entraînement — LUXA FIT" />
+    <meta property="og:description" content="Choisis ton programme LUXA FIT : musculation, force SBD, course à pied ou HYROX. Des plans à ajuster à ton niveau et tes repères." />
     <meta property="og:url" content="https://luxaweb.netlify.app/training" />
     <meta property="og:image" content="https://luxaweb.netlify.app/assets/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -50,7 +50,7 @@
       <nav class="nav" aria-label="Navigation principale">
         <a href="index.html#parcours">Mon parcours</a
         ><a href="index.html#piliers">Ce qui m'a aidé</a
-        ><a href="#disciplines">Mes objectifs</a
+        ><a href="training.html" aria-current="page">Programmes</a
         ><a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta" href="index.html#youtube"
@@ -66,30 +66,49 @@
     <main id="contenu">
       <section class="detail-page-hero">
         <p class="eyebrow">
-          <span class="dot"></span> ENTRAÎNEMENT · MES OBJECTIFS
+          <span class="dot"></span> LUXA TRAINING · PROGRAMMES
         </p>
-        <h1>QUATRE OBJECTIFS.<br /><em>UN PARCOURS.</em></h1>
+        <h1>TON PLAN.<br /><em>TON RYTHME.</em></h1>
         <p>
-          Construire un physique, développer ma force, progresser en course à
-          pied ou me préparer au HYROX : choisis l'objectif qui t'intéresse.
-          Je partagerai ensuite mon programme pour progresser jusqu'au rang
-          Chad dans chaque discipline.
+          Choisis ta discipline, indique tes repères et consulte un programme
+          progressif semaine par semaine. Les plans s'adaptent à ton profil ;
+          commence par une charge et un volume que tu maîtrises.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#disciplines"
-            >Choisir un objectif <span>↓</span></a
-          ><a class="text-link" href="index.html"
-            >Retour à mon parcours <span>↗</span></a
+            >Choisir mon programme <span>↓</span></a
+          ><a class="text-link" href="dashboard.html"
+            >Mes repères & performances <span>↗</span></a
           >
         </div>
       </section>
 
+      <section class="text-panel training-steps" aria-labelledby="training-steps-title">
+        <p class="eyebrow">COMMENT ÇA MARCHE</p>
+        <h2 id="training-steps-title">Un plan clair.<br /><em>À ton niveau.</em></h2>
+        <div class="lesson-grid">
+          <article class="lesson-card">
+            <b>01 / CHOISIS</b>
+            <p>Musculation, force, course ou HYROX : pars d'un objectif qui te motive.</p>
+          </article>
+          <article class="lesson-card">
+            <b>02 / PERSONNALISE</b>
+            <p>Renseigne ton expérience et tes repères pour ajuster le volume, les allures ou les charges.</p>
+          </article>
+          <article class="lesson-card">
+            <b>03 / PROGRESSE</b>
+            <p>Consulte chaque semaine, garde des jours de récupération et ajuste l'effort à tes sensations.</p>
+          </article>
+        </div>
+      </section>
+
       <section class="text-panel training-catalog" id="disciplines">
-        <p class="eyebrow">01 — CHOISIS TON OBJECTIF</p>
-        <h2>Quatre disciplines.<br /><em>Direction Chad.</em></h2>
+        <p class="eyebrow">01 — CHOISIS TA DISCIPLINE</p>
+        <h2>Quatre disciplines.<br /><em>Des plans concrets.</em></h2>
         <p class="training-intro">
-          Chaque carte ouvre la page de l'objectif choisi, où retrouver le
-          parcours et le programme de la discipline.
+          Ouvre un plan pour régler tes paramètres, générer tes séances et
+          parcourir le bloc semaine par semaine. Les programmes sont des bases
+          à adapter : ils ne remplacent pas un suivi professionnel.
         </p>
 
         <div
@@ -103,9 +122,9 @@
               <span class="sport-program-copy"
                 ><span class="sport-program-kicker">PHYSIQUE · MUSCULATION</span
                 ><strong>Construire un physique</strong
-                ><span
+                ><span class="sport-program-description"
                   >Développer ma musculature et bâtir un physique équilibré.</span
-                ></span
+                ><span class="sport-program-meta">Bloc 4 semaines · 1 à 5 séances selon le rang</span></span
               >
               <span class="sport-program-toggle"
                 ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
@@ -119,9 +138,9 @@
               <span class="sport-program-copy"
                 ><span class="sport-program-kicker">FORCE · SBD</span
                 ><strong>Squat · Bench · Deadlift</strong
-                ><span
+                ><span class="sport-program-description"
                   >Progresser sur les trois mouvements de force athlétique.</span
-                ></span
+                ><span class="sport-program-meta">Bloc 4 semaines · 3 ou 4 séances</span></span
               >
               <span class="sport-program-toggle"
                 ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
@@ -135,9 +154,9 @@
               <span class="sport-program-copy"
                 ><span class="sport-program-kicker">ENDURANCE · RUNNING</span
                 ><strong>Course à pied</strong
-                ><span
+                ><span class="sport-program-description"
                   >Améliorer mon endurance et faire tomber mes chronos.</span
-                ></span
+                ><span class="sport-program-meta">Plan 4 à 16 semaines · 2 à 5 sorties</span></span
               >
               <span class="sport-program-toggle"
                 ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
@@ -151,10 +170,10 @@
               <span class="sport-program-copy"
                 ><span class="sport-program-kicker">HYBRIDE · HYROX</span
                 ><strong>HYROX</strong
-                ><span
+                ><span class="sport-program-description"
                   >Enchaîner course et stations pour devenir un athlète
                   hybride.</span
-                ></span
+                ><span class="sport-program-meta">Bloc 8 semaines · 4 séances · Solo ou Doubles</span></span
               >
               <span class="sport-program-toggle"
                 ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
@@ -166,11 +185,11 @@
 
       <section class="detail-cta">
         <div>
-          <p class="eyebrow">SUIVRE LE PARCOURS</p>
-          <h2>Un objectif à la fois.<br /><em>Le travail continue.</em></h2>
+          <p class="eyebrow">TES REPÈRES, TON SUIVI</p>
+          <h2>Prépare ton plan.<br /><em>Garde le cap.</em></h2>
         </div>
-        <a class="btn btn-primary" href="index.html#parcours"
-          >Voir mon parcours <span>↗</span></a
+        <a class="btn btn-primary" href="dashboard.html"
+          >Ouvrir mon dashboard <span>↗</span></a
         >
       </section>
     </main>

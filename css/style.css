@@ -3370,11 +3370,23 @@ body.theme-mindset .media-note {
   font: 700 clamp(17px, 2vw, 24px) / 1.1 var(--display);
   text-transform: uppercase;
 }
-.sport-program-copy > span:last-child {
+.sport-program-copy .sport-program-description {
   max-width: 720px;
   color: #90988a;
   font-size: 11px;
   line-height: 1.6;
+}
+.sport-program-copy .sport-program-meta {
+  width: fit-content;
+  margin-top: 4px;
+  padding: 7px 9px;
+  border: 1px solid #353d29;
+  background: #c9ff0008;
+  color: var(--training-accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1.4;
 }
 .sport-program-toggle {
   display: flex;
