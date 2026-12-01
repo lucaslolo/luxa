@@ -26,31 +26,130 @@
       label: "Débutant",
       frequency: "3 séances par semaine",
       sessions: [
-        { day: "Jour 1", exercises: ["squat", "bench"] },
-        { day: "Jour 2", exercises: ["deadlift", "bench"] },
-        { day: "Jour 3", exercises: ["squat", "bench"] },
+        {
+          day: "Jour 1",
+          exercises: ["squat", "bench"],
+          accessories: [
+            { name: "Rowing assis", reps: "8–12" },
+            { name: "Gainage planche", reps: "30–45 s" },
+          ],
+        },
+        {
+          day: "Jour 2",
+          exercises: ["deadlift", "bench"],
+          accessories: [
+            { name: "Fentes arrière", reps: "8–10 / jambe" },
+            { name: "Tirage vertical", reps: "8–12" },
+          ],
+        },
+        {
+          day: "Jour 3",
+          exercises: ["squat", "bench"],
+          accessories: [
+            { name: "Hip thrust", reps: "8–12" },
+            { name: "Face pull", reps: "12–15" },
+          ],
+        },
       ],
       weeks: [
-        { phase: "Accumulation", percentage: 65, sets: 3, reps: 5 },
-        { phase: "Progression", percentage: 70, sets: 3, reps: 5 },
-        { phase: "Intensification", percentage: 75, sets: 4, reps: 4 },
-        { phase: "Deload", percentage: 55, sets: 2, reps: 5, deload: true },
+        {
+          phase: "Accumulation",
+          percentage: 65,
+          sets: 3,
+          reps: 5,
+          accessorySets: 2,
+        },
+        {
+          phase: "Progression",
+          percentage: 70,
+          sets: 3,
+          reps: 5,
+          accessorySets: 2,
+        },
+        {
+          phase: "Intensification",
+          percentage: 75,
+          sets: 4,
+          reps: 4,
+          accessorySets: 3,
+        },
+        {
+          phase: "Deload",
+          percentage: 55,
+          sets: 2,
+          reps: 5,
+          accessorySets: 1,
+          deload: true,
+        },
       ],
     },
     expert: {
       label: "Expert",
       frequency: "4 séances par semaine",
       sessions: [
-        { day: "Jour 1", exercises: ["squat", "bench"] },
-        { day: "Jour 2", exercises: ["deadlift"] },
-        { day: "Jour 3", exercises: ["squat", "bench"] },
-        { day: "Jour 4", exercises: ["deadlift", "bench"] },
+        {
+          day: "Jour 1",
+          exercises: ["squat", "bench"],
+          accessories: [
+            { name: "Rowing poitrine appuyée", reps: "8–12" },
+            { name: "Pallof press", reps: "10–12 / côté" },
+          ],
+        },
+        {
+          day: "Jour 2",
+          exercises: ["deadlift"],
+          accessories: [
+            { name: "Leg curl", reps: "10–15" },
+            { name: "Gainage latéral", reps: "30–45 s / côté" },
+          ],
+        },
+        {
+          day: "Jour 3",
+          exercises: ["squat", "bench"],
+          accessories: [
+            { name: "Fentes bulgares", reps: "8–10 / jambe" },
+            { name: "Élévations latérales", reps: "12–15" },
+          ],
+        },
+        {
+          day: "Jour 4",
+          exercises: ["deadlift", "bench"],
+          accessories: [
+            { name: "Tirage vertical", reps: "8–12" },
+            { name: "Extension triceps à la poulie", reps: "10–15" },
+          ],
+        },
       ],
       weeks: [
-        { phase: "Accumulation", percentage: 70, sets: 3, reps: 5 },
-        { phase: "Progression", percentage: 75, sets: 4, reps: 4 },
-        { phase: "Intensification", percentage: 82.5, sets: 4, reps: 3 },
-        { phase: "Deload", percentage: 60, sets: 2, reps: 3, deload: true },
+        {
+          phase: "Accumulation",
+          percentage: 70,
+          sets: 3,
+          reps: 5,
+          accessorySets: 2,
+        },
+        {
+          phase: "Progression",
+          percentage: 75,
+          sets: 4,
+          reps: 4,
+          accessorySets: 3,
+        },
+        {
+          phase: "Intensification",
+          percentage: 82.5,
+          sets: 4,
+          reps: 3,
+          accessorySets: 3,
+        },
+        {
+          phase: "Deload",
+          percentage: 60,
+          sets: 2,
+          reps: 3,
+          accessorySets: 1,
+          deload: true,
+        },
       ],
     },
   };
@@ -150,7 +249,6 @@
 
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
-    weekGrid.dataset.mobileCarousel = "program-weeks";
 
     level.weeks.forEach((week, weekIndex) => {
       const card = document.createElement("article");
@@ -162,7 +260,7 @@
         createTextElement(
           "p",
           "sbd-week-meta",
-          `${formatWeight(week.percentage)} % du 1RM · ${week.sets} × ${week.reps}${week.deload ? " · volume réduit" : ""}`,
+          `${formatWeight(week.percentage)} % du 1RM · ${week.sets} × ${week.reps} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice${week.deload ? " · volume réduit" : ""}`,
         ),
       );
 
@@ -176,10 +274,10 @@
       const headerRow = document.createElement("tr");
       const headings = [
         "Séance",
-        "Mouvement",
+        "Mouvement / type",
         "Séries × reps",
         "% du 1RM",
-        "Charge",
+        "Charge / effort",
       ];
       headings.forEach((headingText) =>
         createCell(headerRow, "th", headingText, "col"),
@@ -211,6 +309,35 @@
           createCell(row, "td", `${formatWeight(load)} kg`, "", headings[4]);
           body.append(row);
         });
+
+        session.accessories.forEach((accessory) => {
+          const row = document.createElement("tr");
+          row.className = "sbd-accessory-row";
+          createCell(row, "td", session.day, "", headings[0]);
+          createCell(
+            row,
+            "td",
+            `Renforcement · ${accessory.name}`,
+            "",
+            headings[1],
+          );
+          createCell(
+            row,
+            "td",
+            `${week.accessorySets} × ${accessory.reps}`,
+            "",
+            headings[2],
+          );
+          createCell(row, "td", "—", "", headings[3]);
+          createCell(
+            row,
+            "td",
+            "RPE 7–8 · 2–3 reps en réserve",
+            "",
+            headings[4],
+          );
+          body.append(row);
+        });
       });
 
       table.append(head, body);
@@ -220,6 +347,7 @@
     });
 
     results.append(weekGrid);
+    window.LuxaProgramWeekPicker.enhance(weekGrid);
     results.hidden = false;
   }
 

@@ -80,8 +80,10 @@
           continue à travailler pour passer sous les 20 et 40 minutes.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#progression"
-            >Voir mes progressions <span>↓</span></a
+          <a class="btn btn-primary" href="#programme"
+            >Mon programme <span>↓</span></a
+          ><a class="text-link" href="#progression"
+            >Voir mes progressions <span>↘</span></a
           ><a class="text-link" href="index.html"
             >Retour à mon parcours <span>↗</span></a
           >
@@ -89,7 +91,7 @@
       </section>
       <section class="detail-columns" id="progression">
         <div>
-          <p class="eyebrow">01 — MES REPÈRES</p>
+          <p class="eyebrow">02 — MES REPÈRES</p>
           <h2>Progresser sur<br /><em>chaque distance.</em></h2>
         </div>
         <div class="detail-body">
@@ -162,7 +164,7 @@
         class="text-panel rank-panel"
         aria-labelledby="course-ranks-title"
       >
-        <p class="eyebrow">02 — MES RANGS</p>
+        <p class="eyebrow">03 — MES RANGS</p>
         <h2>La course a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
           Échelle personnelle, sans valeur de classement officiel. Pour valider
@@ -219,7 +221,7 @@
         </ul>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">03 — COMMENT J'AI CONSTRUIT MON ENDURANCE</p>
+        <p class="eyebrow">04 — COMMENT J'AI CONSTRUIT MON ENDURANCE</p>
         <h2>Courir avec<br /><em>une intention.</em></h2>
         <div class="lesson-grid">
           <article class="lesson-card">
@@ -247,7 +249,7 @@
       </section>
       <section class="detail-columns">
         <div>
-          <p class="eyebrow">04 — MES REPÈRES</p>
+          <p class="eyebrow">05 — MES REPÈRES</p>
           <h2>Les séances<br /><em>qui comptent.</em></h2>
         </div>
         <div class="detail-body">
@@ -262,13 +264,13 @@
             ><span>10 KM</span><span>5 KM</span>
           </div>
           <p class="small-note">
-            Les allures exactes seront ajoutées à partir de mes séances et de
-            mes données réelles.
+            Les allures et les distances des séances sont détaillées dans le
+            générateur, à partir de mes chronos réels.
           </p>
         </div>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">05 — DE LA COURSE AU HYROX</p>
+        <p class="eyebrow">06 — DE LA COURSE AU HYROX</p>
         <h2>Une endurance utile<br /><em>pour l'hybride.</em></h2>
         <p class="detail-body">
           La course est devenue une base importante de ma préparation HYROX. Je
@@ -282,12 +284,14 @@
         </div>
       </section>
       <section class="text-panel program-section" id="programme">
-        <p class="eyebrow">06 — MON PROGRAMME COURSE À PIED</p>
+        <p class="eyebrow">01 — MON PROGRAMME COURSE À PIED</p>
         <h2>Un plan pour<br /><em>passer un cap.</em></h2>
         <p class="detail-body">
-          Choisis ton objectif 5 km ou 10 km. Le programme de huit semaines
-          s'appuie sur les chronos enregistrés dans le Dashboard et propose
-          trois sorties par semaine.
+          Choisis ta distance et ton chrono cible, indique ton volume actuel,
+          tes sorties hebdomadaires et le temps de préparation. Le plan
+          progressif détaille la distance, la durée et l'allure de chaque
+          entraînement, avec un test final.
+          Sélectionne une semaine pour afficher son programme en détail.
         </p>
         <div class="sbd-generator-grid running-generator-grid">
           <div class="sbd-record-source">
@@ -299,7 +303,7 @@
                     data-running-time="fiveKm"
                     data-performance-display="fiveKm"
                     >21:02</span
-                  ><small>min</small></strong
+                  ><small>min:s</small></strong
                 >
               </article>
               <article class="sbd-record-card">
@@ -309,7 +313,7 @@
                     data-running-time="tenKm"
                     data-performance-display="tenKm"
                     >50:00</span
-                  ><small>min</small></strong
+                  ><small>min:s</small></strong
                 >
               </article>
             </div>
@@ -317,31 +321,131 @@
               >Modifier mes chronos dans le Dashboard <span>↗</span></a
             >
           </div>
-          <div class="dashboard-form sbd-program-form">
+          <form
+            class="dashboard-form sbd-program-form running-plan-form"
+            data-running-form
+          >
             <fieldset class="performance-fieldset">
-              <legend>Objectif <span>CHOISIS TA DISTANCE</span></legend>
-              <label class="performance-field" for="running-distance">
-                Distance cible
-                <select
-                  class="sbd-level-select"
-                  id="running-distance"
-                  name="distance"
-                  data-running-distance
-                >
-                  <option value="5">5 km</option>
-                  <option value="10">10 km</option>
-                </select>
-              </label>
+              <legend>Mon objectif <span>DISTANCE ET CHRONO</span></legend>
+              <div class="performance-input-grid">
+                <label class="performance-field" for="running-distance">
+                  Distance du test
+                  <select
+                    class="sbd-level-select"
+                    id="running-distance"
+                    name="distance"
+                    data-running-distance
+                  >
+                    <option value="5">5 km</option>
+                    <option value="10">10 km</option>
+                  </select>
+                </label>
+                <label class="performance-field" for="running-goal-time">
+                  Temps visé
+                  <span class="performance-input-wrap">
+                    <input
+                      id="running-goal-time"
+                      name="goalTime"
+                      type="text"
+                      inputmode="numeric"
+                      pattern="[0-9]{1,3}:[0-5][0-9]"
+                      placeholder="Ex. 24:00"
+                      required
+                      data-running-goal-time
+                      aria-describedby="running-goal-hint"
+                    /><span>min:s</span>
+                  </span>
+                </label>
+              </div>
+              <p class="field-hint" id="running-goal-hint">
+                Saisis ton objectif au format mm:ss; le chrono actuel vient du
+                Dashboard.
+              </p>
+            </fieldset>
+            <fieldset class="performance-fieldset">
+              <legend>Ma préparation <span>VOLUME ET CALENDRIER</span></legend>
+              <div class="performance-input-grid">
+                <label class="performance-field" for="running-weekly-km">
+                  Kilomètres actuels par semaine
+                  <span class="performance-input-wrap">
+                    <input
+                      id="running-weekly-km"
+                      name="weeklyKm"
+                      type="number"
+                      min="6"
+                      max="180"
+                      step="0.5"
+                      placeholder="Ex. 20"
+                      required
+                      inputmode="decimal"
+                      data-running-weekly-km
+                    /><span>km</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="running-longest-km">
+                  Sortie la plus longue récente
+                  <span class="performance-input-wrap">
+                    <input
+                      id="running-longest-km"
+                      name="longestKm"
+                      type="number"
+                      min="2"
+                      max="60"
+                      step="0.5"
+                      placeholder="Ex. 8"
+                      required
+                      inputmode="decimal"
+                      data-running-longest-km
+                    /><span>km</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="running-frequency">
+                  Entraînements par semaine
+                  <select
+                    class="sbd-level-select"
+                    id="running-frequency"
+                    name="frequency"
+                    data-running-frequency
+                  >
+                    <option value="2">2 séances</option>
+                    <option value="3" selected>3 séances</option>
+                    <option value="4">4 séances</option>
+                    <option value="5">5 séances</option>
+                  </select>
+                </label>
+                <label class="performance-field" for="running-weeks">
+                  Semaines avant le test
+                  <span class="performance-input-wrap">
+                    <input
+                      id="running-weeks"
+                      name="weeks"
+                      type="number"
+                      min="4"
+                      max="16"
+                      step="1"
+                      value="8"
+                      required
+                      inputmode="numeric"
+                      data-running-weeks
+                    /><span>sem.</span>
+                  </span>
+                </label>
+              </div>
+              <p class="field-hint">
+                Indique la moyenne des dernières semaines et ta plus longue
+                sortie confortable récente. Le plan dose la sortie longue,
+                augmente progressivement le volume et prévoit des semaines
+                allégées.
+              </p>
             </fieldset>
             <div class="dashboard-form-footer">
               <p>
-                Le plan ajuste les allures à tes chronos et prévoit une semaine
-                allégée.
+                Les allures sont calculées depuis ton chrono actuel sur la
+                distance choisie; le plan se termine par un test.
               </p>
               <button
                 class="btn btn-primary"
-                type="button"
-                data-generate-running
+                type="submit"
               >
                 Générer mon plan <span>↗</span>
               </button>
@@ -352,7 +456,7 @@
               role="status"
               aria-live="polite"
             ></p>
-          </div>
+          </form>
         </div>
         <div
           class="sbd-program-results running-program-results"
@@ -361,9 +465,10 @@
           hidden
         ></div>
         <p class="small-note sbd-program-note">
-          Les allures restent des repères : cours les séances faciles à une
-          intensité où tu peux parler, adapte le volume à ta récupération et
-          arrête-toi en cas de douleur.
+          Les allures restent des repères : garde les footings faciles en
+          aisance respiratoire, espace les séances de qualité d'au moins
+          48 heures et adapte le volume à ta récupération. Arrête-toi en cas de
+          douleur; ne cherche pas à rattraper une séance manquée.
         </p>
       </section>
       <section class="detail-cta">
@@ -406,6 +511,8 @@
     </footer>
     <script src="js/performance.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/program-page-layout.js"></script>
+    <script src="js/program-week-picker.js"></script>
     <script src="js/running-program.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>

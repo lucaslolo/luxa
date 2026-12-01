@@ -1,27 +1,51 @@
 (() => {
   const STORAGE_KEY = "luxa-fit-performance-v1";
   const squatMaxElement = document.querySelector("[data-hyrox-squat-max]");
+  const fiveKmElement = document.querySelector("[data-hyrox-five-km]");
   const tenKmElement = document.querySelector("[data-hyrox-ten-km]");
+  const benchElement = document.querySelector("[data-hyrox-bench]");
+  const deadliftElement = document.querySelector("[data-hyrox-deadlift]");
+  const sbdStatus = document.querySelector("[data-hyrox-sbd-status]");
   const results = document.getElementById("hyrox-program-results");
   const status = document.querySelector("[data-hyrox-status]");
+  const profileStatus = document.querySelector(
+    "[data-hyrox-program-profile-status]",
+  );
+  const profileInputs = {
+    format: document.querySelector("[data-hyrox-program-format]"),
+    division: document.querySelector("[data-hyrox-program-division]"),
+    gender: document.querySelector("[data-hyrox-program-gender]"),
+  };
+  const raceData = window.luxaHyroxRaceData;
+  let currentPerformance;
 
   if (
     !(squatMaxElement instanceof HTMLElement) ||
+    !(fiveKmElement instanceof HTMLElement) ||
     !(tenKmElement instanceof HTMLElement) ||
+    !(benchElement instanceof HTMLElement) ||
+    !(deadliftElement instanceof HTMLElement) ||
+    !sbdStatus ||
     !results ||
-    !status
+    !status ||
+    !profileStatus ||
+    !Object.values(profileInputs).every(
+      (input) => input instanceof HTMLSelectElement,
+    )
   ) {
     throw new Error(
-      "Le programme HYROX nécessite les repères du Dashboard, son statut et sa zone de résultats.",
+      "Le programme HYROX nécessite les repères de course et de force, son profil, son statut et sa zone de résultats.",
     );
   }
-
+  if (!raceData || typeof raceData.analyze !== "function") {
+    throw new Error("Les splits HYROX sont nécessaires pour adapter le programme.");
+  }
   const weeks = [
     {
       phase: "Base",
       squat: { sets: 4, reps: 5, percentage: 70 },
       run: "6 × 800 m à effort contrôlé (RPE 7), récupération 2 min en trot.",
-      runPace: "tenKm",
+      runPace: "fiveKm",
       hybrid:
         "3 tours : 800 m de course + 500 m SkiErg ; 800 m + 20 m de poussée de traîneau ; 800 m + 12 wall balls. Enchaîne sans sprinter.",
       longRun: "40 min faciles en aisance respiratoire, puis 10 min de technique SkiErg ou rameur.",
@@ -31,7 +55,7 @@
       phase: "Construire le volume",
       squat: { sets: 4, reps: 5, percentage: 72.5 },
       run: "7 × 800 m à effort régulier, récupération 90 s à 2 min en trot.",
-      runPace: "tenKm",
+      runPace: "fiveKm",
       hybrid:
         "4 tours : 800 m de course + 12 burpee broad jumps ; 800 m + 20 m de tirage de traîneau. Reste régulier sur les transitions.",
       longRun: "45 min faciles en aisance respiratoire, puis 3 × 10 wall balls propres.",
@@ -110,6 +134,52 @@
     }).format(weight);
   }
 
+  function syncProfileControls() {
+    const profile = raceData.getSnapshot().profile;
+    for (const [key, input] of Object.entries(profileInputs)) {
+      input.value = profile[key];
+    }
+
+    const mixedOption = profileInputs.gender.querySelector(
+      'option[value="mixed"]',
+    );
+    if (!mixedOption) {
+      throw new Error("L’option Doubles Mixte est manquante.");
+    }
+    mixedOption.disabled = profile.format !== "doubles";
+    profileInputs.gender.options[0].textContent =
+      profile.format === "doubles" ? "Homme-Homme" : "Homme";
+    profileInputs.gender.options[1].textContent =
+      profile.format === "doubles" ? "Femme-Femme" : "Femme";
+    mixedOption.textContent = "Mixte · Homme-Femme";
+  }
+
+  function handleProfileChange() {
+    const currentProfile = raceData.getSnapshot().profile;
+    const nextProfile = {
+      ...currentProfile,
+      format: profileInputs.format.value,
+      division: profileInputs.division.value,
+      gender: profileInputs.gender.value,
+    };
+    const resetMixedCategory =
+      nextProfile.format === "solo" && nextProfile.gender === "mixed";
+    if (resetMixedCategory) nextProfile.gender = "men";
+
+    try {
+      raceData.updateProfile(nextProfile);
+      syncProfileControls();
+      profileStatus.textContent = resetMixedCategory
+        ? "La catégorie Mixte est réservée aux Doubles; Homme a été sélectionné pour le format Solo."
+        : "Profil enregistré et synchronisé avec tes splits HYROX.";
+      renderProgram(currentPerformance);
+    } catch (error) {
+      console.error("Impossible de modifier le profil HYROX.", error);
+      syncProfileControls();
+      profileStatus.textContent = error.message;
+    }
+  }
+
   function parseRunTime(value) {
     if (typeof value !== "string" || !/^\d{1,4}:[0-5]\d$/.test(value)) {
       return null;
@@ -127,6 +197,29 @@
     return `${minutes}:${seconds}`;
   }
 
+  function getDisplayedRunPerformance() {
+    return {
+      fiveKm: fiveKmElement.textContent.trim(),
+      tenKm: tenKmElement.textContent.trim(),
+      hasSavedSbd: false,
+    };
+  }
+
+  function readPerformanceData(serialized) {
+    const stored =
+      serialized === undefined
+        ? window.localStorage.getItem(STORAGE_KEY)
+        : serialized;
+    if (stored === null) {
+      return {
+        ...(window.luxaFitPerformance?.getDefaults() ??
+          getDisplayedRunPerformance()),
+        hasSavedSbd: false,
+      };
+    }
+    return { ...JSON.parse(stored), hasSavedSbd: true };
+  }
+
   function textElement(tagName, className, text) {
     const element = document.createElement(tagName);
     if (className) element.className = className;
@@ -134,17 +227,117 @@
     return element;
   }
 
-  function renderProgram(squatMax, tenKmSeconds) {
+  function getStationFocus(profile, weekIndex, week) {
+    const priorities = profile.hasStationBenchmarks
+      ? profile.prioritizedStations
+          .filter((station) => station.benchmarkDifferencePercent > 5)
+          .slice(0, 3)
+      : profile.prioritizedStations.slice(0, 3);
+    if (!priorities.length) {
+      if (!profile.stationTimesEntered) {
+        return "Aucun temps de station saisi; garde le circuit prévu sans ajouter de bloc ciblé.";
+      }
+      return `Aucune station ne dépasse la moyenne ${profile.benchmarkGroup}; garde le circuit prévu sans ajouter de bloc.`;
+    }
+
+    const baseSets = [2, 3, 3, 1, 3, 3, 2, 1][weekIndex];
+    const prescriptions = {
+      skiErg: (sets) => `${sets} × 250 m SkiErg à RPE 6–7`,
+      sledPush: (sets) => `${sets} × 12,5 m de sled push technique`,
+      sledPull: (sets) => `${sets} × 12,5 m de sled pull technique`,
+      burpees: (sets) => `${sets} × 10 m de burpee broad jump propre`,
+      row: (sets) => `${sets} × 250 m de rameur à cadence régulière`,
+      farmersCarry: (sets) => `${sets} × 50 m de farmer carry contrôlé`,
+      sandbagLunges: (sets) => `${sets} × 25 m de fentes avec sac`,
+      wallBalls: (sets) => `${sets} × 15 wall balls à cadence stable`,
+    };
+    const focus = priorities.map((station, index) => {
+      const sets = week.deload
+        ? 1
+        : Math.max(1, baseSets - (index > 0 ? 1 : 0));
+      const prescription = prescriptions[station.key];
+      if (!prescription) {
+        throw new Error(`Prescription HYROX manquante : ${station.key}.`);
+      }
+      return `${station.exercise}: ${prescription(sets)}`;
+    });
+
+    const basis = profile.hasStationBenchmarks
+      ? `priorités ${profile.benchmarkGroup}`
+      : `priorités provisoires par temps brut pour ${profile.benchmarkGroup}`;
+    return `Remplace les blocs de station accessoires (ne les ajoute pas au volume du circuit) par ces ${basis} : ${focus.join(
+      "; ",
+    )}.`;
+  }
+
+  function renderProgram(performance) {
     results.replaceChildren();
 
-    const tenKmPace = tenKmSeconds / 10;
+    const raceProfile = raceData.analyze();
+    const fiveKmPace = performance.fiveKmSeconds / 5;
+    const tenKmPace = performance.tenKmSeconds / 10;
+    const combinedRunPace = (fiveKmPace + tenKmPace) / 2;
+    const fiveKmPaceLabel = `${formatPace(fiveKmPace)} min/km`;
     const tenKmPaceLabel = `${formatPace(tenKmPace)} min/km`;
-    const hyroxPaceRange = `${formatPace(tenKmPace + 15)}–${formatPace(
-      tenKmPace + 30,
+    const hyroxPaceRange = `${formatPace(combinedRunPace + 15)}–${formatPace(
+      combinedRunPace + 30,
     )} min/km`;
     const easyPaceRange = `${formatPace(tenKmPace + 60)}–${formatPace(
       tenKmPace + 90,
     )} min/km`;
+    const benchPercentages = [60, 62.5, 65, 55, 67.5, 70, 65, 55];
+    const deadliftPercentages = [65, 67.5, 70, 55, 72.5, 75, 70, 60];
+    const hasSavedSbd = [
+      performance.benchMax,
+      performance.squatMax,
+      performance.deadliftMax,
+    ].every((value) => Number.isFinite(value) && value > 0);
+    const [slowestRun, nextSlowestRun] = raceProfile.slowestRuns;
+    const priorityStations = raceProfile.hasStationBenchmarks
+      ? raceProfile.prioritizedStations
+          .filter((station) => station.benchmarkDifferencePercent > 5)
+          .slice(0, 3)
+      : raceProfile.prioritizedStations.slice(0, 3);
+    const stationPriorityInsight = !raceProfile.stationTimesEntered
+      ? "Aucun temps de station saisi; les priorités pourront être adaptées quand tu en renseigneras."
+      : raceProfile.hasStationBenchmarks
+      ? priorityStations.length
+        ? `Priorités vs moyenne ${raceProfile.benchmarkGroup} : ${priorityStations
+          .map(
+            (station) =>
+              `${station.exercise} (${formatPace(
+                station.seconds,
+              )} vs ${formatPace(
+                station.benchmarkSeconds,
+              )}, +${Math.round(
+                station.benchmarkDifferencePercent,
+              )}%)`,
+          )
+          .join(", ")}.`
+        : `Aucune station ne dépasse de plus de 5 % la moyenne ${raceProfile.benchmarkGroup}.`
+      : `Pas de moyennes enregistrées pour ${raceProfile.benchmarkGroup}; priorités provisoires par temps brut (formats différents) : ${priorityStations
+          .map(
+            (station) =>
+              `${station.exercise} (${formatPace(station.seconds)})`,
+          )
+          .join(", ")}.`;
+    const burpeePenaltyNote = ` Pénalité : ${raceProfile.penaltySeconds}s.`;
+    const runLapWarning = raceProfile.suspiciousRuns
+      .map((run) => `${run.label} (${formatPace(run.seconds)})`)
+      .join(", ");
+    const runLapNote = runLapWarning
+      ? `Le split ${runLapWarning} est incohérent avec le Best Run Lap`
+      : "Aucun split de course n'est plus rapide que le Best Run Lap indiqué";
+    const runReferenceLabel = raceProfile.runBaselineFallback
+      ? "tours les plus lents"
+      : "tours valides les plus lents";
+    const raceInsight = `Analyse des splits : ${slowestRun.label} (${formatPace(
+      slowestRun.seconds,
+    )}/km) puis ${nextSlowestRun.label} (${formatPace(
+      nextSlowestRun.seconds,
+    )}/km) sont les ${runReferenceLabel}. ${stationPriorityInsight} Roxzone : ${formatPace(
+      raceProfile.roxzoneSeconds,
+    )}; répète les transitions pour gagner du temps.${burpeePenaltyNote} ${runLapNote}. Repères course : 5 km à ${fiveKmPaceLabel}, 10 km à ${tenKmPaceLabel}; cible HYROX ${hyroxPaceRange}, estimée à partir de la moyenne des deux allures.`;
 
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
@@ -153,14 +346,14 @@
       textElement(
         "p",
         "",
-        "4 séances par semaine : force, course, travail hybride sous fatigue et endurance facile.",
+        `4 séances par semaine : force, course, travail hybride sous fatigue et endurance facile. Profil : ${raceData.getSnapshot().benchmarkGroup}.`,
       ),
+      textElement("p", "hyrox-race-insight", raceInsight),
     );
     results.append(heading);
 
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
-    weekGrid.dataset.mobileCarousel = "program-weeks";
 
     weeks.forEach((week, index) => {
       const card = document.createElement("article");
@@ -190,26 +383,37 @@
       });
       head.append(headerRow);
 
-      const squatLoad =
-        Math.round(
-          (squatMax * (week.squat.percentage / 100)) / 2.5,
-        ) * 2.5;
+      const getLoad = (oneRepMax, percentage) =>
+        Math.round((oneRepMax * (percentage / 100)) / 2.5) * 2.5;
+      const strengthDetails = hasSavedSbd
+        ? `Squat ${week.squat.sets} × ${week.squat.reps} à ${week.squat.percentage} % du 1RM (≈ ${formatWeight(
+            getLoad(performance.squatMax, week.squat.percentage),
+          )} kg), développé couché 3 × 8 à ${benchPercentages[index]} % (≈ ${formatWeight(
+            getLoad(performance.benchMax, benchPercentages[index]),
+          )} kg), soulevé de terre 3 × 5 à ${deadliftPercentages[index]} % (≈ ${formatWeight(
+            getLoad(performance.deadliftMax, deadliftPercentages[index]),
+          )} kg). Garde 2–3 répétitions en réserve et repose-toi 2–3 min.`
+        : "Sans repères SBD enregistrés : squat 3 × 8, pompes 3 × 8–12 et charnière de hanches 3 × 10, tous à RPE 6. Garde 3 répétitions en réserve.";
       const body = document.createElement("tbody");
       const sessions = [
         [
           "Séance 1",
-          "Squat lourd",
-          `Échauffement général 8–10 min, puis séries de montée en charge. Squat ${week.squat.sets} × ${week.squat.reps} à ${week.squat.percentage} % du 1RM (≈ ${formatWeight(squatLoad)} kg), RPE ${week.deload ? "6–7" : "7–8"}, repos 2–3 min. Puis soulevé de terre roumain 3 × 8 et gainage 3 séries.`,
+          "Force · SBD",
+          `Échauffement général 8–10 min, puis séries de montée en charge. ${strengthDetails} Puis gainage 3 séries.`,
         ],
         [
           "Séance 2",
           "Course · qualité",
-          `${week.run} Repère : ${week.runPace === "easy" ? `allure facile ${easyPaceRange}` : week.runPace === "hyrox" ? `allure HYROX ${hyroxPaceRange}` : `allure 10 km ${tenKmPaceLabel}`}. Échauffement 10–15 min et retour au calme 10 min.`,
+          `${week.run} Repère : ${week.runPace === "easy" ? `allure facile ${easyPaceRange}` : week.runPace === "hyrox" ? `allure HYROX ${hyroxPaceRange}` : week.runPace === "fiveKm" ? `allure 5 km ${fiveKmPaceLabel}` : `allure 10 km ${tenKmPaceLabel}`}. Cherche une allure homogène, surtout sur les tours 2 et 8. Échauffement 10–15 min et retour au calme 10 min.`,
         ],
         [
           "Séance 3",
           "HYROX sous fatigue",
-          `${week.hybrid} Allure sur les portions courues : ${week.deload ? `facile ${easyPaceRange}` : hyroxPaceRange}.`,
+          `${week.hybrid} ${getStationFocus(
+            raceProfile,
+            index,
+            week,
+          )} Répète les transitions sans pause inutile. Allure sur les portions courues : ${week.deload ? `facile ${easyPaceRange}` : hyroxPaceRange}.`,
         ],
         [
           "Séance 4",
@@ -235,52 +439,109 @@
     });
 
     results.append(weekGrid);
+    window.LuxaProgramWeekPicker.enhance(weekGrid);
   }
 
-  function updatePerformance(data) {
-    const squatMax = Number(data.squat);
+  function updatePerformance(data, saved = data.hasSavedSbd === true) {
+    const fiveKmSeconds = parseRunTime(data.fiveKm);
     const tenKmSeconds = parseRunTime(data.tenKm);
-    if (
-      !Number.isFinite(squatMax) ||
-      squatMax < 10 ||
-      squatMax > 1000 ||
-      !tenKmSeconds
-    ) {
+    if (!fiveKmSeconds || !tenKmSeconds) {
       setStatus(
-        "Le squat ou le chrono 10 km du Dashboard est invalide. Corrige tes repères pour calculer le programme.",
+        "Les chronos 5 km et 10 km du Dashboard doivent être valides pour calculer les allures.",
         "error",
       );
       return false;
     }
 
-    squatMaxElement.textContent = formatWeight(squatMax);
+    const sbd = {
+      benchMax: Number(data.bench),
+      squatMax: Number(data.squat),
+      deadliftMax: Number(data.deadlift),
+    };
+    const hasSavedSbd =
+      saved &&
+      Object.values(sbd).every(
+        (value) => Number.isFinite(value) && value >= 0.5 && value <= 1000,
+      );
+
+    fiveKmElement.textContent = data.fiveKm;
     tenKmElement.textContent = data.tenKm;
-    renderProgram(squatMax, tenKmSeconds);
+    benchElement.textContent = hasSavedSbd
+      ? formatWeight(sbd.benchMax)
+      : "—";
+    squatMaxElement.textContent = hasSavedSbd
+      ? formatWeight(sbd.squatMax)
+      : "—";
+    deadliftElement.textContent = hasSavedSbd
+      ? formatWeight(sbd.deadliftMax)
+      : "—";
+    sbdStatus.textContent = hasSavedSbd
+      ? "Repères SBD enregistrés : les charges du programme s’adaptent à tes 1RM."
+      : "Enregistre tes repères SBD dans le Dashboard pour calculer les charges; le programme utilise des variantes à RPE en attendant.";
+    currentPerformance = {
+      fiveKmSeconds,
+      tenKmSeconds,
+      ...sbd,
+    };
+    renderProgram(currentPerformance);
     return true;
   }
 
-  const initialData = {
-    squat: squatMaxElement.textContent.trim(),
-    tenKm: tenKmElement.textContent.trim(),
-  };
-  if (!updatePerformance(initialData)) {
-    throw new Error("Les repères HYROX du Dashboard ne sont pas valides.");
+  let initialData;
+  let performanceLoadWarning = "";
+  try {
+    initialData = readPerformanceData();
+  } catch (error) {
+    console.error("Impossible de lire les repères du Dashboard.", error);
+    initialData = {
+      ...(window.luxaFitPerformance?.getDefaults() ??
+        getDisplayedRunPerformance()),
+      hasSavedSbd: false,
+    };
+    performanceLoadWarning =
+      "Les données enregistrées sont illisibles; les chronos par défaut sont utilisés, sans charges SBD.";
   }
+  if (!updatePerformance(initialData)) {
+    throw new Error("Les chronos de course du Dashboard ne sont pas valides.");
+  }
+  syncProfileControls();
+  Object.values(profileInputs).forEach((input) =>
+    input.addEventListener("change", handleProfileChange),
+  );
 
-  setStatus("Charges et allures calculées depuis tes repères du Dashboard.", "success");
+  setStatus(
+    performanceLoadWarning ||
+      "Programme personnalisé selon tes chronos, ton profil et tes splits HYROX.",
+    performanceLoadWarning ? "error" : "success",
+  );
 
   window.addEventListener("luxafit:performancechange", (event) => {
-    if (updatePerformance(event.detail)) {
-      setStatus("Programme actualisé depuis le Dashboard.", "success");
+    if (updatePerformance(event.detail, true)) {
+      setStatus(
+        "Programme actualisé avec tes nouvelles performances.",
+        "success",
+      );
     }
   });
   window.addEventListener("storage", (event) => {
-    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    if (event.key === raceData.storageKey) {
+      try {
+        raceData.reload();
+        syncProfileControls();
+        renderProgram(currentPerformance);
+        setStatus("Programme actualisé depuis les temps et le profil HYROX du Dashboard.", "success");
+      } catch (error) {
+        console.error("Impossible de lire les temps HYROX du Dashboard.", error);
+        setStatus("Impossible de lire les temps HYROX du Dashboard.", "error");
+      }
+      return;
+    }
+    if (event.key !== STORAGE_KEY) return;
 
     try {
-      const data = JSON.parse(event.newValue);
+      const data = readPerformanceData(event.newValue);
       if (updatePerformance(data)) {
-        setStatus("Programme actualisé depuis le Dashboard.", "success");
+        setStatus("Programme actualisé avec tes performances enregistrées.", "success");
       }
     } catch (error) {
       console.error("Impossible de lire les repères du Dashboard.", error);

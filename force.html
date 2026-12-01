@@ -74,18 +74,118 @@
           actuelles et les prochains caps que je vise.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#progression"
-            >Voir mes progressions <span>↓</span></a
-          ><a class="text-link" href="#programme"
-            >Générer un bloc SBD <span>↘</span></a
+          <a class="btn btn-primary" href="#programme"
+            >Mon programme SBD <span>↓</span></a
+          ><a class="text-link" href="#progression"
+            >Voir mes charges <span>↘</span></a
           ><a class="text-link" href="index.html"
             >Retour à mon parcours <span>↗</span></a
           >
         </div>
       </section>
+      <section
+        class="text-panel sbd-generator program-section"
+        id="programme"
+        aria-labelledby="sbd-generator-title"
+      >
+        <p class="eyebrow">01 — MON PROGRAMME SBD</p>
+        <h2 id="sbd-generator-title">
+          Ton bloc SBD.<br /><em>Sur 4 semaines.</em>
+        </h2>
+        <p class="detail-body">
+          Les 1RM ci-dessous proviennent du Dashboard. Choisis ton niveau pour
+          calculer les charges du squat, du développé couché et du soulevé de
+          terre. Sélectionne une semaine pour consulter les séances prévues.
+        </p>
+        <div class="sbd-generator-grid">
+          <div class="sbd-record-source">
+            <div
+              class="sbd-record-grid"
+              aria-label="1RM utilisés par le générateur"
+            >
+              <article class="sbd-record-card">
+                <span>Squat</span>
+                <strong
+                  ><span data-sbd-max="squat" data-performance-display="squat"
+                    >170</span
+                  ><small>kg</small></strong
+                >
+              </article>
+              <article class="sbd-record-card">
+                <span>Développé couché</span>
+                <strong
+                  ><span data-sbd-max="bench" data-performance-display="bench"
+                    >135</span
+                  ><small>kg</small></strong
+                >
+              </article>
+              <article class="sbd-record-card">
+                <span>Soulevé de terre</span>
+                <strong
+                  ><span
+                    data-sbd-max="deadlift"
+                    data-performance-display="deadlift"
+                    >215</span
+                  ><small>kg</small></strong
+                >
+              </article>
+            </div>
+            <a class="text-link sbd-dashboard-link" href="dashboard.html"
+              >Modifier mes records dans le Dashboard <span>↗</span></a
+            >
+          </div>
+          <div class="dashboard-form sbd-program-form">
+            <fieldset class="performance-fieldset">
+              <legend>Niveau <span>FORMAT DU BLOC</span></legend>
+              <label class="performance-field" for="sbd-level">
+                Niveau d'entraînement
+                <select
+                  class="sbd-level-select"
+                  id="sbd-level"
+                  name="level"
+                  required
+                >
+                  <option value="beginner">Débutant · 3 séances / semaine</option>
+                  <option value="expert">Expert · 4 séances / semaine</option>
+                </select>
+              </label>
+            </fieldset>
+            <div class="dashboard-form-footer">
+              <p>
+                Les records peuvent uniquement être modifiés dans le Dashboard.
+              </p>
+              <button
+                class="btn btn-primary"
+                type="button"
+                data-generate-sbd
+              >
+                Générer mon bloc SBD <span>↗</span>
+              </button>
+            </div>
+            <p
+              class="dashboard-status"
+              data-sbd-status
+              role="status"
+              aria-live="polite"
+            ></p>
+          </div>
+        </div>
+        <div
+          class="sbd-program-results"
+          id="sbd-program-results"
+          aria-live="polite"
+          hidden
+        ></div>
+        <p class="small-note sbd-program-note">
+          Les charges sont calculées en pourcentage des 1RM du Dashboard et
+          arrondies aux 2,5 kg les plus proches. Ce bloc est une base générale :
+          le renforcement se fait à RPE 7–8, avec 2–3 répétitions en réserve.
+          Adapte-le à ton expérience, à ta récupération et à ton matériel.
+        </p>
+      </section>
       <section class="detail-columns" id="progression">
         <div>
-          <p class="eyebrow">01 — MES CHARGES</p>
+          <p class="eyebrow">02 — MES CHARGES</p>
           <h2>La force se<br /><em>construit.</em></h2>
         </div>
         <div class="detail-body">
@@ -192,7 +292,7 @@
         class="text-panel rank-panel"
         aria-labelledby="force-ranks-title"
       >
-        <p class="eyebrow">02 — MES RANGS</p>
+        <p class="eyebrow">03 — MES RANGS</p>
         <h2 id="force-ranks-title">La force a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
           Échelle personnelle, sans valeur de classement officiel. Pour valider
@@ -261,7 +361,7 @@
         </ul>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">03 — CE QUE J'APPLIQUE</p>
+        <p class="eyebrow">04 — CE QUE J'APPLIQUE</p>
         <h2>Les bases de ma<br /><em>progression.</em></h2>
         <div class="lesson-grid">
           <article class="lesson-card">
@@ -289,7 +389,7 @@
       </section>
       <section class="detail-columns">
         <div>
-          <p class="eyebrow">04 — LES LEÇONS</p>
+          <p class="eyebrow">05 — LES LEÇONS</p>
           <h2>Ce que j'aurais<br /><em>voulu savoir.</em></h2>
         </div>
         <div class="detail-body">
@@ -305,7 +405,7 @@
         </div>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">05 — CONTENU À VENIR</p>
+        <p class="eyebrow">06 — CONTENU À VENIR</p>
         <h2>Les séances<br /><em>en vrai.</em></h2>
         <p class="detail-body">
           Je n'ai pas besoin de photos pour présenter cette page. Je pourrai
@@ -316,105 +416,6 @@
           Zone prévue pour une vidéo ou un journal d'entraînement — aucun média
           fictif affiché.
         </div>
-      </section>
-      <section
-        class="text-panel sbd-generator"
-        id="programme"
-        aria-labelledby="sbd-generator-title"
-      >
-        <p class="eyebrow">06 — GÉNÉRATEUR DE PROGRAMME</p>
-        <h2 id="sbd-generator-title">
-          Ton bloc SBD.<br /><em>Sur 4 semaines.</em>
-        </h2>
-        <p class="detail-body">
-          Les 1RM ci-dessous proviennent du Dashboard. Choisis ton niveau pour
-          calculer les charges du squat, du développé couché et du soulevé de
-          terre.
-        </p>
-        <div class="sbd-generator-grid">
-          <div class="sbd-record-source">
-            <div
-              class="sbd-record-grid"
-              aria-label="1RM utilisés par le générateur"
-            >
-              <article class="sbd-record-card">
-                <span>Squat</span>
-                <strong
-                  ><span data-sbd-max="squat" data-performance-display="squat"
-                    >170</span
-                  ><small>kg</small></strong
-                >
-              </article>
-              <article class="sbd-record-card">
-                <span>Développé couché</span>
-                <strong
-                  ><span data-sbd-max="bench" data-performance-display="bench"
-                    >135</span
-                  ><small>kg</small></strong
-                >
-              </article>
-              <article class="sbd-record-card">
-                <span>Soulevé de terre</span>
-                <strong
-                  ><span
-                    data-sbd-max="deadlift"
-                    data-performance-display="deadlift"
-                    >215</span
-                  ><small>kg</small></strong
-                >
-              </article>
-            </div>
-            <a class="text-link sbd-dashboard-link" href="dashboard.html"
-              >Modifier mes records dans le Dashboard <span>↗</span></a
-            >
-          </div>
-          <div class="dashboard-form sbd-program-form">
-            <fieldset class="performance-fieldset">
-              <legend>Niveau <span>FORMAT DU BLOC</span></legend>
-              <label class="performance-field" for="sbd-level">
-                Niveau d'entraînement
-                <select
-                  class="sbd-level-select"
-                  id="sbd-level"
-                  name="level"
-                  required
-                >
-                  <option value="beginner">Débutant · 3 séances / semaine</option>
-                  <option value="expert">Expert · 4 séances / semaine</option>
-                </select>
-              </label>
-            </fieldset>
-            <div class="dashboard-form-footer">
-              <p>
-                Les records peuvent uniquement être modifiés dans le Dashboard.
-              </p>
-              <button
-                class="btn btn-primary"
-                type="button"
-                data-generate-sbd
-              >
-                Générer mon bloc SBD <span>↗</span>
-              </button>
-            </div>
-            <p
-              class="dashboard-status"
-              data-sbd-status
-              role="status"
-              aria-live="polite"
-            ></p>
-          </div>
-        </div>
-        <div
-          class="sbd-program-results"
-          id="sbd-program-results"
-          aria-live="polite"
-          hidden
-        ></div>
-        <p class="small-note sbd-program-note">
-          Les charges sont calculées en pourcentage des 1RM du Dashboard et
-          arrondies aux 2,5 kg les plus proches. Ce bloc est une base générale :
-          adapte-le à ton expérience, à ta récupération et à ton matériel.
-        </p>
       </section>
       <section class="detail-cta">
         <div>
@@ -456,6 +457,8 @@
     </footer>
     <script src="js/performance.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/program-page-layout.js"></script>
+    <script src="js/program-week-picker.js"></script>
     <script src="js/sbd-program.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>

@@ -85,40 +85,102 @@
         <p class="eyebrow">01 — MON PROGRAMME HYROX</p>
         <h2>Un entraînement<br /><em>complet et hybride.</em></h2>
         <p class="detail-body">
-          Ce bloc de huit semaines combine course, squat lourd, stations HYROX
+          Ce bloc de huit semaines combine course, force SBD, stations HYROX
           et enchaînements sous fatigue. Il est organisé autour de quatre
-          séances par semaine, avec une semaine allégée.
+          séances par semaine, avec une semaine allégée. Sélectionne une
+          semaine pour afficher ses séances.
         </p>
+        <fieldset class="hyrox-profile-controls hyrox-program-profile">
+          <legend>Mon format de course</legend>
+          <div class="hyrox-profile-grid">
+            <label class="performance-field" for="hyrox-program-format">
+              Format
+              <select id="hyrox-program-format" data-hyrox-program-format>
+                <option value="solo">Solo</option>
+                <option value="doubles">Doubles</option>
+              </select>
+            </label>
+            <label class="performance-field" for="hyrox-program-division">
+              Division
+              <select
+                id="hyrox-program-division"
+                data-hyrox-program-division
+              >
+                <option value="open">Open</option>
+                <option value="pro">Pro</option>
+              </select>
+            </label>
+            <label class="performance-field" for="hyrox-program-gender">
+              Catégorie
+              <select id="hyrox-program-gender" data-hyrox-program-gender>
+                <option value="men">Homme</option>
+                <option value="women">Femme</option>
+                <option value="mixed">Mixte</option>
+              </select>
+            </label>
+          </div>
+          <p
+            class="field-hint hyrox-profile-status"
+            data-hyrox-program-profile-status
+            role="status"
+            aria-live="polite"
+          ></p>
+        </fieldset>
         <div class="sbd-generator-grid hyrox-generator-grid">
           <div class="sbd-record-source">
             <div class="sbd-record-grid hyrox-record-grid">
               <article class="sbd-record-card">
-                <span>1RM squat · Dashboard</span>
+                <span>5 km · Dashboard</span>
                 <strong
                   ><span
-                    data-hyrox-squat-max
-                    data-performance-display="squat"
-                    >170</span
-                  ><small>kg</small></strong
+                    data-hyrox-five-km
+                    data-performance-display="fiveKm"
+                    >21:02</span
+                  ><small>min:s</small></strong
                 >
               </article>
               <article class="sbd-record-card">
                 <span>Chrono 10 km · Dashboard</span>
-                <strong
-                  ><span data-hyrox-ten-km data-performance-display="tenKm"
+                <strong>
+                  <span data-hyrox-ten-km data-performance-display="tenKm"
                     >50:00</span
-                  ><small>min</small></strong
-                >
+                  ><small>min:s</small>
+                </strong>
+              </article>
+              <article class="sbd-record-card" data-hyrox-sbd-card>
+                <span>Développé couché · SBD</span>
+                <strong>
+                  <span data-hyrox-bench data-performance-display="bench"
+                    >—</span
+                  ><small>kg</small>
+                </strong>
+              </article>
+              <article class="sbd-record-card" data-hyrox-sbd-card>
+                <span>Squat · SBD</span>
+                <strong>
+                  <span data-hyrox-squat-max data-performance-display="squat"
+                    >—</span
+                  ><small>kg</small>
+                </strong>
+              </article>
+              <article class="sbd-record-card" data-hyrox-sbd-card>
+                <span>Soulevé de terre · SBD</span>
+                <strong>
+                  <span data-hyrox-deadlift data-performance-display="deadlift"
+                    >—</span
+                  ><small>kg</small>
+                </strong>
               </article>
             </div>
-            <a class="text-link sbd-dashboard-link" href="dashboard.html"
-              >Modifier mes repères dans le Dashboard <span>↗</span></a
+            <a class="text-link sbd-dashboard-link" href="dashboard.html#sbd"
+              >Modifier mes repères SBD dans le Dashboard <span>↗</span></a
             >
+            <p class="field-hint" data-hyrox-sbd-status></p>
           </div>
           <div class="dashboard-form hyrox-program-guide">
             <p class="eyebrow">LES 4 PILIERS DU BLOC</p>
             <ul>
-              <li><strong>Force</strong> — squat lourd et travail de jambes.</li>
+              <li><strong>Force</strong> — SBD et travail de jambes.</li>
               <li><strong>Course</strong> — intervalles et sortie facile.</li>
               <li><strong>Stations</strong> — pratique des mouvements HYROX.</li>
               <li><strong>Fatigue</strong> — courir après les stations.</li>
@@ -137,12 +199,220 @@
           aria-live="polite"
         ></div>
         <p class="small-note sbd-program-note">
-          Les charges de squat sont calculées depuis ton 1RM du Dashboard et
-          arrondies aux 2,5 kg. Les allures de course prennent ton chrono 10 km
-          comme repère. Garde environ 2 répétitions en réserve sur les séries
-          lourdes, espace les séances difficiles et réduis le volume si ta
-          récupération baisse. Ce bloc n'est pas un test maximal chaque semaine.
+          Les allures d'intervalles utilisent tes chronos 5 km et 10 km; l'allure
+          HYROX est estimée à partir des deux. Les charges SBD sont calculées
+          depuis les repères enregistrés dans le Dashboard et arrondies aux
+          2,5 kg. Garde environ 2 répétitions en réserve, espace les séances
+          difficiles et réduis le volume si ta récupération baisse. Ce bloc
+          n'est pas un test maximal chaque semaine.
         </p>
+      </section>
+      <section class="text-panel program-section" id="analyse-temps">
+        <p class="eyebrow">02 — ANALYSE DE MES TEMPS</p>
+        <h2>Mes splits HYROX<br /><em>et mes priorités.</em></h2>
+        <p class="detail-body">
+          Modifie les splits pour actualiser les comparaisons, les totaux et les
+          points à travailler. Les changements sont enregistrés sur cet appareil.
+        </p>
+        <section
+          class="hyrox-splits"
+          data-hyrox-analysis
+          aria-labelledby="hyrox-splits-title"
+        >
+                <h4 id="hyrox-splits-title">
+                  Les 8 stations et mes performances
+                </h4>
+                <fieldset class="hyrox-profile-controls">
+                  <legend>Profil de course</legend>
+                  <div class="hyrox-profile-grid">
+                    <label class="performance-field" for="hyrox-profile-format">
+                      Format
+                      <select id="hyrox-profile-format" data-hyrox-profile-format>
+                        <option value="solo" selected>Solo</option>
+                        <option value="doubles">Doubles</option>
+                      </select>
+                    </label>
+                    <label
+                      class="performance-field"
+                      for="hyrox-profile-division"
+                    >
+                      Division
+                      <select
+                        id="hyrox-profile-division"
+                        data-hyrox-profile-division
+                      >
+                        <option value="open" selected>Open</option>
+                        <option value="pro">Pro</option>
+                      </select>
+                    </label>
+                    <label class="performance-field" for="hyrox-profile-gender">
+                      Catégorie
+                      <select
+                        id="hyrox-profile-gender"
+                        data-hyrox-profile-gender
+                      >
+                        <option value="men" selected>Homme</option>
+                        <option value="women">Femme</option>
+                        <option value="mixed">Mixte · doubles</option>
+                      </select>
+                    </label>
+                    <label class="performance-field" for="hyrox-profile-age">
+                      Tranche d’âge
+                      <select id="hyrox-profile-age" data-hyrox-profile-age>
+                        <option value="16-24" selected>16–24</option>
+                        <option value="25-29">25–29</option>
+                        <option value="30-34">30–34</option>
+                        <option value="35-39">35–39</option>
+                        <option value="40-44">40–44</option>
+                        <option value="45-49">45–49</option>
+                        <option value="50-54">50–54</option>
+                        <option value="55-59">55–59</option>
+                        <option value="60-64">60–64</option>
+                        <option value="65-69">65–69</option>
+                        <option value="70+">70+</option>
+                      </select>
+                    </label>
+                  </div>
+                </fieldset>
+                <p
+                  class="field-hint hyrox-profile-status"
+                  data-hyrox-profile-status
+                  role="status"
+                  aria-live="polite"
+                ></p>
+                <p class="field-hint hyrox-edit-hint">
+                  Modifie les temps au format mm:ss; l'analyse se met à jour
+                  automatiquement et les changements sont sauvegardés dans ce
+                  navigateur.
+                </p>
+                <table
+                  class="hyrox-splits-table"
+                  aria-label="Temps et analyse des splits HYROX"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Segment</th>
+                      <th scope="col">Temps · modifiable</th>
+                      <th scope="col">Analyse</th>
+                    </tr>
+                  </thead>
+                  <tbody data-hyrox-splits>
+                    <tr>
+                      <td colspan="3">
+                        Active JavaScript pour afficher les splits analysés.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="hyrox-penalty-control">
+                  <label class="performance-field" for="hyrox-burpee-penalty"
+                    >Pénalité
+                    <span class="performance-input-wrap"
+                      ><input
+                        id="hyrox-burpee-penalty"
+                        data-hyrox-penalty
+                        type="number"
+                        min="0"
+                        max="3600"
+                        step="1"
+                        value="15"
+                        required
+                        inputmode="numeric"
+                        aria-describedby="hyrox-penalty-hint"
+                      /><span>secondes</span></span
+                    >
+                  </label>
+                  <p class="field-hint" id="hyrox-penalty-hint">
+                    Modifie le nombre de secondes; l'analyse et les totaux se
+                    recalculent automatiquement.
+                  </p>
+                  <p
+                    class="dashboard-status"
+                    data-hyrox-calculation-status
+                    role="status"
+                    aria-live="polite"
+                  ></p>
+                </div>
+                <dl class="hyrox-total-grid" aria-live="polite">
+                  <div>
+                    <dt>Total course à pied</dt>
+                    <dd><output data-hyrox-run-total>00:41:13</output></dd>
+                  </div>
+                  <div>
+                    <dt data-hyrox-station-total-label>Total des 8 stations</dt>
+                    <dd><output data-hyrox-station-total>00:43:04</output></dd>
+                  </div>
+                  <div>
+                    <dt data-hyrox-benchmark-label>
+                      Moyenne stations · Solo Homme Open 16–24
+                    </dt>
+                    <dd>
+                      <output data-hyrox-station-benchmark-total>00:38:24</output>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Roxzone</dt>
+                    <dd><output data-hyrox-roxzone-total>00:08:25</output></dd>
+                  </div>
+                  <div>
+                    <dt>Pénalités cumulées</dt>
+                    <dd><output data-hyrox-penalty-total>00:00:15</output></dd>
+                  </div>
+                  <div>
+                    <dt>Temps burpee + pénalité</dt>
+                    <dd><output data-hyrox-burpee-total>00:08:26</output></dd>
+                  </div>
+                  <div class="hyrox-total-overall">
+                    <dt data-hyrox-overall-label>Total estimé des splits</dt>
+                    <dd><output data-hyrox-overall-total>01:32:57</output></dd>
+                  </div>
+                </dl>
+                <p
+                  class="hyrox-data-note"
+                  data-hyrox-data-warning
+                  role="status"
+                >
+                  Analyse comparée aux moyennes de station Men Open 16–24
+                  fournies.
+                </p>
+                <div class="hyrox-analysis" aria-labelledby="hyrox-analysis-title">
+                  <h5 id="hyrox-analysis-title">Analyse des points faibles</h5>
+                  <div class="hyrox-analysis-grid">
+                    <article
+                      class="hyrox-analysis-card is-critical"
+                      data-hyrox-analysis-card="primary"
+                    >
+                      <span class="hyrox-analysis-status">IMPORTANT</span>
+                      <h6>Station à prioriser</h6>
+                      <p data-hyrox-analysis-primary></p>
+                    </article>
+                    <article
+                      class="hyrox-analysis-card is-warning"
+                      data-hyrox-analysis-card="running"
+                    >
+                      <span class="hyrox-analysis-status">ATTENTION</span>
+                      <h6>Régularité en course</h6>
+                      <p data-hyrox-analysis-running></p>
+                    </article>
+                    <article
+                      class="hyrox-analysis-card is-warning"
+                      data-hyrox-analysis-card="secondary"
+                    >
+                      <span class="hyrox-analysis-status">ATTENTION</span>
+                      <h6>Stations à surveiller</h6>
+                      <p data-hyrox-analysis-secondary></p>
+                    </article>
+                    <article
+                      class="hyrox-analysis-card is-good"
+                      data-hyrox-analysis-card="positive"
+                    >
+                      <span class="hyrox-analysis-status">BON</span>
+                      <h6>Repère positif</h6>
+                      <p data-hyrox-analysis-positive></p>
+                    </article>
+                  </div>
+                </div>
+              </section>
       </section>
       <section class="detail-cta">
         <div>
@@ -183,8 +453,11 @@
       </div>
     </footer>
     <script src="js/performance.js"></script>
+    <script src="js/hyrox-race-data.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/program-week-picker.js"></script>
     <script src="js/hyrox-program.js"></script>
+    <script src="js/hyrox-dashboard.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

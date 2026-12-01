@@ -432,7 +432,9 @@
       "fiveKm",
       "tenKm",
       "hyrox",
-    ];
+    ].filter(
+      (name) => form.elements.namedItem(name) instanceof HTMLInputElement,
+    );
     inputNames.forEach((name) => {
       const input = form.elements.namedItem(name);
       if (input instanceof HTMLInputElement) input.value = activeData[name];
@@ -453,7 +455,7 @@
         return;
       }
 
-      const candidate = {};
+      const candidate = { ...activeData };
       inputNames.forEach((name) => {
         const input = form.elements.namedItem(name);
         candidate[name] =
@@ -494,4 +496,8 @@
       "info",
     );
   }
+
+  window.luxaFitPerformance = Object.freeze({
+    getDefaults: () => ({ ...DEFAULTS }),
+  });
 })();

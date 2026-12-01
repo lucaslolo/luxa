@@ -2,162 +2,29 @@
   const STORAGE_KEY = "luxa-fit-performance-v1";
   const results = document.getElementById("running-program-results");
   const status = document.querySelector("[data-running-status]");
+  const form = document.querySelector("[data-running-form]");
   const distanceInput = document.querySelector("[data-running-distance]");
-  const generateButton = document.querySelector("[data-generate-running]");
+  const goalTimeInput = document.querySelector("[data-running-goal-time]");
+  const weeklyKmInput = document.querySelector("[data-running-weekly-km]");
+  const longestRunInput = document.querySelector("[data-running-longest-km]");
+  const frequencyInput = document.querySelector("[data-running-frequency]");
+  const weeksInput = document.querySelector("[data-running-weeks]");
 
   if (
     !results ||
     !status ||
+    !(form instanceof HTMLFormElement) ||
     !(distanceInput instanceof HTMLSelectElement) ||
-    !(generateButton instanceof HTMLButtonElement)
+    !(goalTimeInput instanceof HTMLInputElement) ||
+    !(weeklyKmInput instanceof HTMLInputElement) ||
+    !(longestRunInput instanceof HTMLInputElement) ||
+    !(frequencyInput instanceof HTMLSelectElement) ||
+    !(weeksInput instanceof HTMLInputElement)
   ) {
     throw new Error(
-      "Le générateur de course nécessite sa distance, son statut et sa zone de résultats.",
+      "Le générateur de course nécessite ses réglages, son statut et sa zone de résultats.",
     );
   }
-
-  const plans = {
-    5: {
-      label: "5 km",
-      weeks: [
-        {
-          phase: "Base",
-          easy: 35,
-          long: 40,
-          intervals: "6 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Base",
-          easy: 35,
-          long: 45,
-          intervals: "8 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Développement",
-          easy: 40,
-          long: 50,
-          intervals: "5 × 600 m",
-          recovery: "2 min trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Semaine allégée",
-          easy: 30,
-          long: 40,
-          intervals: "4 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-          deload: true,
-        },
-        {
-          phase: "Développement",
-          easy: 40,
-          long: 50,
-          intervals: "5 × 800 m",
-          recovery: "2 min trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Développement",
-          easy: 45,
-          long: 55,
-          intervals: "6 × 800 m",
-          recovery: "2 min trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Affûtage",
-          easy: 35,
-          long: 45,
-          intervals: "3 × 1 000 m",
-          recovery: "2 min 30 trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Affûtage & test",
-          easy: 25,
-          intervals: "4 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-          test: true,
-        },
-      ],
-    },
-    10: {
-      label: "10 km",
-      weeks: [
-        {
-          phase: "Base",
-          easy: 35,
-          long: 50,
-          intervals: "6 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-        },
-        {
-          phase: "Base",
-          easy: 40,
-          long: 55,
-          intervals: "5 × 800 m",
-          recovery: "2 min trot",
-          pace: "tenKm",
-        },
-        {
-          phase: "Développement",
-          easy: 40,
-          long: 60,
-          intervals: "4 × 1 000 m",
-          recovery: "2 min trot",
-          pace: "tenKm",
-        },
-        {
-          phase: "Semaine allégée",
-          easy: 30,
-          long: 45,
-          intervals: "4 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-          deload: true,
-        },
-        {
-          phase: "Développement",
-          easy: 45,
-          long: 65,
-          intervals: "5 × 1 000 m",
-          recovery: "2 min trot",
-          pace: "tenKm",
-        },
-        {
-          phase: "Développement",
-          easy: 45,
-          long: 70,
-          intervals: "3 × 1 600 m",
-          recovery: "3 min trot",
-          pace: "tenKm",
-        },
-        {
-          phase: "Affûtage",
-          easy: 40,
-          long: 60,
-          intervals: "2 × 2 000 m",
-          recovery: "3 min trot",
-          pace: "tenKm",
-        },
-        {
-          phase: "Affûtage & test",
-          easy: 25,
-          intervals: "4 × 400 m",
-          recovery: "200 m trot",
-          pace: "fiveKm",
-          test: true,
-        },
-      ],
-    },
-  };
 
   function setStatus(message, state) {
     status.textContent = message;
@@ -165,11 +32,11 @@
   }
 
   function parseTime(value) {
-    if (typeof value !== "string" || !/^\d{1,3}:[0-5]\d$/.test(value)) {
+    if (typeof value !== "string" || !/^\d{1,3}:[0-5]\d$/.test(value.trim())) {
       return null;
     }
 
-    const [minutes, seconds] = value.split(":").map(Number);
+    const [minutes, seconds] = value.trim().split(":").map(Number);
     const total = minutes * 60 + seconds;
     return total > 0 ? total : null;
   }
@@ -179,6 +46,34 @@
     const minutes = Math.floor(rounded / 60);
     const seconds = String(rounded % 60).padStart(2, "0");
     return `${minutes}:${seconds}`;
+  }
+
+  function formatDuration(seconds) {
+    const rounded = Math.round(seconds);
+    const hours = Math.floor(rounded / 3600);
+    const minutes = Math.floor((rounded % 3600) / 60);
+    const remainder = String(rounded % 60).padStart(2, "0");
+    return hours
+      ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}`
+      : `${minutes}:${remainder}`;
+  }
+
+  function formatKm(distance) {
+    return `${new Intl.NumberFormat("fr-FR", {
+      maximumFractionDigits: 2,
+    }).format(Number(distance.toFixed(2)))} km`;
+  }
+
+  function formatMeters(distanceKm) {
+    return `${Math.round(distanceKm * 1000)} m`;
+  }
+
+  function formatSpeed(secondsPerKilometer) {
+    return `${(3600 / secondsPerKilometer).toFixed(1).replace(".", ",")} km/h`;
+  }
+
+  function roundDistance(distance) {
+    return Math.max(0, Math.round(distance * 10) / 10);
   }
 
   function createTextElement(tagName, className, text) {
@@ -213,15 +108,15 @@
   function updateTimes(data) {
     const values = {};
     for (const key of ["fiveKm", "tenKm"]) {
-      const value = data[key];
-      if (!parseTime(value)) {
+      const seconds = parseTime(data?.[key]);
+      if (!seconds) {
         setStatus(
           `Le chrono ${key === "fiveKm" ? "5 km" : "10 km"} reçu depuis le Dashboard est invalide.`,
           "error",
         );
-        return;
+        return false;
       }
-      values[key] = value;
+      values[key] = data[key].trim();
     }
 
     Object.entries(values).forEach(([key, value]) => {
@@ -240,50 +135,483 @@
         "info",
       );
     }
+    return true;
   }
 
-  function createRunRow(body, day, session, detail) {
-    const row = document.createElement("tr");
-    ["Séance", "Type", "Contenu"].forEach((label, index) => {
-      const value = [day, session, detail][index];
-      const cell = createTextElement("td", "", value);
-      cell.dataset.label = label;
-      row.append(cell);
+  function splitDistance(totalKm, weights) {
+    let allocated = 0;
+    return weights.map((weight, index) => {
+      if (index === weights.length - 1) {
+        return roundDistance(totalKm - allocated);
+      }
+      const distance = roundDistance(totalKm * weight);
+      allocated += distance;
+      return distance;
     });
+  }
+
+  function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks) {
+    const volumes = [];
+    let peakVolume = startKm;
+
+    for (let index = 0; index < numberOfWeeks; index += 1) {
+      const weekNumber = index + 1;
+      const isFinal = weekNumber === numberOfWeeks;
+      const isDeload = !isFinal && weekNumber % 4 === 0;
+      let totalKm;
+
+      if (index === 0) {
+        totalKm = startKm;
+      } else if (isFinal) {
+        const testSessionKm = distanceKm + 2.5;
+        const minimumOtherRunsKm = Math.max(0, frequency - 1) * 1.5;
+        totalKm = Math.max(
+          peakVolume * 0.7,
+          testSessionKm + minimumOtherRunsKm,
+        );
+      } else if (isDeload) {
+        totalKm = peakVolume * 0.8;
+      } else {
+        peakVolume *= 1.05;
+        totalKm = peakVolume;
+      }
+
+      volumes.push({
+        index,
+        weekNumber,
+        totalKm: roundDistance(totalKm),
+        isFinal,
+        isDeload,
+      });
+    }
+    return volumes;
+  }
+
+  function getSessionRoles(frequency, isFinal, isDeload) {
+    const rolesByFrequency = {
+      2: [
+        { type: "quality", weight: 0.42 },
+        { type: "long", weight: 0.58 },
+      ],
+      3: [
+        { type: "easy", weight: 0.25 },
+        { type: "quality", weight: 0.3 },
+        { type: "long", weight: 0.45 },
+      ],
+      4: [
+        { type: "easy", weight: 0.2 },
+        { type: "quality", weight: 0.25 },
+        { type: "easy", weight: 0.2 },
+        { type: "long", weight: 0.35 },
+      ],
+      5: [
+        { type: "easy", weight: 0.16 },
+        { type: "quality", weight: 0.2 },
+        { type: "easy", weight: 0.16 },
+        { type: "tempo", weight: 0.2 },
+        { type: "long", weight: 0.28 },
+      ],
+    };
+    const roles = rolesByFrequency[frequency].map((role) => ({ ...role }));
+
+    if (isFinal) {
+      roles.forEach((role) => {
+        role.type = "easy";
+      });
+      if (frequency >= 3) roles[frequency - 2].type = "tuneup";
+      roles[frequency - 1].type = "test";
+      return roles;
+    }
+
+    if (isDeload) {
+      roles.forEach((role) => {
+        if (role.type === "quality" || role.type === "tempo") {
+          role.type = "easy";
+        }
+      });
+    }
+    return roles;
+  }
+
+  function makeWorkout(type, distanceKm, context) {
+    const easyPace = context.easyPace;
+    const distance = roundDistance(distanceKm);
+    let duration;
+    let description;
+    let workoutType;
+
+    if (type === "test") {
+      const warmupKm = 1.5;
+      const cooldownKm = 1;
+      const totalKm = context.distanceKm + warmupKm + cooldownKm;
+      duration =
+        warmupKm * easyPace +
+        context.goalTimeSeconds +
+        cooldownKm * easyPace;
+      workoutType = `Test final · ${context.distanceKm} km`;
+      description = `Échauffement ${formatKm(warmupKm)} à ${formatPace(
+        easyPace,
+      )}/km (${formatSpeed(easyPace)}), mobilité dynamique et 4 accélérations progressives. Test ${context.distanceKm} km en ${formatDuration(
+        context.goalTimeSeconds,
+      )} : allure moyenne visée ${formatPace(
+        context.goalPace,
+      )}/km (${formatSpeed(context.goalPace)}). Pars contrôlé, stabilise l'allure puis accélère seulement si tu es encore solide. Retour au calme ${formatKm(
+        cooldownKm,
+      )} à allure facile.`;
+      return { distanceKm: totalKm, duration, type: workoutType, description };
+    }
+
+    if (type === "quality") {
+      const warmupKm = Math.min(1.2, roundDistance(distance * 0.24));
+      const cooldownKm = Math.min(0.8, roundDistance(distance * 0.16));
+      const intervalDistance =
+        context.distanceKm === 5 || context.weekNumber < 5 ? 0.4 : 0.6;
+      const recoveryDistance = roundDistance(intervalDistance * 0.5);
+      const availableKm = roundDistance(distance - warmupKm - cooldownKm);
+      const plannedReps = Math.min(8, 4 + Math.floor(context.weekIndex / 3));
+      const reps = Math.min(
+        plannedReps,
+        Math.floor(
+          (availableKm + 0.001) / (intervalDistance + recoveryDistance),
+        ),
+      );
+
+      if (reps < 2) {
+        return makeWorkout("easy", distance, context);
+      }
+
+      const workKm = reps * intervalDistance;
+      const recoveryKm = reps * recoveryDistance;
+      const remainingEasyKm = roundDistance(
+        availableKm - workKm - recoveryKm,
+      );
+      duration =
+        (warmupKm + cooldownKm + remainingEasyKm) * easyPace +
+        workKm * context.intervalPace +
+        recoveryKm * context.recoveryPace;
+      workoutType = "Intervalles contrôlés";
+      description = `Échauffement ${formatKm(
+        warmupKm,
+      )} facile à ${formatPace(easyPace)}/km (${formatSpeed(
+        easyPace,
+      )}). Puis ${reps} × ${formatMeters(
+        intervalDistance,
+      )} à ${formatPace(context.intervalPace)}/km (${formatSpeed(
+        context.intervalPace,
+      )}), récupération ${formatMeters(
+        recoveryDistance,
+      )} en trot à ${formatPace(context.recoveryPace)}/km (${formatSpeed(
+        context.recoveryPace,
+      )}). Complète les kilomètres faciles restants à cette allure, puis retour au calme ${formatKm(
+        cooldownKm,
+      )}.`;
+      return {
+        distanceKm: distance,
+        duration,
+        type: workoutType,
+        description,
+      };
+    }
+
+    if (type === "tempo") {
+      const warmupKm = Math.min(1, roundDistance(distance * 0.22));
+      const cooldownKm = Math.min(0.7, roundDistance(distance * 0.15));
+      const availableKm = roundDistance(distance - warmupKm - cooldownKm);
+      const tempoKm = roundDistance(availableKm * 0.6);
+      const easyKm = roundDistance(availableKm - tempoKm);
+      duration =
+        (warmupKm + cooldownKm + easyKm) * easyPace +
+        tempoKm * context.tempoPace;
+      workoutType = "Tempo · seuil contrôlé";
+      description = `Échauffement ${formatKm(
+        warmupKm,
+      )} facile à ${formatPace(easyPace)}/km (${formatSpeed(
+        easyPace,
+      )}), puis ${formatKm(tempoKm)} à ${formatPace(
+        context.tempoPace,
+      )}/km (${formatSpeed(
+        context.tempoPace,
+      )}) : effort soutenu mais régulier, sans sprint. Termine les kilomètres restants et le retour au calme à ${formatPace(
+        easyPace,
+      )}/km (${formatSpeed(easyPace)}).`;
+      return {
+        distanceKm: distance,
+        duration,
+        type: workoutType,
+        description,
+      };
+    }
+
+    if (type === "tuneup" && distance >= 2.5) {
+      const warmupKm = 0.5;
+      const cooldownKm = 0.5;
+      const reps = Math.min(
+        4,
+        Math.floor((distance - 1 + 0.001) / 0.4),
+      );
+      const workKm = reps * 0.2;
+      const recoveryKm = reps * 0.2;
+      const easyKm = roundDistance(
+        distance - warmupKm - cooldownKm - workKm - recoveryKm,
+      );
+      duration =
+        (warmupKm + cooldownKm + easyKm + recoveryKm) * easyPace +
+        workKm * context.intervalPace;
+      workoutType = "Rappel d'allure";
+      description = `Échauffement ${formatKm(
+        warmupKm,
+      )} facile, puis ${reps} × 200 m tonique à ${formatPace(
+        context.intervalPace,
+      )}/km (${formatSpeed(
+        context.intervalPace,
+      )}) avec 200 m de trot entre les répétitions. Termine par ${formatKm(
+        easyKm + cooldownKm,
+      )} facile. Garde de la fraîcheur pour le test.`;
+      return {
+        distanceKm: distance,
+        duration,
+        type: workoutType,
+        description,
+      };
+    }
+
+    const pace = type === "long" ? context.longPace : easyPace;
+    duration = distance * pace;
+    workoutType =
+      type === "long"
+        ? "Sortie longue · endurance"
+        : "Footing facile · récupération";
+    description = `Cours ${formatKm(distance)} à ${formatPace(
+      pace,
+    )}/km (${formatSpeed(
+      pace,
+    )}), en aisance respiratoire (RPE 3–4/10, conversation possible). Ralentis si tu ne peux plus parler confortablement.`;
+    return { distanceKm: distance, duration, type: workoutType, description };
+  }
+
+  function getWeekWorkouts(week, context) {
+    const roles = getSessionRoles(
+      context.frequency,
+      week.isFinal,
+      week.isDeload,
+    );
+    let distances;
+
+    if (week.isFinal) {
+      const testSessionKm = context.distanceKm + 2.5;
+      const remainingKm = roundDistance(week.totalKm - testSessionKm);
+      const otherWeights = roles
+        .slice(0, -1)
+        .map((role) => (role.type === "tuneup" ? 1.2 : 1));
+      distances = [
+        ...splitDistance(
+          remainingKm,
+          otherWeights.map((weight) => weight / otherWeights.reduce((a, b) => a + b, 0)),
+        ),
+        testSessionKm,
+      ];
+    } else {
+      distances = splitDistance(week.totalKm, roles.map((role) => role.weight));
+      const longRunIndex = roles.findIndex((role) => role.type === "long");
+      if (longRunIndex !== -1) {
+        const buildWeeks =
+          week.weekNumber -
+          1 -
+          Math.floor((week.weekNumber - 1) / 4);
+        const progressiveLongRun =
+          context.longestRunKm + buildWeeks * 0.5;
+        const targetLongRun = week.isDeload
+          ? progressiveLongRun * 0.85
+          : progressiveLongRun;
+        const maximumLongRun =
+          week.totalKm - 2 * (roles.length - 1);
+        const longRunKm = roundDistance(
+          Math.max(2, Math.min(targetLongRun, maximumLongRun)),
+        );
+        const otherRoles = roles.filter((_, index) => index !== longRunIndex);
+        const otherWeights = otherRoles.map((role) => role.weight);
+        const weightTotal = otherWeights.reduce((sum, weight) => sum + weight, 0);
+        const otherDistances = splitDistance(
+          week.totalKm - longRunKm,
+          otherWeights.map((weight) => weight / weightTotal),
+        );
+        let otherIndex = 0;
+        distances = distances.map((distance, index) => {
+          if (index === longRunIndex) return longRunKm;
+          const assignedDistance = otherDistances[otherIndex];
+          otherIndex += 1;
+          return assignedDistance;
+        });
+      }
+    }
+
+    return roles.map((role, index) =>
+      makeWorkout(role.type, distances[index], {
+        ...context,
+        weekIndex: week.index,
+        weekNumber: week.weekNumber,
+      }),
+    );
+  }
+
+  function createRunRow(body, index, workout) {
+    const row = document.createElement("tr");
+    const sessionCell = createTextElement("td", "", `Séance ${index + 1}`);
+    sessionCell.dataset.label = "Séance";
+    const typeCell = createTextElement("td", "", workout.type);
+    typeCell.dataset.label = "Type";
+
+    const contentCell = document.createElement("td");
+    contentCell.dataset.label = "Détails";
+    const averagePace =
+      workout.duration / Math.max(workout.distanceKm, Number.EPSILON);
+    contentCell.append(
+      createTextElement(
+        "strong",
+        "running-session-stats",
+        `Total ${formatKm(workout.distanceKm)} · ${formatDuration(
+          workout.duration,
+        )} · ${formatSpeed(averagePace)} de moyenne (${formatPace(
+          averagePace,
+        )}/km)`,
+      ),
+      createTextElement("p", "", workout.description),
+    );
+    row.append(sessionCell, typeCell, contentCell);
     body.append(row);
   }
 
-  function renderPlan(plan, times, distance) {
+  function getWorkoutPaces(times, distanceKm, goalPace, progress) {
+    const currentPace = times[distanceKm === 5 ? "fiveKm" : "tenKm"] / distanceKm;
+    const fiveKmPace = Math.min(times.fiveKm / 5, currentPace);
+    const paceGap = Math.max(0, currentPace - goalPace);
+    const trainingRacePace = currentPace - paceGap * 0.25 * progress;
+    const intervalPace =
+      distanceKm === 5
+        ? Math.max(fiveKmPace - 5, trainingRacePace - 5)
+        : Math.max(fiveKmPace + 5, trainingRacePace - 10);
+    const tempoPace = Math.max(
+      fiveKmPace + 10,
+      trainingRacePace + (distanceKm === 5 ? 15 : 5),
+    );
+    const easyPace = currentPace + (distanceKm === 5 ? 75 : 60);
+
+    return {
+      currentPace,
+      easyPace,
+      longPace: easyPace + 10,
+      intervalPace,
+      recoveryPace: easyPace + 20,
+      tempoPace,
+    };
+  }
+
+  function renderPlan(times, settings) {
     results.replaceChildren();
 
-    const racePace = times[distance === "5" ? "fiveKm" : "tenKm"] / Number(distance);
-    const fiveKmPace = times.fiveKm / 5;
-    const weekGrid = document.createElement("div");
-    weekGrid.className = "sbd-week-grid";
-    weekGrid.dataset.mobileCarousel = "program-weeks";
-
+    const currentTime = times[settings.distanceKm === 5 ? "fiveKm" : "tenKm"];
+    const currentPace = currentTime / settings.distanceKm;
+    const goalPace = settings.goalTimeSeconds / settings.distanceKm;
+    const weeks = getWeeklyVolumes(
+      settings.weeklyKm,
+      settings.distanceKm,
+      settings.frequency,
+      settings.weeks,
+    );
+    const totalPlanKm = weeks.reduce((sum, week) => sum + week.totalKm, 0);
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
     heading.append(
-      createTextElement("h3", "", `Plan course · ${plan.label}`),
+      createTextElement(
+        "h3",
+        "",
+        `Plan ${settings.distanceKm} km · objectif ${formatDuration(
+          settings.goalTimeSeconds,
+        )}`,
+      ),
       createTextElement(
         "p",
         "",
-        `8 semaines · 3 sorties par semaine · allures indicatives calculées à partir de tes chronos du Dashboard.`,
+        `${settings.weeks} semaines · ${settings.frequency} sorties par semaine · ${formatKm(
+          totalPlanKm,
+        )} environ sur le bloc. Sortie longue récente : ${formatKm(
+          settings.longestRunKm,
+        )}. Chrono actuel : ${formatDuration(
+          currentTime,
+        )} (${formatPace(currentPace)}/km, ${formatSpeed(
+          currentPace,
+        )}); records Dashboard 5 km ${formatDuration(
+          times.fiveKm,
+        )} et 10 km ${formatDuration(
+          times.tenKm,
+        )}; allure moyenne visée : ${formatPace(goalPace)}/km (${formatSpeed(
+          goalPace,
+        )}).`,
       ),
     );
+
+    const fasterByPercent = (currentPace / goalPace - 1) * 100;
+    let insight = `Allure facile de départ : ${formatPace(
+      currentPace + (settings.distanceKm === 5 ? 75 : 60),
+    )}/km environ. Les allures rapides progressent prudemment vers l'objectif; la majorité du volume reste facile.`;
+    if (fasterByPercent > 8) {
+      insight += ` Ton objectif demande une amélioration de vitesse d'environ ${Math.round(
+        fasterByPercent,
+      )} % par rapport au chrono actuel : il est ambitieux. Les séances restent donc calées sur ta forme actuelle, sans forcer l'allure cible dès le début.`;
+    } else if (fasterByPercent <= 0) {
+      insight += " Ton chrono actuel est déjà au niveau de l'objectif ou plus rapide; le test servira à le confirmer.";
+    }
+    if (times.fiveKm / 5 > times.tenKm / 10 + 10) {
+      insight += " Les chronos 5 km et 10 km semblent incohérents : vérifie-les dans le Dashboard; les séances utilisent le chrono de la distance choisie.";
+    }
+    if (settings.weeklyKm < settings.distanceKm * 1.5) {
+      insight += " Le test représente une grosse part de ton volume récent; privilégie la récupération et envisage plus de semaines de préparation.";
+    }
+    heading.append(createTextElement("p", "running-plan-insight", insight));
     results.append(heading);
 
-    plan.weeks.forEach((week, index) => {
+    const weekGrid = document.createElement("div");
+    weekGrid.className = "sbd-week-grid";
+
+    weeks.forEach((week) => {
       const card = document.createElement("article");
-      card.className = `sbd-week-card${week.deload || week.test ? " is-deload" : ""}`;
+      card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}`;
+      const phase = week.isFinal
+        ? "Affûtage · test final"
+        : week.isDeload
+          ? "Semaine allégée"
+          : week.weekNumber === 1
+            ? "Base"
+            : week.weekNumber > settings.weeks * 0.65
+              ? "Développement spécifique"
+              : "Développement";
+      const paceProgress = week.index / Math.max(1, settings.weeks - 1);
+      const paces = getWorkoutPaces(
+        times,
+        settings.distanceKm,
+        goalPace,
+        paceProgress,
+      );
+      const workouts = getWeekWorkouts(week, {
+        ...settings,
+        ...paces,
+        goalTimeSeconds: settings.goalTimeSeconds,
+        goalPace,
+      });
+      const actualWeekKm = workouts.reduce(
+        (sum, workout) => sum + workout.distanceKm,
+        0,
+      );
+
       card.append(
-        createTextElement("p", "eyebrow", `SEMAINE ${index + 1}`),
-        createTextElement("h4", "", week.phase),
+        createTextElement("p", "eyebrow", `SEMAINE ${week.weekNumber}`),
+        createTextElement("h4", "", phase),
         createTextElement(
           "p",
           "sbd-week-meta",
-          week.test ? "3 sorties · test en fin de semaine" : "3 sorties · footing, qualité, sortie longue",
+          `${settings.frequency} séances · ${formatKm(
+            actualWeekKm,
+          )} au total${week.isDeload ? " · volume réduit" : ""}${week.isFinal ? " · test inclus" : ""}`,
         ),
       );
 
@@ -291,43 +619,21 @@
       tableWrap.className = "sbd-table-wrap";
       const table = document.createElement("table");
       table.className = "sbd-program-table running-program-table";
-      table.setAttribute("aria-label", `Plan de course semaine ${index + 1}`);
-
+      table.setAttribute(
+        "aria-label",
+        `Plan course semaine ${week.weekNumber}`,
+      );
       const head = document.createElement("thead");
       const headerRow = document.createElement("tr");
-      ["Séance", "Type", "Contenu"].forEach((text) => {
-        const cell = createTextElement("th", "", text);
+      ["Séance", "Type", "Distance · temps · vitesse"].forEach((label) => {
+        const cell = createTextElement("th", "", label);
         cell.scope = "col";
         headerRow.append(cell);
       });
       head.append(headerRow);
-
       const body = document.createElement("tbody");
-      const easyRange = `${formatPace(racePace + 60)}–${formatPace(
-        racePace + 90,
-      )} min/km`;
-      createRunRow(
-        body,
-        "Sortie 1",
-        "Footing facile",
-        `${week.easy} min à ${easyRange} (allure où tu peux parler).`,
-      );
-
-      const workPace = week.pace === "fiveKm" ? fiveKmPace : racePace;
-      createRunRow(
-        body,
-        "Sortie 2",
-        "Séance de qualité",
-        `10–15 min d'échauffement, ${week.intervals} à ${formatPace(workPace)} min/km, récupération ${week.recovery}, puis 10 min faciles.`,
-      );
-
-      createRunRow(
-        body,
-        "Sortie 3",
-        week.test ? `Test ${plan.label}` : "Sortie longue",
-        week.test
-          ? `Cours ${plan.label} à effort régulier et note ton nouveau chrono.`
-          : `${week.long} min à ${easyRange}, en restant confortable.`,
+      workouts.forEach((workout, index) =>
+        createRunRow(body, index, workout),
       );
 
       table.append(head, body);
@@ -337,7 +643,15 @@
     });
 
     results.append(weekGrid);
+    window.LuxaProgramWeekPicker.enhance(weekGrid);
     results.hidden = false;
+  }
+
+  function invalidatePlan(message) {
+    if (!results.hidden) {
+      results.hidden = true;
+      setStatus(message, "info");
+    }
   }
 
   function refreshFromStorage(value) {
@@ -352,6 +666,96 @@
     }
   }
 
+  distanceInput.addEventListener("change", () => {
+    goalTimeInput.placeholder =
+      distanceInput.value === "5" ? "Ex. 24:00" : "Ex. 50:00";
+    invalidatePlan(
+      "Distance modifiée. Génère à nouveau le plan pour afficher le nouvel objectif.",
+    );
+  });
+
+  form.querySelectorAll("input, select").forEach((input) => {
+    input.addEventListener("input", () =>
+      invalidatePlan("Tes réglages ont changé. Génère à nouveau le plan."),
+    );
+    input.addEventListener("change", () =>
+      invalidatePlan("Tes réglages ont changé. Génère à nouveau le plan."),
+    );
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) {
+      setStatus("Vérifie les champs signalés avant de générer le plan.", "error");
+      return;
+    }
+
+    const distanceKm = Number(distanceInput.value);
+    const frequency = Number(frequencyInput.value);
+    const weeks = Number(weeksInput.value);
+    const weeklyKm = Number(weeklyKmInput.value);
+    const longestRunKm = Number(longestRunInput.value);
+    const goalTimeSeconds = parseTime(goalTimeInput.value);
+    if (
+      ![5, 10].includes(distanceKm) ||
+      ![2, 3, 4, 5].includes(frequency) ||
+      !Number.isInteger(weeks) ||
+      weeks < 4 ||
+      weeks > 16 ||
+      !Number.isFinite(weeklyKm) ||
+      weeklyKm < 6 ||
+      weeklyKm > 180 ||
+      !Number.isFinite(longestRunKm) ||
+      longestRunKm < 2 ||
+      longestRunKm > 60 ||
+      longestRunKm > weeklyKm ||
+      !goalTimeSeconds
+    ) {
+      setStatus("Un réglage n'est pas valide. Vérifie la distance, le chrono, le volume, la sortie longue, la fréquence et le nombre de semaines.", "error");
+      return;
+    }
+    if (weeklyKm < frequency * 3) {
+      setStatus(
+        `Avec ${frequency} sorties, indique au moins ${frequency * 3} km par semaine (environ 3 km par sortie) ou réduis la fréquence.`,
+        "error",
+      );
+      return;
+    }
+    const goalPace = goalTimeSeconds / distanceKm;
+    if (goalPace < 150 || goalPace > 900) {
+      setStatus(
+        "Le temps visé doit correspondre à une allure comprise entre 2:30 et 15:00 min/km.",
+        "error",
+      );
+      return;
+    }
+    if (weeklyKm < longestRunKm + (frequency - 1) * 2) {
+      setStatus(
+        `Le volume hebdomadaire doit couvrir ta sortie longue (${formatKm(
+          longestRunKm,
+        )}) et au moins 2 km pour chacune des autres sorties. Vérifie les données ou réduis la fréquence.`,
+        "error",
+      );
+      return;
+    }
+
+    const times = readTimes();
+    if (!times) return;
+    const settings = {
+      distanceKm,
+      frequency,
+      weeks,
+      weeklyKm,
+      longestRunKm,
+      goalTimeSeconds,
+    };
+    renderPlan(times, settings);
+    setStatus(
+      `Plan ${distanceKm} km généré : ${weeks} semaines, ${frequency} séances par semaine, test final inclus.`,
+      "success",
+    );
+  });
+
   window.addEventListener("luxafit:performancechange", (event) => {
     updateTimes(event.detail);
   });
@@ -360,26 +764,6 @@
       refreshFromStorage(event.newValue);
     }
   });
-  distanceInput.addEventListener("change", () => {
-    if (!results.hidden) {
-      results.hidden = true;
-      setStatus("Distance modifiée. Génère le plan pour afficher le nouvel objectif.", "info");
-    }
-  });
-  generateButton.addEventListener("click", () => {
-    if (!Object.prototype.hasOwnProperty.call(plans, distanceInput.value)) {
-      setStatus("Choisis un objectif valide (5 km ou 10 km).", "error");
-      return;
-    }
 
-    const times = readTimes();
-    if (!times) return;
-
-    const plan = plans[distanceInput.value];
-    renderPlan(plan, times, distanceInput.value);
-    setStatus(
-      `Plan ${plan.label} généré à partir de tes chronos du Dashboard.`,
-      "success",
-    );
-  });
+  goalTimeInput.placeholder = "Ex. 24:00";
 })();
