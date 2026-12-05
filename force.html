@@ -48,16 +48,17 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html#parcours">Mon parcours</a
-        ><a href="index.html#piliers">Ce qui m'a aidé</a
-        ><a href="index.html#hyrox">HYROX</a
-        ><a href="training.html">Programmes</a
-        ><a href="dashboard.html">Dashboard</a>
+        <a href="index.html#parcours">Mon parcours</a>
+        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="hyrox.html">HYROX</a>
+        <a href="training.html">Programmes</a>
+        <a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta" href="index.html#youtube"
-        >Suivre l'aventure <span>↗</span></a
+        >Suivre l'aventure <span aria-hidden="true">↗</span></a
       ><button
         class="menu-toggle"
+        type="button"
         aria-label="Ouvrir le menu"
         aria-expanded="false"
       >
@@ -72,7 +73,8 @@
         <h1>MES OBJECTIFS<br /><em>DE FORCE.</em></h1>
         <p>
           Développé couché, squat et soulevé de terre : voici mes charges
-          actuelles et les prochains caps que je vise.
+          actuelles, les prochains caps que je vise et un bloc SBD calculé à
+          partir de ces records.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#programme"
@@ -91,7 +93,7 @@
       >
         <p class="eyebrow">01 — MON PROGRAMME SBD</p>
         <h2 id="sbd-generator-title">
-          Ton bloc SBD.<br /><em>Sur 4 semaines.</em>
+          Un bloc SBD.<br /><em>Sur 4 semaines.</em>
         </h2>
         <p class="detail-body">
           Les 1RM ci-dessous proviennent du Dashboard. Choisis ton niveau pour
@@ -146,8 +148,8 @@
                   name="level"
                   required
                 >
-                  <option value="beginner">Débutant · 3 séances / semaine</option>
-                  <option value="expert">Expert · 4 séances / semaine</option>
+                  <option value="beginner">Débutant · 3 séances par semaine</option>
+                  <option value="expert">Expert · 4 séances par semaine</option>
                 </select>
               </label>
             </fieldset>
@@ -195,7 +197,8 @@
             <span data-performance-display="bench">135</span> kg au développé
             couché, <span data-performance-display="squat">170</span> kg au
             squat et <span data-performance-display="deadlift">215</span> kg au
-            soulevé de terre. Mes prochaines cibles : 140, 180 et 220 kg.
+            soulevé de terre. Mes prochaines cibles : 140 kg, 180 kg et 220 kg,
+            soit les seuils du rang Chad.
           </p>
           <div class="progress-list">
             <div
@@ -297,7 +300,7 @@
         <h2 id="force-ranks-title">La force a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
           Échelle personnelle, sans valeur de classement officiel. Pour valider
-          un rang, il faut atteindre les trois seuils de la ligne; le rang
+          un rang, il faut atteindre les trois seuils de la ligne ; le rang
           global suit le mouvement le moins avancé.
         </p>
         <ul
@@ -404,27 +407,14 @@
             ><span>TECHNIQUE</span>
           </div>
         </div>
-      </section>
-      <section class="text-panel">
-        <p class="eyebrow">06 — CONTENU À VENIR</p>
-        <h2>Les séances<br /><em>en vrai.</em></h2>
-        <p class="detail-body">
-          Je n'ai pas besoin de photos pour présenter cette page. Je pourrai
-          ajouter plus tard des vidéos de séance, des explications ou un journal
-          de progression, sans que le site dépende d'une galerie.
-        </p>
-        <div class="media-note">
-          Zone prévue pour une vidéo ou un journal d'entraînement — aucun média
-          fictif affiché.
-        </div>
-      </section>
+      </section>
       <section class="detail-cta">
         <div>
           <p class="eyebrow">LA SUITE DU PARCOURS</p>
           <h2>Le prochain objectif<br /><em>se construit maintenant.</em></h2>
         </div>
         <a class="btn btn-primary" href="training.html"
-          >Voir mes objectifs d'entraînement <span>↗</span></a
+          >Voir tous les programmes <span>↗</span></a
         >
       </section>
     </main>

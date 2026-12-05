@@ -660,7 +660,7 @@
     } catch (error) {
       console.error("Impossible de lire les chronos du Dashboard.", error);
       setStatus(
-        "Impossible de lire les chronos du Dashboard. Vérifie-les depuis cette page.",
+        "Impossible de lire les chronos du Dashboard. Vérifie-les dans le Dashboard.",
         "error",
       );
     }

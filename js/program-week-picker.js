@@ -23,10 +23,10 @@
     select.className = "program-week-select";
     select.setAttribute("aria-label", "Sélectionner une semaine");
 
-    weekLabels.forEach((weekLabel, index) => {
+    weekLabels.forEach((labelText, index) => {
       const option = document.createElement("option");
       option.value = String(index);
-      option.textContent = weekLabel;
+      option.textContent = labelText;
       select.append(option);
     });
     weekLabel.append(weekHint, select);

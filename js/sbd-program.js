@@ -179,16 +179,23 @@
     row.append(cell);
   }
 
+  // Mêmes bornes que la validation du Dashboard (performance.js).
+  function isValidMax(value) {
+    return Number.isFinite(value) && value > 0 && value <= 1000;
+  }
+
+  // Les 1RM sont lus dans les données du Dashboard, pas dans le texte affiché
+  // (formaté à la française, avec une virgule décimale).
   function readMaxes() {
+    const performance = window.luxaFitPerformance;
+    if (!performance || typeof performance.getPerformance !== "function") {
+      throw new Error("Le générateur SBD nécessite js/performance.js.");
+    }
+    const data = performance.getPerformance();
     const maxes = {};
     for (const liftKey of Object.keys(lifts)) {
-      const element = document.querySelector(`[data-sbd-max="${liftKey}"]`);
-      if (!(element instanceof HTMLElement)) {
-        throw new Error(`L'affichage du 1RM "${liftKey}" est manquant.`);
-      }
-
-      const value = Number(element.dataset.sbdValue || element.textContent.trim());
-      if (!Number.isFinite(value) || value < 10 || value > 1000) {
+      const value = Number(data[liftKey]);
+      if (!isValidMax(value)) {
         setStatus(
           `Le 1RM ${lifts[liftKey]} chargé depuis le Dashboard est invalide.`,
           "error",
@@ -200,29 +207,7 @@
     return maxes;
   }
 
-  function updateMaxes(data) {
-    const values = {};
-    for (const liftKey of Object.keys(lifts)) {
-      const value = Number(data[liftKey]);
-      if (!Number.isFinite(value) || value < 10 || value > 1000) {
-        setStatus(
-          `Le 1RM ${lifts[liftKey]} reçu depuis le Dashboard est invalide.`,
-          "error",
-        );
-        return;
-      }
-      values[liftKey] = value;
-    }
-
-    Object.entries(values).forEach(([liftKey, value]) => {
-      const element = document.querySelector(`[data-sbd-max="${liftKey}"]`);
-      if (!(element instanceof HTMLElement)) {
-        throw new Error(`L'affichage du 1RM "${liftKey}" est manquant.`);
-      }
-      element.dataset.sbdValue = String(value);
-      element.textContent = formatWeight(value);
-    });
-
+  function invalidateProgram() {
     if (!results.hidden) {
       results.hidden = true;
       setStatus(
@@ -351,25 +336,11 @@
     results.hidden = false;
   }
 
-  function refreshFromStorage(value) {
-    try {
-      updateMaxes(JSON.parse(value));
-    } catch (error) {
-      console.error("Impossible de lire les records du Dashboard.", error);
-      setStatus(
-        "Impossible de lire les records du Dashboard. Vérifie-les depuis cette page.",
-        "error",
-      );
-    }
-  }
-
-  window.addEventListener("luxafit:performancechange", (event) => {
-    updateMaxes(event.detail);
-  });
+  // performance.js met déjà à jour l'affichage des 1RM ; ici on masque
+  // simplement un bloc calculé avec d'anciennes valeurs.
+  window.addEventListener("luxafit:performancechange", invalidateProgram);
   window.addEventListener("storage", (event) => {
-    if (event.key === STORAGE_KEY && event.newValue) {
-      refreshFromStorage(event.newValue);
-    }
+    if (event.key === STORAGE_KEY || event.key === null) invalidateProgram();
   });
   levelInput.addEventListener("change", () => {
     if (!results.hidden) {

@@ -107,8 +107,12 @@
     return `${hours}:${minutes}:${remainder}`;
   }
 
+  const weightFormatter = new Intl.NumberFormat("fr-FR", {
+    maximumFractionDigits: 1,
+  });
+
   function formatWeight(value) {
-    return String(Number(value.toFixed(1)));
+    return weightFormatter.format(value);
   }
 
   function normalizePerformance(value) {
@@ -276,7 +280,7 @@
         if (isCurrent && title && !note) {
           const currentNote = document.createElement("span");
           currentNote.className = "rank-current-note";
-          currentNote.textContent = "Ton rang";
+          currentNote.textContent = "Rang actuel";
           title.append(currentNote);
         } else if (!isCurrent && note) {
           note.remove();
@@ -497,7 +501,27 @@
     );
   }
 
+  // Garde la page synchronisée quand le Dashboard est modifié dans un autre onglet.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    const reloaded = loadPerformance();
+    activeData = reloaded.data;
+    document.querySelectorAll("[data-performance-form]").forEach((form) => {
+      ["bench", "squat", "deadlift", "fiveKm", "tenKm", "hyrox"].forEach(
+        (name) => {
+          const input = form.elements.namedItem(name);
+          if (input instanceof HTMLInputElement) input.value = activeData[name];
+        },
+      );
+    });
+    render(activeData);
+    if (!reloaded.error) {
+      setStatus("Valeurs synchronisées depuis un autre onglet.", "info");
+    }
+  });
+
   window.luxaFitPerformance = Object.freeze({
     getDefaults: () => ({ ...DEFAULTS }),
+    getPerformance: () => ({ ...activeData }),
   });
 })();
