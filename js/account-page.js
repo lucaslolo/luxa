@@ -25,7 +25,11 @@
     if (/rate limit|too many/i.test(message)) return "Trop de tentatives. Patiente quelques minutes avant de réessayer.";
     if (/password/i.test(message) && /(short|weak|at least)/i.test(message)) return "Mot de passe trop faible : 8 caractères minimum.";
     if (/fetch|network|charger/i.test(message)) return "Connexion au serveur impossible. Vérifie ta connexion internet.";
-    return "Une erreur est survenue. Réessaie dans un instant.";
+    if (/database error/i.test(message)) return "Le serveur n'a pas pu créer ton profil : vérifie que la migration SQL a bien été exécutée dans Supabase.";
+    if (/invalid.*(url|api key)|supabaseUrl|apikey/i.test(message)) return "Configuration Supabase invalide : vérifie l'URL et la clé dans js/supabase-config.js.";
+    if (/redirect/i.test(message)) return "Adresse de redirection refusée : ajoute l'adresse de compte.html dans Supabase (Authentication → URL Configuration).";
+    console.error("[LUXA FIT] Erreur Supabase :", error);
+    return `Une erreur est survenue : ${message || "erreur inconnue"}.`;
   }
 
   async function withButton(form, task) {

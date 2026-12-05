@@ -9,6 +9,6 @@
 // Tant que ces champs sont vides, le site fonctionne sans compte : les données
 // restent dans le navigateur, comme avant.
 window.LUXA_SUPABASE_CONFIG = Object.freeze({
-  url: "chlpbnkiaeegxdrbjeji.supabase.co",
+  url: "https://chlpbnkiaeegxdrbjeji.supabase.co",
   anonKey: "sb_publishable_6IZ2WOGZMCUW-UualROK6w_gi5hpBN1",
 });

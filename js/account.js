@@ -6,7 +6,13 @@
 //     (puis prévient les pages via un événement « storage ») ;
 //   - envoie chaque modification locale vers Supabase.
 (() => {
-  const CONFIG = window.LUXA_SUPABASE_CONFIG || {};
+  // Tolère une URL collée sans « https:// » ou avec une barre finale.
+  const RAW_CONFIG = window.LUXA_SUPABASE_CONFIG || {};
+  const rawUrl = String(RAW_CONFIG.url || "").trim().replace(/\/+$/, "");
+  const CONFIG = {
+    url: rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl,
+    anonKey: String(RAW_CONFIG.anonKey || "").trim(),
+  };
   const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
   const KEYS = {
     profile: "luxa-fit-profile-v1",
