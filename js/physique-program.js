@@ -1,97 +1,392 @@
+// Générateur du programme musculation personnalisé (page Physique).
+// Les séances sont construites à partir du profil enregistré dans le Dashboard.
 (() => {
+  const Profile = window.LuxaAthleteProfile;
+  const Exercises = window.LuxaExercises;
   const weekPicker = window.LuxaProgramWeekPicker;
-  const programs = Array.from(
-    document.querySelectorAll(".physique-program-list .sport-program"),
-  );
-  const weeks = [
-    {
-      label: "Semaine 1 · Base",
-      title: "SEMAINE 1 · BASE",
-      guidance:
-        "Garde environ 3 répétitions en réserve. Concentre-toi sur la technique et note tes performances.",
-    },
-    {
-      label: "Semaine 2 · Progression",
-      title: "SEMAINE 2 · PROGRESSION",
-      guidance:
-        "Ajoute 1 répétition par série sur les exercices chiffrés. Garde une exécution propre et 2 à 3 répétitions en réserve.",
-    },
-    {
-      label: "Semaine 3 · Intensification",
-      title: "SEMAINE 3 · INTENSIFICATION",
-      guidance:
-        "Reviens aux répétitions de base. Si la semaine 2 est maîtrisée, augmente légèrement la charge sans aller à l'échec.",
-    },
-    {
-      label: "Semaine 4 · Allégée",
-      title: "SEMAINE 4 · ALLÉGÉE",
-      guidance:
-        "Le nombre de séries est réduit sur les exercices chiffrés. Allège aussi la charge et garde 3 à 4 répétitions en réserve.",
-    },
-  ];
+  const container = document.querySelector("[data-physique-program]");
+  const notice = document.querySelector("[data-profile-notice]");
 
-  if (!weekPicker || programs.length === 0) {
+  if (!Profile || !Exercises || !weekPicker || !container) {
     throw new Error(
-      "Le programme Physique nécessite ses rangs et le sélecteur de semaine.",
+      "Le programme Physique nécessite le profil, la bibliothèque d'exercices et le sélecteur de semaine.",
     );
   }
 
-  programs.forEach((program) => {
-    const body = program.querySelector(".sport-program-body");
-    const sessionGrid = program.querySelector(".training-session-grid");
-    if (!(body instanceof HTMLElement) || !(sessionGrid instanceof HTMLElement)) {
-      throw new Error("Un programme par rang ne contient pas ses séances.");
-    }
+  // ---- Répartition des séances --------------------------------------------
+  const TEMPLATES = {
+    fullA: { name: "Corps entier A", focus: "full", slots: ["squat", "hpush", "hpull", "hinge", "lateral", "core", "biceps"] },
+    fullB: { name: "Corps entier B", focus: "full", slots: ["hinge", "vpush", "vpull", "unilateral", "chest", "triceps", "core"] },
+    fullC: { name: "Corps entier C", focus: "full", slots: ["squat", "hpush", "vpull", "hamstring", "reardelt", "glute", "core"] },
+    upperA: { name: "Haut du corps A", focus: "upper", slots: ["hpush", "hpull", "vpush", "vpull", "lateral", "biceps", "triceps"] },
+    upperB: { name: "Haut du corps B", focus: "upper", slots: ["vpull", "hpush", "hpull", "chest", "reardelt", "triceps", "biceps"] },
+    lowerA: { name: "Bas du corps A", focus: "lower", slots: ["squat", "hinge", "unilateral", "hamstring", "calf", "core", "quad"] },
+    lowerB: { name: "Bas du corps B", focus: "lower", slots: ["hinge", "squat", "unilateral", "glute", "quad", "core", "calf"] },
+    push: { name: "Poussée", focus: "upper", slots: ["hpush", "vpush", "chest", "lateral", "triceps", "triceps", "core"] },
+    pull: { name: "Tirage", focus: "upper", slots: ["vpull", "hpull", "reardelt", "biceps", "hpull", "biceps", "core"] },
+    legs: { name: "Jambes", focus: "lower", slots: ["squat", "hinge", "unilateral", "hamstring", "quad", "calf", "core"] },
+  };
 
-    const exerciseItems = Array.from(sessionGrid.querySelectorAll("li"));
-    exerciseItems.forEach((item) => {
-      item.dataset.baseText = item.textContent.trim();
+  function chooseSplit(profile, flags) {
+    const simple = profile.experience === "debutant" || flags.conservative;
+    // Au-delà de 3 séances, les profils prudents ajoutent des séances douces.
+    const strengthDays = flags.conservative ? Math.min(profile.days, 3) : profile.days;
+    let split;
+    if (strengthDays === 2) split = ["fullA", "fullB"];
+    else if (strengthDays === 3)
+      split = simple ? ["fullA", "fullB", "fullC"] : ["upperA", "lowerA", "fullC"];
+    else if (strengthDays === 4) split = ["upperA", "lowerA", "upperB", "lowerB"];
+    else if (strengthDays === 5) split = ["upperA", "lowerA", "push", "pull", "legs"];
+    else split = ["push", "pull", "legs", "upperB", "lowerB", "fullC"];
+    return { split, recoveryDays: profile.days - strengthDays };
+  }
+
+  // ---- Objectifs : séries, répétitions, repos ------------------------------
+  const GOALS = {
+    muscle: {
+      compound: { sets: 3, reps: [8, 12], rest: "2 min" },
+      isolation: { sets: 3, reps: [10, 15], rest: "75 s" },
+      rir: 2,
+      summary: "Hypertrophie : 8 à 15 répétitions, volume progressif.",
+    },
+    force: {
+      compound: { sets: 4, reps: [4, 6], rest: "2 min 30 à 3 min" },
+      isolation: { sets: 3, reps: [8, 12], rest: "90 s" },
+      rir: 2,
+      summary: "Force : séries courtes et lourdes sur les mouvements de base.",
+    },
+    "perte-gras": {
+      compound: { sets: 3, reps: [10, 12], rest: "90 s" },
+      isolation: { sets: 2, reps: [12, 15], rest: "45 à 60 s" },
+      rir: 2,
+      cardio: "20 min en zone 2 (tu peux parler en phrases courtes)",
+      summary: "Perte de gras : garder le muscle avec la musculation, dépense en plus avec le cardio.",
+    },
+    forme: {
+      compound: { sets: 3, reps: [10, 12], rest: "90 s" },
+      isolation: { sets: 2, reps: [12, 15], rest: "60 s" },
+      rir: 3,
+      cardio: "15 min à allure confortable",
+      summary: "Remise en forme : volume modéré, musculation et cardio dans chaque séance.",
+    },
+    sante: {
+      compound: { sets: 2, reps: [10, 15], rest: "90 s" },
+      isolation: { sets: 2, reps: [12, 15], rest: "60 s" },
+      rir: 3,
+      cardio: "10 à 15 min à allure confortable",
+      summary: "Santé et mobilité : mouvements maîtrisés, équilibre et endurance de base.",
+    },
+  };
+
+  const PRIORITY_PATTERNS = {
+    pectoraux: { patterns: ["chest", "hpush"], focus: "upper" },
+    dos: { patterns: ["vpull", "hpull"], focus: "upper" },
+    epaules: { patterns: ["lateral", "reardelt"], focus: "upper" },
+    bras: { patterns: ["biceps", "triceps"], focus: "upper" },
+    quadriceps: { patterns: ["quad", "unilateral"], focus: "lower" },
+    "fessiers-ischios": { patterns: ["glute", "hamstring"], focus: "lower" },
+    abdos: { patterns: ["core"], focus: "any" },
+    mollets: { patterns: ["calf"], focus: "lower" },
+  };
+
+  const EXERCISES_BY_DURATION = { 30: 4, 45: 5, 60: 6, 75: 7, 90: 8 };
+
+  function prescription(exercise, profile, flags) {
+    const goal = GOALS[profile.goal];
+    const base = exercise.type === "compound" ? goal.compound : goal.isolation;
+    let sets = base.sets;
+    let [low, high] = base.reps;
+    let rir = goal.rir;
+
+    if (profile.experience === "debutant") {
+      sets = Math.min(sets, 3);
+      if (profile.goal === "force") [low, high] = [5, 8];
+    }
+    if (flags.masters && profile.goal === "force") low = Math.max(low, 5);
+    if (flags.conservative) {
+      low = Math.max(low, 8);
+      high = Math.max(high, low + 4);
+      rir = Math.max(rir, 3);
+      sets = Math.min(sets, 3);
+    }
+    return { sets, low, high, rir, rest: base.rest };
+  }
+
+  // Exercices au temps (gainage, équilibre, cardio, mobilité).
+  function timedPrescription(exercise, profile, flags) {
+    if (exercise.type === "balance") return { text: "3 × 20 à 30 s par jambe", rest: "30 s", effort: "Contrôle" };
+    if (exercise.type === "mobility") return { text: exercise.duration || "10 min", rest: "—", effort: "Sans douleur" };
+    if (exercise.type === "cardio") {
+      const goal = GOALS[profile.goal];
+      return {
+        text: exercise.duration || goal.cardio || "10 à 15 min",
+        rest: "—",
+        effort: flags.cardio ? "Intensité légère" : "Zone 2",
+      };
+    }
+    if (["dead-bug", "bird-dog"].includes(exercise.id))
+      return { text: "3 × 8 par côté", rest: "45 s", effort: "Lent et contrôlé" };
+    if (exercise.id === "wall-sit") return { text: "3 × 30 à 45 s", rest: "60 s", effort: "Effort soutenu" };
+    if (exercise.id === "pallof") return { text: "3 × 10 par côté", rest: "45 s", effort: "Sans rotation" };
+    return {
+      text: flags.conservative ? "2 à 3 × 20 à 30 s" : "3 × 30 à 45 s",
+      rest: "45 s",
+      effort: flags.cardio ? "Respire normalement" : "Gainage solide",
+    };
+  }
+
+  // ---- Construction des séances --------------------------------------------
+  function buildSessions(profile, flags) {
+    const { split, recoveryDays } = chooseSplit(profile, flags);
+    const goal = GOALS[profile.goal];
+    const replacements = new Map();
+    const weekUsed = new Set();
+    const priority = PRIORITY_PATTERNS[profile.priority] || null;
+    let prioritySessions = 0;
+
+    const sessions = split.map((key, index) => {
+      const template = TEMPLATES[key];
+      const used = new Set();
+      let maxItems = EXERCISES_BY_DURATION[profile.duration] || 6;
+      const extras = [];
+
+      // Équilibre pour les 60 ans et plus, cardio selon l'objectif.
+      if (flags.senior) extras.push("balance");
+      if (goal.cardio) extras.push("cardio");
+      maxItems -= Math.min(extras.length, profile.duration <= 45 ? extras.length : 1);
+      maxItems = Math.max(maxItems, 3);
+
+      const pickInto = (pattern, isPriority) => {
+        const { exercise, replaced } = Exercises.pick(
+          pattern,
+          profile,
+          flags,
+          new Set([...used, ...weekUsed]),
+        );
+        if (!exercise || used.has(exercise.id)) return null;
+        used.add(exercise.id);
+        weekUsed.add(exercise.id);
+        if (replaced && !replacements.has(replaced.from)) replacements.set(replaced.from, replaced);
+        return { exercise, priority: isPriority };
+      };
+
+      const items = [];
+      for (const pattern of template.slots) {
+        const item = pickInto(pattern, false);
+        if (item) items.push(item);
+      }
+
+      // Muscle prioritaire : un exercice dédié placé tôt dans la séance.
+      if (priority) {
+        // Séance pertinente : corps entier, ou séance qui travaille déjà ce muscle.
+        const matchesFocus =
+          priority.focus === "any" ||
+          template.focus === "full" ||
+          template.slots.some((slot) => priority.patterns.includes(slot));
+        const remainingSessions = split.length - index;
+        const needed = 2 - prioritySessions;
+        if (matchesFocus || needed >= remainingSessions) {
+          const pattern = priority.patterns[prioritySessions % priority.patterns.length];
+          const existing = items.find((item) => item.exercise.patterns.includes(pattern));
+          if (existing) {
+            existing.priority = true;
+            items.splice(items.indexOf(existing), 1);
+            items.splice(1, 0, existing);
+          } else {
+            const added = pickInto(pattern, true);
+            if (added) items.splice(1, 0, added);
+          }
+          prioritySessions += 1;
+        }
+      }
+
+      // Respecte la durée : retire d'abord les derniers exercices non prioritaires.
+      while (items.length > maxItems) {
+        const removable = [...items].reverse().find((item) => !item.priority);
+        if (!removable) break;
+        items.splice(items.lastIndexOf(removable), 1);
+      }
+
+      extras.forEach((pattern) => {
+        const item = pickInto(pattern, false);
+        if (item) items.push(item);
+      });
+
+      return { name: template.name, items, kind: "strength" };
     });
 
-    const guidance = document.createElement("div");
-    guidance.className = "physique-week-guidance";
-    guidance.setAttribute("role", "status");
-    guidance.setAttribute("aria-live", "polite");
-    const phase = document.createElement("span");
-    phase.className = "eyebrow";
-    const explanation = document.createElement("p");
-    guidance.append(phase, explanation);
+    for (let day = 0; day < recoveryDays; day += 1) {
+      const items = [];
+      const cardio = Exercises.pick("cardio", profile, flags).exercise;
+      if (cardio) items.push({ exercise: { ...cardio, duration: "20 à 30 min, intensité légère" }, priority: false });
+      const balance = Exercises.pick("balance", profile, flags).exercise;
+      if (balance) items.push({ exercise: balance, priority: false });
+      items.push({
+        exercise: {
+          id: "mobility",
+          name: "Mobilité hanches, épaules et chevilles",
+          type: "mobility",
+          duration: "10 min",
+        },
+        priority: false,
+      });
+      sessions.push({ name: `Séance douce ${day + 1}`, items, kind: "recovery" });
+    }
 
-    const weekPlan = document.createElement("div");
-    weekPlan.className = "physique-week-plan";
-    const control = weekPicker.createControl(
-      weeks.map((week) => week.label),
-      (weekIndex) => {
-        const selectedWeek = weeks[weekIndex];
-        phase.textContent = selectedWeek.title;
-        explanation.textContent = selectedWeek.guidance;
+    return { sessions, replacements: [...replacements.values()], prioritySessions };
+  }
 
-        exerciseItems.forEach((item) => {
-          const baseText = item.dataset.baseText;
-          const prescription = baseText.match(
-            /^(.*?:\s*)(\d+)(\s*[–-]\s*\d+)?\s*×\s*(\d+)(.*)$/,
-          );
-          if (!prescription) {
-            item.textContent = baseText;
-            return;
-          }
+  // ---- Progression sur 4 semaines ------------------------------------------
+  const WEEKS = [
+    { phase: "Prise en main", guidance: "Bas de la fourchette de répétitions, une répétition en réserve de plus que prévu. Note tes charges." },
+    { phase: "Progression", guidance: "Ajoute des répétitions à charge égale, sans perdre la technique." },
+    { phase: "Intensification", guidance: "Haut de la fourchette. Si la semaine 2 était facile, augmente la charge de 2,5 à 5 %." },
+    { phase: "Semaine allégée", guidance: "Moins de séries et plus de marge : la récupération fait partie du programme.", deload: true },
+  ];
 
-          let sets = `${prescription[2]}${prescription[3] || ""}`;
-          let reps = Number(prescription[4]);
-          if (weekIndex === 1) reps += 1;
-          if (weekIndex === 3) {
-            sets = String(
-              Math.max(1, Math.floor(Number(prescription[2]) * 0.6)),
-            );
-          }
+  function weekValues(base, weekIndex, isPriority) {
+    let { sets, low, high, rir } = base;
+    if (isPriority) sets += 1;
+    if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
+    if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };
+    if (weekIndex === 2) return { sets, reps: high, rir };
+    return { sets: Math.max(1, Math.ceil(sets * 0.6)), reps: low, rir: rir + 2 };
+  }
 
-          item.textContent = `${prescription[1]}${sets} × ${reps}${prescription[5]}`;
-        });
-      },
+  function warmup(flags) {
+    return flags.senior || flags.masters || flags.cardio
+      ? "Échauffement 10 min : 5 min de vélo ou de marche, mobilité des hanches, des épaules et des chevilles, puis 2 séries légères du premier exercice."
+      : "Échauffement 5 à 8 min : cardio léger, mobilité, puis 2 séries de montée en charge sur le premier exercice.";
+  }
+
+  // ---- Rendu -----------------------------------------------------------------
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  function renderTable(session, profile, flags, weekIndex) {
+    const wrap = el("div", "sbd-table-wrap");
+    const table = el("table", "sbd-program-table custom-program-table");
+    table.setAttribute("aria-label", `${session.name}, semaine ${weekIndex + 1}`);
+    const headings = ["Exercice", "Séries × reps", "Repos", "Effort"];
+    const headRow = el("tr");
+    headings.forEach((heading) => {
+      const th = el("th", "", heading);
+      th.scope = "col";
+      headRow.append(th);
+    });
+    const head = el("thead");
+    head.append(headRow);
+    const body = el("tbody");
+
+    session.items.forEach(({ exercise, priority }) => {
+      const row = el("tr", priority ? "is-priority" : "");
+      const cells = [];
+      const name = el("td");
+      name.dataset.label = headings[0];
+      name.append(document.createTextNode(exercise.name));
+      if (priority) name.append(el("span", "priority-badge", "Priorité"));
+      cells.push(name);
+
+      if (["compound", "isolation"].includes(exercise.type)) {
+        const base = prescription(exercise, profile, flags);
+        const values = weekValues(base, weekIndex, priority);
+        cells.push(
+          [`${values.sets} × ${values.reps}`, headings[1]],
+          [base.rest, headings[2]],
+          [`${values.rir} reps en réserve`, headings[3]],
+        );
+      } else {
+        const timed = timedPrescription(exercise, profile, flags);
+        cells.push([timed.text, headings[1]], [timed.rest, headings[2]], [timed.effort, headings[3]]);
+      }
+
+      cells.forEach((cell) => {
+        if (cell instanceof HTMLElement) {
+          row.append(cell);
+          return;
+        }
+        const td = el("td", "", cell[0]);
+        td.dataset.label = cell[1];
+        row.append(td);
+      });
+      body.append(row);
+    });
+
+    table.append(head, body);
+    wrap.append(table);
+    return wrap;
+  }
+
+  function render() {
+    const { profile, saved } = Profile.load();
+    const flags = Profile.flags(profile);
+    if (notice) Profile.renderNotice(notice);
+
+    const { sessions, replacements } = buildSessions(profile, flags);
+    const goal = GOALS[profile.goal];
+    container.replaceChildren();
+
+    const heading = el("div", "sbd-result-heading");
+    heading.append(
+      el("h3", "", `${Profile.OPTIONS.goal[profile.goal]} · ${sessions.length} séance${sessions.length > 1 ? "s" : ""} par semaine`),
+      el(
+        "p",
+        "",
+        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
+      ),
     );
+    container.append(heading);
 
-    weekPlan.append(control.element, guidance);
-    body.insertBefore(weekPlan, sessionGrid);
-    control.showWeek(0);
+    if (replacements.length) {
+      const swaps = el("div", "program-swaps");
+      swaps.append(el("p", "eyebrow", "EXERCICES REMPLACÉS POUR TOI"));
+      const list = el("ul");
+      replacements.forEach((swap) => {
+        const li = el("li");
+        li.append(
+          el("s", "", swap.from),
+          document.createTextNode(" → "),
+          el("strong", "", swap.to),
+          el("span", "", ` (${swap.reason})`),
+        );
+        list.append(li);
+      });
+      swaps.append(list);
+      container.append(swaps);
+    }
+
+    const weekGrid = el("div", "sbd-week-grid");
+    WEEKS.forEach((week, weekIndex) => {
+      const card = el("article", `sbd-week-card${week.deload ? " is-deload" : ""}`);
+      card.append(
+        el("p", "eyebrow", `SEMAINE ${weekIndex + 1}`),
+        el("h4", "", week.phase),
+        el("p", "sbd-week-meta", week.guidance),
+      );
+      const sessionGrid = el("div", "custom-session-list");
+      sessions.forEach((session, index) => {
+        const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
+        block.append(
+          el("h5", "", `Jour ${index + 1} · ${session.name}`),
+          el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : warmup(flags)),
+          renderTable(session, profile, flags, weekIndex),
+        );
+        sessionGrid.append(block);
+      });
+      card.append(sessionGrid);
+      weekGrid.append(card);
+    });
+    container.append(weekGrid);
+    weekPicker.enhance(weekGrid);
+  }
+
+  render();
+  window.addEventListener("luxafit:profilechange", render);
+  window.addEventListener("storage", (event) => {
+    if (event.key === Profile.STORAGE_KEY || event.key === null) render();
   });
 })();
