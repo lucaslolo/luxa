@@ -29,7 +29,15 @@ Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessai
 - **Physique** : split choisi selon le nombre de séances (full body, haut/bas, push/pull/legs), séries et répétitions selon l'objectif, +1 série pour le muscle prioritaire, double progression et bloc de 4 semaines avec semaine allégée.
 - **SBD** : périodisation ondulée (jour lourd, jour de volume, variante technique), charges en % du 1RM et RPE cible, décharge en semaine 4.
 - **Course** : allures calculées par le VDOT (Jack Daniels) à partir des chronos 5 km / 10 km, progression du volume avec semaine de récupération toutes les 3 ou 4 semaines.
-- **HYROX** : course, force et stations combinées ; la séance de force reprend les 1RM SBD.
+- **HYROX** : part des splits (course, 8 stations, roxzone) et du rang visé (par défaut le rang suivant). Le chrono du rang est réparti en temps cibles par segment, en gardant les segments déjà assez rapides ; les 3 plus gros écarts deviennent les lacunes travaillées chaque semaine. Le niveau du rang fixe le volume (4 à 6 séances, intervalles, tours hybrides, simulation). Squat et développé couché sont comparés au poids de corps pour choisir entre traîneaux lourds ou au poids de course, et ajouter du renforcement du haut du corps ; les allures viennent des chronos 5 km et 10 km. Au-delà de 8 % à gagner, le bloc vise une étape intermédiaire (−6 %).
+
+### Rangs (js/performance.js)
+
+Source unique pour toutes les pages et le programme HYROX. Chad correspond au top 1 %, les autres rangs sont échelonnés jusqu'à lui. Seuils homme (femme entre parenthèses) :
+
+- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,75 / 1 / 1,25 · Argent 0,9 / 1,25 / 1,5 · Or 1,1 / 1,5 / 1,85 · Elite 1,25 / 1,75 / 2,15 · Champion 1,5 / 2,1 / 2,5 · Chad 1,75 / 2,5 / 3 (Chad femme 1,15 / 1,95 / 2,4). Sans profil enregistré, le calcul utilise 70 kg.
+- **Course** (5 km / 10 km) : Bronze 30:00 / 60:00 · Argent 26:00 / 54:00 · Or 23:00 / 48:00 · Elite 20:30 / 42:30 · Champion 18:00 / 37:30 · Chad 16:00 / 33:00 (Chad femme 18:25 / 38:00).
+- **HYROX** : Or 1:45 · Elite 1:20 · Champion 1:08 · Chad 0:58 (femme 2:00 · 1:32 · 1:18 · 1:06).
 - **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
 ## Base de données et comptes (Supabase)
@@ -37,7 +45,7 @@ Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessai
 Sans configuration, le site fonctionne comme avant : tout reste dans le navigateur. Pour activer les comptes :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS).
+2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés).
 3. Dans **Project Settings → API**, copier la *Project URL* et la clé *anon public* dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
    - mettre le domaine Netlify en *Site URL* ;

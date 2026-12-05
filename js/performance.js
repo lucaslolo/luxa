@@ -8,37 +8,97 @@
     tenKm: "50:00",
     hyrox: "1:32:00",
   };
-  const STRENGTH_RANKS = [
-    { key: "bronze", name: "Bronze", bench: 70, squat: 90, deadlift: 110 },
-    { key: "argent", name: "Argent", bench: 90, squat: 115, deadlift: 145 },
-    { key: "or", name: "Or", bench: 105, squat: 135, deadlift: 165 },
-    { key: "elite", name: "Elite", bench: 120, squat: 150, deadlift: 185 },
-    {
-      key: "champion",
-      name: "Champion",
-      bench: 130,
-      squat: 160,
-      deadlift: 200,
+  // ---------- Rangs ----------
+  // Chad correspond au top 1 % ; les rangs intermédiaires sont échelonnés
+  // entre le niveau d'entrée (Bronze) et Chad.
+  const RANK_META = [
+    { key: "bronze", name: "Bronze" },
+    { key: "argent", name: "Argent" },
+    { key: "or", name: "Or" },
+    { key: "elite", name: "Elite" },
+    { key: "champion", name: "Champion" },
+    { key: "chad", name: "Chad" },
+  ];
+  // Force : multiples du poids de corps (développé couché, squat, soulevé de terre).
+  const STRENGTH_RATIOS = {
+    homme: {
+      bronze: { bench: 0.75, squat: 1, deadlift: 1.25 },
+      argent: { bench: 0.9, squat: 1.25, deadlift: 1.5 },
+      or: { bench: 1.1, squat: 1.5, deadlift: 1.85 },
+      elite: { bench: 1.25, squat: 1.75, deadlift: 2.15 },
+      champion: { bench: 1.5, squat: 2.1, deadlift: 2.5 },
+      chad: { bench: 1.75, squat: 2.5, deadlift: 3 },
     },
-    { key: "chad", name: "Chad", bench: 140, squat: 180, deadlift: 220 },
-  ];
-  const RUNNING_RANKS = [
-    { key: "bronze", name: "Bronze", fiveKm: "30:00", tenKm: "60:00" },
-    { key: "argent", name: "Argent", fiveKm: "27:00", tenKm: "54:00" },
-    { key: "or", name: "Or", fiveKm: "23:00", tenKm: "50:00" },
-    { key: "elite", name: "Elite", fiveKm: "21:30", tenKm: "43:00" },
-    { key: "champion", name: "Champion", fiveKm: "19:00", tenKm: "38:00" },
-    { key: "chad", name: "Chad", fiveKm: "17:59", tenKm: "35:59" },
-  ];
-  const HYROX_RANKS = [
-    { key: "bronze", name: "Bronze", index: 0 },
-    { key: "argent", name: "Argent", index: 1 },
-    { key: "or", name: "Or", index: 2, seconds: 6300 },
-    { key: "elite", name: "Elite", index: 3, seconds: 4800 },
-    { key: "champion", name: "Champion", index: 4, seconds: 4200 },
-    { key: "chad", name: "Chad", index: 5, seconds: 3600 },
-  ];
-  const RANK_CLASSES = STRENGTH_RANKS.map((rank) => `rank-${rank.key}`);
+    femme: {
+      bronze: { bench: 0.5, squat: 0.8, deadlift: 1 },
+      argent: { bench: 0.6, squat: 1, deadlift: 1.2 },
+      or: { bench: 0.7, squat: 1.15, deadlift: 1.5 },
+      elite: { bench: 0.85, squat: 1.35, deadlift: 1.7 },
+      champion: { bench: 1, squat: 1.65, deadlift: 2 },
+      chad: { bench: 1.15, squat: 1.95, deadlift: 2.4 },
+    },
+  };
+  // Course : chronos maximum sur 5 km et 10 km.
+  const RUNNING_TIMES = {
+    homme: {
+      bronze: ["30:00", "60:00"],
+      argent: ["26:00", "54:00"],
+      or: ["23:00", "48:00"],
+      elite: ["20:30", "42:30"],
+      champion: ["18:00", "37:30"],
+      chad: ["16:00", "33:00"],
+    },
+    femme: {
+      bronze: ["34:30", "69:00"],
+      argent: ["30:00", "62:00"],
+      or: ["26:30", "55:00"],
+      elite: ["23:30", "49:00"],
+      champion: ["20:45", "43:00"],
+      chad: ["18:25", "38:00"],
+    },
+  };
+  // HYROX : chrono maximum en secondes (Bronze : à classer, Argent : finisher).
+  const HYROX_TIMES = {
+    homme: { or: 6300, elite: 4800, champion: 4080, chad: 3480 },
+    femme: { or: 7200, elite: 5520, champion: 4680, chad: 3960 },
+  };
+  // Sans profil enregistré, les rangs affichés sont ceux de l'auteur (70 kg).
+  const DEFAULT_ATHLETE = { sex: "homme", weight: 70, saved: false };
+  const PROFILE_KEY = "luxa-fit-profile-v1";
+
+  function readAthlete() {
+    try {
+      const profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+      const weight = Number(profile?.weight);
+      if (!profile || !Number.isFinite(weight) || weight < 30 || weight > 300) return { ...DEFAULT_ATHLETE };
+      return { sex: profile.sex === "femme" ? "femme" : "homme", weight, saved: true };
+    } catch {
+      return { ...DEFAULT_ATHLETE };
+    }
+  }
+
+  function rankTables(sexOverride) {
+    const athlete = readAthlete();
+    const sex = sexOverride === "femme" || sexOverride === "homme" ? sexOverride : athlete.sex;
+    const kg = (ratio) => Math.round((ratio * athlete.weight) / 2.5) * 2.5;
+    return {
+      sex,
+      athlete,
+      strength: RANK_META.map((meta, index) => {
+        const ratios = STRENGTH_RATIOS[sex][meta.key];
+        return { ...meta, index, ratios, bench: kg(ratios.bench), squat: kg(ratios.squat), deadlift: kg(ratios.deadlift) };
+      }),
+      running: RANK_META.map((meta, index) => ({
+        ...meta,
+        index,
+        fiveKm: RUNNING_TIMES[sex][meta.key][0],
+        tenKm: RUNNING_TIMES[sex][meta.key][1],
+      })),
+      hyrox: RANK_META.map((meta, index) => ({ ...meta, index, seconds: HYROX_TIMES[sex][meta.key] })),
+    };
+  }
+  let tables = rankTables();
+  const RANK_CLASSES = RANK_META.map((rank) => `rank-${rank.key}`);
   const statusElement = document.querySelector("[data-performance-status]");
 
   function setStatus(message, state) {
@@ -202,7 +262,7 @@
 
   function strengthRank(data) {
     let current = null;
-    STRENGTH_RANKS.forEach((rank) => {
+    tables.strength.forEach((rank) => {
       if (
         data.bench >= rank.bench &&
         data.squat >= rank.squat &&
@@ -215,7 +275,7 @@
 
   function runningRank(data) {
     let current = null;
-    RUNNING_RANKS.forEach((rank) => {
+    tables.running.forEach((rank) => {
       if (
         parseDuration(data.fiveKm) <= parseDuration(rank.fiveKm) &&
         parseDuration(data.tenKm) <= parseDuration(rank.tenKm)
@@ -227,8 +287,8 @@
 
   function hyroxRank(data) {
     const seconds = parseDuration(data.hyrox);
-    let current = seconds > 0 ? HYROX_RANKS[1] : null;
-    HYROX_RANKS.slice(2).forEach((rank) => {
+    let current = seconds > 0 ? tables.hyrox[1] : null;
+    tables.hyrox.slice(2).forEach((rank) => {
       if (seconds <= rank.seconds) current = rank;
     });
     return current;
@@ -350,7 +410,62 @@
     }
   }
 
+  const ratio = (value) => `×${String(value).replace(".", ",")}`;
+  const LIFT_LABELS = { bench: "Développé couché", squat: "Squat", deadlift: "Soulevé de terre" };
+
+  // Écrit les seuils (calculés pour le poids et le sexe du profil) dans les
+  // échelles de rangs, les cartes de l'accueil et les objectifs.
+  function renderThresholds() {
+    document.querySelectorAll("[data-performance-ranks]").forEach((list) => {
+      const system = list.dataset.performanceRanks;
+      list.querySelectorAll("[data-rank-key]").forEach((row) => {
+        const threshold = row.querySelector(".rank-threshold");
+        if (!threshold) return;
+        if (system === "strength") {
+          const rank = tables.strength.find((r) => r.key === row.dataset.rankKey);
+          if (rank) threshold.textContent = ["bench", "squat", "deadlift"].map((lift) => `${LIFT_LABELS[lift]} ${formatWeight(rank[lift])} kg (${ratio(rank.ratios[lift])})`).join(" · ");
+        } else if (system === "running") {
+          const rank = tables.running.find((r) => r.key === row.dataset.rankKey);
+          if (rank) threshold.textContent = `5 km ≤ ${rank.fiveKm} · 10 km ≤ ${rank.tenKm}`;
+        }
+      });
+    });
+    document.querySelectorAll("[data-rank-basis]").forEach((element) => {
+      element.textContent = tables.athlete.saved
+        ? `Seuils calculés pour ton profil : ${formatWeight(tables.athlete.weight)} kg, ${tables.sex}.`
+        : `Seuils calculés pour ${formatWeight(tables.athlete.weight)} kg (homme) ; renseigne ton poids dans le Dashboard pour les tiens.`;
+    });
+    document.querySelectorAll('[data-rank-system="strength"] [data-rank-select] option').forEach((option) => {
+      const rank = tables.strength.find((r) => r.key === option.value);
+      if (!rank) return;
+      ["bench", "squat", "deadlift"].forEach((lift) => { option.dataset[lift] = String(rank[lift]); });
+    });
+    document.querySelectorAll('[data-rank-system="running"] [data-rank-select] option').forEach((option) => {
+      const rank = tables.running.find((r) => r.key === option.value);
+      if (!rank) return;
+      option.dataset.fiveKm = rank.fiveKm;
+      option.dataset.tenKm = rank.tenKm;
+      delete option.dataset.fiveKmLabel;
+      delete option.dataset.tenKmLabel;
+    });
+    document.querySelectorAll('[data-rank-system="hyrox"] [data-rank-select] option').forEach((option) => {
+      const rank = tables.hyrox.find((r) => r.key === option.value);
+      if (rank && rank.seconds) option.dataset.targetTime = canonicalHyroxTime(rank.seconds);
+    });
+    document.querySelectorAll("[data-rank-value]").forEach((element) => {
+      const [system, key, metric] = element.dataset.rankValue.split(":");
+      const rank = tables[system]?.find((r) => r.key === key);
+      if (!rank) return;
+      element.textContent = system === "strength" ? formatWeight(rank[metric]) : system === "running" ? rank[metric] : formatHyroxTime(rank.seconds);
+    });
+    document.querySelectorAll("[data-performance-progress][data-target-rank]").forEach((item) => {
+      const rank = tables.strength.find((r) => r.key === item.dataset.targetRank);
+      if (rank && item.dataset.performanceProgress === "strength") item.dataset.targetValue = String(rank[item.dataset.performanceMetric]);
+    });
+  }
+
   function render(data) {
+    renderThresholds();
     const ranks = getRanks(data);
 
     document
@@ -520,8 +635,19 @@
     }
   });
 
+  const refreshTables = () => {
+    tables = rankTables();
+    render(activeData);
+    document.querySelectorAll("[data-rank-select]").forEach((select) => select.dispatchEvent(new Event("change")));
+  };
+  window.addEventListener("luxafit:profilechange", refreshTables);
+  window.addEventListener("storage", (event) => {
+    if (event.key === PROFILE_KEY) refreshTables();
+  });
+
   window.luxaFitPerformance = Object.freeze({
     getDefaults: () => ({ ...DEFAULTS }),
     getPerformance: () => ({ ...activeData }),
+    getRankTables: (sex) => rankTables(sex),
   });
 })();

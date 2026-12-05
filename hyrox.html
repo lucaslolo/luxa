@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#080908" />
     <meta
       name="description"
-      content="Mon objectif HYROX et l'espace dédié à mon programme pour progresser jusqu'au rang Chad."
+      content="Mon objectif HYROX sub 1h, un programme de 8 semaines (course, force, stations) et l'analyse de tes splits pour cibler tes points faibles."
     />
-    <title>Mon objectif HYROX — LUXA FIT</title>
+    <title>Préparation HYROX : programme et analyse — LUXA FIT</title>
     <link rel="canonical" href="https://luxaweb.netlify.app/hyrox" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="LUXA FIT" />
-    <meta property="og:title" content="Mon objectif HYROX — LUXA FIT" />
-    <meta property="og:description" content="Mon objectif HYROX et l'espace dédié à mon programme pour progresser jusqu'au rang Chad." />
+    <meta property="og:title" content="Préparation HYROX : programme et analyse — LUXA FIT" />
+    <meta property="og:description" content="Mon objectif HYROX sub 1h, un programme de 8 semaines (course, force, stations) et l'analyse de tes splits pour cibler tes points faibles." />
     <meta property="og:url" content="https://luxaweb.netlify.app/hyrox" />
     <meta property="og:image" content="https://luxaweb.netlify.app/assets/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -88,10 +88,12 @@
         <p class="eyebrow">01 — MON PROGRAMME HYROX</p>
         <h2>Un entraînement<br /><em>complet et hybride.</em></h2>
         <p class="detail-body">
-          Ce bloc de huit semaines combine course, force SBD, stations HYROX
-          et enchaînements sous fatigue. Il est organisé autour de quatre
-          séances par semaine, avec une semaine allégée. Sélectionne une
-          semaine pour afficher ses séances.
+          Ce bloc de huit semaines part de tes splits : il fixe un temps cible
+          pour la course, chaque station et la roxzone selon le rang visé, puis
+          concentre le travail sur tes plus gros écarts. Plus le rang est
+          élevé, plus le volume et l'intensité augmentent (de quatre à six
+          séances par semaine). Les charges et les allures s'appuient sur ton
+          squat, ton développé couché et tes chronos 5 km et 10 km.
         </p>
         <div data-profile-notice data-profile-context="hyrox"></div>
         <fieldset class="hyrox-profile-controls hyrox-program-profile">
@@ -120,6 +122,16 @@
                 <option value="men">Homme</option>
                 <option value="women">Femme</option>
                 <option value="mixed">Mixte</option>
+              </select>
+            </label>
+            <label class="performance-field" for="hyrox-program-target">
+              Rang visé
+              <select id="hyrox-program-target" data-hyrox-program-target>
+                <option value="auto">Rang suivant</option>
+                <option value="or">Or · 1h45</option>
+                <option value="elite">Elite · 1h20</option>
+                <option value="champion">Champion · 1h08</option>
+                <option value="chad">Chad · 58 min</option>
               </select>
             </label>
           </div>
@@ -182,12 +194,12 @@
             <p class="field-hint" data-hyrox-sbd-status></p>
           </div>
           <div class="dashboard-form hyrox-program-guide">
-            <p class="eyebrow">LES 4 PILIERS DU BLOC</p>
+            <p class="eyebrow">COMMENT LE BLOC EST CALCULÉ</p>
             <ul>
-              <li><strong>Force</strong> — SBD et travail de jambes.</li>
-              <li><strong>Course</strong> — intervalles et sortie facile.</li>
-              <li><strong>Stations</strong> — pratique des mouvements HYROX.</li>
-              <li><strong>Fatigue</strong> — courir après les stations.</li>
+              <li><strong>Cibles</strong> — le chrono du rang visé réparti par segment.</li>
+              <li><strong>Lacunes</strong> — tes 3 plus gros écarts reçoivent le travail ciblé.</li>
+              <li><strong>Force</strong> — squat et développé couché comparés à ton poids.</li>
+              <li><strong>Course</strong> — allures tirées de tes chronos 5 km et 10 km.</li>
             </ul>
           </div>
         </div>
@@ -223,9 +235,9 @@
           data-hyrox-analysis
           aria-labelledby="hyrox-splits-title"
         >
-                <h4 id="hyrox-splits-title">
+                <h3 id="hyrox-splits-title">
                   Les 8 stations et mes performances
-                </h4>
+                </h3>
                 <fieldset class="hyrox-profile-controls">
                   <legend>Profil de course</legend>
                   <div class="hyrox-profile-grid">
@@ -380,14 +392,14 @@
                   fournies.
                 </p>
                 <div class="hyrox-analysis" aria-labelledby="hyrox-analysis-title">
-                  <h5 id="hyrox-analysis-title">Analyse des points faibles</h5>
+                  <h4 id="hyrox-analysis-title">Analyse des points faibles</h4>
                   <div class="hyrox-analysis-grid">
                     <article
                       class="hyrox-analysis-card is-critical"
                       data-hyrox-analysis-card="primary"
                     >
                       <span class="hyrox-analysis-status">IMPORTANT</span>
-                      <h6>Station à prioriser</h6>
+                      <h5>Station à prioriser</h5>
                       <p data-hyrox-analysis-primary></p>
                     </article>
                     <article
@@ -395,7 +407,7 @@
                       data-hyrox-analysis-card="running"
                     >
                       <span class="hyrox-analysis-status">ATTENTION</span>
-                      <h6>Régularité en course</h6>
+                      <h5>Régularité en course</h5>
                       <p data-hyrox-analysis-running></p>
                     </article>
                     <article
@@ -403,7 +415,7 @@
                       data-hyrox-analysis-card="secondary"
                     >
                       <span class="hyrox-analysis-status">ATTENTION</span>
-                      <h6>Stations à surveiller</h6>
+                      <h5>Stations à surveiller</h5>
                       <p data-hyrox-analysis-secondary></p>
                     </article>
                     <article
@@ -411,7 +423,7 @@
                       data-hyrox-analysis-card="positive"
                     >
                       <span class="hyrox-analysis-status">BON</span>
-                      <h6>Repère positif</h6>
+                      <h5>Repère positif</h5>
                       <p data-hyrox-analysis-positive></p>
                     </article>
                   </div>
@@ -443,7 +455,11 @@
           </div>
           <div>
             <span class="footer-title">Ce qui m'a aidé</span>
-            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a><a href="dashboard.html">Dashboard</a>
+            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
+          </div>
+          <div>
+            <span class="footer-title">Mon espace</span>
+            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

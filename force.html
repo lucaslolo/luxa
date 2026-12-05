@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#080908" />
     <meta
       name="description"
-      content="Mes objectifs de force en développé couché, squat et soulevé de terre, avec mes charges actuelles et mes prochaines cibles."
+      content="Squat, développé couché, soulevé de terre : mes objectifs de force et un bloc SBD de 4 semaines calculé sur tes 1RM, avec RPE et adaptation à ton profil."
     />
-    <title>Mes objectifs de force — LUXA FIT</title>
+    <title>Programme force SBD personnalisé — LUXA FIT</title>
     <link rel="canonical" href="https://luxaweb.netlify.app/force" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="LUXA FIT" />
-    <meta property="og:title" content="Mes objectifs de force — LUXA FIT" />
-    <meta property="og:description" content="Mes objectifs de force en développé couché, squat et soulevé de terre, avec mes charges actuelles et mes prochaines cibles." />
+    <meta property="og:title" content="Programme force SBD personnalisé — LUXA FIT" />
+    <meta property="og:description" content="Squat, développé couché, soulevé de terre : mes objectifs de force et un bloc SBD de 4 semaines calculé sur tes 1RM, avec RPE et adaptation à ton profil." />
     <meta property="og:url" content="https://luxaweb.netlify.app/force" />
     <meta property="og:image" content="https://luxaweb.netlify.app/assets/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -202,27 +202,33 @@
             <span data-performance-display="bench">135</span> kg au développé
             couché, <span data-performance-display="squat">170</span> kg au
             squat et <span data-performance-display="deadlift">215</span> kg au
-            soulevé de terre. Mes prochaines cibles : 140 kg, 180 kg et 220 kg,
-            soit les seuils du rang Chad.
+            soulevé de terre. Mes cibles sont les seuils du rang Chad, qui
+            correspond au top 1 % :
+            <span data-rank-value="strength:chad:bench">122,5</span> kg,
+            <span data-rank-value="strength:chad:squat">175</span> kg et
+            <span data-rank-value="strength:chad:deadlift">210</span> kg à mon
+            poids de corps.
           </p>
           <div class="progress-list">
             <div
               class="progress-item"
               data-performance-progress="strength"
               data-performance-metric="bench"
+              data-target-rank="chad"
               data-performance-label="Développé couché"
-              data-target-value="140"
+              data-target-value="122.5"
             >
               <div class="progress-heading">
                 <span>Développé couché</span
                 ><strong
-                  ><span data-performance-current>135 kg</span> / 140 kg</strong
+                  ><span data-performance-current>135 kg</span> /
+                  <span data-rank-value="strength:chad:bench">122,5</span> kg</strong
                 >
               </div>
               <div
                 class="progress-track"
                 role="progressbar"
-                aria-label="Développé couché vers 140 kg"
+                aria-label="Développé couché vers le rang Chad"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="96"
@@ -230,7 +236,8 @@
                 <span style="--progress: 96%"></span>
               </div>
               <div class="progress-meta">
-                <span>Objectif : 140 kg</span
+                <span>Objectif Chad :
+                  <span data-rank-value="strength:chad:bench">122,5</span> kg</span
                 ><b data-performance-percent>96%</b>
               </div>
             </div>
@@ -238,19 +245,21 @@
               class="progress-item"
               data-performance-progress="strength"
               data-performance-metric="squat"
+              data-target-rank="chad"
               data-performance-label="Squat"
-              data-target-value="180"
+              data-target-value="175"
             >
               <div class="progress-heading">
                 <span>Squat</span
                 ><strong
-                  ><span data-performance-current>170 kg</span> / 180 kg</strong
+                  ><span data-performance-current>170 kg</span> /
+                  <span data-rank-value="strength:chad:squat">175</span> kg</strong
                 >
               </div>
               <div
                 class="progress-track"
                 role="progressbar"
-                aria-label="Squat vers 180 kg"
+                aria-label="Squat vers le rang Chad"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="94"
@@ -258,7 +267,8 @@
                 <span style="--progress: 94%"></span>
               </div>
               <div class="progress-meta">
-                <span>Objectif : 180 kg</span
+                <span>Objectif Chad :
+                  <span data-rank-value="strength:chad:squat">175</span> kg</span
                 ><b data-performance-percent>94%</b>
               </div>
             </div>
@@ -266,19 +276,21 @@
               class="progress-item"
               data-performance-progress="strength"
               data-performance-metric="deadlift"
+              data-target-rank="chad"
               data-performance-label="Soulevé de terre"
-              data-target-value="220"
+              data-target-value="210"
             >
               <div class="progress-heading">
                 <span>Soulevé de terre</span
                 ><strong
-                  ><span data-performance-current>215 kg</span> / 220 kg</strong
+                  ><span data-performance-current>215 kg</span> /
+                  <span data-rank-value="strength:chad:deadlift">210</span> kg</strong
                 >
               </div>
               <div
                 class="progress-track"
                 role="progressbar"
-                aria-label="Soulevé de terre vers 220 kg"
+                aria-label="Soulevé de terre vers le rang Chad"
                 aria-valuemin="0"
                 aria-valuemax="100"
                 aria-valuenow="98"
@@ -286,7 +298,8 @@
                 <span style="--progress: 98%"></span>
               </div>
               <div class="progress-meta">
-                <span>Objectif : 220 kg</span
+                <span>Objectif Chad :
+                  <span data-rank-value="strength:chad:deadlift">210</span> kg</span
                 ><b data-performance-percent>98%</b>
               </div>
             </div>
@@ -304,9 +317,11 @@
         <p class="eyebrow">03 — MES RANGS</p>
         <h2 id="force-ranks-title">La force a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
-          Échelle personnelle, sans valeur de classement officiel. Pour valider
-          un rang, il faut atteindre les trois seuils de la ligne ; le rang
-          global suit le mouvement le moins avancé.
+          Échelle personnelle, sans valeur de classement officiel. Les seuils
+          sont des multiples du poids de corps et le rang Chad vise le top 1 %.
+          Pour valider un rang, il faut atteindre les trois seuils de la ligne ;
+          le rang global suit le mouvement le moins avancé.
+          <span data-rank-basis></span>
         </p>
         <ul
           class="rank-ladder"
@@ -319,7 +334,7 @@
               ><strong>Bronze</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 70 kg · Squat 90 kg · Soulevé de terre 110 kg
+              Développé couché 52,5 kg (×0,75) · Squat 70 kg (×1) · Soulevé de terre 87,5 kg (×1,25)
             </p>
           </li>
           <li class="rank-row" data-rank-key="argent">
@@ -328,7 +343,7 @@
               ><strong>Argent</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 90 kg · Squat 115 kg · Soulevé de terre 145 kg
+              Développé couché 62,5 kg (×0,9) · Squat 87,5 kg (×1,25) · Soulevé de terre 105 kg (×1,5)
             </p>
           </li>
           <li class="rank-row" data-rank-key="or">
@@ -337,7 +352,7 @@
               ><strong>Or</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 105 kg · Squat 135 kg · Soulevé de terre 165 kg
+              Développé couché 77,5 kg (×1,1) · Squat 105 kg (×1,5) · Soulevé de terre 130 kg (×1,85)
             </p>
           </li>
           <li class="rank-row" data-rank-key="elite">
@@ -346,7 +361,7 @@
               ><strong>Elite</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 120 kg · Squat 150 kg · Soulevé de terre 185 kg
+              Développé couché 87,5 kg (×1,25) · Squat 122,5 kg (×1,75) · Soulevé de terre 150 kg (×2,15)
             </p>
           </li>
           <li class="rank-row" data-rank-key="champion">
@@ -355,7 +370,7 @@
               ><strong>Champion</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 130 kg · Squat 160 kg · Soulevé de terre 200 kg
+              Développé couché 105 kg (×1,5) · Squat 147,5 kg (×2,1) · Soulevé de terre 175 kg (×2,5)
             </p>
           </li>
           <li class="rank-row" data-rank-key="chad">
@@ -364,7 +379,7 @@
               ><strong>Chad</strong>
             </div>
             <p class="rank-threshold">
-              Développé couché 140 kg · Squat 180 kg · Soulevé de terre 220 kg
+              Développé couché 122,5 kg (×1,75) · Squat 175 kg (×2,5) · Soulevé de terre 210 kg (×3)
             </p>
           </li>
         </ul>
@@ -438,7 +453,11 @@
           </div>
           <div>
             <span class="footer-title">Ce qui m'a aidé</span>
-            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a><a href="dashboard.html">Dashboard</a>
+            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
+          </div>
+          <div>
+            <span class="footer-title">Mon espace</span>
+            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

@@ -31,6 +31,7 @@
     lastSync: null,
     error: "",
     recovery: false,
+    completeness: null,
   };
   let client = null;
   let clientPromise = null;
@@ -212,7 +213,8 @@
   }
 
   async function pushProfile(profile) {
-    await check(client.from("profiles").update(profileToRow(profile)).eq("id", state.user.id));
+    // upsert : crée la ligne si le déclencheur d'inscription ne l'a pas fait.
+    await check(client.from("profiles").upsert({ id: state.user.id, ...profileToRow(profile) }));
   }
   async function pushPerformance(data) {
     const row = performanceToRow(data);
@@ -235,8 +237,16 @@
       state.lastSync = new Date();
     } catch (error) {
       console.error("Synchronisation LUXA FIT impossible.", error);
-      state.error = "La synchronisation a échoué. Tes données restent enregistrées sur cet appareil.";
+      const message = (error && error.message) || "";
+      state.error = /permission denied|42501/i.test(message + (error && error.code))
+        ? "Le serveur refuse l'enregistrement : exécute le fichier supabase/migrations/20261206000000_grant_authenticated.sql dans le SQL Editor de Supabase."
+        : `La synchronisation a échoué (${message || "erreur inconnue"}). Tes données restent enregistrées sur cet appareil.`;
     } finally {
+      state.completeness = {
+        profile: Boolean(readJson(KEYS.profile)),
+        performance: Boolean(readJson(KEYS.performance)),
+        hyrox: Boolean(readJson(KEYS.hyrox)),
+      };
       state.syncing = false;
       emit();
     }

@@ -80,6 +80,38 @@
         ? `Dernière synchronisation : ${formatDate(state.lastSync)}. Chaque modification du Dashboard est envoyée automatiquement.`
         : "Chaque modification du Dashboard est envoyée automatiquement.";
     }
+    renderChecklist(state.completeness);
+  }
+
+  // Indique ce qui est déjà enregistré sur le compte et ce qui reste à remplir.
+  function renderChecklist(completeness) {
+    const list = document.querySelector("[data-account-checklist]");
+    if (!list) return;
+    list.replaceChildren();
+    if (!completeness) return;
+    [
+      ["profile", "Profil (âge, poids, objectif…)", "dashboard.html#profil"],
+      ["performance", "Performances (SBD, 5 km, 10 km, HYROX)", "dashboard.html#saisie"],
+      ["hyrox", "Temps de course HYROX détaillés (facultatif)", "dashboard.html#hyrox-performance"],
+    ].forEach(([key, label, href]) => {
+      const item = document.createElement("li");
+      const done = completeness[key];
+      item.className = done ? "is-done" : "is-missing";
+      const text = document.createElement("span");
+      text.textContent = label;
+      item.append(text);
+      if (done) {
+        const tag = document.createElement("small");
+        tag.textContent = "Enregistré";
+        item.append(tag);
+      } else {
+        const link = document.createElement("a");
+        link.href = href;
+        link.textContent = "Renseigner ↗";
+        item.append(link);
+      }
+      list.append(item);
+    });
   }
 
   let historyLoadedFor = null;

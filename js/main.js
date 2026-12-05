@@ -238,13 +238,14 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
           )
             return;
           const percentage = (current / target) * 100;
+          const kg = (value) => value.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
           updateRankProgress(
             item,
             percentage,
-            `Rang ${rank} · ${target} kg`,
-            `${metricLabel} : ${current} sur ${target} kg, rang ${rank}`,
-            `${current} kg sur ${target} kg vers ${rank}, ${Math.round(percentage)} pour cent`,
-            String(target),
+            `Rang ${rank} · ${kg(target)} kg`,
+            `${metricLabel} : ${kg(current)} sur ${kg(target)} kg, rang ${rank}`,
+            `${kg(current)} kg sur ${kg(target)} kg vers ${rank}, ${Math.round(percentage)} pour cent`,
+            kg(target),
           );
           return;
         }
@@ -287,8 +288,8 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
     bar.className = "program-print-bar";
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "btn-outline program-print-button";
-    button.textContent = "Imprimer ou enregistrer en PDF";
+    button.className = "btn btn-outline program-print-button";
+    button.textContent = "Imprimer ou enregistrer en PDF ↓";
     button.addEventListener("click", () => {
       document.body.classList.add("is-printing-program");
       container.classList.add("is-print-target");
@@ -314,4 +315,62 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
       .querySelectorAll(".is-print-target")
       .forEach((element) => element.classList.remove("is-print-target"));
   });
+})();
+
+// Apparition douce des blocs au défilement (désactivée si l'utilisateur
+// préfère réduire les animations ou si le navigateur ne la gère pas).
+(() => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced || !("IntersectionObserver" in window)) return;
+
+  const selectors = [
+    ".section-heading",
+    ".socials-heading",
+    ".program-steps li",
+    ".program-card",
+    ".program-cta",
+    ".pillar-card",
+    ".journey-card",
+    ".social-card",
+    ".lesson-card",
+    ".next-chapter-copy",
+    ".hyrox-scoreboard",
+    ".detail-columns > *",
+    ".text-panel > .eyebrow",
+    ".text-panel > h2",
+    ".text-panel > .detail-body",
+    ".detail-cta",
+    ".dashboard-section .section-heading",
+    ".training-card",
+  ];
+  const elements = [...document.querySelectorAll(selectors.join(","))].filter(
+    (element) => !element.closest(".hero, .hero-home, .detail-page-hero, [hidden]"),
+  );
+  if (!elements.length) return;
+
+  // Léger décalage entre les éléments frères (cartes d'une même grille).
+  elements.forEach((element) => {
+    const siblings = [...element.parentElement.children].filter((child) => elements.includes(child));
+    const index = siblings.indexOf(element);
+    element.dataset.reveal = "";
+    if (index > 0) element.style.setProperty("--reveal-delay", `${Math.min(index, 4) * 80}ms`);
+  });
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+  );
+  elements.forEach((element) => observer.observe(element));
+  document.documentElement.classList.add("reveal-ready");
+
+  // Impression : tout afficher immédiatement.
+  window.addEventListener("beforeprint", () =>
+    elements.forEach((element) => element.classList.add("is-visible")),
+  );
 })();

@@ -225,3 +225,16 @@ create policy "HYROX : suppression par son propriétaire"
 -- Les visiteurs non connectés n'ont aucun accès direct aux tables.
 revoke all on public.profiles, public.performances,
   public.performance_history, public.hyrox_race_data from anon;
+
+-- Les utilisateurs connectés accèdent aux tables (filtrées par les règles RLS).
+grant usage on schema public to authenticated;
+
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.performances to authenticated;
+grant select, delete on public.performance_history to authenticated;
+grant select, insert, update, delete on public.hyrox_race_data to authenticated;
+
+-- Le profil ne peut pas être supprimé par l'utilisateur (il l'est avec le compte).
+revoke delete on public.profiles from authenticated;
+-- L'historique n'est écrit que par le déclencheur.
+revoke insert, update on public.performance_history from authenticated;
