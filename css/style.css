@@ -4368,3 +4368,470 @@ h3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   Compte utilisateur
+   ========================================================================== */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+[data-account-view][hidden],
+.account-form[hidden] {
+  display: none !important;
+}
+
+/* Bouton de compte dans l'en-tête */
+.account-cta {
+  gap: 9px;
+}
+.account-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid #77806e;
+  border-radius: 50%;
+}
+.account-cta[data-state="signed-in"] .account-dot {
+  border-color: var(--lime);
+  background: var(--lime);
+  box-shadow: 0 0 10px #c9ff0080;
+}
+.account-cta[data-state="syncing"] .account-dot {
+  border-color: var(--lime);
+  animation: account-pulse 1s ease-in-out infinite;
+}
+.account-cta[data-state="error"] .account-dot {
+  border-color: #ff9076;
+  background: #ff9076;
+}
+.account-cta[aria-current="page"] {
+  border-color: var(--lime);
+}
+@keyframes account-pulse {
+  50% {
+    background: var(--lime);
+  }
+}
+
+/* Boutons secondaires */
+.btn-outline {
+  border: 1px solid #4a5238;
+  background: transparent;
+  color: var(--white);
+  cursor: pointer;
+}
+.btn-outline:hover {
+  border-color: var(--lime);
+  background: #c9ff000d;
+}
+.btn-danger {
+  border-color: #ff907666;
+  color: #ffc2b2;
+}
+.btn-danger:hover {
+  border-color: #ff9076;
+  background: #ff90760f;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+  transform: none;
+}
+.link-button {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #b2b6ad;
+  font: 600 13px var(--font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-button:hover {
+  color: var(--lime);
+}
+
+/* Mise en page */
+.account-section {
+  padding-top: clamp(40px, 5vw, 72px);
+}
+.account-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+  align-items: start;
+  gap: 22px;
+  max-width: 1040px;
+}
+.account-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+.account-card h3,
+.account-message h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 clamp(22px, 2.6vw, 30px) / 1.1 var(--display);
+  text-transform: uppercase;
+}
+.account-card .eyebrow,
+.account-message .eyebrow {
+  margin: 0;
+}
+.account-message {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: 720px;
+  color: #b5b9af;
+  line-height: 1.7;
+}
+.account-message p {
+  margin: 0;
+}
+.account-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid #343a2b;
+  border-radius: 4px;
+  background: #090b08;
+}
+.account-tabs button {
+  padding: 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #a6ad9e;
+  font: 700 13px var(--font);
+  cursor: pointer;
+}
+.account-tabs button[aria-selected="true"] {
+  background: var(--lime);
+  color: #090a06;
+}
+.account-tabs button:focus-visible,
+.password-toggle:focus-visible,
+.link-button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.account-form {
+  display: grid;
+  gap: 16px;
+}
+.account-form .btn {
+  justify-self: start;
+}
+.account-form-intro {
+  margin: 0;
+  color: #b5b9af;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.account-form .performance-input-wrap input {
+  font: 600 15px var(--font);
+}
+.password-toggle {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #a6ad9e;
+  font: 600 12px var(--font);
+  cursor: pointer;
+}
+.password-toggle:hover {
+  color: var(--lime);
+}
+.account-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #a6ad9e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-consent input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--lime);
+}
+.account-benefits {
+  display: grid;
+  gap: 16px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.account-benefits .eyebrow {
+  margin: 0;
+}
+.account-benefits ul {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-benefits li {
+  display: grid;
+  gap: 4px;
+  color: #a6ad9e;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.account-benefits strong {
+  color: var(--white);
+  font: 700 17px var(--display);
+  text-transform: uppercase;
+}
+.account-dashboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.account-card-wide {
+  grid-column: 1 / -1;
+}
+.account-email,
+.account-sync-text {
+  margin: 0;
+  color: #a6ad9e;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.account-inline-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.account-shortcuts a {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid #343a2b;
+  border-radius: 4px;
+  background: #090b08;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+.account-shortcuts a:hover {
+  border-color: var(--lime);
+  transform: translateY(-2px);
+}
+.account-shortcuts strong {
+  color: var(--white);
+  font: 700 18px var(--display);
+  text-transform: uppercase;
+}
+.account-shortcuts span {
+  color: #929b8a;
+  font-size: 12px;
+}
+.account-history-table td {
+  white-space: nowrap;
+}
+.account-danger {
+  border-color: #ff907633;
+}
+.account-danger::before {
+  background: linear-gradient(90deg, #ff9076, transparent 78%);
+}
+.account-danger .eyebrow {
+  color: #ff9076;
+}
+.account-danger .btn {
+  justify-self: start;
+}
+@media (max-width: 900px) {
+  .account-auth,
+  .account-dashboard {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .account-inline-form {
+    grid-template-columns: 1fr;
+  }
+  .account-cta [data-account-label] {
+    max-width: 90px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* ===== Impression des programmes ===== */
+.program-print-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 24px 0 -8px;
+}
+
+.program-print-bar[hidden] {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .header,
+  .footer,
+  .loader,
+  .program-print-bar,
+  .program-week-picker,
+  .skip-link {
+    display: none !important;
+  }
+
+  /* Pendant l'impression d'un programme, seule sa section est imprimée. */
+  body.is-printing-program main > *:not(:has(.is-print-target)) {
+    display: none !important;
+  }
+
+  /* Dans la section imprimée : titre, programme et notes uniquement. */
+  body.is-printing-program
+    section:has(.is-print-target)
+    > :not(.is-print-target):not(.eyebrow):not(h2):not(.small-note) {
+    display: none !important;
+  }
+
+  body.is-printing-program section:has(.is-print-target) {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  body.is-printing-program h2,
+  body.is-printing-program h2 * {
+    color: #000 !important;
+  }
+
+  .sbd-week-card[hidden] {
+    display: block !important;
+  }
+
+  .sbd-week-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #bbb !important;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    margin-bottom: 12px;
+  }
+
+  .sbd-week-card *,
+  .is-print-target * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid #ccc !important;
+  }
+}
+
+/* ===== Sous-navigation du dashboard ===== */
+.dashboard-subnav {
+  position: sticky;
+  top: 78px;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 auto;
+  padding: 12px var(--gutter, 24px);
+  background: rgba(8, 9, 7, 0.92);
+  backdrop-filter: blur(10px);
+  border-block: 1px solid rgba(255, 255, 255, 0.08);
+  scrollbar-width: none;
+}
+
+.dashboard-subnav a {
+  flex: none;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.dashboard-subnav a:hover,
+.dashboard-subnav a:focus-visible {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+
+.dashboard-section,
+#hyrox-performance {
+  scroll-margin-top: 150px;
+}
+
+@media (max-width: 760px) {
+  .dashboard-subnav {
+    top: 70px;
+  }
+}
+
+.profile-summary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.profile-summary-links a {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(200, 255, 0, 0.1);
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.profile-summary-links a:hover {
+  background: rgba(200, 255, 0, 0.2);
+}
+
+@media print {
+  .dashboard-subnav {
+    display: none !important;
+  }
+}

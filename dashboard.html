@@ -54,8 +54,9 @@
         <a href="training.html">Programmes</a>
         <a href="dashboard.html" aria-current="page">Dashboard</a>
       </nav>
-      <a class="header-cta" href="index.html#youtube"
-        >Suivre l'aventure <span aria-hidden="true">↗</span></a
+      <a class="header-cta account-cta" href="compte.html" data-account-link
+        ><span class="account-dot" aria-hidden="true"></span
+        ><span data-account-label>Mon compte</span></a
       ><button
         class="menu-toggle"
         type="button"
@@ -87,6 +88,13 @@
         </div>
       </section>
 
+      <nav class="dashboard-subnav" aria-label="Sections du dashboard">
+        <a href="#profil">01 · Profil</a>
+        <a href="#saisie">02 · Performances</a>
+        <a href="#hyrox-performance">HYROX</a>
+        <a href="compte.html">Mon compte</a>
+      </nav>
+
       <section class="dashboard-section" id="profil">
         <div class="section-heading">
           <div>
@@ -95,7 +103,8 @@
           </div>
           <p class="section-intro">
             Ces informations servent à choisir les exercices, le volume et
-            l'intensité de tes programmes. Elles restent sur cet appareil.
+            l'intensité de tes programmes. Elles sont enregistrées sur cet
+            appareil et synchronisées avec ton compte si tu es connecté.
           </p>
         </div>
         <div class="profile-layout">
@@ -391,8 +400,8 @@
             </fieldset>
             <div class="dashboard-form-footer">
               <p>
-                Les données restent dans le stockage local de ce navigateur et
-                ne se synchronisent pas entre appareils.
+                Enregistré sur cet appareil, et sur ton compte si tu es
+                connecté.
               </p>
               <button class="btn btn-primary" type="submit">
                 Enregistrer mes performances <span>↗</span>
@@ -408,10 +417,10 @@
 
         </div>
         <p class="dashboard-local-note">
-          Cette version fonctionne sans compte ni base de données : les
-          changements sont visibles sur les pages du site depuis le même
-          navigateur et le même appareil. Une synchronisation en ligne pourra
-          être ajoutée plus tard avec une API et une base de données.
+          Sans compte, tes données restent dans ce navigateur. Avec un
+          <a class="text-link" href="compte.html">compte LUXA FIT</a>, ton
+          profil, tes performances, tes temps HYROX et l'historique de tes
+          records sont sauvegardés et retrouvés sur tous tes appareils.
         </p>
       </section>
     </main>
@@ -447,6 +456,8 @@
     <script src="js/athlete-profile.js"></script>
     <script src="js/hyrox-race-data.js"></script>
     <script src="js/hyrox-times.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/account.js"></script>
     <script src="js/main.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>

@@ -276,3 +276,42 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
   select.addEventListener("change", update);
   update();
 });
+
+// Bouton « Imprimer mon programme » au-dessus de chaque programme généré.
+(() => {
+  const containers = document.querySelectorAll(
+    "#sbd-program-results, #running-program-results, #hyrox-program-results, [data-physique-program]",
+  );
+  containers.forEach((container) => {
+    const bar = document.createElement("div");
+    bar.className = "program-print-bar";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn-outline program-print-button";
+    button.textContent = "Imprimer ou enregistrer en PDF";
+    button.addEventListener("click", () => {
+      document.body.classList.add("is-printing-program");
+      container.classList.add("is-print-target");
+      window.print();
+    });
+    bar.append(button);
+    container.before(bar);
+
+    const sync = () => {
+      bar.hidden = container.hidden || !container.children.length;
+    };
+    new MutationObserver(sync).observe(container, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+    });
+    sync();
+  });
+
+  window.addEventListener("afterprint", () => {
+    document.body.classList.remove("is-printing-program");
+    document
+      .querySelectorAll(".is-print-target")
+      .forEach((element) => element.classList.remove("is-print-target"));
+  });
+})();

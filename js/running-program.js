@@ -150,14 +150,25 @@
     });
   }
 
+  // Profil du Dashboard : récupération plus fréquente et volume plus prudent si besoin.
+  function getProfileFlags() {
+    const Profile = window.LuxaAthleteProfile;
+    if (!Profile) return {};
+    const { profile, saved } = Profile.load();
+    return saved ? Profile.flags(profile) : {};
+  }
+
   function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks) {
+    const flags = getProfileFlags();
+    const deloadEvery = flags.senior ? 3 : 4;
+    const growth = flags.lowImpact || flags.cardio ? 1.03 : 1.05;
     const volumes = [];
     let peakVolume = startKm;
 
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
       const isFinal = weekNumber === numberOfWeeks;
-      const isDeload = !isFinal && weekNumber % 4 === 0;
+      const isDeload = !isFinal && weekNumber % deloadEvery === 0;
       let totalKm;
 
       if (index === 0) {
@@ -172,7 +183,7 @@
       } else if (isDeload) {
         totalKm = peakVolume * 0.8;
       } else {
-        peakVolume *= 1.05;
+        peakVolume *= growth;
         totalKm = peakVolume;
       }
 
@@ -385,7 +396,11 @@
       pace,
     )}/km (${formatSpeed(
       pace,
-    )}), en aisance respiratoire (RPE 3–4/10, conversation possible). Ralentis si tu ne peux plus parler confortablement.`;
+    )}), en aisance respiratoire (RPE 3–4/10, conversation possible). Ralentis si tu ne peux plus parler confortablement.${
+      type !== "long" && !context.isDeload
+        ? " Termine par 4 à 6 accélérations progressives de 20 s, récupération complète en marchant."
+        : ""
+    }`;
     return { distanceKm: distance, duration, type: workoutType, description };
   }
 
@@ -481,28 +496,29 @@
     body.append(row);
   }
 
-  function getWorkoutPaces(times, distanceKm, goalPace, progress) {
-    const currentPace = times[distanceKm === 5 ? "fiveKm" : "tenKm"] / distanceKm;
-    const fiveKmPace = Math.min(times.fiveKm / 5, currentPace);
-    const paceGap = Math.max(0, currentPace - goalPace);
-    const trainingRacePace = currentPace - paceGap * 0.25 * progress;
-    const intervalPace =
-      distanceKm === 5
-        ? Math.max(fiveKmPace - 5, trainingRacePace - 5)
-        : Math.max(fiveKmPace + 5, trainingRacePace - 10);
-    const tempoPace = Math.max(
-      fiveKmPace + 10,
-      trainingRacePace + (distanceKm === 5 ? 15 : 5),
-    );
-    const easyPace = currentPace + (distanceKm === 5 ? 75 : 60);
+  // Allures de Jack Daniels calculées sur le VDOT du chrono de la distance
+  // visée. Le VDOT d'entraînement monte d'un point toutes les 4 semaines,
+  // sans dépasser celui de l'objectif.
+  function getVdots(times, distanceKm, goalTimeSeconds) {
+    const science = window.LuxaTrainingScience;
+    const current = science.vdot(distanceKm * 1000, times[distanceKm === 5 ? "fiveKm" : "tenKm"]);
+    const goal = science.vdot(distanceKm * 1000, goalTimeSeconds);
+    return { current, goal };
+  }
 
+  function getWorkoutPaces(times, distanceKm, goalPace, weekIndex) {
+    const science = window.LuxaTrainingScience;
+    const currentPace = times[distanceKm === 5 ? "fiveKm" : "tenKm"] / distanceKm;
+    const { current, goal } = getVdots(times, distanceKm, goalPace * distanceKm);
+    const gain = Math.min(Math.max(0, goal - current), Math.floor(weekIndex / 4));
+    const paces = science.paces(current + gain);
     return {
       currentPace,
-      easyPace,
-      longPace: easyPace + 10,
-      intervalPace,
-      recoveryPace: easyPace + 20,
-      tempoPace,
+      easyPace: paces.easyFast,
+      longPace: (paces.easyFast + paces.easySlow) / 2,
+      intervalPace: paces.interval,
+      recoveryPace: paces.easySlow,
+      tempoPace: paces.threshold,
     };
   }
 
@@ -551,9 +567,12 @@
     );
 
     const fasterByPercent = (currentPace / goalPace - 1) * 100;
-    let insight = `Allure facile de départ : ${formatPace(
-      currentPace + (settings.distanceKm === 5 ? 75 : 60),
-    )}/km environ. Les allures rapides progressent prudemment vers l'objectif; la majorité du volume reste facile.`;
+    const science = window.LuxaTrainingScience;
+    const vdots = getVdots(times, settings.distanceKm, settings.goalTimeSeconds);
+    const startPaces = science.paces(vdots.current);
+    const otherDistance = settings.distanceKm === 5 ? 10 : 5;
+    const decimal = (value) => value.toFixed(1).replace(".", ",");
+    let insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Allures de départ : facile ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km, seuil ${formatPace(startPaces.threshold)}/km, intervalles ${formatPace(startPaces.interval)}/km. Ce niveau correspond à ${formatDuration(science.predict(vdots.current, otherDistance * 1000))} sur ${otherDistance} km. Environ 80 % du volume reste en endurance facile.`;
     if (fasterByPercent > 8) {
       insight += ` Ton objectif demande une amélioration de vitesse d'environ ${Math.round(
         fasterByPercent,
@@ -585,18 +604,18 @@
             : week.weekNumber > settings.weeks * 0.65
               ? "Développement spécifique"
               : "Développement";
-      const paceProgress = week.index / Math.max(1, settings.weeks - 1);
       const paces = getWorkoutPaces(
         times,
         settings.distanceKm,
         goalPace,
-        paceProgress,
+        week.index,
       );
       const workouts = getWeekWorkouts(week, {
         ...settings,
         ...paces,
         goalTimeSeconds: settings.goalTimeSeconds,
         goalPace,
+        isDeload: week.isDeload || week.isFinal,
       });
       const actualWeekKm = workouts.reduce(
         (sum, workout) => sum + workout.distanceKm,

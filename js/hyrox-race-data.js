@@ -281,6 +281,8 @@
     }
     currentData = nextData;
     loadWarning = "";
+    // Prévient la synchronisation du compte (js/account.js).
+    window.dispatchEvent(new CustomEvent("luxafit:hyroxchange"));
   }
 
   function updateSegment(id, seconds) {

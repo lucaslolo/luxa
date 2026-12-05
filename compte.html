@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="fr" id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080908" />
+    <meta
+      name="description"
+      content="Crée ton compte LUXA FIT pour retrouver ton profil, tes performances et tes programmes sur tous tes appareils."
+    />
+    <meta name="robots" content="noindex" />
+    <title>Mon compte — LUXA FIT</title>
+    <link rel="canonical" href="https://luxaweb.netlify.app/compte" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="LUXA FIT" />
+    <meta property="og:title" content="Mon compte — LUXA FIT" />
+    <meta property="og:description" content="Crée ton compte LUXA FIT pour retrouver ton profil, tes performances et tes programmes sur tous tes appareils." />
+    <meta property="og:url" content="https://luxaweb.netlify.app/compte" />
+    <meta property="og:image" content="https://luxaweb.netlify.app/assets/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="assets/luxa-logo.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
+    <script>
+      try {
+        if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loader-mark">
+        <img src="assets/luxa-logo.webp" alt="" width="656" height="380" fetchpriority="high" />
+      </div>
+      <p class="loader-caption">CONSTRUIS TA MEILLEURE VERSION</p>
+      <div class="loader-track"><span></span></div>
+      <span class="loader-status">SBD · COURSE À PIED · HYROX</span>
+    </div>
+    <header class="header">
+      <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+        ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="index.html#parcours">Mon parcours</a>
+        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="hyrox.html">HYROX</a>
+        <a href="training.html">Programmes</a>
+        <a href="dashboard.html">Dashboard</a>
+      </nav>
+      <a class="header-cta account-cta" href="compte.html" data-account-link aria-current="page"
+        ><span class="account-dot" aria-hidden="true"></span
+        ><span data-account-label>Mon compte</span></a
+      ><button
+        class="menu-toggle"
+        type="button"
+        aria-label="Ouvrir le menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+    </header>
+        <main id="contenu">
+      <section class="detail-page-hero account-hero">
+        <p class="eyebrow"><span class="dot"></span> ESPACE MEMBRE</p>
+        <h1>MON<br /><em>COMPTE.</em></h1>
+        <p>
+          Crée ton compte pour retrouver ton profil, tes performances et tes
+          programmes sur tous tes appareils.
+        </p>
+      </section>
+
+      <section class="dashboard-section account-section" aria-labelledby="account-title">
+        <h2 class="visually-hidden" id="account-title">Mon compte</h2>
+
+        <div class="account-message" data-account-view="loading">
+          <p>Chargement de ton compte…</p>
+        </div>
+
+        <div class="account-message" data-account-view="unconfigured" hidden>
+          <p class="eyebrow">COMPTES EN PRÉPARATION</p>
+          <h3>Les comptes ne sont pas encore activés.</h3>
+          <p>
+            Tu peux déjà utiliser tout le site : ton profil et tes performances
+            sont enregistrés dans ce navigateur. Les comptes en ligne arrivent
+            bientôt pour les retrouver sur tous tes appareils.
+          </p>
+          <a class="btn btn-primary" href="dashboard.html#profil">Compléter mon profil <span>↗</span></a>
+        </div>
+
+        <div class="account-auth" data-account-view="signed-out" hidden>
+          <div class="dashboard-form account-card">
+            <div class="account-tabs" role="tablist" aria-label="Connexion ou inscription">
+              <button type="button" role="tab" id="tab-signin" aria-controls="panel-signin" aria-selected="true" data-auth-tab="signin">Se connecter</button>
+              <button type="button" role="tab" id="tab-signup" aria-controls="panel-signup" aria-selected="false" tabindex="-1" data-auth-tab="signup">Créer un compte</button>
+            </div>
+
+            <form class="account-form" id="panel-signin" role="tabpanel" aria-labelledby="tab-signin" data-auth-form="signin">
+              <label class="performance-field"
+                >Adresse e-mail
+                <span class="performance-input-wrap"><input name="email" type="email" autocomplete="email" required /></span>
+              </label>
+              <label class="performance-field"
+                >Mot de passe
+                <span class="performance-input-wrap"
+                  ><input name="password" type="password" autocomplete="current-password" required minlength="8" /><button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button></span
+                >
+              </label>
+              <button class="btn btn-primary" type="submit">Se connecter <span>↗</span></button>
+              <button type="button" class="link-button" data-auth-show="reset">Mot de passe oublié ?</button>
+            </form>
+
+            <form class="account-form" id="panel-signup" role="tabpanel" aria-labelledby="tab-signup" data-auth-form="signup" hidden>
+              <label class="performance-field"
+                >Prénom ou pseudo
+                <span class="performance-input-wrap"><input name="displayName" type="text" autocomplete="nickname" required maxlength="60" /></span>
+              </label>
+              <label class="performance-field"
+                >Adresse e-mail
+                <span class="performance-input-wrap"><input name="email" type="email" autocomplete="email" required /></span>
+              </label>
+              <label class="performance-field"
+                >Mot de passe
+                <span class="performance-input-wrap"
+                  ><input name="password" type="password" autocomplete="new-password" required minlength="8" aria-describedby="password-hint" /><button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button></span
+                >
+              </label>
+              <p class="field-hint" id="password-hint">8 caractères minimum.</p>
+              <label class="account-consent">
+                <input type="checkbox" name="consent" required />
+                <span>J'accepte que mes données d'entraînement soient enregistrées pour personnaliser mes programmes.</span>
+              </label>
+              <button class="btn btn-primary" type="submit">Créer mon compte <span>↗</span></button>
+            </form>
+
+            <form class="account-form" data-auth-form="reset" hidden>
+              <p class="account-form-intro">Indique ton e-mail : tu recevras un lien pour choisir un nouveau mot de passe.</p>
+              <label class="performance-field"
+                >Adresse e-mail
+                <span class="performance-input-wrap"><input name="email" type="email" autocomplete="email" required /></span>
+              </label>
+              <button class="btn btn-primary" type="submit">Recevoir le lien <span>↗</span></button>
+              <button type="button" class="link-button" data-auth-show="signin">Retour à la connexion</button>
+            </form>
+
+            <p class="dashboard-status" data-auth-status role="status" aria-live="polite"></p>
+          </div>
+
+          <aside class="account-benefits" aria-label="Avantages du compte">
+            <p class="eyebrow">AVEC UN COMPTE</p>
+            <ul>
+              <li><strong>Tes données partout</strong> Profil, records et temps HYROX synchronisés sur ton téléphone et ton ordinateur.</li>
+              <li><strong>Ton historique</strong> Chaque mise à jour de tes performances est conservée pour suivre ta progression.</li>
+              <li><strong>Des programmes à jour</strong> Physique, force, course et HYROX se recalculent avec tes dernières données.</li>
+            </ul>
+            <p class="small-note">Tes données restent privées : toi seul peux les lire ou les modifier.</p>
+          </aside>
+        </div>
+
+        <div class="account-message" data-account-view="recovery" hidden>
+          <p class="eyebrow">NOUVEAU MOT DE PASSE</p>
+          <h3>Choisis ton nouveau mot de passe.</h3>
+          <form class="account-form" data-auth-form="update-password">
+            <label class="performance-field"
+              >Nouveau mot de passe
+              <span class="performance-input-wrap"
+                ><input name="password" type="password" autocomplete="new-password" required minlength="8" /><button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button></span
+              >
+            </label>
+            <button class="btn btn-primary" type="submit">Enregistrer <span>↗</span></button>
+          </form>
+          <p class="dashboard-status" data-recovery-status role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="account-dashboard" data-account-view="signed-in" hidden>
+          <article class="dashboard-form account-card">
+            <p class="eyebrow">MON IDENTITÉ</p>
+            <h3 data-account-greeting>Bonjour</h3>
+            <p class="account-email" data-account-email></p>
+            <form class="account-inline-form" data-auth-form="display-name">
+              <label class="performance-field"
+                >Prénom ou pseudo
+                <span class="performance-input-wrap"><input name="displayName" type="text" maxlength="60" required /></span>
+              </label>
+              <button class="btn btn-outline" type="submit">Modifier</button>
+            </form>
+            <p class="dashboard-status" data-name-status role="status" aria-live="polite"></p>
+          </article>
+
+          <article class="dashboard-form account-card">
+            <p class="eyebrow">SYNCHRONISATION</p>
+            <h3 data-sync-title>Données synchronisées</h3>
+            <p class="account-sync-text" data-sync-text></p>
+            <div class="account-actions">
+              <button class="btn btn-primary" type="button" data-sync-now>Synchroniser maintenant <span>↻</span></button>
+              <button class="btn btn-outline" type="button" data-sign-out>Se déconnecter</button>
+            </div>
+          </article>
+
+          <article class="dashboard-form account-card account-card-wide">
+            <p class="eyebrow">MES PROGRAMMES</p>
+            <h3>Reprendre l'entraînement</h3>
+            <nav class="account-shortcuts" aria-label="Mes programmes">
+              <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Âge, objectif, douleurs</span></a>
+              <a href="physique.html#programme"><strong>Physique</strong><span>Musculation personnalisée</span></a>
+              <a href="force.html#programme"><strong>Force SBD</strong><span>Squat, développé, soulevé</span></a>
+              <a href="course.html#programme"><strong>Course</strong><span>5 km et 10 km</span></a>
+              <a href="hyrox.html#programme"><strong>HYROX</strong><span>Bloc de 8 semaines</span></a>
+            </nav>
+          </article>
+
+          <article class="dashboard-form account-card account-card-wide">
+            <p class="eyebrow">MON HISTORIQUE</p>
+            <h3>Mes dernières performances</h3>
+            <div class="sbd-table-wrap" data-history>
+              <p class="account-sync-text">Chargement…</p>
+            </div>
+          </article>
+
+          <article class="dashboard-form account-card account-card-wide account-danger">
+            <p class="eyebrow">ZONE SENSIBLE</p>
+            <h3>Effacer mes données en ligne</h3>
+            <p class="account-sync-text">
+              Supprime ton profil, tes performances, ton historique et tes temps
+              HYROX enregistrés en ligne, puis te déconnecte. Ton compte reste
+              actif et les données de cet appareil sont conservées. Pour supprimer définitivement ton
+              compte, contacte LUXA FIT sur Instagram.
+            </p>
+            <button class="btn btn-outline btn-danger" type="button" data-delete-data>Effacer mes données en ligne</button>
+            <p class="dashboard-status" data-delete-status role="status" aria-live="polite"></p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+            ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
+          /></a>
+          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Plan du site">
+          <div>
+            <span class="footer-title">Mon parcours</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a>
+          </div>
+          <div>
+            <span class="footer-title">Ce qui m'a aidé</span>
+            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a><a href="dashboard.html">Dashboard</a>
+          </div>
+          <div>
+            <span class="footer-title">Réseaux</span>
+            <a href="https://www.instagram.com/luxa_fit_/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.tiktok.com/@luxa_fit_" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://www.youtube.com/@luxa_fit" target="_blank" rel="noopener noreferrer">YouTube</a>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>CONSTRUIS TA MEILLEURE VERSION.</span><span>© <span data-year>2026</span> LUXA FIT</span>
+        <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
+      </div>
+    </footer>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/account.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/account-page.js"></script>
+  </body>
+</html>

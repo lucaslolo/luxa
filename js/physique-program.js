@@ -341,6 +341,20 @@
     );
     container.append(heading);
 
+    // Règles de progression communes à toutes les séances.
+    const method = el("div", "program-swaps program-method");
+    method.append(el("p", "eyebrow", "COMMENT PROGRESSER"));
+    const rules = el("ul");
+    [
+      "Double progression : garde la même charge tant que tu n'atteins pas le haut de la fourchette sur toutes les séries, puis ajoute la plus petite charge possible (2,5 kg sur les gros mouvements, 1–2 kg sur l'isolation).",
+      "Tempo : descente contrôlée en 2–3 secondes, pas de rebond, montée franche. Une répétition « trichée » ne compte pas.",
+      "Répétitions en réserve (RIR) : arrête la série quand il t'en reste le nombre indiqué en vrai, pas par fatigue mentale.",
+      "Repos : respecte celui indiqué pour chaque exercice ; plus long sur les mouvements de base, plus court sur l'isolation.",
+      "Note tes charges et tes répétitions à chaque séance : c'est la base pour décider quand augmenter.",
+    ].forEach((text) => rules.append(el("li", "", text)));
+    method.append(rules);
+    container.append(method);
+
     if (replacements.length) {
       const swaps = el("div", "program-swaps");
       swaps.append(el("p", "eyebrow", "EXERCICES REMPLACÉS POUR TOI"));

@@ -376,6 +376,23 @@
         alert.textContent = warning;
         summary.append(alert);
       }
+      if (saved) {
+        const links = document.createElement("nav");
+        links.className = "profile-summary-links";
+        links.setAttribute("aria-label", "Voir mes programmes adaptés");
+        [
+          ["physique.html#programme", "Physique"],
+          ["course.html#programme", "Course"],
+          ["force.html#programme", "SBD"],
+          ["hyrox.html#programme", "HYROX"],
+        ].forEach(([href, label]) => {
+          const link = document.createElement("a");
+          link.href = href;
+          link.textContent = `${label} ↗`;
+          links.append(link);
+        });
+        summary.append(links);
+      }
     }
 
     const initial = load();
@@ -389,6 +406,15 @@
           : "Profil non enregistré : complète-le pour personnaliser tes programmes.",
       initial.error ? "error" : "info",
     );
+
+    // Profil modifié ailleurs (autre onglet ou compte en ligne).
+    window.addEventListener("storage", (event) => {
+      if (event.key !== STORAGE_KEY && event.key !== null) return;
+      const reloaded = load();
+      fill(reloaded.profile);
+      renderSummary(reloaded.profile, reloaded.saved);
+      if (reloaded.saved) setStatus("Profil mis à jour depuis ton compte.", "info");
+    });
 
     // Aperçu en direct pendant la saisie.
     form.addEventListener("input", () => {

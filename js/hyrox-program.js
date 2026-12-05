@@ -270,8 +270,43 @@
     )}.`;
   }
 
+  // Mouvements de force adaptés au profil du Dashboard (âge, douleurs, matériel).
+  const LIFTS = {
+    squat: { label: "Squat", id: "back-squat", pattern: "squat" },
+    bench: { label: "Développé couché", id: "bench", pattern: "hpush" },
+    deadlift: { label: "Soulevé de terre", id: "deadlift", pattern: "hinge" },
+  };
+  function getStrengthProfile() {
+    const Profile = window.LuxaAthleteProfile;
+    const Exercises = window.LuxaExercises;
+    const lifts = {};
+    let conservative = false;
+    if (!Profile || !Exercises) {
+      Object.keys(LIFTS).forEach((key) => { lifts[key] = { substitute: false }; });
+      return { lifts, conservative, swaps: [] };
+    }
+    const { profile, saved } = Profile.load();
+    const flags = saved ? Profile.flags(profile) : {};
+    conservative = Boolean(flags.conservative);
+    const swaps = [];
+    Object.entries(LIFTS).forEach(([key, lift]) => {
+      const exercise = Exercises.find(lift.id);
+      const blocked = saved ? Exercises.blockedBy(exercise, flags) : [];
+      const noEquipment = saved && !exercise.equip.includes(profile.equipment);
+      if (!blocked.length && !noEquipment) {
+        lifts[key] = { substitute: false };
+        return;
+      }
+      const replacement = Exercises.pick(lift.pattern, profile, flags).exercise;
+      lifts[key] = { substitute: true, name: replacement ? replacement.name : lift.label };
+      swaps.push(`${lift.label} → ${lifts[key].name} (${noEquipment ? "matériel" : blocked.map((flag) => Exercises.REASONS[flag]).join(", ")})`);
+    });
+    return { lifts, conservative, swaps };
+  }
+
   function renderProgram(performance) {
     results.replaceChildren();
+    const strengthProfile = getStrengthProfile();
 
     const raceProfile = raceData.analyze();
     const fiveKmPace = performance.fiveKmSeconds / 5;
@@ -350,6 +385,11 @@
       ),
       textElement("p", "hyrox-race-insight", raceInsight),
     );
+    if (strengthProfile.swaps.length) {
+      heading.append(
+        textElement("p", "hyrox-race-insight", `Force adaptée à ton profil : ${strengthProfile.swaps.join(" ; ")}.`),
+      );
+    }
     results.append(heading);
 
     const weekGrid = document.createElement("div");
@@ -385,15 +425,20 @@
 
       const getLoad = (oneRepMax, percentage) =>
         Math.round((oneRepMax * (percentage / 100)) / 2.5) * 2.5;
-      const strengthDetails = hasSavedSbd
-        ? `Squat ${week.squat.sets} × ${week.squat.reps} à ${week.squat.percentage} % du 1RM (≈ ${formatWeight(
-            getLoad(performance.squatMax, week.squat.percentage),
-          )} kg), développé couché 3 × 8 à ${benchPercentages[index]} % (≈ ${formatWeight(
-            getLoad(performance.benchMax, benchPercentages[index]),
-          )} kg), soulevé de terre 3 × 5 à ${deadliftPercentages[index]} % (≈ ${formatWeight(
-            getLoad(performance.deadliftMax, deadliftPercentages[index]),
-          )} kg). Garde 2–3 répétitions en réserve et repose-toi 2–3 min.`
-        : "Sans repères SBD enregistrés : squat 3 × 8, pompes 3 × 8–12 et charnière de hanches 3 × 10, tous à RPE 6. Garde 3 répétitions en réserve.";
+      // Plafond d'intensité pour les profils prudents (âge, cœur, IMC élevé).
+      const cap = (percentage) => (strengthProfile.conservative ? Math.min(percentage, 70) : percentage);
+      const liftText = (key, label, sets, reps, oneRepMax, percentage) => {
+        const lift = strengthProfile.lifts[key];
+        if (lift.substitute) return `${lift.name} ${sets} × 8–10 à RPE 7`;
+        return hasSavedSbd
+          ? `${label} ${sets} × ${reps} à ${cap(percentage)} % du 1RM (≈ ${formatWeight(getLoad(oneRepMax, cap(percentage)))} kg)`
+          : `${label} ${sets} × ${Math.max(reps, 8)} à RPE 6`;
+      };
+      const strengthDetails = `${[
+        liftText("squat", "Squat", week.squat.sets, week.squat.reps, performance.squatMax, week.squat.percentage),
+        liftText("bench", "développé couché", 3, 8, performance.benchMax, benchPercentages[index]),
+        liftText("deadlift", "soulevé de terre", 3, 5, performance.deadliftMax, deadliftPercentages[index]),
+      ].join(", ")}. Garde 2–3 répétitions en réserve et repose-toi 2–3 min.${hasSavedSbd ? "" : " Enregistre tes 1RM dans le Dashboard pour obtenir des charges précises."}`;
       const body = document.createElement("tbody");
       const sessions = [
         [

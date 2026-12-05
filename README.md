@@ -24,10 +24,34 @@ Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessai
 - `netlify.toml` : publication, en-têtes de sécurité et cache
 - `assets/founder-training.jpeg` : photo de sport transmise
 
-## À ne pas confondre avec une version en production
+## Comment les programmes sont construits
 
-Cette étape est une maquette d’interface. Le dashboard enregistre les performances dans le stockage local du navigateur : elles ne sont pas synchronisées entre appareils et ne sont pas envoyées à un serveur. Les comptes, paiements, espace membre, vidéos privées, gestion des formations et base de données ne sont pas encore connectés. Les indicateurs affichés sont des objectifs éditoriaux du cahier des charges et doivent être validés ou actualisés avant publication.
+- **Physique** : split choisi selon le nombre de séances (full body, haut/bas, push/pull/legs), séries et répétitions selon l'objectif, +1 série pour le muscle prioritaire, double progression et bloc de 4 semaines avec semaine allégée.
+- **SBD** : périodisation ondulée (jour lourd, jour de volume, variante technique), charges en % du 1RM et RPE cible, décharge en semaine 4.
+- **Course** : allures calculées par le VDOT (Jack Daniels) à partir des chronos 5 km / 10 km, progression du volume avec semaine de récupération toutes les 3 ou 4 semaines.
+- **HYROX** : course, force et stations combinées ; la séance de force reprend les 1RM SBD.
+- **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
-## Prochaine étape technique
+## Base de données et comptes (Supabase)
 
-Valider la direction graphique et les sections, puis choisir l’architecture de production (interface, serveur/API, base de données, authentification, paiement et hébergement). L’ancien ZIP est conservé séparément comme archive de référence.
+Sans configuration, le site fonctionne comme avant : tout reste dans le navigateur. Pour activer les comptes :
+
+1. Créer un projet sur [supabase.com](https://supabase.com).
+2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS).
+3. Dans **Project Settings → API**, copier la *Project URL* et la clé *anon public* dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
+4. Dans **Authentication → URL Configuration** :
+   - mettre le domaine Netlify en *Site URL* ;
+   - ajouter `https://<ton-domaine>/compte.html` dans *Redirect URLs*, pour la confirmation d'e-mail et le mot de passe oublié.
+5. Dans **Authentication → Providers → Email**, laisser « Confirm email » activé (recommandé).
+
+Fonctionnement :
+
+- À la connexion, les données du compte sont récupérées. Si l'appareil a des données plus récentes, ce sont elles qui sont envoyées.
+- Ensuite, chaque modification est synchronisée automatiquement.
+- Chaque changement de record est historisé côté serveur.
+
+Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
+
+## À valider avant publication
+
+Les paiements, vidéos privées et la gestion des formations ne sont pas encore connectés. Les indicateurs affichés sont des objectifs éditoriaux et doivent être validés avant publication.

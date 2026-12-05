@@ -27,38 +27,88 @@
     deadlift: { label: "Soulevé de terre", libraryId: "deadlift", pattern: "hinge" },
   };
 
-  // Les accessoires renvoient à la bibliothèque : ils sont remplacés
-  // automatiquement s'ils ne conviennent pas au profil.
+  // Périodisation ondulée : chaque mouvement alterne jour lourd, jour de
+  // volume et variante technique. Les accessoires renvoient à la bibliothèque
+  // et sont remplacés automatiquement s'ils ne conviennent pas au profil.
+  const VARIANTS = {
+    technique: {
+      squat: "Squat pause (2 s en bas)",
+      bench: "Développé couché marqué (pause 1 s)",
+      deadlift: "Soulevé de terre tempo (3 s à la descente)",
+    },
+  };
+  const ROLE_LABELS = { heavy: "Lourd", volume: "Volume", technique: "Technique" };
+
   const levels = {
     beginner: {
       label: "Débutant",
       frequency: "3 séances par semaine",
       sessions: [
-        { day: "Jour 1", exercises: ["squat", "bench"], accessories: [{ id: "cable-row", reps: "8–12" }, { id: "plank", reps: "30–45 s" }] },
-        { day: "Jour 2", exercises: ["deadlift", "bench"], accessories: [{ id: "reverse-lunge", reps: "8–10 / jambe" }, { id: "lat-pulldown", reps: "8–12" }] },
-        { day: "Jour 3", exercises: ["squat", "bench"], accessories: [{ id: "hip-thrust", reps: "8–12" }, { id: "face-pull", reps: "12–15" }] },
+        { day: "Jour 1", exercises: [{ lift: "squat", role: "heavy" }, { lift: "bench", role: "volume" }], accessories: [{ id: "cable-row", reps: "8–12" }, { id: "plank", reps: "30–45 s" }] },
+        { day: "Jour 2", exercises: [{ lift: "deadlift", role: "heavy" }, { lift: "bench", role: "heavy" }], accessories: [{ id: "reverse-lunge", reps: "8–10 / jambe" }, { id: "lat-pulldown", reps: "8–12" }] },
+        { day: "Jour 3", exercises: [{ lift: "squat", role: "volume" }, { lift: "bench", role: "technique" }], accessories: [{ id: "hip-thrust", reps: "8–12" }, { id: "face-pull", reps: "12–15" }] },
       ],
+      roles: {
+        heavy: [
+          { sets: 4, reps: 5, percentage: 72.5, rpe: "7" },
+          { sets: 4, reps: 5, percentage: 77.5, rpe: "7–8" },
+          { sets: 4, reps: 3, percentage: 82.5, rpe: "8" },
+          { sets: 2, reps: 3, percentage: 65, rpe: "5–6" },
+        ],
+        volume: [
+          { sets: 3, reps: 8, percentage: 62.5, rpe: "6–7" },
+          { sets: 4, reps: 8, percentage: 65, rpe: "7" },
+          { sets: 4, reps: 6, percentage: 70, rpe: "7–8" },
+          { sets: 2, reps: 6, percentage: 55, rpe: "5" },
+        ],
+        technique: [
+          { sets: 3, reps: 5, percentage: 60, rpe: "6" },
+          { sets: 3, reps: 5, percentage: 62.5, rpe: "6–7" },
+          { sets: 4, reps: 4, percentage: 65, rpe: "7" },
+          { sets: 2, reps: 4, percentage: 55, rpe: "5" },
+        ],
+      },
       weeks: [
-        { phase: "Accumulation", percentage: 65, sets: 3, reps: 5, accessorySets: 2 },
-        { phase: "Progression", percentage: 70, sets: 3, reps: 5, accessorySets: 2 },
-        { phase: "Intensification", percentage: 75, sets: 4, reps: 4, accessorySets: 3 },
-        { phase: "Deload", percentage: 55, sets: 2, reps: 5, accessorySets: 1, deload: true },
+        { phase: "Accumulation", accessorySets: 2, guidance: "Technique propre avant tout : chaque série doit ressembler à la première." },
+        { phase: "Progression", accessorySets: 3, guidance: "Les charges montent : garde les mêmes trajectoires de barre." },
+        { phase: "Intensification", accessorySets: 3, guidance: "Semaine la plus lourde : repose-toi 3 min entre les séries lourdes." },
+        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Volume divisé par deux pour assimiler le bloc. Teste ensuite un nouveau 1RM ou relance le bloc avec des 1RM à +2,5 kg." },
       ],
     },
     expert: {
-      label: "Expert",
+      label: "Intermédiaire et avancé",
       frequency: "4 séances par semaine",
       sessions: [
-        { day: "Jour 1", exercises: ["squat", "bench"], accessories: [{ id: "chest-supported-row", reps: "8–12" }, { id: "pallof", reps: "10–12 / côté" }] },
-        { day: "Jour 2", exercises: ["deadlift"], accessories: [{ id: "leg-curl", reps: "10–15" }, { id: "side-plank", reps: "30–45 s / côté" }] },
-        { day: "Jour 3", exercises: ["squat", "bench"], accessories: [{ id: "bulgarian", reps: "8–10 / jambe" }, { id: "db-lateral", reps: "12–15" }] },
-        { day: "Jour 4", exercises: ["deadlift", "bench"], accessories: [{ id: "lat-pulldown", reps: "8–12" }, { id: "rope-pushdown", reps: "10–15" }] },
+        { day: "Jour 1", exercises: [{ lift: "squat", role: "heavy" }, { lift: "bench", role: "volume" }], accessories: [{ id: "chest-supported-row", reps: "8–12" }, { id: "pallof", reps: "10–12 / côté" }] },
+        { day: "Jour 2", exercises: [{ lift: "deadlift", role: "heavy" }, { lift: "bench", role: "technique" }], accessories: [{ id: "leg-curl", reps: "10–15" }, { id: "side-plank", reps: "30–45 s / côté" }] },
+        { day: "Jour 3", exercises: [{ lift: "squat", role: "technique" }, { lift: "bench", role: "heavy" }], accessories: [{ id: "bulgarian", reps: "8–10 / jambe" }, { id: "db-lateral", reps: "12–15" }] },
+        { day: "Jour 4", exercises: [{ lift: "deadlift", role: "volume" }, { lift: "squat", role: "volume" }, { lift: "bench", role: "volume" }], accessories: [{ id: "lat-pulldown", reps: "8–12" }, { id: "rope-pushdown", reps: "10–15" }] },
       ],
+      roles: {
+        heavy: [
+          { sets: 4, reps: 4, percentage: 77.5, rpe: "7" },
+          { sets: 4, reps: 3, percentage: 82.5, rpe: "7–8" },
+          { sets: 3, reps: 2, percentage: 87.5, rpe: "8–9", note: "puis 1 single à RPE 8 en option" },
+          { sets: 2, reps: 2, percentage: 70, rpe: "6" },
+        ],
+        volume: [
+          { sets: 4, reps: 6, percentage: 67.5, rpe: "7" },
+          { sets: 4, reps: 6, percentage: 70, rpe: "7–8" },
+          { sets: 3, reps: 5, percentage: 75, rpe: "8" },
+          { sets: 2, reps: 5, percentage: 60, rpe: "5–6" },
+        ],
+        technique: [
+          { sets: 3, reps: 4, percentage: 65, rpe: "6–7" },
+          { sets: 4, reps: 3, percentage: 67.5, rpe: "7" },
+          { sets: 4, reps: 3, percentage: 70, rpe: "7–8" },
+          { sets: 2, reps: 3, percentage: 60, rpe: "5–6" },
+        ],
+      },
       weeks: [
-        { phase: "Accumulation", percentage: 70, sets: 3, reps: 5, accessorySets: 2 },
-        { phase: "Progression", percentage: 75, sets: 4, reps: 4, accessorySets: 3 },
-        { phase: "Intensification", percentage: 82.5, sets: 4, reps: 3, accessorySets: 3 },
-        { phase: "Deload", percentage: 60, sets: 2, reps: 3, accessorySets: 1, deload: true },
+        { phase: "Accumulation", accessorySets: 3, guidance: "Volume élevé, intensité modérée : construis la base du bloc." },
+        { phase: "Progression", accessorySets: 3, guidance: "Les charges montent et le volume se stabilise." },
+        { phase: "Intensification", accessorySets: 2, guidance: "Séries courtes et lourdes : moins d'accessoires pour garder de la fraîcheur." },
+        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Décharge, puis test des 1RM ou nouveau bloc avec des 1RM à +2,5 à 5 kg." },
       ],
     },
   };
@@ -239,7 +289,7 @@
         "",
         allSubstituted
           ? `${level.frequency} · mouvements de la barre remplacés par des variantes adaptées à ton profil, charge réglée au ressenti (RPE).`
-          : `${level.frequency} · progression calculée à partir des 1RM du Dashboard${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum pour ton profil" : ""}.`,
+          : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum pour ton profil" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
       ),
     );
     results.append(heading);
@@ -249,10 +299,22 @@
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
 
-    level.weeks.forEach((baseWeek, weekIndex) => {
-      const week = capIntensity
-        ? { ...baseWeek, percentage: Math.min(baseWeek.percentage, 70), reps: Math.max(baseWeek.reps, 5) }
-        : baseWeek;
+    // Prescription d'un rôle pour la semaine, plafonnée pour les profils prudents.
+    const prescriptionFor = (role, weekIndex) => {
+      const base = level.roles[role][weekIndex];
+      return capIntensity
+        ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "" }
+        : base;
+    };
+
+    level.weeks.forEach((week, weekIndex) => {
+      const sub = SUBSTITUTE_WEEKS[weekIndex] || SUBSTITUTE_WEEKS[0];
+      const roleSummary = ["heavy", "volume", "technique"]
+        .map((role) => {
+          const r = prescriptionFor(role, weekIndex);
+          return `${ROLE_LABELS[role]} ${r.sets} × ${r.reps} à ${formatWeight(r.percentage)} %`;
+        })
+        .join(" · ");
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.deload ? " is-deload" : ""}`;
       card.append(
@@ -261,7 +323,7 @@
         createTextElement(
           "p",
           "sbd-week-meta",
-          `${allSubstituted ? `Variantes adaptées · ${week.sets} × ${(SUBSTITUTE_WEEKS[weekIndex] || SUBSTITUTE_WEEKS[0]).reps} · ${(SUBSTITUTE_WEEKS[weekIndex] || SUBSTITUTE_WEEKS[0]).effort}` : `${formatWeight(week.percentage)} % du 1RM · ${week.sets} × ${week.reps}`} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice${week.deload ? " · volume réduit" : ""}`,
+          `${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice. ${week.guidance}`,
         ),
       );
 
@@ -279,21 +341,24 @@
 
       const body = document.createElement("tbody");
       sessions.forEach((session) => {
-        session.exercises.forEach((liftKey) => {
+        session.exercises.forEach(({ lift: liftKey, role }) => {
           const lift = mainLifts[liftKey];
+          const r = prescriptionFor(role, weekIndex);
           const row = document.createElement("tr");
+          row.className = `sbd-role-${role}`;
           createCell(row, "td", session.day, "", headings[0]);
-          createCell(row, "td", lift.name, "", headings[1]);
           if (lift.substitute) {
-            const sub = SUBSTITUTE_WEEKS[weekIndex] || SUBSTITUTE_WEEKS[0];
-            createCell(row, "td", `${week.sets} × ${sub.reps}`, "", headings[2]);
+            createCell(row, "td", `${lift.name} · ${ROLE_LABELS[role].toLowerCase()}`, "", headings[1]);
+            createCell(row, "td", `${r.sets} × ${sub.reps}`, "", headings[2]);
             createCell(row, "td", "—", "", headings[3]);
             createCell(row, "td", sub.effort, "", headings[4]);
           } else {
-            const load = Math.round((maxes[liftKey] * week.percentage) / 100 / 2.5) * 2.5;
-            createCell(row, "td", `${week.sets} × ${week.reps}`, "", headings[2]);
-            createCell(row, "td", `${formatWeight(week.percentage)} %`, "", headings[3]);
-            createCell(row, "td", `${formatWeight(load)} kg`, "", headings[4]);
+            const name = (VARIANTS[role] && VARIANTS[role][liftKey]) || lift.name;
+            const load = Math.round((maxes[liftKey] * r.percentage) / 100 / 2.5) * 2.5;
+            createCell(row, "td", `${ROLE_LABELS[role]} · ${name}`, "", headings[1]);
+            createCell(row, "td", `${r.sets} × ${r.reps}`, "", headings[2]);
+            createCell(row, "td", `${formatWeight(r.percentage)} %`, "", headings[3]);
+            createCell(row, "td", `${formatWeight(load)} kg · RPE ${r.rpe}${r.note ? ` · ${r.note}` : ""}`, "", headings[4]);
           }
           body.append(row);
         });

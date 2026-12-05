@@ -54,8 +54,9 @@
         <a href="training.html">Programmes</a>
         <a href="dashboard.html">Dashboard</a>
       </nav>
-      <a class="header-cta" href="index.html#youtube"
-        >Suivre l'aventure <span aria-hidden="true">↗</span></a
+      <a class="header-cta account-cta" href="compte.html" data-account-link
+        ><span class="account-dot" aria-hidden="true"></span
+        ><span data-account-label>Mon compte</span></a
       ><button
         class="menu-toggle"
         type="button"
@@ -152,7 +153,7 @@
                   required
                 >
                   <option value="beginner">Débutant · 3 séances par semaine</option>
-                  <option value="expert">Expert · 4 séances par semaine</option>
+                  <option value="expert">Intermédiaire et avancé · 4 séances par semaine</option>
                 </select>
               </label>
             </fieldset>
@@ -184,9 +185,10 @@
         ></div>
         <p class="small-note sbd-program-note">
           Les charges sont calculées en pourcentage des 1RM du Dashboard et
-          arrondies aux 2,5 kg les plus proches. Ce bloc est une base générale :
-          le renforcement se fait à RPE 7–8, avec 2–3 répétitions en réserve.
-          Adapte-le à ton expérience, à ta récupération et à ton matériel.
+          arrondies aux 2,5 kg. Le RPE indique l'effort ressenti sur 10 :
+          RPE 8 signifie qu'il te reste environ 2 répétitions en réserve. Si
+          une charge te paraît plus dure que le RPE prévu, baisse-la : le RPE
+          prime sur le pourcentage.
         </p>
       </section>
       <section class="detail-columns" id="progression">
@@ -410,7 +412,7 @@
             ><span>TECHNIQUE</span>
           </div>
         </div>
-      </section>
+      </section>
       <section class="detail-cta">
         <div>
           <p class="eyebrow">LA SUITE DU PARCOURS</p>
@@ -450,6 +452,8 @@
       </div>
     </footer>
     <script src="js/performance.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/account.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
