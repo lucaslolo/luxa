@@ -1,0 +1,256 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+const GOALS_KEY = "luxa-fit-goals-v1";
+const LOG_KEY = "luxa-fit-training-log-v1";
+const PERFORMANCE = {
+  bench: 100,
+  squat: 140,
+  deadlift: 180,
+  fiveKm: "22:30",
+  tenKm: "47:15",
+  hyrox: "1:25:00",
+};
+
+const readStorage = (page, key) =>
+  page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+
+test.describe("Dashboard : améliorer mes performances", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": PERFORMANCE,
+    });
+  });
+
+  test("un objectif SBD réaliste est enregistré, analysé et repris par la page Force", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    await page.getByRole("link", { name: "03 · Améliorer" }).click();
+    const card = page.locator('[data-goal-card="sbd"]');
+    await card.getByLabel("Squat visé").fill("142.5");
+    await card.getByLabel("Date visée").fill(inDays(84));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+
+    await expect(card.locator("[data-goal-status]")).toHaveAttribute(
+      "data-state",
+      "success",
+    );
+    await expect(card.locator(".goal-badge")).toHaveText("Réaliste");
+    await expect(
+      card.getByRole("progressbar", { name: "Squat" }),
+    ).toBeVisible();
+    const goals = await readStorage(page, GOALS_KEY);
+    expect(goals.sbd).toMatchObject({ squat: 142.5, date: inDays(84) });
+
+    // Même objectif, même plan : la page Force l'affiche sans le ressaisir.
+    await page.goto("/force.html");
+    await expect(page.getByLabel("Squat visé")).toHaveValue("142.5");
+    const results = page.locator("#sbd-program-results");
+    await expect(results).toBeVisible();
+    await expect(results.locator(".goal-feasibility")).toContainText(
+      "Réaliste",
+    );
+    // 12 semaines jusqu'à la date, la dernière est le test.
+    const weekSelect = page.getByLabel("Sélectionner une semaine");
+    await expect(weekSelect.locator("option")).toHaveCount(12);
+    await expect(weekSelect.locator("option").last()).toHaveText(
+      "Semaine 12 · Test des objectifs",
+    );
+  });
+
+  test("un objectif irréaliste est signalé avec une explication", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="sbd"]');
+    await card.getByLabel("Squat visé").fill("300");
+    await card.getByLabel("Date visée").fill(inDays(28));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+
+    await expect(card.locator(".goal-badge")).toHaveText("Peu réaliste");
+    await card.getByText("Pourquoi ce verdict ?").click();
+    await expect(card.locator(".coach-analysis")).toContainText(
+      "au-delà du top 1 %",
+    );
+  });
+
+  test("refuse une date trop proche", async ({ page }) => {
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="hyrox"]');
+    await card.getByLabel("Temps visé").fill("1:20:00");
+    await card.getByLabel("Date de la course").fill(inDays(3));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+    await expect(card.locator("[data-goal-status]")).toHaveAttribute(
+      "data-state",
+      "error",
+    );
+    expect(await readStorage(page, GOALS_KEY)).toBeNull();
+  });
+});
+
+test.describe("Suivi des séances", () => {
+  test("Physique : une séance manquée adapte les répétitions suivantes", async ({
+    page,
+  }) => {
+    await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
+    await page.goto("/physique.html");
+    const program = page.locator("[data-physique-program]");
+    const week = program.locator(".sbd-week-card:not([hidden])");
+    const session = week.locator(".custom-session").first();
+
+    await session.getByText("Valider ma séance").click();
+    const firstItem = session.locator(".session-tracker-item").first();
+    await firstItem.getByRole("checkbox").uncheck();
+    await firstItem.getByLabel("Répétitions réussies par série").fill("5");
+    await session
+      .getByRole("button", { name: "Enregistrer la séance" })
+      .click();
+
+    // Le programme est recalculé : la séance est validée et la note apparaît.
+    const updated = program
+      .locator(".sbd-week-card:not([hidden]) .custom-session")
+      .first();
+    await expect(updated.locator(".session-tracker-state")).toContainText(
+      "Validée le",
+    );
+    await expect(updated.locator(".program-adapt-note").first()).toContainText(
+      "Dernière fois : 5 reps",
+    );
+    const log = await readStorage(page, LOG_KEY);
+    expect(log.sessions).toHaveLength(1);
+    expect(log.sessions[0]).toMatchObject({ program: "physique", week: 0 });
+    expect(log.sessions[0].items[0]).toMatchObject({
+      done: false,
+      actual: { reps: 5 },
+    });
+  });
+
+  test("Force SBD : un objectif manqué baisse les charges suivantes", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": PERFORMANCE,
+    });
+    await page.goto("/force.html");
+    await page.getByRole("button", { name: /Générer mon bloc SBD/ }).click();
+    const results = page.locator("#sbd-program-results");
+    const session = results
+      .locator(".sbd-week-card:not([hidden]) .custom-session")
+      .first();
+    await session.getByText("Valider ma séance").click();
+    const squat = session.locator(".session-tracker-item").first();
+    await squat.getByRole("checkbox").uncheck();
+    await squat.getByLabel("Répétitions réussies par série").fill("2");
+    await session
+      .getByRole("button", { name: "Enregistrer la séance" })
+      .click();
+
+    await expect(results.locator(".program-adapt-summary")).toContainText(
+      "Squat −",
+    );
+  });
+
+  test("Course : la vitesse réelle ajuste les allures du plan", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-performance-v1": PERFORMANCE,
+      [GOALS_KEY]: {
+        sbd: null,
+        hyrox: null,
+        running: {
+          distance: 5,
+          time: 1290,
+          date: inDays(56),
+          start: inDays(0),
+          weeklyKm: 25,
+          longestKm: 8,
+          frequency: 3,
+        },
+      },
+    });
+    await page.goto("/course.html");
+    // L'objectif enregistré suffit : le plan s'affiche directement.
+    const results = page.locator("#running-program-results");
+    await expect(results).toBeVisible();
+    await expect(page.getByLabel("Temps visé")).toHaveValue("21:30");
+
+    const session = results
+      .locator(".sbd-week-card:not([hidden]) .custom-session")
+      .nth(1);
+    await session.getByText("Valider ma séance").click();
+    await session.getByRole("checkbox").uncheck();
+    await session.getByRole("spinbutton").fill("12");
+    await session
+      .getByRole("button", { name: "Enregistrer la séance" })
+      .click();
+
+    await expect(results.locator(".program-adapt-summary")).toContainText(
+      "Allures adaptées",
+    );
+    const log = await readStorage(page, LOG_KEY);
+    expect(log.sessions[0].items[0].actual.speed).toBe(12);
+  });
+
+  test("HYROX : un objectif chronométré fixe la durée du programme", async ({
+    page,
+  }) => {
+    await page.goto("/hyrox.html");
+    await page.locator("#hyrox-goal-time").fill("1:25:00");
+    await page.locator("#hyrox-goal-date").fill(inDays(70));
+    await page
+      .getByRole("button", { name: /Enregistrer mon objectif/ })
+      .click();
+
+    const results = page.locator("#hyrox-program-results");
+    await expect(results.locator("h3")).toContainText("course le");
+    await expect(
+      page.getByLabel("Sélectionner une semaine").locator("option"),
+    ).toHaveCount(10);
+    await expect(page.locator("#hyrox-program-target")).toBeDisabled();
+    await expect(
+      results.locator(".sbd-week-card:not([hidden]) .session-tracker"),
+    ).not.toHaveCount(0);
+
+    await page.getByRole("button", { name: "Retirer l'objectif" }).click();
+    await expect(page.locator("#hyrox-program-target")).toBeEnabled();
+  });
+});
+
+test.describe("Mobile : programmes en carrousel", () => {
+  test("les séances d'une semaine se parcourent avec les pastilles J1, J2…", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Carrousel réservé aux écrans étroits.");
+    await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
+    await page.goto("/physique.html");
+    const week = page.locator(".sbd-week-card:not([hidden])");
+    const days = week.locator('[data-mobile-carousel="program-days"]');
+    await expect(days).toHaveAttribute("aria-roledescription", "carrousel");
+
+    const chip = week.getByRole("button", { name: /^Jour 2 ·/ });
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-current", "true");
+    await expect(days.locator(".custom-session").nth(1)).toBeInViewport();
+
+    // Une séance validée est marquée sur sa pastille.
+    const first = days.locator(".custom-session").first();
+    await week.getByRole("button", { name: /^Jour 1 ·/ }).click();
+    await first.getByText("Valider ma séance").click();
+    await first.getByRole("button", { name: "Enregistrer la séance" }).click();
+    await expect(
+      page
+        .locator(".sbd-week-card:not([hidden])")
+        .getByRole("button", { name: /^Jour 1 · .*\(validée\)$/ }),
+    ).toBeVisible();
+  });
+});

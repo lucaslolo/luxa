@@ -41,6 +41,13 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - **Course** : allures calculées par le VDOT (Jack Daniels) à partir des chronos 5 km / 10 km, progression du volume avec semaine de récupération toutes les 3 ou 4 semaines.
 - **HYROX** : part des splits (course, 8 stations, roxzone) et du rang visé (par défaut le rang suivant). Le chrono du rang est réparti en temps cibles par segment, en gardant les segments déjà assez rapides ; les 3 plus gros écarts deviennent les lacunes travaillées chaque semaine. Le niveau du rang fixe le volume (4 à 6 séances, intervalles, tours hybrides, simulation). Squat et développé couché sont comparés au poids de corps pour choisir entre traîneaux lourds ou au poids de course, et ajouter du renforcement du haut du corps ; les allures viennent des chronos 5 km et 10 km. Au-delà de 8 % à gagner, le bloc vise une étape intermédiaire (−6 %).
 
+### Objectifs et suivi intelligent
+
+- **Objectifs** (Dashboard → « Améliorer mes performances », ou directement sur chaque page) : barre visée en SBD, distance et chrono en course, temps final en HYROX, chacun avec une date (entre 7 jours et 24 semaines). Un seul enregistrement est partagé par le Dashboard et les pages.
+- **Faisabilité** : le gain réaliste dépend du niveau, de l'âge et des séances récentes. Pour le SBD : environ 3,5 % par mois pour un débutant, 1,5 % pour un intermédiaire et 0,75 % pour un avancé, avec un ralentissement au-dessus du rang Elite. Pour la course, on suit la progression du VDOT. Pour HYROX, un pourcentage par bloc de 4 semaines selon le chrono. Verdict : déjà atteint, réaliste, ambitieux ou peu réaliste. Un objectif peu réaliste reçoit une date conseillée, et le programme vise la valeur atteignable.
+- **Validation des séances** : on coche chaque objectif atteint. Sinon, on saisit les répétitions et la charge, les tours ou le temps. Pour la course, on saisit la vitesse en km/h.
+- **Adaptation** (à partir de la semaine en cours) : charges SBD et HYROX recalculées sur le 1RM estimé (Epley) des 3 dernières séances, entre −10 % et +5 %. Répétitions Physique calées sur la dernière séance manquée. Allures de course et de HYROX corrigées selon la vitesse réelle, entre −8 % et +5 %. Temps de station et tours hybrides plafonnés selon les résultats.
+
 ### Rangs (js/performance.js)
 
 Source unique pour toutes les pages et le programme HYROX. Chad correspond au top 1 %, les autres rangs sont échelonnés jusqu'à lui. Seuils homme (femme entre parenthèses) :

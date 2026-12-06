@@ -1,0 +1,248 @@
+// Dashboard · « Améliorer mes performances » : centre de pilotage.
+// Objectifs datés (SBD, course, HYROX), analyse de faisabilité, progression,
+// statistiques des séances validées et raccourcis vers chaque programme.
+// Aucune donnée propre : tout vient de LuxaGoals, LuxaTrainingLog et des
+// performances du Dashboard, les mêmes sources que les pages de programme.
+(() => {
+  const Goals = window.LuxaGoals;
+  const Log = window.LuxaTrainingLog;
+  const section = document.querySelector("[data-coach]");
+  if (!section) return;
+  if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
+
+  const PROGRAM_LABELS = { physique: "Physique", sbd: "Force SBD", running: "Course", hyrox: "HYROX" };
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const formatKg = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
+  const percent = (value) => `${Math.round(value * 100)} %`;
+
+  function records() {
+    return window.luxaFitPerformance?.getPerformance?.() ?? null;
+  }
+
+  // ---- Statistiques globales ------------------------------------------------
+  function renderStats() {
+    const container = section.querySelector("[data-coach-stats]");
+    const stats = Log.stats();
+    const tiles = [
+      ["Séances validées", String(stats.total)],
+      ["Sur 4 semaines", String(stats.lastFourWeeks)],
+      ["Objectifs atteints", stats.successRate === null ? "—" : percent(stats.successRate)],
+      ["Semaines d'affilée", String(stats.streak)],
+    ];
+    const list = el("dl", "coach-stat-grid");
+    tiles.forEach(([label, value]) => {
+      const tile = el("div", "coach-stat");
+      tile.append(el("dt", "", label), el("dd", "", value));
+      list.append(tile);
+    });
+    const last = stats.last
+      ? `Dernière séance : ${stats.last.title}, le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(stats.last.date))}.`
+      : "Aucune séance validée pour l'instant : ouvre un programme et valide ta première séance.";
+    const split = Object.entries(stats.byProgram)
+      .filter(([, count]) => count)
+      .map(([program, count]) => `${PROGRAM_LABELS[program]} ${count}`)
+      .join(" · ");
+    container.replaceChildren(list, el("p", "field-hint coach-stat-note", split ? `${last} Répartition : ${split}.` : last));
+  }
+
+  // ---- Barre de progression accessible -------------------------------------
+  function progressRow(label, ratio, detail) {
+    const row = el("div", "coach-progress");
+    const id = `coach-progress-${label.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
+    const name = el("span", "coach-progress-label", label);
+    name.id = id;
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    bar.setAttribute("aria-labelledby", id);
+    bar.textContent = percent(Math.min(1, ratio));
+    row.append(name, bar, el("span", "coach-progress-detail", detail));
+    return row;
+  }
+
+  // Séances validées dans le plan en cours.
+  function planSummary(program, plan, weeks, current) {
+    const sessions = Log.list(program, plan);
+    const items = sessions.flatMap((session) => session.items);
+    const done = items.filter((item) => item.done).length;
+    const parts = [`Semaine ${current + 1} sur ${weeks}`, `${sessions.length} séance${sessions.length > 1 ? "s" : ""} validée${sessions.length > 1 ? "s" : ""}`];
+    if (items.length) parts.push(`${percent(done / items.length)} des objectifs atteints`);
+    return parts.join(" · ");
+  }
+
+  function renderReport(kind) {
+    const card = section.querySelector(`[data-goal-card="${kind}"]`);
+    const report = card.querySelector("[data-goal-report]");
+    const clearButton = card.querySelector("[data-goal-clear]");
+    const goal = Goals.load(kind);
+    clearButton.hidden = !goal;
+    report.replaceChildren();
+    if (!goal) {
+      report.append(el("p", "field-hint", "Aucun objectif enregistré. Fixe une valeur et une date : le programme s'organise jusqu'à cette date."));
+      return;
+    }
+    const data = records();
+    const assessment = Goals.assess(kind, goal, data);
+    const schedule = Goals.schedule(goal, kind === "sbd" ? 4 : 3, 24);
+    const head = el("div", "coach-report-head");
+    if (assessment) head.append(el("span", `goal-badge is-${assessment.verdict}`, assessment.label));
+    head.append(
+      el(
+        "span",
+        "coach-countdown",
+        schedule.daysLeft > 0 ? `J−${schedule.daysLeft} · ${Goals.formatDate(goal.date)}` : `Date atteinte · ${Goals.formatDate(goal.date)}`,
+      ),
+    );
+    report.append(head);
+
+    if (kind === "sbd" && assessment) {
+      assessment.lifts.forEach((lift) => {
+        report.append(progressRow(lift.label, lift.current / lift.target, `${formatKg(Math.round(lift.current * 2) / 2)} / ${formatKg(lift.target)}`));
+      });
+    } else if (assessment) {
+      report.append(progressRow(kind === "running" ? `${goal.distance} km` : "HYROX", assessment.target / assessment.current, `${Goals.formatClock(assessment.current)} → ${Goals.formatClock(assessment.target)}`));
+    } else {
+      report.append(el("p", "field-hint", "Renseigne tes performances actuelles ci-dessus pour analyser cet objectif."));
+    }
+
+    const plan = kind === "running" && !(goal.weeklyKm && goal.longestKm && goal.frequency)
+      ? "Complète ton volume et ta fréquence sur la page Course pour générer le plan."
+      : planSummary(kind, schedule.plan, schedule.weeks, schedule.current);
+    report.append(el("p", "coach-plan-summary", plan));
+
+    if (assessment) {
+      const details = el("details", "coach-analysis");
+      details.append(el("summary", "", "Pourquoi ce verdict ?"));
+      const list = el("ul");
+      assessment.messages.forEach((message) => list.append(el("li", "", message)));
+      details.append(list);
+      report.append(details);
+    }
+  }
+
+  // Bloc Physique : pas d'objectif daté, seulement le suivi du bloc en cours.
+  function renderPhysique() {
+    const report = section.querySelector("[data-physique-report]");
+    if (!report) return;
+    const sessions = Log.list("physique");
+    const items = sessions.flatMap((session) => session.items);
+    const done = items.filter((item) => item.done).length;
+    report.replaceChildren(
+      el(
+        "p",
+        "coach-plan-summary",
+        sessions.length
+          ? `${sessions.length} séance${sessions.length > 1 ? "s" : ""} validée${sessions.length > 1 ? "s" : ""} · ${percent(done / items.length)} des objectifs atteints.`
+          : "Aucune séance validée. Le programme s'adapte à ton profil, puis à chaque séance validée.",
+      ),
+    );
+  }
+
+  // ---- Formulaires ---------------------------------------------------------
+  function fillForm(kind) {
+    const form = section.querySelector(`[data-goal-form="${kind}"]`);
+    const goal = Goals.load(kind);
+    const field = (name) => form.elements.namedItem(name);
+    field("date").min = Goals.addDays(Goals.today(), 7);
+    field("date").max = Goals.addDays(Goals.today(), Goals.MAX_DAYS);
+    field("date").value = goal ? goal.date : "";
+    if (kind === "sbd") {
+      Object.keys(Goals.LIFTS).forEach((lift) => {
+        field(lift).value = goal && goal[lift] ? String(goal[lift]) : "";
+      });
+    } else if (kind === "running") {
+      field("distance").value = goal ? String(goal.distance) : "5";
+      field("time").value = goal ? Goals.formatClock(goal.time) : "";
+    } else {
+      field("time").value = goal ? Goals.formatClock(goal.time) : "";
+    }
+  }
+
+  function readForm(kind, form) {
+    const value = (name) => String(form.elements.namedItem(name).value).trim();
+    const date = value("date");
+    if (kind === "sbd") {
+      const goal = { date };
+      let any = false;
+      for (const lift of Object.keys(Goals.LIFTS)) {
+        if (!value(lift)) continue;
+        const kg = Number(value(lift).replace(",", "."));
+        if (!Number.isFinite(kg) || kg <= 0 || kg > 1000) return { error: `${Goals.LIFTS[lift]} : indique une charge entre 0,5 et 1000 kg.`, field: lift };
+        goal[lift] = kg;
+        any = true;
+      }
+      if (!any) return { error: "Indique au moins une barre visée (squat, développé couché ou soulevé de terre).", field: "squat" };
+      if (!date) return { error: "Indique la date visée.", field: "date" };
+      return { goal };
+    }
+    const time = Goals.parseClock(value("time"));
+    if (kind === "running") {
+      const distance = Number(value("distance"));
+      if (!time || time / distance < 150 || time / distance > 900) return { error: "Indique un chrono au format mm:ss, entre 2:30 et 15:00 min/km.", field: "time" };
+      if (!date) return { error: "Indique la date du test ou de la course.", field: "date" };
+      return { goal: { distance, time, date } };
+    }
+    if (!time || time < 2700 || time > 4 * 3600) return { error: "Indique un temps visé entre 0:45:00 et 4:00:00 (format h:mm:ss).", field: "time" };
+    if (!date) return { error: "Indique la date de ta course.", field: "date" };
+    return { goal: { time, date } };
+  }
+
+  function bindForm(kind) {
+    const card = section.querySelector(`[data-goal-card="${kind}"]`);
+    const form = card.querySelector(`[data-goal-form="${kind}"]`);
+    const status = card.querySelector("[data-goal-status]");
+    const setStatus = (message, state) => {
+      status.textContent = message;
+      status.dataset.state = state;
+    };
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const { goal, error, field } = readForm(kind, form);
+      if (error) {
+        setStatus(error, "error");
+        form.elements.namedItem(field)?.focus();
+        return;
+      }
+      try {
+        Goals.save(kind, goal);
+        const assessment = Goals.assess(kind, Goals.load(kind), records());
+        setStatus(`Objectif enregistré${assessment ? ` : ${assessment.label.toLowerCase()}` : ""}. Le programme est mis à jour.`, "success");
+      } catch (saveError) {
+        setStatus(saveError.message, "error");
+        form.elements.namedItem("date")?.focus();
+      }
+    });
+    card.querySelector("[data-goal-clear]").addEventListener("click", () => {
+      Goals.clear(kind);
+      fillForm(kind);
+      setStatus("Objectif retiré.", "info");
+      form.querySelector("input")?.focus();
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    ["sbd", "running", "hyrox"].forEach(renderReport);
+    renderPhysique();
+  }
+
+  ["sbd", "running", "hyrox"].forEach((kind) => {
+    fillForm(kind);
+    bindForm(kind);
+  });
+  renderAll();
+
+  ["luxafit:goalchange", "luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange"].forEach((name) =>
+    window.addEventListener(name, renderAll),
+  );
+  window.addEventListener("storage", (event) => {
+    if (event.key === Goals.STORAGE_KEY || event.key === null) ["sbd", "running", "hyrox"].forEach(fillForm);
+    renderAll();
+  });
+})();

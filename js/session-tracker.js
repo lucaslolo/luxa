@@ -1,0 +1,337 @@
+// Validation d'une séance : composant commun aux quatre programmes.
+// Pour chaque exercice, l'athlète coche « objectif atteint » ; sinon il
+// indique ce qu'il a réellement fait (répétitions, charge, tours, temps).
+// Pour la course, il indique sa vitesse moyenne. Le résultat est enregistré
+// dans le journal (js/training-log.js), puis le programme se recalcule.
+(() => {
+  const Log = window.LuxaTrainingLog;
+  if (!Log) throw new Error("La validation des séances nécessite js/training-log.js.");
+
+  let announcer;
+  let pendingFocus = null;
+
+  function announce(message) {
+    if (!announcer) {
+      announcer = document.createElement("p");
+      announcer.className = "visually-hidden";
+      announcer.setAttribute("role", "status");
+      announcer.setAttribute("aria-live", "polite");
+      document.body.append(announcer);
+    }
+    announcer.textContent = "";
+    // Laisse le temps au lecteur d'écran de remarquer le changement.
+    window.setTimeout(() => {
+      announcer.textContent = message;
+    }, 50);
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const decimal = (value, digits = 1) =>
+    new Intl.NumberFormat("fr-FR", { maximumFractionDigits: digits }).format(value);
+
+  function clock(totalSeconds) {
+    const seconds = Math.max(0, Math.round(totalSeconds));
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+
+  function parseClock(value) {
+    const match = /^(\d{1,3}):([0-5]\d)$/.exec(String(value).trim());
+    if (!match) return null;
+    const total = Number(match[1]) * 60 + Number(match[2]);
+    return total > 0 ? total : null;
+  }
+
+  let uid = 0;
+  function field(labelText, input, unit) {
+    uid += 1;
+    input.id = `session-tracker-field-${uid}`;
+    const label = el("label", "performance-field session-tracker-field");
+    label.htmlFor = input.id;
+    label.append(document.createTextNode(labelText));
+    const wrap = el("span", "performance-input-wrap");
+    wrap.append(input);
+    if (unit) wrap.append(el("span", "", unit));
+    label.append(wrap);
+    return label;
+  }
+
+  function numberInput(name, { min, max, step, value }) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.name = name;
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(step);
+    input.inputMode = step < 1 ? "decimal" : "numeric";
+    if (value !== undefined && value !== null) input.value = String(value);
+    return input;
+  }
+
+  function textInput(name, placeholder, value) {
+    const input = document.createElement("input");
+    input.type = "text";
+    input.name = name;
+    input.inputMode = "numeric";
+    input.placeholder = placeholder;
+    input.pattern = "[0-9]{1,3}:[0-5][0-9]";
+    if (value) input.value = value;
+    return input;
+  }
+
+  // Champs « réalisé » d'un exercice. Pour la course, la vitesse reste
+  // visible : elle sert à ajuster les allures même quand l'objectif est tenu.
+  function buildActualFields(item, previous) {
+    const actual = previous?.actual || {};
+    const fields = [];
+    if (item.kind === "strength") {
+      fields.push(
+        field(
+          "Répétitions réussies par série",
+          numberInput("reps", { min: 0, max: 200, step: 1, value: actual.reps ?? "" }),
+          "reps",
+        ),
+        field(
+          "Charge utilisée",
+          numberInput("load", { min: 0, max: 1000, step: 0.5, value: actual.load ?? item.target.load ?? "" }),
+          "kg",
+        ),
+      );
+    } else if (item.kind === "run") {
+      fields.push(
+        field(
+          item.speedLabel || "Vitesse moyenne réalisée",
+          numberInput("speed", {
+            min: 3,
+            max: 30,
+            step: 0.1,
+            value: actual.speed ? Number(actual.speed.toFixed(1)) : "",
+          }),
+          "km/h",
+        ),
+      );
+    } else if (item.kind === "rounds") {
+      fields.push(field("Tours réalisés", numberInput("rounds", { min: 0, max: 50, step: 1, value: actual.rounds ?? "" }), "tours"));
+    } else if (item.kind === "time") {
+      fields.push(
+        field(
+          item.timeLabel || "Temps réalisé (par répétition)",
+          textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : ""),
+          "min:s",
+        ),
+      );
+    }
+    return fields;
+  }
+
+  function summaryText(saved) {
+    const total = saved.items.length;
+    const done = saved.items.filter((item) => item.done).length;
+    const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(saved.date));
+    return `Validée le ${date} · ${done}/${total} objectif${total > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""}`;
+  }
+
+  // Crée le bloc de validation d'une séance.
+  //   config.program, config.plan, config.week, config.day : identité de la séance
+  //   config.title : nom affiché dans le journal
+  //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel? }]
+  function create(config) {
+    const { program, plan, week, day, title } = config;
+    const items = config.items.filter((item) => item && item.key && item.label);
+    const saved = Log.get(program, plan, week, day);
+    const id = `${program}|${plan}|${week}|${day}`;
+
+    const details = el("details", `session-tracker${saved ? " is-logged" : ""}`);
+    const summary = el("summary", "session-tracker-summary");
+    summary.append(
+      el("span", "session-tracker-title", saved ? "Modifier ma séance" : "Valider ma séance"),
+      el("span", "session-tracker-state", saved ? summaryText(saved) : "Non validée"),
+    );
+    details.append(summary);
+
+    const form = el("form", "session-tracker-form");
+    form.noValidate = true;
+    form.append(
+      el(
+        "p",
+        "field-hint",
+        "Coche chaque objectif atteint. Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
+      ),
+    );
+    const list = el("ul", "session-tracker-list");
+    const rows = items.map((item, index) => {
+      const previous = saved?.items.find((entry) => entry.key === item.key) || null;
+      const li = el("li", "session-tracker-item");
+      uid += 1;
+      const checkId = `session-tracker-check-${uid}`;
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.id = checkId;
+      check.checked = previous ? previous.done : true;
+      const checkLabel = el("label", "session-tracker-check");
+      checkLabel.htmlFor = checkId;
+      checkLabel.append(check, el("span", "", item.label), el("small", "", "objectif atteint"));
+      li.append(checkLabel);
+      const actual = el("div", "session-tracker-actual");
+      const fields = buildActualFields(item, previous);
+      actual.append(...fields);
+      li.append(actual);
+      // La vitesse de course reste visible ; les autres champs n'apparaissent
+      // qu'en cas d'objectif manqué.
+      const sync = () => {
+        actual.hidden = !fields.length || (item.kind !== "run" && check.checked);
+      };
+      check.addEventListener("change", sync);
+      sync();
+      list.append(li);
+      return { item, check, actual, index };
+    });
+    form.append(list);
+
+    const actions = el("div", "session-tracker-actions");
+    const submit = el("button", "btn btn-primary", "Enregistrer la séance");
+    submit.type = "submit";
+    actions.append(submit);
+    if (saved) {
+      const reset = el("button", "btn btn-outline", "Annuler la validation");
+      reset.type = "button";
+      reset.addEventListener("click", () => {
+        pendingFocus = id;
+        Log.remove(program, plan, week, day);
+        announce(`${title} : validation annulée.`);
+      });
+      actions.append(reset);
+    }
+    const status = el("p", "dashboard-status session-tracker-status");
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    form.append(actions, status);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const results = [];
+      for (const { item, check, actual } of rows) {
+        const value = (name) => {
+          const input = actual.querySelector(`[name="${name}"]`);
+          return input instanceof HTMLInputElement ? input.value.trim() : "";
+        };
+        const entry = { key: item.key, label: item.label, kind: item.kind, done: check.checked, target: item.target, actual: {} };
+        if (item.kind === "strength" && !check.checked) {
+          const reps = Number(value("reps"));
+          if (value("reps") === "" || !Number.isInteger(reps) || reps < 0 || reps > 200) {
+            status.textContent = `${item.label} : indique le nombre de répétitions réussies par série.`;
+            status.dataset.state = "error";
+            actual.querySelector('[name="reps"]')?.focus();
+            return;
+          }
+          entry.actual.reps = reps;
+          const load = Number(value("load"));
+          if (value("load") !== "" && Number.isFinite(load) && load > 0) entry.actual.load = load;
+        }
+        if (item.kind === "run") {
+          const raw = value("speed").replace(",", ".");
+          const speed = Number(raw);
+          if (raw !== "" && (!Number.isFinite(speed) || speed < 3 || speed > 30)) {
+            status.textContent = `${item.label} : la vitesse doit être comprise entre 3 et 30 km/h.`;
+            status.dataset.state = "error";
+            actual.querySelector('[name="speed"]')?.focus();
+            return;
+          }
+          if (raw === "" && !check.checked) {
+            status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
+            status.dataset.state = "error";
+            actual.querySelector('[name="speed"]')?.focus();
+            return;
+          }
+          if (raw !== "") entry.actual.speed = speed;
+        }
+        if (item.kind === "rounds" && !check.checked) {
+          const rounds = Number(value("rounds"));
+          if (value("rounds") === "" || !Number.isInteger(rounds) || rounds < 0) {
+            status.textContent = `${item.label} : indique le nombre de tours réalisés.`;
+            status.dataset.state = "error";
+            actual.querySelector('[name="rounds"]')?.focus();
+            return;
+          }
+          entry.actual.rounds = rounds;
+        }
+        if (item.kind === "time" && !check.checked) {
+          const seconds = parseClock(value("seconds"));
+          if (!seconds) {
+            status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
+            status.dataset.state = "error";
+            actual.querySelector('[name="seconds"]')?.focus();
+            return;
+          }
+          entry.actual.seconds = seconds;
+        }
+        results.push(entry);
+      }
+      try {
+        pendingFocus = id;
+        Log.record({ program, plan, week, day, title, items: results });
+        const done = results.filter((entry) => entry.done).length;
+        announce(
+          `${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
+        );
+      } catch (error) {
+        pendingFocus = null;
+        console.warn("Séance non enregistrée.", error);
+        status.textContent = "Impossible d'enregistrer la séance dans ce navigateur.";
+        status.dataset.state = "error";
+      }
+    });
+
+    details.append(form);
+
+    // Après un enregistrement, le programme est recalculé : on rend le focus
+    // au bloc de la séance qui vient d'être validée.
+    if (pendingFocus === id) {
+      pendingFocus = null;
+      details.dataset.justSaved = "true";
+      window.requestAnimationFrame(() => summary.focus());
+    }
+    return details;
+  }
+
+  // Texte court décrivant l'adaptation d'un exercice de force.
+  function strengthNote(adjustment) {
+    if (!adjustment || !adjustment.last) return "";
+    const { last, failStreak } = adjustment;
+    if (failStreak >= 2) return "Objectif manqué 2 fois de suite : charge réduite pour repartir sur une base solide.";
+    if (!last.done && last.actual.reps !== undefined)
+      return `Dernière séance : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}${last.actual.load ? ` à ${decimal(last.actual.load)} kg` : ""}. Objectif ajusté.`;
+    return "Dernière séance réussie : on continue la progression.";
+  }
+
+  // Sur mobile, les séances d'une semaine deviennent un carrousel (une séance
+  // par écran, pastilles J1, J2… cochées une fois validées). Il s'ouvre sur la
+  // séance qui vient d'être enregistrée, sinon sur la première à faire.
+  // Sur ordinateur, la liste reste affichée normalement.
+  function carousel(sessionList) {
+    const days = Array.from(sessionList.children).filter((child) => child instanceof HTMLElement);
+    if (days.length < 2) return sessionList;
+    let start = -1;
+    days.forEach((day, index) => {
+      const title = day.querySelector("h5");
+      const tracker = day.querySelector(".session-tracker");
+      day.dataset.carouselShort = `J${index + 1}`;
+      day.dataset.carouselLabel = title ? title.textContent.trim() : `Jour ${index + 1}`;
+      if (tracker?.classList.contains("is-logged")) day.dataset.carouselDone = "true";
+      if (tracker?.dataset.justSaved === "true") start = index;
+    });
+    if (start === -1) start = Math.max(0, days.findIndex((day) => day.dataset.carouselDone !== "true"));
+    sessionList.dataset.mobileCarousel = "program-days";
+    sessionList.dataset.mobileCarouselStart = String(start);
+    sessionList.setAttribute("data-mobile-carousel-chips", "");
+    return sessionList;
+  }
+
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel });
+})();

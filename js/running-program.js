@@ -8,7 +8,12 @@
   const weeklyKmInput = document.querySelector("[data-running-weekly-km]");
   const longestRunInput = document.querySelector("[data-running-longest-km]");
   const frequencyInput = document.querySelector("[data-running-frequency]");
-  const weeksInput = document.querySelector("[data-running-weeks]");
+  const dateInput = document.querySelector("[data-running-date]");
+  const Log = window.LuxaTrainingLog;
+  const Tracker = window.LuxaSessionTracker;
+  const Goals = window.LuxaGoals;
+  let viewedWeek = null;
+  let lastRender = null;
 
   if (
     !results ||
@@ -19,7 +24,7 @@
     !(weeklyKmInput instanceof HTMLInputElement) ||
     !(longestRunInput instanceof HTMLInputElement) ||
     !(frequencyInput instanceof HTMLSelectElement) ||
-    !(weeksInput instanceof HTMLInputElement)
+    !(dateInput instanceof HTMLInputElement)
   ) {
     throw new Error(
       "Le générateur de course nécessite ses réglages, son statut et sa zone de résultats.",
@@ -269,7 +274,7 @@
       )}/km (${formatSpeed(context.goalPace)}). Pars contrôlé, stabilise l'allure puis accélère seulement si tu es encore solide. Retour au calme ${formatKm(
         cooldownKm,
       )} à allure facile.`;
-      return { distanceKm: totalKm, duration, type: workoutType, description };
+      return { distanceKm: totalKm, duration, type: workoutType, description, role: "test", keyPace: context.goalPace };
     }
 
     if (type === "quality") {
@@ -321,6 +326,8 @@
         duration,
         type: workoutType,
         description,
+        role: "quality",
+        keyPace: context.intervalPace,
       };
     }
 
@@ -350,6 +357,8 @@
         duration,
         type: workoutType,
         description,
+        role: "tempo",
+        keyPace: context.tempoPace,
       };
     }
 
@@ -383,6 +392,8 @@
         duration,
         type: workoutType,
         description,
+        role: "tuneup",
+        keyPace: context.intervalPace,
       };
     }
 
@@ -401,7 +412,7 @@
         ? " Termine par 4 à 6 accélérations progressives de 20 s, récupération complète en marchant."
         : ""
     }`;
-    return { distanceKm: distance, duration, type: workoutType, description };
+    return { distanceKm: distance, duration, type: workoutType, description, role: type === "long" ? "long-easy" : "easy", keyPace: pace };
   }
 
   function getWeekWorkouts(week, context) {
@@ -469,31 +480,40 @@
     );
   }
 
-  function createRunRow(body, index, workout) {
+  // Tableau d'une séance : distance, durée, allure clé et moyenne.
+  function createRunTable(week, index, workout) {
+    const headings = ["Séance", "Distance · durée", "Allure clé", "Moyenne"];
+    const tableWrap = document.createElement("div");
+    tableWrap.className = "sbd-table-wrap";
+    const table = document.createElement("table");
+    table.className = "sbd-program-table custom-program-table";
+    table.setAttribute("aria-label", `Course semaine ${week.weekNumber}, jour ${index + 1}`);
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    headings.forEach((label) => {
+      const cell = createTextElement("th", "", label);
+      cell.scope = "col";
+      headerRow.append(cell);
+    });
+    head.append(headerRow);
+    const body = document.createElement("tbody");
     const row = document.createElement("tr");
-    const sessionCell = createTextElement("td", "", `Séance ${index + 1}`);
-    sessionCell.dataset.label = "Séance";
-    const typeCell = createTextElement("td", "", workout.type);
-    typeCell.dataset.label = "Type";
-
-    const contentCell = document.createElement("td");
-    contentCell.dataset.label = "Détails";
     const averagePace =
       workout.duration / Math.max(workout.distanceKm, Number.EPSILON);
-    contentCell.append(
-      createTextElement(
-        "strong",
-        "running-session-stats",
-        `Total ${formatKm(workout.distanceKm)} · ${formatDuration(
-          workout.duration,
-        )} · ${formatSpeed(averagePace)} de moyenne (${formatPace(
-          averagePace,
-        )}/km)`,
-      ),
-      createTextElement("p", "", workout.description),
-    );
-    row.append(sessionCell, typeCell, contentCell);
+    [
+      workout.type,
+      `${formatKm(workout.distanceKm)} · ${formatDuration(workout.duration)}`,
+      `${formatPace(workout.keyPace)}/km · ${formatSpeed(workout.keyPace)}`,
+      `${formatPace(averagePace)}/km · ${formatSpeed(averagePace)}`,
+    ].forEach((text, cellIndex) => {
+      const cell = createTextElement("td", cellIndex === 2 ? "running-session-stats" : "", text);
+      cell.dataset.label = headings[cellIndex];
+      row.append(cell);
+    });
     body.append(row);
+    table.append(head, body);
+    tableWrap.append(table);
+    return tableWrap;
   }
 
   // Allures de Jack Daniels calculées sur le VDOT du chrono de la distance
@@ -506,24 +526,51 @@
     return { current, goal };
   }
 
-  function getWorkoutPaces(times, distanceKm, goalPace, weekIndex) {
+  // speedFactor : vitesse réelle / vitesse prévue sur les dernières séances
+  // validées (1,03 = 3 % plus rapide). Il ajuste toutes les allures.
+  function getWorkoutPaces(times, distanceKm, goalPace, weekIndex, speedFactor = 1) {
     const science = window.LuxaTrainingScience;
     const currentPace = times[distanceKm === 5 ? "fiveKm" : "tenKm"] / distanceKm;
     const { current, goal } = getVdots(times, distanceKm, goalPace * distanceKm);
     const gain = Math.min(Math.max(0, goal - current), Math.floor(weekIndex / 4));
     const paces = science.paces(current + gain);
+    const adjust = (pace) => pace / speedFactor;
     return {
       currentPace,
-      easyPace: paces.easyFast,
-      longPace: (paces.easyFast + paces.easySlow) / 2,
-      intervalPace: paces.interval,
-      recoveryPace: paces.easySlow,
-      tempoPace: paces.threshold,
+      easyPace: adjust(paces.easyFast),
+      longPace: adjust((paces.easyFast + paces.easySlow) / 2),
+      intervalPace: adjust(paces.interval),
+      recoveryPace: adjust(paces.easySlow),
+      tempoPace: adjust(paces.threshold),
     };
   }
 
-  function renderPlan(times, settings) {
+  // Bandeau de faisabilité (même analyse que le Dashboard).
+  function renderAssessment(goal, assessment, schedule) {
+    const box = document.createElement("div");
+    box.className = `goal-feasibility is-${assessment.verdict}`;
+    box.append(
+      createTextElement("p", "eyebrow", "MON OBJECTIF"),
+      createTextElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`),
+    );
+    const list = document.createElement("ul");
+    assessment.messages.forEach((message) => list.append(createTextElement("li", "", message)));
+    box.append(list);
+    return box;
+  }
+
+  const SPEED_LABELS = {
+    quality: "Vitesse moyenne sur les fractions",
+    tempo: "Vitesse moyenne sur le tempo",
+    tuneup: "Vitesse moyenne sur les 200 m",
+    test: "Vitesse moyenne du test",
+  };
+
+  function renderPlan(times, settings, goal, schedule) {
     results.replaceChildren();
+    lastRender = { settings };
+    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : { plan: "libre", current: 0 };
+    const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
 
     const currentTime = times[settings.distanceKm === 5 ? "fiveKm" : "tenKm"];
     const currentPace = currentTime / settings.distanceKm;
@@ -587,14 +634,28 @@
       insight += " Le test représente une grosse part de ton volume récent; privilégie la récupération et envisage plus de semaines de préparation.";
     }
     heading.append(createTextElement("p", "running-plan-insight", insight));
+    const speedPercent = Math.round((speed.factor - 1) * 100);
+    if (speed.samples && speedPercent) {
+      heading.append(
+        createTextElement(
+          "p",
+          "program-adapt-summary",
+          `Allures adaptées à tes ${speed.samples} dernières séances validées : ${speedPercent > 0 ? "+" : "−"}${Math.abs(speedPercent)} % de vitesse, à partir de la semaine ${cycle.current + 1}.`,
+        ),
+      );
+    }
     results.append(heading);
+    if (goal && Goals) {
+      const assessment = Goals.assess("running", goal, window.luxaFitPerformance?.getPerformance?.());
+      if (assessment) results.append(renderAssessment(goal, assessment, schedule));
+    }
 
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
 
     weeks.forEach((week) => {
       const card = document.createElement("article");
-      card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}`;
+      card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}${week.index === cycle.current ? " is-current" : ""}`;
       const phase = week.isFinal
         ? "Affûtage · test final"
         : week.isDeload
@@ -609,6 +670,7 @@
         settings.distanceKm,
         goalPace,
         week.index,
+        week.index >= cycle.current ? speed.factor : 1,
       );
       const workouts = getWeekWorkouts(week, {
         ...settings,
@@ -623,7 +685,7 @@
       );
 
       card.append(
-        createTextElement("p", "eyebrow", `SEMAINE ${week.weekNumber}`),
+        createTextElement("p", "eyebrow", `SEMAINE ${week.weekNumber}${week.index === cycle.current ? " · EN COURS" : ""}`),
         createTextElement("h4", "", phase),
         createTextElement(
           "p",
@@ -634,35 +696,51 @@
         ),
       );
 
-      const tableWrap = document.createElement("div");
-      tableWrap.className = "sbd-table-wrap";
-      const table = document.createElement("table");
-      table.className = "sbd-program-table running-program-table";
-      table.setAttribute(
-        "aria-label",
-        `Plan course semaine ${week.weekNumber}`,
-      );
-      const head = document.createElement("thead");
-      const headerRow = document.createElement("tr");
-      ["Séance", "Type", "Distance · temps · vitesse"].forEach((label) => {
-        const cell = createTextElement("th", "", label);
-        cell.scope = "col";
-        headerRow.append(cell);
+      // Même structure que le programme Physique : une séance par jour,
+      // son tableau, puis la validation (vitesse réelle).
+      const sessionGrid = document.createElement("div");
+      sessionGrid.className = "custom-session-list";
+      workouts.forEach((workout, index) => {
+        const block = document.createElement("section");
+        block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
+        block.append(
+          createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`),
+          createTextElement("p", "custom-session-warmup", workout.description),
+          createRunTable(week, index, workout),
+        );
+        if (Tracker) {
+          block.append(
+            Tracker.create({
+              program: "running",
+              plan: cycle.plan,
+              week: week.index,
+              day: index,
+              title: `Course · semaine ${week.weekNumber} · jour ${index + 1}`,
+              items: [
+                {
+                  key: `run-${workout.role}`,
+                  label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatSpeed(workout.keyPace)}`,
+                  kind: "run",
+                  target: { speed: 3600 / workout.keyPace },
+                  speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
+                },
+              ],
+            }),
+          );
+        }
+        sessionGrid.append(block);
       });
-      head.append(headerRow);
-      const body = document.createElement("tbody");
-      workouts.forEach((workout, index) =>
-        createRunRow(body, index, workout),
-      );
-
-      table.append(head, body);
-      tableWrap.append(table);
-      card.append(tableWrap);
+      card.append(Tracker ? Tracker.carousel(sessionGrid) : sessionGrid);
       weekGrid.append(card);
     });
 
     results.append(weekGrid);
-    window.LuxaProgramWeekPicker.enhance(weekGrid);
+    window.LuxaProgramWeekPicker.enhance(weekGrid, {
+      initial: viewedWeek ?? cycle.current,
+      onChange: (index) => {
+        viewedWeek = index;
+      },
+    });
     results.hidden = false;
   }
 
@@ -711,16 +789,12 @@
 
     const distanceKm = Number(distanceInput.value);
     const frequency = Number(frequencyInput.value);
-    const weeks = Number(weeksInput.value);
     const weeklyKm = Number(weeklyKmInput.value);
     const longestRunKm = Number(longestRunInput.value);
     const goalTimeSeconds = parseTime(goalTimeInput.value);
     if (
       ![5, 10].includes(distanceKm) ||
       ![2, 3, 4, 5].includes(frequency) ||
-      !Number.isInteger(weeks) ||
-      weeks < 4 ||
-      weeks > 16 ||
       !Number.isFinite(weeklyKm) ||
       weeklyKm < 6 ||
       weeklyKm > 180 ||
@@ -730,7 +804,7 @@
       longestRunKm > weeklyKm ||
       !goalTimeSeconds
     ) {
-      setStatus("Un réglage n'est pas valide. Vérifie la distance, le chrono, le volume, la sortie longue, la fréquence et le nombre de semaines.", "error");
+      setStatus("Un réglage n'est pas valide. Vérifie la distance, le chrono, le volume, la sortie longue, la fréquence et la date.", "error");
       return;
     }
     if (weeklyKm < frequency * 3) {
@@ -758,21 +832,84 @@
       return;
     }
 
+    if (!dateInput.value) {
+      setStatus("Indique la date de ton test ou de ta course.", "error");
+      dateInput.focus();
+      return;
+    }
+
     const times = readTimes();
     if (!times) return;
-    const settings = {
-      distanceKm,
-      frequency,
-      weeks,
-      weeklyKm,
-      longestRunKm,
-      goalTimeSeconds,
-    };
-    renderPlan(times, settings);
+    // L'objectif est enregistré une seule fois, au même endroit que celui du
+    // Dashboard : les deux pages affichent le même plan.
+    let goal;
+    try {
+      goal = Goals.save("running", {
+        distance: distanceKm,
+        time: goalTimeSeconds,
+        date: dateInput.value,
+        weeklyKm,
+        longestKm: longestRunKm,
+        frequency,
+      });
+    } catch (error) {
+      setStatus(error.message, "error");
+      dateInput.focus();
+      return;
+    }
+    const schedule = Goals.schedule(goal, 3, 24);
+    renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     setStatus(
-      `Plan ${distanceKm} km généré : ${weeks} semaines, ${frequency} séances par semaine, test final inclus.`,
+      `Plan ${distanceKm} km généré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, test final inclus.`,
       "success",
     );
+  });
+
+  function settingsFromGoal(goal, schedule) {
+    return {
+      distanceKm: goal.distance,
+      frequency: goal.frequency,
+      weeks: schedule.weeks,
+      weeklyKm: goal.weeklyKm,
+      longestRunKm: goal.longestKm,
+      goalTimeSeconds: goal.time,
+    };
+  }
+
+  // Remplit le formulaire avec l'objectif enregistré (page ou Dashboard).
+  function fillFromGoal() {
+    dateInput.min = Goals.addDays(Goals.today(), 7);
+    dateInput.max = Goals.addDays(Goals.today(), Goals.MAX_DAYS);
+    const goal = Goals.load("running");
+    if (!goal) return null;
+    distanceInput.value = String(goal.distance);
+    goalTimeInput.value = formatDuration(goal.time);
+    dateInput.value = goal.date;
+    if (goal.weeklyKm) weeklyKmInput.value = String(goal.weeklyKm);
+    if (goal.longestKm) longestRunInput.value = String(goal.longestKm);
+    if (goal.frequency) frequencyInput.value = String(goal.frequency);
+    return goal;
+  }
+
+  // Affiche le plan enregistré, ouvert sur la semaine en cours.
+  function showSavedPlan(message) {
+    const goal = fillFromGoal();
+    if (!goal || !goal.weeklyKm || !goal.longestKm || !goal.frequency) return false;
+    const times = readTimes();
+    if (!times) return false;
+    const schedule = Goals.schedule(goal, 3, 24);
+    renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
+    if (message) setStatus(message, "info");
+    return true;
+  }
+
+  window.addEventListener("luxafit:trainingchange", () => {
+    if (!results.hidden && lastRender) showSavedPlan();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === Goals.STORAGE_KEY || event.key === Log?.STORAGE_KEY) {
+      if (!showSavedPlan()) fillFromGoal();
+    }
   });
 
   window.addEventListener("luxafit:performancechange", (event) => {
@@ -785,4 +922,6 @@
   });
 
   goalTimeInput.placeholder = "Ex. 24:00";
+  if (!Goals) throw new Error("Le plan de course nécessite js/training-goals.js.");
+  showSavedPlan("Plan chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.");
 })();

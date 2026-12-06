@@ -44,6 +44,7 @@ tests/                  tests Playwright de bout en bout
 - Une seule feuille : `css/style.css`. Polices Google Fonts (Barlow Condensed, DM Sans).
 - Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
 - Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.
+- Carrousels mobiles (≤ 760 px) : attribut `data-mobile-carousel` (`mobile-carousels.js`, initialisé aussi sur le contenu ajouté plus tard). Options : `data-mobile-carousel-start` (élément de départ) et `data-mobile-carousel-chips` (pastilles nommées par `data-carousel-short`, `data-carousel-label` et `data-carousel-done` sur chaque élément). Une piste doit rester en `position: relative` pour contenir les éléments en position absolue, sinon la page déborde en mobile.
 
 ### JavaScript
 
@@ -53,13 +54,19 @@ tests/                  tests Playwright de bout en bout
   - `window.LuxaAthleteProfile` (`athlete-profile.js`) : profil d'entraînement
   - `window.luxaHyroxRaceData` (`hyrox-race-data.js`) : splits HYROX
   - `window.LuxaExercises` (`exercise-library.js`), `window.LuxaTrainingScience` (`training-science.js`), `window.LuxaProgramWeekPicker`
+  - `window.LuxaTrainingLog` (`training-log.js`) : journal des séances validées et calculs d'adaptation
+  - `window.LuxaGoals` (`training-goals.js`) : objectifs datés et analyse de faisabilité
+  - `window.LuxaSessionTracker` (`session-tracker.js`) : bloc « Valider ma séance », commun aux quatre programmes
   - `window.LuxaAccount` (`account.js`) : compte et synchronisation
   - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
 - Ils échangent aussi des **événements** sur `window` :
   - `luxafit:profilechange`, `luxafit:performancechange`, `luxafit:hyroxchange` : une donnée locale vient d'être enregistrée
+  - `luxafit:goalchange`, `luxafit:trainingchange` : un objectif ou une séance validée vient d'être enregistré (local uniquement, non synchronisé)
   - `luxafit:accountchange` : l'état du compte a changé
   - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit
 - Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`. Les règles métier sont décrites dans `README.md`.
+- Les quatre programmes ont la même structure (celle de Physique) : une carte par semaine, des séances « Jour N » avec leur tableau, puis « Valider ma séance ». Ils s'ouvrent sur la semaine en cours et se recalculent à chaque `luxafit:trainingchange`.
+- Suivi intelligent : le Dashboard (section `#ameliorer`, `goals-dashboard.js`) et les pages lisent les **mêmes** objectifs et le **même** journal. Aucune donnée de programme n'est dupliquée. Objectifs et journal ne sont pas encore synchronisés avec Supabase (il faudrait une nouvelle table, donc une migration).
 
 ## Données
 
@@ -74,6 +81,8 @@ Le site fonctionne **sans compte**, et toutes les données vivent dans le naviga
 | `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                | `hyrox-race-data.js` |
 | `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                          | `hyrox-program.js`   |
 | `luxa-fit-sync-meta-v1`    | horodatage de la dernière modification locale, par type                  | `account.js`         |
+| `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX (+ réglages du plan de course)      | `training-goals.js`  |
+| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé) et départ des blocs sans date         | `training-log.js`    |
 
 Règles :
 
@@ -139,7 +148,7 @@ Règles :
 - La fixture fait échouer un test à la moindre exception JavaScript ou au moindre `console.error`. On ne filtre une erreur que de façon étroite et commentée, comme aujourd'hui pour l'interruption de `@view-transition` lors des navigations rapides.
 - Les polices Google sont remplacées par une feuille vide, sauf avec `test.use({ realFonts: true })`. Cette option est **obligatoire pour toute mesure de mise en page** : une police de secours est plus large et produit de faux débordements.
 - Projets : `chromium`, `firefox`, `webkit` (desktop 1280 px), `mobile-chrome` (Pixel 7, 412 px), `mobile-safari` (iPhone SE, 320 px). En mobile, les liens du menu ont une flèche décorative (« → HYROX ») et le menu fermé est masqué.
-- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `account`, `responsive`.
+- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `account`, `responsive`.
 
 ### Formatage
 

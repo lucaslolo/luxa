@@ -6,6 +6,11 @@
   const weekPicker = window.LuxaProgramWeekPicker;
   const container = document.querySelector("[data-physique-program]");
   const notice = document.querySelector("[data-profile-notice]");
+  // Suivi des séances (facultatif : le programme reste affiché sans lui).
+  const Log = window.LuxaTrainingLog;
+  const Tracker = window.LuxaSessionTracker;
+  let cycle = { plan: "bloc", current: 0 };
+  let viewedWeek = null;
 
   if (!Profile || !Exercises || !weekPicker || !container) {
     throw new Error(
@@ -268,7 +273,61 @@
     return node;
   };
 
-  function renderTable(session, profile, flags, weekIndex) {
+  // Adapte la prescription d'un exercice aux séances déjà validées : objectif
+  // manqué → on vise une répétition de plus que la dernière fois ; manqué deux
+  // fois → série retirée et charge à baisser ; haut de fourchette atteint →
+  // charge à augmenter. S'applique à partir de la semaine en cours.
+  function adapt(exercise, base, values, weekIndex) {
+    if (!Log || weekIndex < cycle.current) return { values, note: "" };
+    const adjustment = Log.strengthAdjustment("physique", exercise.id);
+    const { last, failStreak } = adjustment;
+    if (!last) return { values, note: "" };
+    if (failStreak >= 2) {
+      return {
+        values: { ...values, sets: Math.max(1, values.sets - 1), reps: base.low },
+        note: "Manqué 2 fois de suite : baisse la charge de 5 à 10 % et une série en moins.",
+      };
+    }
+    if (!last.done && last.actual.reps !== undefined) {
+      const reps = Math.max(base.low, Math.min(values.reps, last.actual.reps + 1));
+      return {
+        values: { ...values, reps },
+        note: `Dernière fois : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}. Même charge, vise ${reps}.`,
+      };
+    }
+    if (last.done && last.target.reps >= base.high) {
+      return { values, note: "Haut de fourchette réussi : ajoute 2,5 kg (1 à 2 kg en isolation)." };
+    }
+    return { values, note: "" };
+  }
+
+  // Lignes d'une séance pour une semaine : utilisées par le tableau et par
+  // la validation de séance.
+  function sessionRows(session, profile, flags, weekIndex) {
+    return session.items.map(({ exercise, priority }) => {
+      if (["compound", "isolation"].includes(exercise.type)) {
+        const base = prescription(exercise, profile, flags);
+        const adapted = adapt(exercise, base, weekValues(base, weekIndex, priority), weekIndex);
+        return { exercise, priority, base, values: adapted.values, note: adapted.note };
+      }
+      return { exercise, priority, timed: timedPrescription(exercise, profile, flags), note: "" };
+    });
+  }
+
+  function trackerItems(rows) {
+    return rows.map((row) =>
+      row.values
+        ? {
+            key: row.exercise.id,
+            label: `${row.exercise.name} · ${row.values.sets} × ${row.values.reps}`,
+            kind: "strength",
+            target: { sets: row.values.sets, reps: row.values.reps, rir: row.values.rir },
+          }
+        : { key: row.exercise.id, label: `${row.exercise.name} · ${row.timed.text}`, kind: "check", target: {} },
+    );
+  }
+
+  function renderTable(session, rows, weekIndex) {
     const wrap = el("div", "sbd-table-wrap");
     const table = el("table", "sbd-program-table custom-program-table");
     table.setAttribute("aria-label", `${session.name}, semaine ${weekIndex + 1}`);
@@ -283,25 +342,23 @@
     head.append(headRow);
     const body = el("tbody");
 
-    session.items.forEach(({ exercise, priority }) => {
+    rows.forEach(({ exercise, priority, base, values, timed, note }) => {
       const row = el("tr", priority ? "is-priority" : "");
       const cells = [];
       const name = el("td");
       name.dataset.label = headings[0];
       name.append(document.createTextNode(exercise.name));
       if (priority) name.append(el("span", "priority-badge", "Priorité"));
+      if (note) name.append(el("small", "program-adapt-note", note));
       cells.push(name);
 
-      if (["compound", "isolation"].includes(exercise.type)) {
-        const base = prescription(exercise, profile, flags);
-        const values = weekValues(base, weekIndex, priority);
+      if (values) {
         cells.push(
           [`${values.sets} × ${values.reps}`, headings[1]],
           [base.rest, headings[2]],
           [`${values.rir} reps en réserve`, headings[3]],
         );
       } else {
-        const timed = timedPrescription(exercise, profile, flags);
         cells.push([timed.text, headings[1]], [timed.rest, headings[2]], [timed.effort, headings[3]]);
       }
 
@@ -322,10 +379,22 @@
     return wrap;
   }
 
+  // Blocs de repères : empilés sur ordinateur, en carrousel sur mobile.
+  function infoStrip(blocks) {
+    const strip = el("div", "program-info-strip");
+    strip.append(...blocks);
+    if (blocks.length > 1) {
+      strip.dataset.mobileCarousel = "program-infos";
+      strip.dataset.mobileCarouselStart = "0";
+    }
+    return strip;
+  }
+
   function render() {
     const { profile, saved } = Profile.load();
     const flags = Profile.flags(profile);
     if (notice) Profile.renderNotice(notice);
+    if (Log) cycle = Log.cycle("physique", WEEKS.length);
 
     const { sessions, replacements } = buildSessions(profile, flags);
     const goal = GOALS[profile.goal];
@@ -354,7 +423,7 @@
       "Note tes charges et tes répétitions à chaque séance : c'est la base pour décider quand augmenter.",
     ].forEach((text) => rules.append(el("li", "", text)));
     method.append(rules);
-    container.append(method);
+    const infos = [method];
 
     if (replacements.length) {
       const swaps = el("div", "program-swaps");
@@ -371,9 +440,10 @@
         list.append(li);
       });
       swaps.append(list);
-      container.append(swaps);
+      infos.push(swaps);
     }
 
+    container.append(infoStrip(infos));
     const weekGrid = el("div", "sbd-week-grid");
     WEEKS.forEach((week, weekIndex) => {
       const card = el("article", `sbd-week-card${week.deload ? " is-deload" : ""}`);
@@ -385,23 +455,42 @@
       const sessionGrid = el("div", "custom-session-list");
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
+        const rows = sessionRows(session, profile, flags, weekIndex);
         block.append(
           el("h5", "", `Jour ${index + 1} · ${session.name}`),
           el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : warmup(flags)),
-          renderTable(session, profile, flags, weekIndex),
+          renderTable(session, rows, weekIndex),
         );
+        if (Tracker) {
+          block.append(
+            Tracker.create({
+              program: "physique",
+              plan: cycle.plan,
+              week: weekIndex,
+              day: index,
+              title: `Physique · semaine ${weekIndex + 1} · jour ${index + 1}`,
+              items: trackerItems(rows),
+            }),
+          );
+        }
         sessionGrid.append(block);
       });
-      card.append(sessionGrid);
+      card.append(Tracker ? Tracker.carousel(sessionGrid) : sessionGrid);
       weekGrid.append(card);
     });
     container.append(weekGrid);
-    weekPicker.enhance(weekGrid);
+    weekPicker.enhance(weekGrid, {
+      initial: viewedWeek ?? cycle.current,
+      onChange: (index) => {
+        viewedWeek = index;
+      },
+    });
   }
 
   render();
   window.addEventListener("luxafit:profilechange", render);
+  window.addEventListener("luxafit:trainingchange", render);
   window.addEventListener("storage", (event) => {
-    if (event.key === Profile.STORAGE_KEY || event.key === null) render();
+    if (event.key === Profile.STORAGE_KEY || event.key === null || (Log && event.key === Log.STORAGE_KEY)) render();
   });
 })();

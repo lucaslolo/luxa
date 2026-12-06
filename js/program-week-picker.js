@@ -69,7 +69,9 @@
     return { element: picker, showWeek };
   }
 
-  function enhance(weekGrid) {
+  // options.initial : semaine affichée au départ (la semaine en cours du plan) ;
+  // options.onChange : appelé à chaque changement de semaine.
+  function enhance(weekGrid, options = {}) {
     const cards = Array.from(weekGrid.children).filter(
       (child) => child instanceof HTMLElement,
     );
@@ -84,12 +86,14 @@
       cards.forEach((card, cardIndex) => {
         card.hidden = cardIndex !== selectedIndex;
       });
+      if (typeof options.onChange === "function") options.onChange(selectedIndex);
     });
 
     weekGrid.before(control.element);
     weekGrid.classList.add("program-week-grid");
     weekGrid.setAttribute("aria-label", "Programme de la semaine sélectionnée");
-    control.showWeek(0);
+    const initial = Number.isInteger(options.initial) ? options.initial : 0;
+    control.showWeek(Math.max(0, Math.min(initial, cards.length - 1)));
   }
 
   window.LuxaProgramWeekPicker = { createControl, enhance };

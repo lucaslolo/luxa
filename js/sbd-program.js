@@ -245,6 +245,42 @@
     return box;
   }
 
+  // ---- Suivi intelligent et objectifs ----------------------------------------
+  const Log = window.LuxaTrainingLog;
+  const Tracker = window.LuxaSessionTracker;
+  const Goals = window.LuxaGoals;
+  let viewedWeek = null;
+  let lastLevelKey = null;
+
+  // RIR cible d'après le RPE affiché (« 7–8 » → 2 répétitions en réserve).
+  const reserveFromRpe = (rpe) => Math.max(0, 10 - Math.round(Number.parseFloat(String(rpe).replace(",", ".")) || 8));
+  const slug = (text) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  // Bandeau de faisabilité de l'objectif (même analyse que le Dashboard).
+  function renderAssessment(goal, assessment, schedule) {
+    const box = document.createElement("div");
+    box.className = `goal-feasibility is-${assessment.verdict}`;
+    const title = createTextElement("p", "eyebrow", "MON OBJECTIF");
+    const verdict = createTextElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`);
+    const list = document.createElement("ul");
+    assessment.messages.forEach((message) => list.append(createTextElement("li", "", message)));
+    box.append(title, verdict, list);
+    return box;
+  }
+
+  // Semaines du plan : bloc de 4 semaines sans objectif ; avec un objectif
+  // daté, des vagues de 4 semaines (3 de charge + 1 de décharge) jusqu'à la
+  // semaine de test.
+  function planWeeks(level, totalWeeks, hasGoal) {
+    return Array.from({ length: totalWeeks }, (_, index) => {
+      if (hasGoal && index === totalWeeks - 1) {
+        return { test: true, phase: "Test des objectifs", accessorySets: 1, deload: true, guidance: "Semaine de test : séances courtes, montée progressive puis tentative à la charge visée. Repose-toi 48 h avant." };
+      }
+      const template = index % 4;
+      return { ...level.weeks[template], template, wave: Math.floor(index / 4) };
+    });
+  }
+
   function renderProgram(level, maxes, profile, flags) {
     results.replaceChildren();
     const mainLifts = resolveLifts(profile, flags);
@@ -278,12 +314,37 @@
       return { ...session, accessories };
     });
 
+    // Objectif daté : durée du plan et faisabilité ; sinon bloc de 4 semaines.
+    const goal = Goals ? Goals.load("sbd") : null;
+    const assessment = goal ? Goals.assess("sbd", goal, maxes) : null;
+    const schedule = goal ? Goals.schedule(goal, 4, 24) : null;
+    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log ? Log.cycle("sbd", 4) : { plan: "bloc", current: 0 };
+    const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal));
+    const waves = Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
+
+    // 1RM de travail de chaque semaine : il monte vague après vague vers la
+    // cible réaliste, puis s'ajuste aux séances validées.
+    const liftPlan = {};
+    Object.keys(lifts).forEach((key) => {
+      const assessed = assessment?.lifts.find((lift) => lift.key === key);
+      const start = assessed ? assessed.current : maxes[key];
+      const end = assessed ? Math.max(start, assessed.planTarget) : start;
+      const adjustment = Log ? Log.strengthAdjustment("sbd", key) : { factor: 1, samples: 0 };
+      liftPlan[key] = { start, end, adjustment, attempt: assessed ? assessed.planTarget : null };
+    });
+    const oneRepMaxFor = (key, week, weekIndex) => {
+      const { start, end, adjustment } = liftPlan[key];
+      const progress = week.test ? 1 : week.wave / waves;
+      const base = start * (end / start) ** progress;
+      return weekIndex >= cycle.current ? base * adjustment.factor : base;
+    };
+
     const capIntensity = flags.conservative;
     const allSubstituted = Object.values(mainLifts).every((lift) => lift.substitute);
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
     heading.append(
-      createTextElement("h3", "", `Bloc SBD · ${level.label}`),
+      createTextElement("h3", "", `Bloc SBD · ${level.label}${goal ? ` · ${weeks.length} semaines` : ""}`),
       createTextElement(
         "p",
         "",
@@ -292,97 +353,229 @@
           : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum pour ton profil" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
       ),
     );
+    const adjustments = Object.entries(liftPlan)
+      .filter(([, plan]) => plan.adjustment.samples && Math.round((plan.adjustment.factor - 1) * 100) !== 0)
+      .map(([key, plan]) => {
+        const percent = Math.round((plan.adjustment.factor - 1) * 100);
+        return `${lifts[key].label} ${percent > 0 ? "+" : "−"}${Math.abs(percent)} %`;
+      });
+    if (adjustments.length) {
+      heading.append(
+        createTextElement(
+          "p",
+          "program-adapt-summary",
+          `Charges adaptées à tes dernières séances validées : ${adjustments.join(", ")}, à partir de la semaine ${cycle.current + 1}.`,
+        ),
+      );
+    }
     results.append(heading);
+    const infos = goal && assessment ? [renderAssessment(goal, assessment, schedule)] : [];
+
+    const method = document.createElement("div");
+    method.className = "program-swaps program-method";
+    method.append(createTextElement("p", "eyebrow", "SUIVI DES SÉANCES"));
+    const rules = document.createElement("ul");
+    [
+      "Après chaque séance, ouvre « Valider ma séance » : coche les objectifs atteints, sinon indique tes répétitions et ta charge réelles.",
+      "Objectif manqué : les charges des semaines suivantes baissent d'après ton 1RM estimé. Séances réussies : elles montent légèrement.",
+      "Le programme s'ouvre sur la semaine en cours. Les flèches permettent de consulter les autres semaines.",
+    ].forEach((text) => rules.append(createTextElement("li", "", text)));
+    method.append(rules);
+    infos.push(method);
     const swapBox = renderSwaps([...swaps.values()]);
-    if (swapBox) results.append(swapBox);
+    if (swapBox) infos.push(swapBox);
+    // Repères empilés sur ordinateur, en carrousel sur mobile.
+    const strip = document.createElement("div");
+    strip.className = "program-info-strip";
+    strip.append(...infos);
+    if (infos.length > 1) {
+      strip.dataset.mobileCarousel = "program-infos";
+      strip.dataset.mobileCarouselStart = "0";
+    }
+    results.append(strip);
 
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
 
     // Prescription d'un rôle pour la semaine, plafonnée pour les profils prudents.
-    const prescriptionFor = (role, weekIndex) => {
-      const base = level.roles[role][weekIndex];
+    const prescriptionFor = (role, week) => {
+      const base = level.roles[role][week.template];
       return capIntensity
         ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "" }
         : base;
     };
+    const headings = ["Exercice", "Séries × reps", "Charge", "Effort"];
 
-    level.weeks.forEach((week, weekIndex) => {
-      const sub = SUBSTITUTE_WEEKS[weekIndex] || SUBSTITUTE_WEEKS[0];
-      const roleSummary = ["heavy", "volume", "technique"]
-        .map((role) => {
-          const r = prescriptionFor(role, weekIndex);
-          return `${ROLE_LABELS[role]} ${r.sets} × ${r.reps} à ${formatWeight(r.percentage)} %`;
-        })
-        .join(" · ");
-      const card = document.createElement("article");
-      card.className = `sbd-week-card${week.deload ? " is-deload" : ""}`;
-      card.append(
-        createTextElement("p", "eyebrow", `SEMAINE ${weekIndex + 1}`),
-        createTextElement("h4", "", week.phase),
-        createTextElement(
-          "p",
-          "sbd-week-meta",
-          `${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice. ${week.guidance}`,
-        ),
-      );
-
+    function sessionTable(label, rows) {
       const tableWrap = document.createElement("div");
       tableWrap.className = "sbd-table-wrap";
       const table = document.createElement("table");
-      table.className = "sbd-program-table";
-      table.setAttribute("aria-label", `Programme SBD semaine ${weekIndex + 1}`);
-
+      table.className = "sbd-program-table custom-program-table";
+      table.setAttribute("aria-label", label);
       const head = document.createElement("thead");
       const headerRow = document.createElement("tr");
-      const headings = ["Séance", "Mouvement / type", "Séries × reps", "% du 1RM", "Charge / effort"];
       headings.forEach((headingText) => createCell(headerRow, "th", headingText, "col"));
       head.append(headerRow);
-
       const body = document.createElement("tbody");
-      sessions.forEach((session) => {
-        session.exercises.forEach(({ lift: liftKey, role }) => {
-          const lift = mainLifts[liftKey];
-          const r = prescriptionFor(role, weekIndex);
-          const row = document.createElement("tr");
-          row.className = `sbd-role-${role}`;
-          createCell(row, "td", session.day, "", headings[0]);
-          if (lift.substitute) {
-            createCell(row, "td", `${lift.name} · ${ROLE_LABELS[role].toLowerCase()}`, "", headings[1]);
-            createCell(row, "td", `${r.sets} × ${sub.reps}`, "", headings[2]);
-            createCell(row, "td", "—", "", headings[3]);
-            createCell(row, "td", sub.effort, "", headings[4]);
-          } else {
-            const name = (VARIANTS[role] && VARIANTS[role][liftKey]) || lift.name;
-            const load = Math.round((maxes[liftKey] * r.percentage) / 100 / 2.5) * 2.5;
-            createCell(row, "td", `${ROLE_LABELS[role]} · ${name}`, "", headings[1]);
-            createCell(row, "td", `${r.sets} × ${r.reps}`, "", headings[2]);
-            createCell(row, "td", `${formatWeight(r.percentage)} %`, "", headings[3]);
-            createCell(row, "td", `${formatWeight(load)} kg · RPE ${r.rpe}${r.note ? ` · ${r.note}` : ""}`, "", headings[4]);
-          }
-          body.append(row);
-        });
-
-        session.accessories.forEach((accessory) => {
-          const row = document.createElement("tr");
-          row.className = `sbd-accessory-row${accessory.priority ? " is-priority" : ""}`;
-          createCell(row, "td", session.day, "", headings[0]);
-          createCell(row, "td", `${accessory.priority ? "Priorité" : "Renforcement"} · ${accessory.name}`, "", headings[1]);
-          createCell(row, "td", `${week.accessorySets + (accessory.priority ? 1 : 0)} × ${accessory.reps}`, "", headings[2]);
-          createCell(row, "td", "—", "", headings[3]);
-          createCell(row, "td", flags.conservative ? "RPE 6–7 · 3 reps en réserve" : "RPE 7–8 · 2–3 reps en réserve", "", headings[4]);
-          body.append(row);
-        });
+      rows.forEach((rowData) => {
+        const row = document.createElement("tr");
+        row.className = rowData.className || "";
+        const name = createTextElement("td", "", rowData.name);
+        name.dataset.label = headings[0];
+        if (rowData.priority) name.append(createTextElement("span", "priority-badge", "Priorité"));
+        if (rowData.note) name.append(createTextElement("small", "program-adapt-note", rowData.note));
+        row.append(name);
+        createCell(row, "td", rowData.dose, "", headings[1]);
+        createCell(row, "td", rowData.load, "", headings[2]);
+        createCell(row, "td", rowData.effort, "", headings[3]);
+        body.append(row);
       });
-
       table.append(head, body);
       tableWrap.append(table);
-      card.append(tableWrap);
+      return tableWrap;
+    }
+
+    // Séances de la semaine de test : montée progressive puis tentative.
+    function testSessions() {
+      const order = level.sessions.length >= 4 ? [["squat"], ["bench"], ["deadlift"]] : [["squat", "bench"], ["deadlift"]];
+      return order.map((keys, index) => ({
+        day: `Jour ${index + 1}`,
+        name: `Test · ${keys.map((key) => lifts[key].label).join(" + ")}`,
+        rows: keys.map((key) => {
+          const lift = mainLifts[key];
+          const attempt = Math.round((liftPlan[key].attempt || oneRepMaxFor(key, { test: true }, weeks.length - 1)) / 2.5) * 2.5;
+          if (lift.substitute) {
+            return { key: `${key}-variante`, name: `${lift.name} · test de 5 répétitions`, dose: "1 × 5", load: "Charge libre", effort: "RPE 8–9", target: { sets: 1, reps: 5 } };
+          }
+          return {
+            key,
+            name: `Test 1RM · ${lift.name}`,
+            dose: "Montée : 5 × 50 %, 3 × 70 %, 1 × 85 %, 1 × 92 %",
+            load: `Tentative ${formatWeight(attempt)} kg`,
+            effort: "RPE 9–10, technique propre",
+            target: { sets: 1, reps: 1, load: attempt, rir: 0 },
+          };
+        }),
+      }));
+    }
+
+    weeks.forEach((week, weekIndex) => {
+      const card = document.createElement("article");
+      card.className = `sbd-week-card${week.deload ? " is-deload" : ""}${weekIndex === cycle.current ? " is-current" : ""}`;
+      let meta;
+      if (week.test) meta = week.guidance;
+      else {
+        const sub = SUBSTITUTE_WEEKS[week.template] || SUBSTITUTE_WEEKS[0];
+        const roleSummary = ["heavy", "volume", "technique"]
+          .map((role) => {
+            const r = prescriptionFor(role, week);
+            return `${ROLE_LABELS[role]} ${r.sets} × ${r.reps} à ${formatWeight(r.percentage)} %`;
+          })
+          .join(" · ");
+        meta = `${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice. ${week.guidance}`;
+      }
+      card.append(
+        createTextElement("p", "eyebrow", `SEMAINE ${weekIndex + 1}${weekIndex === cycle.current ? " · EN COURS" : ""}`),
+        createTextElement("h4", "", week.phase),
+        createTextElement("p", "sbd-week-meta", meta),
+      );
+
+      const daySessions = week.test
+        ? testSessions()
+        : sessions.map((session) => {
+            const sub = SUBSTITUTE_WEEKS[week.template] || SUBSTITUTE_WEEKS[0];
+            const rows = session.exercises.map(({ lift: liftKey, role }) => {
+              const lift = mainLifts[liftKey];
+              const r = prescriptionFor(role, week);
+              const adjustment = liftPlan[liftKey].adjustment;
+              const note = weekIndex >= cycle.current && Tracker && adjustment.lastFailed ? Tracker.strengthNote(adjustment) : "";
+              if (lift.substitute) {
+                return {
+                  key: `${liftKey}-variante`,
+                  name: `${lift.name} · ${ROLE_LABELS[role].toLowerCase()}`,
+                  dose: `${r.sets} × ${sub.reps}`,
+                  load: "Charge libre",
+                  effort: sub.effort,
+                  className: `sbd-role-${role}`,
+                  target: { sets: r.sets, reps: sub.reps },
+                };
+              }
+              const name = (VARIANTS[role] && VARIANTS[role][liftKey]) || lift.name;
+              const oneRepMax = oneRepMaxFor(liftKey, week, weekIndex);
+              const load = Math.round((oneRepMax * r.percentage) / 100 / 2.5) * 2.5;
+              return {
+                key: liftKey,
+                name: `${ROLE_LABELS[role]} · ${name}`,
+                dose: `${r.sets} × ${r.reps}`,
+                load: `${formatWeight(load)} kg · ${formatWeight(r.percentage)} %`,
+                effort: `RPE ${r.rpe}${r.note ? ` · ${r.note}` : ""}`,
+                className: `sbd-role-${role}`,
+                note,
+                target: { sets: r.sets, reps: r.reps, load, rir: reserveFromRpe(r.rpe), tm: oneRepMax },
+              };
+            });
+            session.accessories.forEach((accessory) => {
+              const reps = /^\d+/.test(accessory.reps) && !/\bs\b/.test(accessory.reps) ? Number.parseInt(accessory.reps, 10) : null;
+              const sets = week.accessorySets + (accessory.priority ? 1 : 0);
+              rows.push({
+                key: `acc-${slug(accessory.name)}`,
+                name: `${accessory.priority ? "Priorité" : "Renforcement"} · ${accessory.name}`,
+                dose: `${sets} × ${accessory.reps}`,
+                load: "Au ressenti",
+                effort: flags.conservative ? "RPE 6–7 · 3 reps en réserve" : "RPE 7–8 · 2–3 reps en réserve",
+                className: `sbd-accessory-row${accessory.priority ? " is-priority" : ""}`,
+                kind: reps ? "strength" : "check",
+                target: reps ? { sets, reps } : {},
+              });
+            });
+            const focus = session.exercises.map(({ lift: liftKey, role }) => `${lifts[liftKey].label.split(" ")[0]} ${ROLE_LABELS[role].toLowerCase()}`).join(" · ");
+            return { day: session.day, name: focus, rows };
+          });
+
+      const sessionGrid = document.createElement("div");
+      sessionGrid.className = "custom-session-list";
+      daySessions.forEach((session, dayIndex) => {
+        const block = document.createElement("section");
+        block.className = "custom-session";
+        block.append(
+          createTextElement("h5", "", `${session.day} · ${session.name}`),
+          createTextElement(
+            "p",
+            "custom-session-warmup",
+            "Échauffement 8 à 10 min : cardio léger, mobilité, puis montée en charge sur le premier mouvement (50 %, 70 %, 85 % de la charge de travail).",
+          ),
+          sessionTable(`SBD semaine ${weekIndex + 1}, ${session.day}`, session.rows),
+        );
+        if (Tracker) {
+          block.append(
+            Tracker.create({
+              program: "sbd",
+              plan: cycle.plan,
+              week: weekIndex,
+              day: dayIndex,
+              title: `SBD · semaine ${weekIndex + 1} · ${session.day.toLowerCase()}`,
+              items: session.rows.map((row) => ({
+                key: row.key,
+                label: `${row.name.replace(/^(Renforcement|Priorité) · /, "")} · ${row.dose.startsWith("Montée") ? row.load : row.dose}${row.target.load && !row.dose.startsWith("Montée") ? ` à ${formatWeight(row.target.load)} kg` : ""}`,
+                kind: row.kind || "strength",
+                target: row.target,
+              })),
+            }),
+          );
+        }
+        sessionGrid.append(block);
+      });
+      card.append(Tracker ? Tracker.carousel(sessionGrid) : sessionGrid);
       weekGrid.append(card);
     });
 
     results.append(weekGrid);
-    window.LuxaProgramWeekPicker.enhance(weekGrid);
+    window.LuxaProgramWeekPicker.enhance(weekGrid, {
+      initial: viewedWeek ?? cycle.current,
+      onChange: (index) => {
+        viewedWeek = index;
+      },
+    });
     results.hidden = false;
   }
 
@@ -392,21 +585,62 @@
     if (saved) levelInput.value = profile.experience === "debutant" ? "beginner" : "expert";
   }
 
-  // performance.js met déjà à jour l'affichage des 1RM ; ici on masque
-  // simplement un bloc calculé avec d'anciennes valeurs.
-  window.addEventListener("luxafit:performancechange", () => invalidateProgram());
-  window.addEventListener("storage", (event) => {
-    if (event.key === Profile.STORAGE_KEY || event.key === null) {
-      applyProfileDefaults();
-      invalidateProgram("Ton profil a changé. Génère à nouveau le bloc pour l'adapter.");
-    } else if (event.key === STORAGE_KEY) {
-      invalidateProgram();
+  // ---- Objectif SBD (formulaire de la page, même stockage que le Dashboard) --
+  const goalInputs = {
+    squat: document.querySelector('[data-sbd-goal="squat"]'),
+    bench: document.querySelector('[data-sbd-goal="bench"]'),
+    deadlift: document.querySelector('[data-sbd-goal="deadlift"]'),
+    date: document.querySelector('[data-sbd-goal="date"]'),
+  };
+  const hasGoalForm = Goals && Object.values(goalInputs).every((input) => input instanceof HTMLInputElement);
+
+  function fillGoalForm() {
+    if (!hasGoalForm) return;
+    const goal = Goals.load("sbd");
+    Object.keys(lifts).forEach((key) => {
+      goalInputs[key].value = goal && goal[key] ? String(goal[key]) : "";
+    });
+    goalInputs.date.value = goal ? goal.date : "";
+    goalInputs.date.min = Goals.addDays(Goals.today(), 7);
+  }
+
+  // Enregistre l'objectif saisi. Renvoie false si la saisie est invalide.
+  function saveGoalFromForm() {
+    if (!hasGoalForm) return true;
+    const values = {};
+    let any = false;
+    for (const key of Object.keys(lifts)) {
+      const raw = goalInputs[key].value.trim();
+      if (!raw) continue;
+      const kg = Number(raw.replace(",", "."));
+      if (!isValidMax(kg)) {
+        setStatus(`L'objectif ${lifts[key].label} doit être une charge entre 0,5 et 1000 kg.`, "error");
+        goalInputs[key].focus();
+        return false;
+      }
+      values[key] = kg;
+      any = true;
     }
-  });
-  levelInput.addEventListener("change", () =>
-    invalidateProgram("Niveau modifié. Génère le bloc pour afficher le nouveau programme."),
-  );
-  generateButton.addEventListener("click", () => {
+    if (!any) {
+      if (Goals.load("sbd")) Goals.clear("sbd");
+      return true;
+    }
+    if (!goalInputs.date.value) {
+      setStatus("Indique la date à laquelle tu veux atteindre ces charges.", "error");
+      goalInputs.date.focus();
+      return false;
+    }
+    try {
+      Goals.save("sbd", { ...values, date: goalInputs.date.value });
+      return true;
+    } catch (error) {
+      setStatus(error.message, "error");
+      goalInputs.date.focus();
+      return false;
+    }
+  }
+
+  function generate(announce = true) {
     if (!Object.prototype.hasOwnProperty.call(levels, levelInput.value)) {
       setStatus("Choisis un niveau valide pour générer le bloc.", "error");
       return;
@@ -417,14 +651,55 @@
     const { profile, saved } = Profile.load();
     const flags = Profile.flags(profile);
     const level = levels[levelInput.value];
+    lastLevelKey = levelInput.value;
     renderProgram(level, maxes, profile, flags);
+    if (!announce) return;
     setStatus(
       saved
         ? `Bloc ${level.label.toLowerCase()} généré à partir de tes records et adapté à ton profil.`
         : `Bloc ${level.label.toLowerCase()} généré. Renseigne ton profil dans le Dashboard pour l'adapter à ton âge et à tes douleurs.`,
       "success",
     );
+  }
+
+  // Recalcule le bloc affiché (séance validée, objectif modifié ailleurs).
+  function refreshVisible() {
+    if (results.hidden || !lastLevelKey || levelInput.value !== lastLevelKey) return;
+    generate(false);
+  }
+
+  // performance.js met déjà à jour l'affichage des 1RM ; ici on masque
+  // simplement un bloc calculé avec d'anciennes valeurs.
+  window.addEventListener("luxafit:performancechange", () => invalidateProgram());
+  window.addEventListener("luxafit:trainingchange", refreshVisible);
+  window.addEventListener("luxafit:goalchange", (event) => {
+    if (event.detail?.kind === "sbd") refreshVisible();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === Profile.STORAGE_KEY || event.key === null) {
+      applyProfileDefaults();
+      invalidateProgram("Ton profil a changé. Génère à nouveau le bloc pour l'adapter.");
+    } else if (event.key === STORAGE_KEY) {
+      invalidateProgram();
+    } else if ((Log && event.key === Log.STORAGE_KEY) || (Goals && event.key === Goals.STORAGE_KEY)) {
+      fillGoalForm();
+      refreshVisible();
+    }
+  });
+  levelInput.addEventListener("change", () =>
+    invalidateProgram("Niveau modifié. Génère le bloc pour afficher le nouveau programme."),
+  );
+  generateButton.addEventListener("click", () => {
+    if (!saveGoalFromForm()) return;
+    generate();
   });
 
   applyProfileDefaults();
+  fillGoalForm();
+  // Un objectif enregistré ou un bloc déjà commencé : le programme s'affiche
+  // directement, ouvert sur la semaine en cours.
+  if ((Goals && Goals.load("sbd")) || (Log && Log.hasCycle("sbd"))) {
+    generate(false);
+    if (!results.hidden) setStatus("Programme chargé : il s'ouvre sur ta semaine en cours.", "info");
+  }
 })();

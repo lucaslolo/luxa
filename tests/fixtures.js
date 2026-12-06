@@ -177,6 +177,14 @@ export const SAMPLE_PROFILE = {
   limitations: [],
 };
 
+/** Date locale au format AAAA-MM-JJ, dans `days` jours. */
+export function inDays(days) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const pad = (value) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /** Écrit des données dans le localStorage avant le chargement de la page. */
 export async function seedStorage(page, entries) {
   await page.addInitScript((data) => {

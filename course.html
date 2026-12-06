@@ -286,11 +286,10 @@
         <p class="eyebrow">01 — MON PROGRAMME COURSE À PIED</p>
         <h2>Un plan pour<br /><em>passer un cap.</em></h2>
         <p class="detail-body">
-          Choisis ta distance et ton chrono cible, indique ton volume actuel,
-          tes sorties hebdomadaires et le temps de préparation. Le plan
-          progressif détaille la distance, la durée et l'allure de chaque
-          entraînement, avec un test final.
-          Sélectionne une semaine pour afficher son programme en détail.
+          Choisis ta distance, ton chrono cible et ta date, puis indique ton
+          volume actuel et tes sorties hebdomadaires. Le plan détaille chaque
+          séance jour par jour, avec un test final. Après chaque séance,
+          indique ta vitesse réelle : les allures suivantes s&#39;adaptent.
         </p>
         <div data-profile-notice data-profile-context="running"></div>
         <div class="sbd-generator-grid running-generator-grid">
@@ -413,29 +412,25 @@
                     <option value="5">5 séances</option>
                   </select>
                 </label>
-                <label class="performance-field" for="running-weeks">
-                  Semaines avant le test
+                <label class="performance-field" for="running-date">
+                  Date du test ou de la course
                   <span class="performance-input-wrap">
                     <input
-                      id="running-weeks"
-                      name="weeks"
-                      type="number"
-                      min="4"
-                      max="16"
-                      step="1"
-                      value="8"
+                      id="running-date"
+                      name="date"
+                      type="date"
                       required
-                      inputmode="numeric"
-                      data-running-weeks
-                    /><span>sem.</span>
+                      data-running-date
+                    />
                   </span>
                 </label>
               </div>
               <p class="field-hint">
                 Indique la moyenne des dernières semaines et ta plus longue
-                sortie confortable récente. Le plan dose la sortie longue,
-                augmente progressivement le volume et prévoit des semaines
-                allégées.
+                sortie confortable récente. Le plan dure jusqu&#39;à ta date
+                (24 semaines au plus), dose la sortie longue, augmente
+                progressivement le volume et prévoit des semaines allégées.
+                L&#39;objectif est partagé avec le Dashboard.
               </p>
             </fieldset>
             <div class="dashboard-form-footer">
@@ -514,11 +509,14 @@
       </div>
     </footer>
     <script src="js/performance.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
+    <script src="js/session-tracker.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/running-program.js"></script>

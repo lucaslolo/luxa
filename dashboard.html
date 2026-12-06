@@ -82,6 +82,9 @@
           <a class="text-link" href="#saisie"
             >Mettre à jour mes performances <span>↘</span></a
           >
+          <a class="text-link" href="#ameliorer"
+            >Améliorer mes performances <span>↘</span></a
+          >
           <a class="text-link" href="hyrox.html#analyse-temps"
             >Analyse HYROX <span>↗</span></a
           >
@@ -91,6 +94,7 @@
       <nav class="dashboard-subnav" aria-label="Sections du dashboard">
         <a href="#profil">01 · Profil</a>
         <a href="#saisie">02 · Performances</a>
+        <a href="#ameliorer">03 · Améliorer</a>
         <a href="#hyrox-performance">HYROX</a>
         <a href="compte.html">Mon compte</a>
       </nav>
@@ -423,6 +427,142 @@
           records sont sauvegardés et retrouvés sur tous tes appareils.
         </p>
       </section>
+
+      <section
+        class="dashboard-section coach-section"
+        id="ameliorer"
+        aria-labelledby="ameliorer-title"
+        data-coach
+      >
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">03 — AMÉLIORER MES PERFORMANCES</p>
+            <h2 id="ameliorer-title">Un objectif.<br /><em>Une date.</em></h2>
+          </div>
+          <p class="section-intro">
+            Fixe ta barre, ton chrono ou ton temps HYROX avec une date. LUXA FIT
+            vérifie que l&#39;objectif est réaliste, organise le programme
+            jusqu&#39;à cette date puis l&#39;adapte à chaque séance validée.
+          </p>
+        </div>
+
+        <div class="coach-stats" data-coach-stats></div>
+
+        <div class="coach-grid" data-mobile-carousel="coach-goals" data-mobile-carousel-start="0" data-mobile-carousel-chips>
+          <article class="dashboard-form coach-card" data-goal-card="sbd" data-carousel-short="SBD" data-carousel-label="Objectif SBD" aria-labelledby="coach-sbd-title">
+            <p class="eyebrow">FORCE</p>
+            <h3 id="coach-sbd-title">Objectif SBD</h3>
+            <form data-goal-form="sbd" novalidate>
+              <fieldset class="performance-fieldset">
+                <legend>Barre visée <span>FACULTATIF PAR MOUVEMENT</span></legend>
+                <div class="performance-input-grid">
+                  <label class="performance-field" for="coach-sbd-squat">
+                    Squat visé
+                    <span class="performance-input-wrap"><input id="coach-sbd-squat" name="squat" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 180" /><span>kg</span></span>
+                  </label>
+                  <label class="performance-field" for="coach-sbd-bench">
+                    Développé couché visé
+                    <span class="performance-input-wrap"><input id="coach-sbd-bench" name="bench" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 140" /><span>kg</span></span>
+                  </label>
+                  <label class="performance-field" for="coach-sbd-deadlift">
+                    Soulevé de terre visé
+                    <span class="performance-input-wrap"><input id="coach-sbd-deadlift" name="deadlift" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 220" /><span>kg</span></span>
+                  </label>
+                  <label class="performance-field" for="coach-sbd-date">
+                    Date visée
+                    <span class="performance-input-wrap"><input id="coach-sbd-date" name="date" type="date" required /></span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="coach-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l&#39;objectif <span>↗</span></button>
+                <button class="btn btn-outline" type="button" data-goal-clear hidden>Retirer</button>
+              </div>
+              <p class="dashboard-status" data-goal-status role="status" aria-live="polite"></p>
+            </form>
+            <div class="coach-report" data-goal-report aria-live="polite"></div>
+            <a class="text-link coach-link" href="force.html#programme">Ouvrir mon programme SBD <span>↗</span></a>
+          </article>
+
+          <article class="dashboard-form coach-card" data-goal-card="running" data-carousel-short="Course" data-carousel-label="Objectif course" aria-labelledby="coach-running-title">
+            <p class="eyebrow">COURSE À PIED</p>
+            <h3 id="coach-running-title">Objectif course</h3>
+            <form data-goal-form="running" novalidate>
+              <fieldset class="performance-fieldset">
+                <legend>Chrono visé <span>DISTANCE ET DATE</span></legend>
+                <div class="performance-input-grid">
+                  <label class="performance-field" for="coach-running-distance">
+                    Distance
+                    <select class="sbd-level-select" id="coach-running-distance" name="distance">
+                      <option value="5">5 km</option>
+                      <option value="10">10 km</option>
+                    </select>
+                  </label>
+                  <label class="performance-field" for="coach-running-time">
+                    Chrono visé
+                    <span class="performance-input-wrap"><input id="coach-running-time" name="time" type="text" inputmode="numeric" pattern="[0-9]{1,3}:[0-5][0-9]" placeholder="Ex. 22:00" required /><span>min:s</span></span>
+                  </label>
+                  <label class="performance-field" for="coach-running-date">
+                    Date visée
+                    <span class="performance-input-wrap"><input id="coach-running-date" name="date" type="date" required /></span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="coach-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l&#39;objectif <span>↗</span></button>
+                <button class="btn btn-outline" type="button" data-goal-clear hidden>Retirer</button>
+              </div>
+              <p class="dashboard-status" data-goal-status role="status" aria-live="polite"></p>
+            </form>
+            <div class="coach-report" data-goal-report aria-live="polite"></div>
+            <a class="text-link coach-link" href="course.html#programme">Ouvrir mon plan de course <span>↗</span></a>
+          </article>
+
+          <article class="dashboard-form coach-card" data-goal-card="hyrox" data-carousel-short="HYROX" data-carousel-label="Objectif HYROX" aria-labelledby="coach-hyrox-title">
+            <p class="eyebrow">HYROX</p>
+            <h3 id="coach-hyrox-title">Objectif HYROX</h3>
+            <form data-goal-form="hyrox" novalidate>
+              <fieldset class="performance-fieldset">
+                <legend>Temps final visé <span>DATE DE COMPÉTITION</span></legend>
+                <div class="performance-input-grid">
+                  <label class="performance-field" for="coach-hyrox-time">
+                    Temps visé
+                    <span class="performance-input-wrap"><input id="coach-hyrox-time" name="time" type="text" inputmode="numeric" pattern="[0-9]:[0-5][0-9]:[0-5][0-9]" placeholder="Ex. 1:20:00" required /><span>h:mm:ss</span></span>
+                  </label>
+                  <label class="performance-field" for="coach-hyrox-date">
+                    Date de la course
+                    <span class="performance-input-wrap"><input id="coach-hyrox-date" name="date" type="date" required /></span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="coach-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l&#39;objectif <span>↗</span></button>
+                <button class="btn btn-outline" type="button" data-goal-clear hidden>Retirer</button>
+              </div>
+              <p class="dashboard-status" data-goal-status role="status" aria-live="polite"></p>
+            </form>
+            <div class="coach-report" data-goal-report aria-live="polite"></div>
+            <a class="text-link coach-link" href="hyrox.html#programme">Ouvrir mon programme HYROX <span>↗</span></a>
+          </article>
+
+          <article class="dashboard-form coach-card" data-carousel-short="Physique" data-carousel-label="Programme Physique" aria-labelledby="coach-physique-title">
+            <p class="eyebrow">MUSCULATION</p>
+            <h3 id="coach-physique-title">Programme Physique</h3>
+            <p class="field-hint">
+              Programme construit à partir de ton profil (objectif, niveau,
+              séances, matériel), en blocs de 4 semaines. Valide chaque séance
+              pour adapter les répétitions et les charges.
+            </p>
+            <div class="coach-report" data-physique-report aria-live="polite"></div>
+            <a class="text-link coach-link" href="physique.html#programme">Ouvrir mon programme Physique <span>↗</span></a>
+          </article>
+        </div>
+        <p class="small-note">
+          L&#39;analyse de faisabilité est une estimation à partir de ton niveau,
+          de ton âge et de tes séances récentes. Elle ne remplace pas
+          l&#39;avis d&#39;un entraîneur ou d&#39;un professionnel de santé.
+        </p>
+      </section>
     </main>
     <footer class="footer">
       <div class="footer-top">
@@ -459,10 +599,14 @@
     <script src="js/performance.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/hyrox-race-data.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
     <script src="js/hyrox-times.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/training-science.js"></script>
+    <script src="js/goals-dashboard.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

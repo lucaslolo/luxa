@@ -94,7 +94,7 @@
       >
         <p class="eyebrow">01 — MON PROGRAMME SBD</p>
         <h2 id="sbd-generator-title">
-          Un bloc SBD.<br /><em>Sur 4 semaines.</em>
+          Un bloc SBD.<br /><em>Jusqu&#39;à ton objectif.</em>
         </h2>
         <p class="detail-body">
           Les 1RM ci-dessous proviennent du Dashboard. Choisis ton niveau pour
@@ -156,6 +156,41 @@
                   <option value="expert">Intermédiaire et avancé · 4 séances par semaine</option>
                 </select>
               </label>
+            </fieldset>
+            <fieldset class="performance-fieldset">
+              <legend>Mon objectif <span>FACULTATIF · BARRE VISÉE</span></legend>
+              <div class="performance-input-grid">
+                <label class="performance-field" for="sbd-goal-squat">
+                  Squat visé
+                  <span class="performance-input-wrap">
+                    <input id="sbd-goal-squat" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 180" data-sbd-goal="squat" /><span>kg</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="sbd-goal-bench">
+                  Développé couché visé
+                  <span class="performance-input-wrap">
+                    <input id="sbd-goal-bench" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 140" data-sbd-goal="bench" /><span>kg</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="sbd-goal-deadlift">
+                  Soulevé de terre visé
+                  <span class="performance-input-wrap">
+                    <input id="sbd-goal-deadlift" type="number" min="0.5" max="1000" step="0.5" inputmode="decimal" placeholder="Ex. 220" data-sbd-goal="deadlift" /><span>kg</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="sbd-goal-date">
+                  Date visée
+                  <span class="performance-input-wrap">
+                    <input id="sbd-goal-date" type="date" data-sbd-goal="date" />
+                  </span>
+                </label>
+              </div>
+              <p class="field-hint">
+                Avec un objectif, le plan dure jusqu&#39;à ta date et se termine
+                par un test. Il est construit vers une charge réaliste. Le même
+                objectif apparaît dans le Dashboard. Laisse ces champs vides
+                pour un bloc de 4 semaines.
+              </p>
             </fieldset>
             <div class="dashboard-form-footer">
               <p>
@@ -471,11 +506,14 @@
       </div>
     </footer>
     <script src="js/performance.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
+    <script src="js/session-tracker.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/sbd-program.js"></script>

@@ -5597,3 +5597,611 @@ body.theme-mindset .media-note {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   Suivi intelligent : validation des séances, objectifs et centre de pilotage
+   ========================================================================== */
+
+/* Semaine en cours du plan. */
+.sbd-week-card.is-current {
+  border-color: #c9ff0066;
+}
+
+/* Notes d'adaptation sous le nom d'un exercice. */
+.program-adapt-note {
+  display: block;
+  margin-top: 4px;
+  color: #d9f37c;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.program-adapt-summary {
+  padding: 10px 14px;
+  border-left: 2px solid var(--lime);
+  background: #c9ff000d;
+  color: var(--white) !important;
+}
+
+/* Validation d'une séance. */
+.session-tracker {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #0c0e0b;
+}
+
+.session-tracker.is-logged {
+  border-color: #c9ff0055;
+}
+
+.session-tracker-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.session-tracker-summary::-webkit-details-marker {
+  display: none;
+}
+
+.session-tracker-summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.session-tracker-title {
+  color: var(--lime);
+  font: 700 15px / 1.2 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.session-tracker-title::before {
+  content: "+ ";
+}
+
+.session-tracker[open] .session-tracker-title::before {
+  content: "− ";
+}
+
+.session-tracker-state {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.session-tracker.is-logged .session-tracker-state {
+  color: #d9f37c;
+}
+
+.session-tracker-form {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.session-tracker-form .field-hint {
+  margin: 0;
+}
+
+.session-tracker-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.session-tracker-item {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff0f;
+  border-radius: 4px;
+}
+
+.session-tracker-check {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.session-tracker-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+.session-tracker-check small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.session-tracker-actual {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.session-tracker-actual[hidden] {
+  display: none;
+}
+
+.session-tracker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.session-tracker-status {
+  margin: 0;
+}
+
+/* Analyse de faisabilité d'un objectif. */
+.goal-feasibility {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lime);
+  border-radius: 4px;
+  background: #0f120d;
+}
+
+.goal-feasibility.is-ambitieux {
+  border-left-color: #f2b84b;
+}
+
+.goal-feasibility.is-irrealiste {
+  border-left-color: #ff9076;
+}
+
+.goal-feasibility .eyebrow,
+.goal-feasibility ul {
+  margin: 0;
+}
+
+.goal-feasibility ul {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.goal-verdict {
+  margin: 0;
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+  text-transform: uppercase;
+}
+
+.goal-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border: 1px solid #c9ff0066;
+  border-radius: 999px;
+  background: #c9ff0014;
+  color: var(--lime);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.goal-badge.is-ambitieux {
+  border-color: #f2b84b77;
+  background: #f2b84b14;
+  color: #f2b84b;
+}
+
+.goal-badge.is-irrealiste {
+  border-color: #ff907677;
+  background: #ff907614;
+  color: #ff9076;
+}
+
+/* HYROX : objectif chronométré. */
+.hyrox-goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+
+/* Dashboard : centre de pilotage. */
+.coach-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.coach-stat {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.coach-stat dt {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.coach-stat dd {
+  margin: 6px 0 0;
+  color: var(--white);
+  font: 700 34px / 1 var(--display);
+}
+
+.coach-stat-note {
+  margin: 12px 0 0;
+}
+
+.coach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.coach-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.coach-card h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 26px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.coach-card .eyebrow {
+  margin: 0;
+}
+
+.coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 14px;
+}
+
+.coach-report {
+  display: grid;
+  gap: 10px;
+}
+
+.coach-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.coach-countdown {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.coach-progress {
+  display: grid;
+  grid-template-columns: minmax(110px, auto) 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+
+.coach-progress-label {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.coach-progress-detail {
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.coach-progress progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #24281f;
+  accent-color: var(--lime);
+  appearance: none;
+}
+
+.coach-progress progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: #24281f;
+}
+
+.coach-progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--lime);
+}
+
+.coach-progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--lime);
+}
+
+.coach-plan-summary {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.coach-analysis summary {
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.coach-analysis ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.coach-link {
+  justify-self: start;
+}
+
+@media (max-width: 560px) {
+  .coach-progress {
+    grid-template-columns: 1fr auto;
+  }
+
+  .coach-progress progress {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* À l'impression : on garde le programme, sans les formulaires de suivi. */
+@media print {
+  .session-tracker {
+    display: none !important;
+  }
+}
+
+/* Repères d'un programme (objectif, méthode, adaptations). */
+.program-info-strip {
+  display: grid;
+  gap: 22px;
+}
+
+/* ==========================================================================
+   Mobile : programmes et centre de pilotage en carrousels
+   ========================================================================== */
+
+@media (max-width: 760px) {
+  /* Pastilles de navigation (J1, J2… ou SBD, Course…) au-dessus du carrousel. */
+  .mobile-carousel-dots.is-chips {
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .mobile-carousel-dot.is-chip,
+  .mobile-carousel-dot.is-chip[aria-current="true"] {
+    width: auto;
+    height: 32px;
+    min-width: 44px;
+    flex: 0 0 auto;
+    padding: 0 11px;
+    border: 1px solid #343a2b;
+    border-radius: 999px;
+    background: #0c0e0b;
+    color: var(--text-soft);
+    font: 700 12px / 1 var(--font);
+    letter-spacing: 0.04em;
+  }
+
+  .mobile-carousel-dot.is-chip.is-done {
+    border-color: #c9ff0066;
+    color: #d9f37c;
+  }
+
+  .mobile-carousel-dot.is-chip[aria-current="true"] {
+    border-color: var(--lime);
+    background: var(--lime);
+    color: #0b0d09;
+  }
+
+  .mobile-carousel-controls:has(.is-chips) {
+    margin: 4px 0 12px;
+  }
+
+  /* Avec des pastilles nommées, les flèches sont superflues (on glisse ou on
+     touche une pastille) : on garde toute la largeur pour les pastilles. */
+  .mobile-carousel-controls:has(.is-chips) .mobile-carousel-arrow {
+    display: none;
+  }
+
+  /* Séances d'une semaine : une séance par écran, qui déborde jusqu'aux
+     bords de la carte pour laisser deviner la suivante. */
+  /* position: relative : les éléments masqués en position absolue (en-têtes
+     de tableau) restent contenus dans la piste au lieu d'élargir la page. */
+  .custom-session-list[data-mobile-carousel],
+  .program-info-strip[data-mobile-carousel],
+  .coach-grid[data-mobile-carousel] {
+    position: relative;
+  }
+
+  .custom-session-list[data-mobile-carousel] {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-inline: -18px;
+    padding: 2px 18px 12px;
+    scroll-padding-inline: 18px;
+  }
+
+  .custom-session-list[data-mobile-carousel]::before,
+  .custom-session-list[data-mobile-carousel]::after {
+    flex-basis: 0;
+  }
+
+  .custom-session-list[data-mobile-carousel] > .custom-session {
+    flex: 0 0 88%;
+    width: 88%;
+    padding: 16px 14px;
+    border: 1px solid #ffffff14;
+    border-radius: 6px;
+    background: #0b0d0a;
+    scroll-snap-align: start;
+  }
+
+  .custom-session-list[data-mobile-carousel] > .custom-session:first-child {
+    padding-top: 16px;
+    border-top: 1px solid #ffffff14;
+  }
+
+  /* Repères du programme : cartes côte à côte. */
+  .program-info-strip[data-mobile-carousel] {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .program-info-strip[data-mobile-carousel] > * {
+    flex-basis: 86%;
+    width: 86%;
+    margin: 0;
+  }
+
+  /* Dashboard : objectifs en carrousel, statistiques en bandeau compact. */
+  .coach-grid[data-mobile-carousel] {
+    display: flex;
+    align-items: flex-start;
+    margin-top: 0;
+  }
+
+  .coach-grid[data-mobile-carousel] > .coach-card {
+    flex-basis: 90%;
+    width: 90%;
+    padding: 20px 18px;
+  }
+
+  .coach-section .mobile-carousel-controls:has(.is-chips) {
+    margin-top: 20px;
+  }
+
+  .coach-stat-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .coach-stat {
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .coach-stat dt {
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+  }
+
+  .coach-stat dd {
+    margin-top: 6px;
+    font-size: 24px;
+  }
+
+  /* Validation d'une séance : grandes zones tactiles. */
+  .session-tracker-summary {
+    min-height: 48px;
+    padding: 12px;
+  }
+
+  .session-tracker-form {
+    padding: 0 12px 12px;
+  }
+
+  .session-tracker-check {
+    min-height: 32px;
+    font-size: 15px;
+  }
+
+  .session-tracker-check input {
+    width: 24px;
+    height: 24px;
+  }
+
+  .session-tracker-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .session-tracker-actual {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Repères du Dashboard (1RM, chronos) : grille compacte 2 colonnes au lieu
+     d'une pile de grandes cartes. */
+  .sbd-record-grid,
+  .hyrox-record-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sbd-record-card {
+    display: grid;
+    gap: 4px;
+    padding: 12px;
+    align-content: start;
+  }
+
+  .sbd-record-card strong {
+    font-size: 26px;
+  }
+
+  .sbd-record-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* HYROX : boutons de l'objectif sur toute la largeur. */
+  .hyrox-goal-actions {
+    grid-column: 1 / -1;
+  }
+
+  .hyrox-goal-actions .btn {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+}

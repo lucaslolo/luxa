@@ -1,4 +1,10 @@
-import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 test.describe("Générateurs de programmes", () => {
   test("Force SBD : génère un bloc de 4 semaines à partir des records", async ({
@@ -57,7 +63,7 @@ test.describe("Générateurs de programmes", () => {
     await form.getByLabel("Kilomètres actuels par semaine").fill("30");
     await form.getByLabel("Sortie la plus longue récente").fill("10");
     await form.getByLabel("Entraînements par semaine").selectOption("3");
-    await form.getByLabel("Semaines avant le test").fill("8");
+    await form.getByLabel("Date du test ou de la course").fill(inDays(56));
     await form.getByRole("button", { name: /Générer mon plan/ }).click();
 
     await expect(page.locator("#running-program-results")).toBeVisible();
@@ -75,6 +81,7 @@ test.describe("Générateurs de programmes", () => {
     await form.getByLabel("Temps visé").fill("20:00");
     await form.getByLabel("Kilomètres actuels par semaine").fill("10");
     await form.getByLabel("Sortie la plus longue récente").fill("20");
+    await form.getByLabel("Date du test ou de la course").fill(inDays(56));
     await form.getByRole("button", { name: /Générer mon plan/ }).click();
 
     await expect(page.locator("#running-program-results")).toBeHidden();

@@ -142,6 +142,50 @@
             aria-live="polite"
           ></p>
         </fieldset>
+        <fieldset class="hyrox-profile-controls hyrox-program-profile hyrox-goal-controls">
+          <legend>Mon objectif chronométré</legend>
+          <div class="hyrox-profile-grid">
+            <label class="performance-field" for="hyrox-goal-time">
+              Temps visé
+              <span class="performance-input-wrap">
+                <input
+                  id="hyrox-goal-time"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="Ex. 1:20:00"
+                  pattern="[0-9]:[0-5][0-9]:[0-5][0-9]"
+                  data-hyrox-goal-time
+                  aria-describedby="hyrox-goal-hint"
+                /><span>h:mm:ss</span>
+              </span>
+            </label>
+            <label class="performance-field" for="hyrox-goal-date">
+              Date de la course
+              <span class="performance-input-wrap">
+                <input id="hyrox-goal-date" type="date" data-hyrox-goal-date />
+              </span>
+            </label>
+            <div class="hyrox-goal-actions">
+              <button class="btn btn-primary" type="button" data-hyrox-goal-save>
+                Enregistrer mon objectif <span>↗</span>
+              </button>
+              <button class="btn btn-outline" type="button" data-hyrox-goal-clear hidden>
+                Retirer l&#39;objectif
+              </button>
+            </div>
+          </div>
+          <p class="field-hint" id="hyrox-goal-hint">
+            Facultatif. Avec un objectif, le programme dure jusqu&#39;à ta
+            course (24 semaines au plus) et remplace le rang visé. Il vise un
+            chrono réaliste. Le même objectif apparaît dans le Dashboard.
+          </p>
+          <p
+            class="field-hint hyrox-profile-status"
+            data-hyrox-goal-status
+            role="status"
+            aria-live="polite"
+          ></p>
+        </fieldset>
         <div class="sbd-generator-grid hyrox-generator-grid">
           <div class="sbd-record-source">
             <div class="sbd-record-grid hyrox-record-grid">
@@ -474,10 +518,13 @@
     </footer>
     <script src="js/performance.js"></script>
     <script src="js/hyrox-race-data.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-week-picker.js"></script>
+    <script src="js/session-tracker.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/training-science.js"></script>
