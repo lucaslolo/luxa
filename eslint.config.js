@@ -27,6 +27,7 @@ export default defineConfig([
     "playwright-report/",
     "blob-report/",
     "supabase/.temp/",
+    ".wrangler/",
   ]),
 
   js.configs.recommended,

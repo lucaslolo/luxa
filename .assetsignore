@@ -1,0 +1,20 @@
+# Fichiers publiés par Cloudflare Workers : LISTE BLANCHE.
+# Tout est exclu, sauf ce qui est explicitement autorisé ci-dessous.
+# Un nouveau fichier public à la racine doit être ajouté ici, sinon il
+# renverra 404 en production. Vérifier avec : npx wrangler dev
+# Syntaxe identique à .gitignore.
+
+/*
+
+# Pages, styles, scripts et images du site
+!/*.html
+!/css/
+!/js/
+!/assets/
+
+# Fichiers publics à la racine
+!/site.webmanifest
+!/robots.txt
+!/sitemap.xml
+
+# _headers reste exclu : Cloudflare le lit pour les en-têtes sans le publier.

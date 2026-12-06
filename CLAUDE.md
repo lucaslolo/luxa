@@ -1,6 +1,6 @@
 # CLAUDE.md — LUXA FIT
 
-Site personnel de coaching sportif (musculation, force SBD, course, HYROX), en français, publié comme un site statique (Netlify n'est plus utilisé). Ce fichier décrit l'architecture réelle et les règles à respecter pour travailler dessus.
+Site personnel de coaching sportif (musculation, force SBD, course, HYROX), en français, hébergé sur **Cloudflare Workers** (static assets) : `https://luxa.lucaslolo1312.workers.dev`. Ce fichier décrit l'architecture réelle et les règles à respecter pour travailler dessus.
 
 ## Commandes
 
@@ -35,8 +35,8 @@ tests/                  tests Playwright de bout en bout
 
 - Chaque page charge ses scripts en fin de `<body>`, avec des `<script src>` classiques. **L'ordre compte** : les modules de données (`performance.js`, `athlete-profile.js`, `hyrox-race-data.js`) passent avant `supabase-config.js` → `account.js` → `main.js`, puis viennent les scripts propres à la page.
 - Dans le `<head>`, un petit script inline ajoute la classe `intro-seen` si l'intro a déjà été vue (clé `luxa-intro-seen` dans **sessionStorage**).
-- ⚠️ Les balises `canonical`, `og:url` et `og:image` et le JSON-LD d'`index.html` pointent encore vers l'ancien domaine `luxaweb.netlify.app`. Il faudra les remplacer quand le nouveau domaine sera connu.
-- `404.html` utilise des chemins absolus (`/css/…`, `/js/…`), car l'hébergeur peut la servir pour n'importe quelle URL. Toutes les autres pages utilisent des chemins relatifs.
+- Les balises `canonical`, `og:url`, `og:image`, le JSON-LD d'`index.html`, `robots.txt` et `sitemap.xml` utilisent l'URL de production, **sans `.html`** (`/compte`), car Cloudflare redirige `/compte.html` vers `/compte`. Si le domaine change, il faut les remplacer partout.
+- `404.html` utilise des chemins absolus (`/css/…`, `/js/…`), car Cloudflare la sert pour n'importe quelle URL inconnue (`not_found_handling: "404-page"`). Toutes les autres pages utilisent des chemins relatifs.
 - En-tête commun à toutes les pages : `.header`, `.nav`, `.menu-toggle` (menu mobile), lien `[data-account-link]`.
 
 ### CSS
@@ -102,6 +102,14 @@ Règles :
 - La **source de vérité** est `supabase/migrations/AAAAMMJJHHMMSS_nom.sql`. On ne modifie **jamais** une migration déjà appliquée : on en ajoute une nouvelle.
 - ⚠️ Aujourd'hui, l'historique des migrations côté serveur est **vide**, car les fichiers ont été exécutés dans le SQL Editor. Avant tout `supabase db push`, il faut d'abord resynchroniser avec `supabase migration repair --status applied <version>`, avec l'accord du propriétaire.
 - Chaque nouvelle table doit avoir : RLS activé, des politiques par opération pour `authenticated`, des `GRANT` explicites, aucun droit pour `anon`, des fonctions avec `set search_path = ''`.
+
+## Déploiement (Cloudflare Workers)
+
+- `wrangler.jsonc` : Worker `luxa`, assets servis depuis la racine du dépôt, `404.html` pour les adresses inconnues, redirection de `/page.html` vers `/page`.
+- `.assetsignore` est une **liste blanche** : tout est exclu, sauf `*.html`, `css/`, `js/`, `assets/`, `site.webmanifest`, `robots.txt` et `sitemap.xml`. Un **nouveau fichier public à la racine** doit y être ajouté, sinon il renverra 404 en production. Inversement, rien d'autre ne doit être publié : README, migrations SQL, configuration, tests.
+- `_headers` : en-têtes de sécurité (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) et cache. Cloudflare le lit sans le publier.
+- Vérification locale avec le vrai runtime : `npx wrangler dev`, puis `/README.md` doit renvoyer 404 et les en-têtes doivent être présents.
+- `account.js` redirige les liens d'e-mail Supabase vers `compte.html`. Dans Supabase (Authentication → URL Configuration), _Site URL_ et _Redirect URLs_ doivent pointer vers le domaine Cloudflare.
 
 ## Règles strictes
 

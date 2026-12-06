@@ -16,3 +16,6 @@ supabase/
 *.html
 css/
 js/
+
+# État local de wrangler dev
+.wrangler/

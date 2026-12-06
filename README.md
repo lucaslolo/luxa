@@ -30,7 +30,8 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
 - `assets/luxa-logo.png` : logo transmis (source) ; `luxa-logo.webp` et `luxa-logo-sm.webp` sont les versions optimisées utilisées par le site
 - `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
-- `404.html`, `site.webmanifest` : page d'erreur et installation mobile
+- `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` : page d'erreur, installation mobile et référencement
+- `wrangler.jsonc`, `.assetsignore`, `_headers` : hébergement Cloudflare Workers (fichiers publiés, page 404, en-têtes de sécurité et cache)
 - `assets/founder-training.jpeg` : photo de sport transmise
 
 ## Comment les programmes sont construits
@@ -57,8 +58,8 @@ Sans configuration, le site fonctionne comme avant : tout reste dans le navigate
 2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés).
 3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
-   - mettre l'adresse du site en _Site URL_ ;
-   - ajouter `https://<ton-domaine>/compte.html` dans _Redirect URLs_, pour la confirmation d'e-mail et le mot de passe oublié.
+   - mettre `https://luxa.lucaslolo1312.workers.dev` en _Site URL_ ;
+   - ajouter `https://luxa.lucaslolo1312.workers.dev/compte.html` et `https://luxa.lucaslolo1312.workers.dev/compte` dans _Redirect URLs_, pour la confirmation d'e-mail et le mot de passe oublié.
 5. Dans **Authentication → Providers → Email**, laisser « Confirm email » activé (recommandé).
 
 Fonctionnement :
@@ -68,6 +69,10 @@ Fonctionnement :
 - Chaque changement de record est historisé côté serveur.
 
 Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
+
+## Hébergement (Cloudflare Workers)
+
+Le site est publié sur `https://luxa.lucaslolo1312.workers.dev`. Seuls les fichiers autorisés dans `.assetsignore` sont mis en ligne. Pour vérifier en local avec le runtime Cloudflare : `npx wrangler dev`.
 
 ## À valider avant publication
 

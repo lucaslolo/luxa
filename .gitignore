@@ -8,6 +8,9 @@ node_modules/
 /playwright/.cache/
 /playwright/.auth/
 
+# Cloudflare Wrangler (état local de wrangler dev)
+.wrangler/
+
 # Supabase CLI : état local (projet lié, URL du pooler, versions)
 supabase/.temp/
 supabase/.branches/
