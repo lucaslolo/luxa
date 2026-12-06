@@ -69,7 +69,7 @@
     <main id="contenu">
       <section class="detail-page-hero">
         <p class="eyebrow">
-          <span class="dot"></span> HYROX · MON OBJECTIF
+          <span class="dot"></span> HYROX · mon objectif
         </p>
         <h1>COURIR.<br /><em>ENCHAÎNER. PROGRESSER.</em></h1>
         <p>
@@ -84,8 +84,8 @@
           >
         </div>
       </section>
-      <section class="text-panel program-section" id="programme">
-        <p class="eyebrow">01 — MON PROGRAMME HYROX</p>
+      <section class="text-panel program-section" id="programme" data-requires-account="hyrox">
+        <p class="eyebrow">Mon programme HYROX</p>
         <h2>Un entraînement<br /><em>complet et hybride.</em></h2>
         <p class="detail-body">
           Ce bloc de huit semaines part de tes splits : il fixe un temps cible
@@ -128,10 +128,11 @@
               Rang visé
               <select id="hyrox-program-target" data-hyrox-program-target>
                 <option value="auto">Rang suivant</option>
-                <option value="or">Or · 1h45</option>
-                <option value="elite">Elite · 1h20</option>
-                <option value="champion">Champion · 1h08</option>
-                <option value="chad">Chad · 58 min</option>
+                <option value="argent">Argent · 1h55</option>
+                <option value="or">Or · 1h40</option>
+                <option value="elite">Elite · 1h25</option>
+                <option value="champion">Champion · 1h12</option>
+                <option value="chad">Chad · 1h02</option>
               </select>
             </label>
           </div>
@@ -195,7 +196,7 @@
                   ><span
                     data-hyrox-five-km
                     data-performance-display="fiveKm"
-                    >21:02</span
+                    >—</span
                   ><small>min:s</small></strong
                 >
               </article>
@@ -203,7 +204,7 @@
                 <span>Chrono 10 km · Dashboard</span>
                 <strong>
                   <span data-hyrox-ten-km data-performance-display="tenKm"
-                    >50:00</span
+                    >—</span
                   ><small>min:s</small>
                 </strong>
               </article>
@@ -238,7 +239,7 @@
             <p class="field-hint" data-hyrox-sbd-status></p>
           </div>
           <div class="dashboard-form hyrox-program-guide">
-            <p class="eyebrow">COMMENT LE BLOC EST CALCULÉ</p>
+            <p class="eyebrow">Comment le bloc est calculé</p>
             <ul>
               <li><strong>Cibles</strong> — le chrono du rang visé réparti par segment.</li>
               <li><strong>Lacunes</strong> — tes 3 plus gros écarts reçoivent le travail ciblé.</li>
@@ -267,12 +268,12 @@
           n'est pas un test maximal chaque semaine.
         </p>
       </section>
-      <section class="text-panel program-section" id="analyse-temps">
-        <p class="eyebrow">02 — ANALYSE DE MES TEMPS</p>
+      <section class="text-panel program-section" id="analyse-temps" data-requires-account="hyrox">
+        <p class="eyebrow">Analyse de mes temps</p>
         <h2>Mes splits HYROX<br /><em>et mes priorités.</em></h2>
         <p class="detail-body">
           Modifie les splits pour actualiser les comparaisons, les totaux et les
-          points à travailler. Les changements sont enregistrés sur cet appareil.
+          points à travailler. Les changements sont enregistrés dans ton compte.
         </p>
         <section
           class="hyrox-splits"
@@ -476,7 +477,7 @@
       </section>
       <section class="detail-cta">
         <div>
-          <p class="eyebrow">SUIVRE LE PARCOURS</p>
+          <p class="eyebrow">Suivre le parcours</p>
           <h2>La préparation commence<br /><em>un entraînement à la fois.</em></h2>
         </div>
         <a class="btn btn-primary" href="index.html#hyrox"
@@ -522,6 +523,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-tracker.js"></script>

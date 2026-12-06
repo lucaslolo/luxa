@@ -1,0 +1,139 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+const PERFORMANCE_KEY = "luxa-fit-performance-v1";
+const BASE = {
+  bench: 60,
+  squat: 80,
+  deadlift: 100,
+  fiveKm: "28:00",
+  tenKm: "58:30",
+  hyrox: "1:50:00",
+};
+
+test.describe("Rangs : une échelle pour tout le monde", () => {
+  test("chaque rang dit à qui il correspond, de Bronze (débutant) à Chad", async ({
+    page,
+  }) => {
+    await page.goto("/course.html");
+    const ladder = page.getByRole("list", { name: "Rangs de course à pied" });
+    const bronze = ladder.locator('[data-rank-key="bronze"]');
+    await expect(bronze).toContainText("Tu débutes");
+    await expect(bronze).toContainText("5 km ≤ 35:00");
+    await expect(bronze).toContainText("Semi ≤ 2:41:00");
+    await expect(bronze).toContainText("Marathon ≤ 5:30:00");
+    await expect(ladder.locator('[data-rank-key="chad"]')).toContainText(
+      "top 1 %",
+    );
+
+    await page.goto("/force.html");
+    await expect(
+      page
+        .getByRole("list", { name: "Rangs de force" })
+        .locator('[data-rank-key="bronze"]'),
+    ).toContainText("Développé couché 35 kg (×0,5)");
+  });
+});
+
+test.describe("Semi-marathon et marathon", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("le Dashboard enregistre les chronos facultatifs et refuse une allure impossible", async ({
+    page,
+  }) => {
+    await seedStorage(page, { [PERFORMANCE_KEY]: BASE });
+    await page.goto("/dashboard.html");
+    const form = page.locator("[data-performance-form]");
+    await form.getByLabel("Marathon (42,2 km)").fill("1:30:00");
+    await form
+      .getByRole("button", { name: /Enregistrer mes performances/ })
+      .click();
+    await expect(form.locator("[data-performance-status]")).toHaveAttribute(
+      "data-state",
+      "error",
+    );
+
+    await form.getByLabel("Semi-marathon (21,1 km)").fill("2:05:00");
+    await form.getByLabel("Marathon (42,2 km)").fill("4:30:00");
+    await form
+      .getByRole("button", { name: /Enregistrer mes performances/ })
+      .click();
+    await expect(form.locator("[data-performance-status]")).toHaveAttribute(
+      "data-state",
+      "success",
+    );
+    const saved = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)),
+      PERFORMANCE_KEY,
+    );
+    expect(saved).toMatchObject({
+      halfMarathon: "2:05:00",
+      marathon: "4:30:00",
+    });
+    // Les deux chronos partent vers le compte.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.__fakeSupabaseTables.performances?.[0]?.marathon_seconds,
+        ),
+      )
+      .toBe(16200);
+  });
+
+  test("sans record de semi, l'objectif est analysé à partir du niveau estimé", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: BASE,
+    });
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="running"]');
+    await card.getByLabel("Distance").selectOption("21");
+    await card.getByLabel("Chrono visé").fill("2:05:00");
+    await card.getByLabel("Date visée").fill(inDays(84));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+    await expect(card.locator("[data-goal-status]")).toHaveAttribute(
+      "data-state",
+      "success",
+    );
+    await card.getByText("Pourquoi ce verdict ?").click();
+    await expect(card.locator(".coach-analysis")).toContainText(
+      "Pas encore de record sur semi-marathon",
+    );
+  });
+
+  test("un plan marathon prévoit sorties longues à allure course, affûtage et course", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: { ...BASE, fiveKm: "24:00", tenKm: "50:00" },
+    });
+    await page.goto("/course.html");
+    const form = page.locator("[data-running-form]");
+    await form.getByLabel("Distance visée").selectOption("42");
+    await form.getByLabel("Temps visé").fill("4:00:00");
+    await form.getByLabel("Kilomètres actuels par semaine").fill("35");
+    await form.getByLabel("Sortie la plus longue récente").fill("16");
+    await form.getByLabel("Entraînements par semaine").selectOption("4");
+    await form.getByLabel("Date du test ou de la course").fill(inDays(112));
+    await form.getByRole("button", { name: /Générer mon plan/ }).click();
+
+    const results = page.locator("#running-program-results");
+    await expect(results).toBeVisible();
+    await expect(results.locator("h3").first()).toContainText(
+      "Plan marathon · objectif 4:00:00",
+    );
+    const weekSelect = page.getByLabel("Sélectionner une semaine");
+    await expect(weekSelect.locator("option")).toHaveCount(16);
+    await expect(results).toContainText("Sortie longue · allure course");
+    await expect(results).toContainText("Affûtage · jour de course");
+    await expect(results).toContainText("Course · marathon");
+  });
+});

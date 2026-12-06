@@ -1,10 +1,13 @@
 // Compte utilisateur (Supabase Auth) et synchronisation des données.
 //
-// Le site reste « local d'abord » : chaque module lit et écrit dans le
-// localStorage. Quand l'utilisateur est connecté, ce fichier :
+// Chaque module lit et écrit dans le localStorage ; l'espace d'entraînement
+// (Dashboard, programmes) est réservé aux membres connectés (account-gate.js).
+// Quand l'utilisateur est connecté, ce fichier :
 //   - récupère ses données en ligne et les écrit dans le localStorage
 //     (puis prévient les pages via un événement « storage ») ;
 //   - envoie chaque modification locale vers Supabase.
+// À la déconnexion, toutes les données d'entraînement sont effacées de
+// l'appareil : elles restent dans le compte.
 (() => {
   // Tolère une URL collée sans « https:// » ou avec une barre finale.
   const RAW_CONFIG = window.LUXA_SUPABASE_CONFIG || {};
@@ -18,8 +21,13 @@
     profile: "luxa-fit-profile-v1",
     performance: "luxa-fit-performance-v1",
     hyrox: "luxa-fit-hyrox-race-v1",
+    hyroxTarget: "luxa-fit-hyrox-target-v1",
+    goals: "luxa-fit-goals-v1",
+    log: "luxa-fit-training-log-v1",
     meta: "luxa-fit-sync-meta-v1",
   };
+  // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql.
+  const EXTRA_TABLES = { goals: "training_goals", log: "training_log" };
   const configured = Boolean(CONFIG.url && CONFIG.anonKey);
 
   const state = {
@@ -67,6 +75,31 @@
     meta[kind] = new Date().toISOString();
     localStorage.setItem(KEYS.meta, JSON.stringify(meta));
   }
+  // Efface toutes les données d'entraînement de l'appareil, puis prévient les
+  // pages (clé null : « tout a changé », comme localStorage.clear()).
+  function wipeLocal() {
+    pending.forEach((timer) => clearTimeout(timer));
+    pending.clear();
+    Object.values(KEYS).forEach((key) => {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* stockage inaccessible : rien à effacer */
+      }
+    });
+    window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
+  }
+
+  // L'appareil garde l'identifiant du dernier compte synchronisé : les données
+  // d'un autre compte ne sont jamais envoyées dans celui-ci.
+  function claimDevice(userId) {
+    const meta = readJson(KEYS.meta) || {};
+    if (meta.owner && meta.owner !== userId) wipeLocal();
+    const fresh = readJson(KEYS.meta) || {};
+    fresh.owner = userId;
+    localStorage.setItem(KEYS.meta, JSON.stringify(fresh));
+  }
+
   function localIsNewer(kind, remoteUpdatedAt) {
     const meta = readJson(KEYS.meta) || {};
     return Boolean(meta[kind] && remoteUpdatedAt && new Date(meta[kind]) > new Date(remoteUpdatedAt));
@@ -129,17 +162,30 @@
     };
     return Object.values(row).every((value) => Number.isFinite(value) && value > 0) ? row : null;
   };
-  const rowToPerformance = (row) =>
-    row
-      ? {
-          bench: Number(row.bench_kg),
-          squat: Number(row.squat_kg),
-          deadlift: Number(row.deadlift_kg),
-          fiveKm: toRunTime(row.five_km_seconds),
-          tenKm: toRunTime(row.ten_km_seconds),
-          hyrox: toHyroxTime(row.hyrox_seconds),
-        }
-      : null;
+  // Semi et marathon : colonnes facultatives (migration
+  // 20261207010000_half_marathon_marathon.sql). Absentes du serveur, les
+  // valeurs de l'appareil sont conservées.
+  const LONG_RUNS = [
+    ["halfMarathon", "half_marathon_seconds"],
+    ["marathon", "marathon_seconds"],
+  ];
+  let longRunColumns = true;
+  const rowToPerformance = (row, local) => {
+    if (!row) return null;
+    const data = {
+      bench: Number(row.bench_kg),
+      squat: Number(row.squat_kg),
+      deadlift: Number(row.deadlift_kg),
+      fiveKm: toRunTime(row.five_km_seconds),
+      tenKm: toRunTime(row.ten_km_seconds),
+      hyrox: toHyroxTime(row.hyrox_seconds),
+    };
+    LONG_RUNS.forEach(([key, column]) => {
+      if (column in row) data[key] = row[column] ? toHyroxTime(row[column]) : "";
+      else data[key] = (local && local[key]) || "";
+    });
+    return data;
+  };
 
   // ---- Client Supabase -----------------------------------------------------
   function loadSdk() {
@@ -195,8 +241,8 @@
     }
 
     // Performances
-    const remotePerformance = rowToPerformance(performanceRow);
     const localPerformance = readJson(KEYS.performance);
+    const remotePerformance = rowToPerformance(performanceRow, localPerformance);
     if (remotePerformance && !(localPerformance && localIsNewer("performance", performanceRow.updated_at))) {
       writeLocal(KEYS.performance, remotePerformance);
     } else if (localPerformance) {
@@ -210,6 +256,49 @@
     } else if (localHyrox) {
       await pushHyrox();
     }
+
+    // Objectifs et journal des séances
+    for (const kind of Object.keys(EXTRA_TABLES)) await pullExtra(kind);
+  }
+
+  // Tant que la migration des objectifs n'est pas exécutée, ces tables
+  // n'existent pas : objectifs et séances restent alors sur l'appareil.
+  let extrasAvailable = true;
+  function isMissingTable(error) {
+    const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
+    return /PGRST205|42P01|could not find the table|does not exist/i.test(text);
+  }
+  async function guardExtra(task) {
+    if (!extrasAvailable) return;
+    try {
+      await task();
+    } catch (error) {
+      if (!isMissingTable(error)) throw error;
+      extrasAvailable = false;
+      console.warn(
+        "Objectifs et séances non synchronisés : exécute supabase/migrations/20261207000000_goals_training_log.sql dans Supabase.",
+      );
+    }
+  }
+  function pullExtra(kind) {
+    return guardExtra(async () => {
+      const row = await check(
+        client.from(EXTRA_TABLES[kind]).select("data, updated_at").eq("user_id", state.user.id).maybeSingle(),
+      );
+      const local = readJson(KEYS[kind]);
+      if (row && !(local && localIsNewer(kind, row.updated_at))) {
+        writeLocal(KEYS[kind], row.data);
+      } else if (local) {
+        await pushExtra(kind);
+      }
+    });
+  }
+  function pushExtra(kind) {
+    return guardExtra(async () => {
+      const data = readJson(KEYS[kind]);
+      if (!data || typeof data !== "object") return;
+      await check(client.from(EXTRA_TABLES[kind]).upsert({ user_id: state.user.id, data }));
+    });
   }
 
   async function pushProfile(profile) {
@@ -219,7 +308,26 @@
   async function pushPerformance(data) {
     const row = performanceToRow(data);
     if (!row) return;
-    await check(client.from("performances").upsert({ user_id: state.user.id, ...row }));
+    const extra = {};
+    if (longRunColumns) {
+      LONG_RUNS.forEach(([key, column]) => {
+        const seconds = toSeconds(data[key]);
+        extra[column] = seconds && seconds > 0 ? seconds : null;
+      });
+    }
+    try {
+      await check(client.from("performances").upsert({ user_id: state.user.id, ...row, ...extra }));
+    } catch (error) {
+      const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
+      if (!longRunColumns || !/PGRST204|42703|half_marathon_seconds|marathon_seconds/i.test(text)) throw error;
+      // Colonnes pas encore créées : on envoie le reste, semi et marathon
+      // restent sur l'appareil.
+      longRunColumns = false;
+      console.warn(
+        "Semi et marathon non synchronisés : exécute supabase/migrations/20261207010000_half_marathon_marathon.sql dans Supabase.",
+      );
+      await check(client.from("performances").upsert({ user_id: state.user.id, ...row }));
+    }
   }
   async function pushHyrox() {
     const data = readJson(KEYS.hyrox);
@@ -268,10 +376,15 @@
     schedule("performance", () => pushPerformance(event.detail)),
   );
   window.addEventListener("luxafit:hyroxchange", () => schedule("hyrox", pushHyrox));
+  window.addEventListener("luxafit:goalchange", () => schedule("goals", () => pushExtra("goals")));
+  window.addEventListener("luxafit:trainingchange", () => schedule("log", () => pushExtra("log")));
 
   // ---- Session -------------------------------------------------------------
   async function setUser(user) {
     const changed = (user && user.id) !== (state.user && state.user.id);
+    // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
+    if (!user && state.user) wipeLocal();
+    if (user && changed) claimDevice(user.id);
     state.user = user || null;
     if (!user) state.displayName = "";
     state.ready = true;
@@ -324,6 +437,7 @@
     async signOut() {
       const supabase = await getClient();
       await check(supabase.auth.signOut());
+      await setUser(null);
     },
     async resetPassword(email) {
       const supabase = await getClient();
@@ -359,6 +473,9 @@
         check(client.from("performances").delete().eq("user_id", id)),
         check(client.from("performance_history").delete().eq("user_id", id)),
         check(client.from("hyrox_race_data").delete().eq("user_id", id)),
+        ...Object.values(EXTRA_TABLES).map((table) =>
+          guardExtra(() => check(client.from(table).delete().eq("user_id", id))),
+        ),
         check(
           client
             .from("profiles")

@@ -34,8 +34,12 @@
       carouselLabels[track.dataset.mobileCarousel] ||
       "Éléments du site";
     track.classList.add("mobile-carousel-track");
-    track.setAttribute("role", "region");
-    track.setAttribute("aria-roledescription", "carrousel");
+    // Une liste (échelle des rangs) garde son rôle natif : ses éléments
+    // restent annoncés comme les éléments d'une liste.
+    if (!["UL", "OL"].includes(track.tagName)) {
+      track.setAttribute("role", "region");
+      track.setAttribute("aria-roledescription", "carrousel");
+    }
     track.setAttribute("aria-label", label);
     if (!track.hasAttribute("tabindex")) track.tabIndex = 0;
 

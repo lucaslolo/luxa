@@ -6205,3 +6205,478 @@ body.theme-mindset .media-note {
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   Espace membre : contenu réservé et vitrine d'inscription (account-gate.js)
+   ========================================================================== */
+
+/* Masqué tant que le compte n'est pas confirmé : aucun flash de contenu privé. */
+[data-requires-account]:not([data-account-open]) {
+  display: none !important;
+}
+
+.account-gate {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  padding: var(--section-y) var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 12% 0%, #c9ff0014, transparent 42%),
+    linear-gradient(180deg, #0d0f0b, var(--bg));
+  overflow: hidden;
+}
+
+.account-gate[hidden] {
+  display: none;
+}
+
+.account-gate-title {
+  outline: none;
+}
+
+.account-gate-lead {
+  max-width: 54ch;
+  margin: 22px 0 0;
+  color: var(--text-soft);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.account-gate-actions {
+  margin-top: 30px;
+}
+
+.account-gate-status:empty {
+  display: none;
+}
+
+.account-gate-status {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.account-gate[aria-busy="true"] .account-gate-status::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  animation: account-gate-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes account-gate-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.account-gate-features {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  align-self: center;
+}
+
+.account-gate-feature {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 16px;
+  row-gap: 4px;
+  padding: 18px 20px;
+  border: 1px solid #343a2b;
+  border-radius: 4px;
+  background: #090b08cc;
+}
+
+.account-gate-feature strong {
+  color: var(--white);
+  font: 700 20px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.account-gate-feature span:last-child {
+  grid-column: 2;
+  color: #a3a99b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.account-gate-index {
+  grid-row: span 2;
+  color: var(--lime);
+  font: 800 28px / 1 var(--display);
+}
+
+.account-gate-programs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-gate-programs a {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid #343a2b;
+  border-radius: 4px;
+  background: #090b08;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.account-gate-programs a:hover,
+.account-gate-programs a.is-current {
+  border-color: var(--lime);
+}
+
+.account-gate-programs a:hover {
+  transform: translateY(-2px);
+}
+
+.account-gate-programs strong {
+  color: var(--white);
+  font: 700 18px var(--display);
+  text-transform: uppercase;
+}
+
+.account-gate-programs span {
+  color: #929b8a;
+  font-size: 12px;
+}
+
+.account-gate-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-gate[aria-busy="true"] .account-gate-status::before {
+    animation: none;
+  }
+
+  .account-gate-programs a {
+    transition: none;
+  }
+
+  .account-gate-programs a:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .account-gate {
+    grid-template-columns: 1fr;
+  }
+
+  .account-gate-programs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .account-gate-lead {
+    font-size: 15px;
+  }
+
+  .account-gate-feature {
+    padding: 14px 16px;
+  }
+
+  .account-gate-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Rangs : à qui correspond chaque palier, au-dessus des seuils. */
+.rank-who {
+  grid-column: 2;
+  margin: 0;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rank-who + .rank-threshold {
+  grid-column: 2;
+  margin-top: -8px;
+}
+
+.rank-row:has(.rank-who) .rank-title {
+  grid-row: 1 / span 2;
+}
+
+@media (max-width: 600px) {
+  .rank-who,
+  .rank-who + .rank-threshold {
+    grid-column: 1;
+    padding-left: 19px;
+  }
+
+  .rank-who + .rank-threshold {
+    margin-top: 0;
+  }
+
+  .rank-row:has(.rank-who) .rank-title {
+    grid-row: auto;
+  }
+}
+
+/* ==========================================================================
+   Refonte 2026-12 : identité conservée, routine cassée
+   - Les labels de section sont en casse normale, sans numéro.
+   - Le lime (ou la couleur de l'univers) est réservé au titre principal,
+     aux actions et aux données ; la 2e ligne des titres de section passe
+     en gris pour laisser respirer.
+   ========================================================================== */
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+h2 em,
+body .detail-columns h2 em,
+body .text-panel h2 em,
+body[class] .detail-columns h2 em,
+body[class] .text-panel h2 em {
+  color: #858b7e;
+}
+
+/* Exception : l'objectif chiffré du prochain chapitre reste une donnée. */
+.next-chapter h2 em {
+  color: var(--lime);
+}
+
+/* ---- Accueil : piliers en bandes pleine largeur ------------------------- */
+.pillar-list {
+  margin: clamp(28px, 4vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.pillar-row {
+  --pillar-accent: var(--lime);
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(200px, 0.7fr) minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: clamp(16px, 3vw, 40px);
+  padding: clamp(22px, 3vw, 34px) clamp(4px, 1vw, 12px);
+  border-top: 1px solid var(--line);
+  color: var(--white);
+  text-decoration: none;
+  isolation: isolate;
+}
+
+.pillar-row.nutrition {
+  --pillar-accent: var(--nutrition-accent);
+}
+
+.pillar-row.training {
+  --pillar-accent: var(--training-accent);
+}
+
+.pillar-row.mindset {
+  --pillar-accent: var(--mindset-accent);
+}
+
+/* La couleur de l'univers monte depuis la gauche au survol. */
+.pillar-row::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pillar-accent) 14%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.pillar-row:hover::before,
+.pillar-row:focus-visible::before {
+  opacity: 1;
+}
+
+.pillar-row:focus-visible {
+  outline: 2px solid var(--pillar-accent);
+  outline-offset: -2px;
+}
+
+.pillar-mark {
+  width: 56px;
+  height: 56px;
+}
+
+.pillar-row h3 {
+  margin: 0;
+  font: 800 clamp(40px, 5.2vw, 76px) / 0.9 var(--display);
+  text-transform: uppercase;
+  transition: color 240ms ease;
+}
+
+.pillar-row:hover h3,
+.pillar-row:focus-visible h3 {
+  color: var(--pillar-accent);
+}
+
+.pillar-row p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.pillar-go {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--pillar-accent) 55%, transparent);
+  border-radius: 50%;
+  color: var(--pillar-accent);
+  transition: transform 240ms ease, background 240ms ease, color 240ms ease;
+}
+
+.pillar-row:hover .pillar-go,
+.pillar-row:focus-visible .pillar-go {
+  background: var(--pillar-accent);
+  color: var(--bg);
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-row::before,
+  .pillar-row h3,
+  .pillar-go {
+    transition: none;
+  }
+
+  .pillar-row:hover .pillar-go,
+  .pillar-row:focus-visible .pillar-go {
+    transform: none;
+  }
+}
+
+/* ---- Mobile : sections plus serrées, contenu plus dense ---------------- */
+@media (max-width: 760px) {
+  :root {
+    --section-y: 52px;
+  }
+
+  .pillar-row {
+    grid-template-columns: 40px minmax(0, 1fr) 36px;
+    gap: 6px 14px;
+    padding: 20px 2px;
+  }
+
+  .pillar-mark {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pillar-row h3 {
+    font-size: 38px;
+  }
+
+  .pillar-row p {
+    grid-column: 2 / -1;
+    font-size: 14px;
+  }
+
+  .pillar-go {
+    grid-column: 3;
+    grid-row: 1;
+    width: 36px;
+    height: 36px;
+  }
+
+  .program-grid[data-mobile-carousel] {
+    margin-inline: calc(var(--gutter) * -1);
+    border: 0;
+    background: none;
+  }
+
+  .program-grid[data-mobile-carousel] > .program-card {
+    min-height: 0;
+    border: 1px solid var(--line);
+  }
+
+  .program-grid[data-mobile-carousel] > .program-card h3 {
+    margin-top: 0;
+  }
+}
+
+/* Étapes « comment ça marche » : une ligne par étape sur mobile. */
+@media (max-width: 760px) {
+  .program-steps li,
+  .program-steps li + li {
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    padding: 14px 0;
+  }
+
+  .program-steps span {
+    grid-row: span 2;
+    padding-top: 4px;
+  }
+
+  .program-steps strong {
+    font-size: 19px;
+  }
+}
+
+/* Vitrine membre : fonctionnalités sans numérotation (ce n’est pas une suite). */
+.account-gate-feature {
+  grid-template-columns: 1fr;
+  row-gap: 4px;
+  border-left: 2px solid var(--lime);
+}
+
+.account-gate-feature span:last-child {
+  grid-column: 1;
+}
+
+/* Récit mobile : principes et paliers défilent en carrousel. */
+@media (max-width: 760px) {
+  .lesson-grid[data-mobile-carousel],
+  .rank-ladder[data-mobile-carousel] {
+    margin-inline: calc(var(--gutter) * -1);
+    display: flex;
+    gap: 12px;
+    border: 0;
+    background: none;
+  }
+
+  .lesson-grid[data-mobile-carousel] > .lesson-card {
+    min-height: 0;
+  }
+
+  .rank-ladder[data-mobile-carousel] > .rank-row {
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 8px;
+    border: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 760px) {
+  .account-gate-features[data-mobile-carousel] {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(var(--gutter) * -1);
+  }
+}

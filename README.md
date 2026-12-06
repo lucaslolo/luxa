@@ -38,7 +38,7 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 
 - **Physique** : split choisi selon le nombre de séances (full body, haut/bas, push/pull/legs), séries et répétitions selon l'objectif, +1 série pour le muscle prioritaire, double progression et bloc de 4 semaines avec semaine allégée.
 - **SBD** : périodisation ondulée (jour lourd, jour de volume, variante technique), charges en % du 1RM et RPE cible, décharge en semaine 4.
-- **Course** : allures calculées par le VDOT (Jack Daniels) à partir des chronos 5 km / 10 km, progression du volume avec semaine de récupération toutes les 3 ou 4 semaines.
+- **Course** : objectif 5 km, 10 km, semi-marathon ou marathon. Allures calculées par le VDOT (Jack Daniels) à partir du record de la distance, ou à défaut estimées depuis les autres chronos (+3 % au-delà du double de la distance connue, +6 % au-delà du quadruple). Progression du volume avec semaine de récupération toutes les 3 ou 4 semaines. Semi et marathon : fractions de 1 km et tempo une semaine sur deux, sortie longue allongée jusqu'à 20 km (semi) ou 32 km (marathon), au plus 55 % du volume, et terminée à allure course en fin de préparation ; le marathon a deux semaines d'affûtage. Un marathon préparé en moins de 12 semaines, ou avec moins de 25 km par semaine, est au mieux « ambitieux » (semi : 8 semaines, 15 km).
 - **HYROX** : part des splits (course, 8 stations, roxzone) et du rang visé (par défaut le rang suivant). Le chrono du rang est réparti en temps cibles par segment, en gardant les segments déjà assez rapides ; les 3 plus gros écarts deviennent les lacunes travaillées chaque semaine. Le niveau du rang fixe le volume (4 à 6 séances, intervalles, tours hybrides, simulation). Squat et développé couché sont comparés au poids de corps pour choisir entre traîneaux lourds ou au poids de course, et ajouter du renforcement du haut du corps ; les allures viennent des chronos 5 km et 10 km. Au-delà de 8 % à gagner, le bloc vise une étape intermédiaire (−6 %).
 
 ### Objectifs et suivi intelligent
@@ -50,19 +50,19 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 
 ### Rangs (js/performance.js)
 
-Source unique pour toutes les pages et le programme HYROX. Chad correspond au top 1 %, les autres rangs sont échelonnés jusqu'à lui. Seuils homme (femme entre parenthèses) :
+Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
 
-- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,75 / 1 / 1,25 · Argent 0,9 / 1,25 / 1,5 · Or 1,1 / 1,5 / 1,85 · Elite 1,25 / 1,75 / 2,15 · Champion 1,5 / 2,1 / 2,5 · Chad 1,75 / 2,5 / 3 (Chad femme 1,15 / 1,95 / 2,4). Sans profil enregistré, le calcul utilise 70 kg.
-- **Course** (5 km / 10 km) : Bronze 30:00 / 60:00 · Argent 26:00 / 54:00 · Or 23:00 / 48:00 · Elite 20:30 / 42:30 · Champion 18:00 / 37:30 · Chad 16:00 / 33:00 (Chad femme 18:25 / 38:00).
-- **HYROX** : Or 1:45 · Elite 1:20 · Champion 1:08 · Chad 0:58 (femme 2:00 · 1:32 · 1:18 · 1:06).
+- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3). Sans profil enregistré, le calcul utilise 70 kg.
+- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
+- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10).
 - **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
 ## Base de données et comptes (Supabase)
 
-Sans configuration, le site fonctionne comme avant : tout reste dans le navigateur. Pour activer les comptes :
+Le Dashboard et les programmes sont réservés aux membres connectés ; les pages publiques affichent toujours les records de l'auteur. Sans configuration, l'espace membre reste fermé. Pour activer les comptes :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés).
+2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés). Exécuter ensuite `supabase/migrations/20261207000000_goals_training_log.sql` : il crée `training_goals` et `training_log`, pour synchroniser les objectifs et les séances validées (sans lui, ils restent sur l'appareil). Puis `supabase/migrations/20261207010000_half_marathon_marathon.sql` : il ajoute les records semi-marathon et marathon (facultatifs) aux performances et à leur historique.
 3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
    - mettre `https://luxa.lucaslolo1312.workers.dev` en _Site URL_ ;
@@ -74,6 +74,7 @@ Fonctionnement :
 - À la connexion, les données du compte sont récupérées. Si l'appareil a des données plus récentes, ce sont elles qui sont envoyées.
 - Ensuite, chaque modification est synchronisée automatiquement.
 - Chaque changement de record est historisé côté serveur.
+- À la déconnexion, toutes les données d'entraînement sont effacées de l'appareil ; elles reviennent à la connexion suivante.
 
 Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
 

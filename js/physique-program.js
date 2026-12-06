@@ -413,7 +413,7 @@
 
     // Règles de progression communes à toutes les séances.
     const method = el("div", "program-swaps program-method");
-    method.append(el("p", "eyebrow", "COMMENT PROGRESSER"));
+    method.append(el("p", "eyebrow", "Comment progresser"));
     const rules = el("ul");
     [
       "Double progression : garde la même charge tant que tu n'atteins pas le haut de la fourchette sur toutes les séries, puis ajoute la plus petite charge possible (2,5 kg sur les gros mouvements, 1–2 kg sur l'isolation).",
@@ -427,7 +427,7 @@
 
     if (replacements.length) {
       const swaps = el("div", "program-swaps");
-      swaps.append(el("p", "eyebrow", "EXERCICES REMPLACÉS POUR TOI"));
+      swaps.append(el("p", "eyebrow", "Exercices remplacés pour toi"));
       const list = el("ul");
       replacements.forEach((swap) => {
         const li = el("li");
@@ -448,7 +448,7 @@
     WEEKS.forEach((week, weekIndex) => {
       const card = el("article", `sbd-week-card${week.deload ? " is-deload" : ""}`);
       card.append(
-        el("p", "eyebrow", `SEMAINE ${weekIndex + 1}`),
+        el("p", "eyebrow", `Semaine ${weekIndex + 1}`),
         el("h4", "", week.phase),
         el("p", "sbd-week-meta", week.guidance),
       );

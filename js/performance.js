@@ -1,6 +1,10 @@
 (() => {
   const STORAGE_KEY = "luxa-fit-performance-v1";
-  const DEFAULTS = {
+  // Records de l'auteur : ils illustrent son récit sur les pages publiques
+  // (accueil, Force, Course, HYROX) et ne sont jamais remplacés par les
+  // données d'un visiteur. Les données du visiteur n'apparaissent que dans
+  // l'espace connecté ([data-requires-account] : Dashboard et programmes).
+  const AUTHOR_RECORDS = {
     bench: 135,
     squat: 170,
     deadlift: 215,
@@ -9,61 +13,72 @@
     hyrox: "1:32:00",
   };
   // ---------- Rangs ----------
-  // Chad correspond au top 1 % ; les rangs intermédiaires sont échelonnés
-  // entre le niveau d'entrée (Bronze) et Chad.
+  // Une échelle pour tout le monde : Bronze se valide dans les premiers mois
+  // d'entraînement, Chad est réservé aux pratiquants très forts (top ~1 %).
+  // Les paliers intermédiaires sont répartis entre les deux.
   const RANK_META = [
-    { key: "bronze", name: "Bronze" },
-    { key: "argent", name: "Argent" },
-    { key: "or", name: "Or" },
-    { key: "elite", name: "Elite" },
-    { key: "champion", name: "Champion" },
-    { key: "chad", name: "Chad" },
+    { key: "bronze", name: "Bronze", who: "Tu débutes : premiers mois d'entraînement régulier." },
+    { key: "argent", name: "Argent", who: "Pratique régulière depuis plusieurs mois." },
+    { key: "or", name: "Or", who: "Pratiquant confirmé : un à deux ans d'entraînement sérieux." },
+    { key: "elite", name: "Elite", who: "Avancé : plusieurs années d'entraînement structuré." },
+    { key: "champion", name: "Champion", who: "Niveau compétition : parmi les meilleurs de ta salle ou de ton club." },
+    { key: "chad", name: "Chad", who: "Très fort : top 1 % des pratiquants." },
   ];
   // Force : multiples du poids de corps (développé couché, squat, soulevé de terre).
   const STRENGTH_RATIOS = {
     homme: {
-      bronze: { bench: 0.75, squat: 1, deadlift: 1.25 },
-      argent: { bench: 0.9, squat: 1.25, deadlift: 1.5 },
-      or: { bench: 1.1, squat: 1.5, deadlift: 1.85 },
-      elite: { bench: 1.25, squat: 1.75, deadlift: 2.15 },
-      champion: { bench: 1.5, squat: 2.1, deadlift: 2.5 },
-      chad: { bench: 1.75, squat: 2.5, deadlift: 3 },
+      bronze: { bench: 0.5, squat: 0.75, deadlift: 1 },
+      argent: { bench: 0.75, squat: 1, deadlift: 1.25 },
+      or: { bench: 1, squat: 1.35, deadlift: 1.6 },
+      elite: { bench: 1.25, squat: 1.65, deadlift: 2 },
+      champion: { bench: 1.5, squat: 2, deadlift: 2.4 },
+      chad: { bench: 1.75, squat: 2.4, deadlift: 2.9 },
     },
     femme: {
-      bronze: { bench: 0.5, squat: 0.8, deadlift: 1 },
-      argent: { bench: 0.6, squat: 1, deadlift: 1.2 },
-      or: { bench: 0.7, squat: 1.15, deadlift: 1.5 },
-      elite: { bench: 0.85, squat: 1.35, deadlift: 1.7 },
-      champion: { bench: 1, squat: 1.65, deadlift: 2 },
-      chad: { bench: 1.15, squat: 1.95, deadlift: 2.4 },
+      bronze: { bench: 0.35, squat: 0.6, deadlift: 0.8 },
+      argent: { bench: 0.5, squat: 0.8, deadlift: 1 },
+      or: { bench: 0.65, squat: 1.05, deadlift: 1.3 },
+      elite: { bench: 0.8, squat: 1.3, deadlift: 1.6 },
+      champion: { bench: 0.95, squat: 1.55, deadlift: 1.9 },
+      chad: { bench: 1.15, squat: 1.9, deadlift: 2.3 },
     },
   };
-  // Course : chronos maximum sur 5 km et 10 km.
+  // Course : chronos maximum sur 5 km, 10 km, semi-marathon et marathon.
+  // Les quatre distances d'un rang ont le même VDOT (Jack Daniels) : un rang
+  // demande le même niveau, quelle que soit la distance.
+  const RUN_DISTANCES = ["fiveKm", "tenKm", "halfMarathon", "marathon"];
+  const RUN_LABELS = { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi", marathon: "Marathon" };
   const RUNNING_TIMES = {
     homme: {
-      bronze: ["30:00", "60:00"],
-      argent: ["26:00", "54:00"],
-      or: ["23:00", "48:00"],
-      elite: ["20:30", "42:30"],
-      champion: ["18:00", "37:30"],
-      chad: ["16:00", "33:00"],
+      bronze: ["35:00", "73:00", "2:41:00", "5:30:00"],
+      argent: ["30:00", "62:30", "2:18:00", "4:45:00"],
+      or: ["26:00", "54:00", "2:00:00", "4:08:00"],
+      elite: ["22:30", "46:45", "1:43:30", "3:35:00"],
+      champion: ["19:30", "40:30", "1:29:30", "3:07:00"],
+      chad: ["17:00", "35:15", "1:18:00", "2:43:00"],
     },
     femme: {
-      bronze: ["34:30", "69:00"],
-      argent: ["30:00", "62:00"],
-      or: ["26:30", "55:00"],
-      elite: ["23:30", "49:00"],
-      champion: ["20:45", "43:00"],
-      chad: ["18:25", "38:00"],
+      bronze: ["40:00", "83:30", "3:03:30", "6:15:00"],
+      argent: ["34:30", "72:00", "2:39:00", "5:25:00"],
+      or: ["30:00", "62:30", "2:18:00", "4:45:00"],
+      elite: ["26:00", "54:00", "2:00:00", "4:08:00"],
+      champion: ["22:30", "46:45", "1:43:30", "3:35:00"],
+      chad: ["19:45", "41:00", "1:30:45", "3:09:00"],
     },
   };
-  // HYROX : chrono maximum en secondes (Bronze : à classer, Argent : finisher).
+  // HYROX : chrono maximum en secondes. Bronze : avoir terminé une course.
   const HYROX_TIMES = {
-    homme: { or: 6300, elite: 4800, champion: 4080, chad: 3480 },
-    femme: { or: 7200, elite: 5520, champion: 4680, chad: 3960 },
+    homme: { argent: 6900, or: 6000, elite: 5100, champion: 4320, chad: 3720 },
+    femme: { argent: 7800, or: 6720, elite: 5760, champion: 4920, chad: 4200 },
   };
-  // Sans profil enregistré, les rangs affichés sont ceux de l'auteur (70 kg).
+  // Visiteur sans performances enregistrées : aucun chiffre inventé.
+  // Semi-marathon et marathon restent facultatifs.
+  const EMPTY = { bench: "", squat: "", deadlift: "", fiveKm: "", tenKm: "", halfMarathon: "", marathon: "", hyrox: "" };
+  // Sans profil enregistré, les seuils sont calculés pour 70 kg (homme),
+  // le gabarit de l'auteur ; les rangs du récit utilisent toujours ce gabarit.
   const DEFAULT_ATHLETE = { sex: "homme", weight: 70, saved: false };
+  const AUTHOR_ATHLETE = { ...DEFAULT_ATHLETE };
+  const isPrivate = (element) => Boolean(element.closest("[data-requires-account]"));
   const PROFILE_KEY = "luxa-fit-profile-v1";
 
   function readAthlete() {
@@ -77,8 +92,8 @@
     }
   }
 
-  function rankTables(sexOverride) {
-    const athlete = readAthlete();
+  function rankTables(sexOverride, athleteOverride) {
+    const athlete = athleteOverride || readAthlete();
     const sex = sexOverride === "femme" || sexOverride === "homme" ? sexOverride : athlete.sex;
     const kg = (ratio) => Math.round((ratio * athlete.weight) / 2.5) * 2.5;
     return {
@@ -91,13 +106,13 @@
       running: RANK_META.map((meta, index) => ({
         ...meta,
         index,
-        fiveKm: RUNNING_TIMES[sex][meta.key][0],
-        tenKm: RUNNING_TIMES[sex][meta.key][1],
+        ...Object.fromEntries(RUN_DISTANCES.map((key, position) => [key, RUNNING_TIMES[sex][meta.key][position]])),
       })),
       hyrox: RANK_META.map((meta, index) => ({ ...meta, index, seconds: HYROX_TIMES[sex][meta.key] })),
     };
   }
-  let tables = rankTables();
+  // Rangs et seuils du récit public : gabarit de l'auteur.
+  const tables = rankTables("homme", AUTHOR_ATHLETE);
   const RANK_CLASSES = RANK_META.map((rank) => `rank-${rank.key}`);
   const statusElement = document.querySelector("[data-performance-status]");
 
@@ -199,12 +214,27 @@
     )
       return null;
 
+    // Semi-marathon et marathon : facultatifs, au format h:mm:ss, avec une
+    // allure plausible (2:30 à 15:00 min/km).
+    const optional = {};
+    for (const [key, km] of [["halfMarathon", 21.0975], ["marathon", 42.195]]) {
+      const raw = value[key];
+      if (raw === undefined || raw === null || String(raw).trim() === "") {
+        optional[key] = "";
+        continue;
+      }
+      const seconds = parseDuration(String(raw));
+      if (!Number.isInteger(seconds) || seconds / km < 150 || seconds / km > 900) return null;
+      optional[key] = canonicalHyroxTime(seconds);
+    }
+
     return {
       bench: Number(value.bench),
       squat: Number(value.squat),
       deadlift: Number(value.deadlift),
       fiveKm: formatRunTime(fiveKm),
       tenKm: formatRunTime(tenKm),
+      ...optional,
       hyrox: canonicalHyroxTime(hyrox),
     };
   }
@@ -215,14 +245,14 @@
       serialized = localStorage.getItem(STORAGE_KEY);
     } catch (error) {
       reportStorageError(
-        "Le stockage local est inaccessible; les valeurs de départ sont affichées.",
+        "Le stockage local est inaccessible; tes performances ne peuvent pas être lues.",
         error,
       );
-      return { data: { ...DEFAULTS }, saved: false, error: true };
+      return { data: { ...EMPTY }, saved: false, error: true };
     }
 
     if (serialized === null)
-      return { data: { ...DEFAULTS }, saved: false, error: false };
+      return { data: { ...EMPTY }, saved: false, error: false };
 
     let parsed;
     try {
@@ -232,16 +262,16 @@
         "Les performances enregistrées sont illisibles; réenregistre des valeurs valides pour les remplacer.",
         error,
       );
-      return { data: { ...DEFAULTS }, saved: false, error: true };
+      return { data: { ...EMPTY }, saved: false, error: true };
     }
 
     const normalized = normalizePerformance(parsed);
     if (!normalized) {
       reportStorageError(
-        "Les performances enregistrées ne sont pas valides; les valeurs de départ sont affichées.",
+        "Les performances enregistrées ne sont pas valides; réenregistre-les dans le Dashboard.",
         new Error("Stored performance data failed validation."),
       );
-      return { data: { ...DEFAULTS }, saved: false, error: true };
+      return { data: { ...EMPTY }, saved: false, error: true };
     }
 
     return { data: normalized, saved: true, error: false };
@@ -273,22 +303,23 @@
     return current;
   }
 
+  // Toutes les distances renseignées doivent atteindre le seuil du rang :
+  // le rang global suit la distance la moins avancée.
   function runningRank(data) {
+    const entered = RUN_DISTANCES.filter((key) => parseDuration(data[key]) > 0);
+    if (!entered.length) return null;
     let current = null;
     tables.running.forEach((rank) => {
-      if (
-        parseDuration(data.fiveKm) <= parseDuration(rank.fiveKm) &&
-        parseDuration(data.tenKm) <= parseDuration(rank.tenKm)
-      )
-        current = rank;
+      if (entered.every((key) => parseDuration(data[key]) <= parseDuration(rank[key]))) current = rank;
     });
     return current;
   }
 
+  // Bronze : course terminée, quel que soit le chrono.
   function hyroxRank(data) {
     const seconds = parseDuration(data.hyrox);
-    let current = seconds > 0 ? tables.hyrox[1] : null;
-    tables.hyrox.slice(2).forEach((rank) => {
+    let current = seconds > 0 ? tables.hyrox[0] : null;
+    tables.hyrox.slice(1).forEach((rank) => {
       if (seconds <= rank.seconds) current = rank;
     });
     return current;
@@ -305,7 +336,7 @@
   function displayValue(key, data) {
     if (key === "hyroxShort") return formatHyroxTime(parseDuration(data.hyrox));
     if (key === "hyroxLong") return formatHyroxLong(parseDuration(data.hyrox));
-    if (key === "fiveKm" || key === "tenKm") return data[key];
+    if (RUN_DISTANCES.includes(key)) return data[key];
     if (["bench", "squat", "deadlift"].includes(key))
       return formatWeight(data[key]);
     return "";
@@ -421,19 +452,26 @@
       list.querySelectorAll("[data-rank-key]").forEach((row) => {
         const threshold = row.querySelector(".rank-threshold");
         if (!threshold) return;
+        // À qui correspond le rang, pour que chacun s'y situe.
+        const meta = RANK_META.find((r) => r.key === row.dataset.rankKey);
+        let who = row.querySelector(".rank-who");
+        if (meta && !who) {
+          who = document.createElement("p");
+          who.className = "rank-who";
+          threshold.before(who);
+        }
+        if (meta) who.textContent = meta.who;
         if (system === "strength") {
           const rank = tables.strength.find((r) => r.key === row.dataset.rankKey);
           if (rank) threshold.textContent = ["bench", "squat", "deadlift"].map((lift) => `${LIFT_LABELS[lift]} ${formatWeight(rank[lift])} kg (${ratio(rank.ratios[lift])})`).join(" · ");
         } else if (system === "running") {
           const rank = tables.running.find((r) => r.key === row.dataset.rankKey);
-          if (rank) threshold.textContent = `5 km ≤ ${rank.fiveKm} · 10 km ≤ ${rank.tenKm}`;
+          if (rank) threshold.textContent = RUN_DISTANCES.map((key) => `${RUN_LABELS[key]} ≤ ${rank[key]}`).join(" · ");
         }
       });
     });
     document.querySelectorAll("[data-rank-basis]").forEach((element) => {
-      element.textContent = tables.athlete.saved
-        ? `Seuils calculés pour ton profil : ${formatWeight(tables.athlete.weight)} kg, ${tables.sex}.`
-        : `Seuils calculés pour ${formatWeight(tables.athlete.weight)} kg (homme) ; renseigne ton poids dans le Dashboard pour les tiens.`;
+      element.textContent = `Seuils calculés pour mon gabarit : ${formatWeight(tables.athlete.weight)} kg (homme). Les tiens sont calculés dans ton espace, à partir de ton profil.`;
     });
     document.querySelectorAll('[data-rank-system="strength"] [data-rank-select] option').forEach((option) => {
       const rank = tables.strength.find((r) => r.key === option.value);
@@ -464,18 +502,26 @@
     });
   }
 
+  // Valeur d'un visiteur : « — » tant qu'il n'a rien enregistré.
+  function privateValue(key, data) {
+    const source = ["hyroxShort", "hyroxLong"].includes(key) ? "hyrox" : key;
+    return data[source] === "" || data[source] === undefined ? "—" : displayValue(key, data);
+  }
+
   function render(data) {
     renderThresholds();
-    const ranks = getRanks(data);
+    const ranks = getRanks(AUTHOR_RECORDS);
 
     document
       .querySelectorAll("[data-performance-display]")
       .forEach((element) => {
-        element.textContent = displayValue(
-          element.dataset.performanceDisplay,
-          data,
-        );
+        const key = element.dataset.performanceDisplay;
+        element.textContent = isPrivate(element)
+          ? privateValue(key, data)
+          : displayValue(key, AUTHOR_RECORDS);
       });
+    // La suite décrit le récit de l'auteur.
+    data = AUTHOR_RECORDS;
     document
       .querySelectorAll("[data-performance-rank-name]")
       .forEach((element) => {
@@ -550,6 +596,8 @@
       "deadlift",
       "fiveKm",
       "tenKm",
+      "halfMarathon",
+      "marathon",
       "hyrox",
     ].filter(
       (name) => form.elements.namedItem(name) instanceof HTMLInputElement,
@@ -597,7 +645,7 @@
 
       activeData = normalized;
       render(activeData);
-      setStatus("Performances enregistrées sur cet appareil.", "success");
+      setStatus("Performances enregistrées et synchronisées avec ton compte.", "success");
       window.dispatchEvent(
         new CustomEvent("luxafit:performancechange", {
           detail: { ...activeData },
@@ -610,8 +658,8 @@
   if (statusElement && !initial.error) {
     setStatus(
       initial.saved
-        ? "Valeurs chargées depuis ce navigateur."
-        : "Valeurs de départ affichées. Enregistre tes changements pour les conserver sur cet appareil.",
+        ? "Valeurs chargées depuis ton compte."
+        : "Aucune performance enregistrée : renseigne tes repères pour calculer tes programmes.",
       "info",
     );
   }
@@ -622,7 +670,7 @@
     const reloaded = loadPerformance();
     activeData = reloaded.data;
     document.querySelectorAll("[data-performance-form]").forEach((form) => {
-      ["bench", "squat", "deadlift", "fiveKm", "tenKm", "hyrox"].forEach(
+      ["bench", "squat", "deadlift", "fiveKm", "tenKm", "halfMarathon", "marathon", "hyrox"].forEach(
         (name) => {
           const input = form.elements.namedItem(name);
           if (input instanceof HTMLInputElement) input.value = activeData[name];
@@ -636,7 +684,6 @@
   });
 
   const refreshTables = () => {
-    tables = rankTables();
     render(activeData);
     document.querySelectorAll("[data-rank-select]").forEach((select) => select.dispatchEvent(new Event("change")));
   };
@@ -646,8 +693,9 @@
   });
 
   window.luxaFitPerformance = Object.freeze({
-    getDefaults: () => ({ ...DEFAULTS }),
+    getAuthorRecords: () => ({ ...AUTHOR_RECORDS }),
     getPerformance: () => ({ ...activeData }),
+    hasPerformance: () => loadPerformance().saved,
     getRankTables: (sex) => rankTables(sex),
   });
 })();

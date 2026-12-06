@@ -204,6 +204,8 @@
   document.querySelectorAll("[data-auth-show]").forEach((button) =>
     button.addEventListener("click", () => showForm(button.dataset.authShow)),
   );
+  // Lien « Créer mon compte » de l'espace membre : ouvre l'inscription.
+  if (window.location.hash === "#inscription") showForm("signup", { focusField: false });
 
   // Afficher / masquer le mot de passe.
   document.querySelectorAll("[data-password-toggle]").forEach((button) => {
@@ -316,15 +318,15 @@
     const button = event.currentTarget;
     const status = document.querySelector("[data-delete-status]");
     const confirmed = window.confirm(
-      "Effacer ton profil, tes performances, ton historique et tes temps HYROX en ligne ? Cette action est définitive.",
+      "Effacer ton profil, tes performances, ton historique, tes temps HYROX, tes objectifs et tes séances validées, en ligne et sur cet appareil ? Cette action est définitive.",
     );
     if (!confirmed) return;
     button.disabled = true;
     try {
       await account.deleteRemoteData();
-      // Déconnexion : sinon les données de cet appareil seraient renvoyées.
+      // Déconnexion : elle vide aussi l'appareil, sinon ses données seraient renvoyées.
       await account.signOut();
-      setStatus(authStatus, "Tes données en ligne ont été effacées et tu as été déconnecté. Celles de cet appareil sont conservées.", "success");
+      setStatus(authStatus, "Tes données ont été effacées, en ligne et sur cet appareil, et tu as été déconnecté.", "success");
     } catch (error) {
       setStatus(status, explain(error), "error");
     } finally {

@@ -169,6 +169,11 @@
     }
     const data = performance.getPerformance();
     const maxes = {};
+    // Aucun 1RM enregistré : pas de charge inventée.
+    if (Object.keys(lifts).some((liftKey) => data[liftKey] === "" || data[liftKey] == null)) {
+      setStatus("Enregistre tes 1RM (squat, développé couché, soulevé de terre) dans le Dashboard pour calculer tes charges.", "info");
+      return null;
+    }
     for (const liftKey of Object.keys(lifts)) {
       const value = Number(data[liftKey]);
       if (!isValidMax(value)) {
@@ -229,7 +234,7 @@
     if (!swaps.length) return null;
     const box = document.createElement("div");
     box.className = "program-swaps";
-    box.append(createTextElement("p", "eyebrow", "ADAPTATIONS À TON PROFIL"));
+    box.append(createTextElement("p", "eyebrow", "Adaptations à ton profil"));
     const list = document.createElement("ul");
     swaps.forEach((swap) => {
       const li = document.createElement("li");
@@ -260,7 +265,7 @@
   function renderAssessment(goal, assessment, schedule) {
     const box = document.createElement("div");
     box.className = `goal-feasibility is-${assessment.verdict}`;
-    const title = createTextElement("p", "eyebrow", "MON OBJECTIF");
+    const title = createTextElement("p", "eyebrow", "Mon objectif");
     const verdict = createTextElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`);
     const list = document.createElement("ul");
     assessment.messages.forEach((message) => list.append(createTextElement("li", "", message)));
@@ -475,7 +480,7 @@
         meta = `${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice. ${week.guidance}`;
       }
       card.append(
-        createTextElement("p", "eyebrow", `SEMAINE ${weekIndex + 1}${weekIndex === cycle.current ? " · EN COURS" : ""}`),
+        createTextElement("p", "eyebrow", `Semaine ${weekIndex + 1}${weekIndex === cycle.current ? " · en cours" : ""}`),
         createTextElement("h4", "", week.phase),
         createTextElement("p", "sbd-week-meta", meta),
       );
@@ -646,7 +651,10 @@
       return;
     }
     const maxes = readMaxes();
-    if (!maxes) return;
+    if (!maxes) {
+      results.hidden = true;
+      return;
+    }
 
     const { profile, saved } = Profile.load();
     const flags = Profile.flags(profile);
@@ -676,7 +684,13 @@
     if (event.detail?.kind === "sbd") refreshVisible();
   });
   window.addEventListener("storage", (event) => {
-    if (event.key === Profile.STORAGE_KEY || event.key === null) {
+    if (event.key === null) {
+      // Données remplacées en bloc (connexion, déconnexion).
+      applyProfileDefaults();
+      fillGoalForm();
+      if ((Goals && Goals.load("sbd")) || (Log && Log.hasCycle("sbd"))) generate(false);
+      else invalidateProgram();
+    } else if (event.key === Profile.STORAGE_KEY) {
       applyProfileDefaults();
       invalidateProgram("Ton profil a changé. Génère à nouveau le bloc pour l'adapter.");
     } else if (event.key === STORAGE_KEY) {

@@ -20,6 +20,9 @@ const PERFORMANCE = {
 const readStorage = (page, key) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 
+// Le Dashboard et les programmes sont réservés aux membres connectés.
+test.use({ supabaseMode: "member" });
+
 test.describe("Dashboard : améliorer mes performances", () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, {
@@ -203,6 +206,7 @@ test.describe("Suivi des séances", () => {
   test("HYROX : un objectif chronométré fixe la durée du programme", async ({
     page,
   }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": PERFORMANCE });
     await page.goto("/hyrox.html");
     await page.locator("#hyrox-goal-time").fill("1:25:00");
     await page.locator("#hyrox-goal-date").fill(inDays(70));

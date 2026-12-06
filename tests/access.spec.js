@@ -1,0 +1,208 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+// Clés effacées de l'appareil à la déconnexion (voir js/account.js).
+const DEVICE_KEYS = [
+  "luxa-fit-profile-v1",
+  "luxa-fit-performance-v1",
+  "luxa-fit-hyrox-race-v1",
+  "luxa-fit-hyrox-target-v1",
+  "luxa-fit-sync-meta-v1",
+  "luxa-fit-goals-v1",
+  "luxa-fit-training-log-v1",
+];
+
+const VISITOR_PERFORMANCE = {
+  bench: 80,
+  squat: 100,
+  deadlift: 120,
+  fiveKm: "25:00",
+  tenKm: "52:30",
+  hyrox: "1:45:00",
+};
+
+const readKeys = (page) =>
+  page.evaluate(
+    (keys) => keys.map((key) => localStorage.getItem(key)),
+    DEVICE_KEYS,
+  );
+
+test.describe("Espace membre : visiteur non connecté", () => {
+  test.use({ supabaseMode: "fake" });
+
+  test("le Dashboard est remplacé par une vitrine qui invite à s'inscrire", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    const gate = page.locator("[data-account-gate]");
+    await expect(
+      gate.getByRole("heading", { name: /Ton centre de pilotage/ }),
+    ).toBeVisible();
+    await expect(
+      gate.getByRole("link", { name: /Créer mon compte/ }),
+    ).toHaveAttribute("href", "compte.html#inscription");
+    await expect(
+      gate.getByRole("link", { name: /J'ai déjà un compte/ }),
+    ).toHaveAttribute("href", "compte.html");
+    await expect(gate.getByRole("listitem")).toHaveCount(4);
+    // Aucune section privée n'est visible.
+    await expect(page.locator("[data-performance-form]")).toBeHidden();
+    await expect(page.locator("#profil")).toBeHidden();
+    await expect(page.locator("#ameliorer")).toBeHidden();
+  });
+
+  test("un lien vers une section réservée mène à la vitrine", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    await page
+      .locator(".hero-actions")
+      .first()
+      .getByRole("link", { name: /Compléter mon profil/ })
+      .click();
+    await expect(page.locator("#account-gate-title")).toBeFocused();
+  });
+
+  for (const [path, heading] of [
+    ["/physique.html", /Ton programme Physique/],
+    ["/force.html", /Ton bloc SBD/],
+    ["/course.html", /Ton plan de course/],
+    ["/hyrox.html", /Ton programme HYROX/],
+  ]) {
+    test(`${path} : le programme est réservé aux membres`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(page.locator("#programme")).toBeHidden();
+      // La partie récit reste publique.
+      await expect(page.locator(".detail-page-hero")).toBeVisible();
+    });
+  }
+
+  test("« Créer mon compte » ouvre directement l'inscription", async ({
+    page,
+  }) => {
+    await page.goto("/compte.html#inscription");
+    await expect(
+      page.getByRole("tab", { name: "Créer un compte" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("les pages publiques affichent toujours les records de l'auteur", async ({
+    page,
+  }) => {
+    // Même avec des données sur l'appareil, le récit reste celui de l'auteur.
+    await seedStorage(page, { "luxa-fit-performance-v1": VISITOR_PERFORMANCE });
+    await page.goto("/course.html");
+    const hero = page.locator(".detail-page-hero");
+    await expect(hero.locator("h1")).toContainText("21:02 SUR 5 KM");
+    await expect(hero.locator("h1")).toContainText("50:00 SUR 10 KM");
+
+    await page.goto("/index.html");
+    await expect(page.locator(".stamp-strength strong")).toHaveText("135");
+    await expect(page.locator(".stamp-running strong")).toHaveText("21:02");
+  });
+});
+
+test.describe("Comptes non configurés", () => {
+  test("l'espace membre reste fermé et l'annonce l'ouverture prochaine", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    await expect(page.locator("[data-account-gate-status]")).toContainText(
+      "Les comptes ouvrent bientôt",
+    );
+    await expect(page.locator("[data-performance-form]")).toBeHidden();
+  });
+});
+
+test.describe("Espace membre : connecté", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("le membre voit ses propres données, le récit garde celles de l'auteur", async ({
+    page,
+  }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": VISITOR_PERFORMANCE });
+    await page.goto("/course.html");
+    await expect(page.locator("[data-account-gate]")).toBeHidden();
+    await expect(page.locator("[data-running-time='fiveKm']")).toHaveText(
+      "25:00",
+    );
+    await expect(page.locator(".detail-page-hero h1")).toContainText(
+      "21:02 SUR 5 KM",
+    );
+  });
+
+  test("sans données, le Dashboard est vide : aucune valeur par défaut", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    const form = page.locator("[data-performance-form]");
+    await expect(form).toBeVisible();
+    await expect(form.getByLabel("10 km")).toHaveValue("");
+    await expect(form.getByLabel("Squat")).toHaveValue("");
+  });
+
+  test("objectifs et séances validées sont envoyés au compte", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": VISITOR_PERFORMANCE,
+    });
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="sbd"]');
+    await card.getByLabel("Squat visé").fill("105");
+    await card.getByLabel("Date visée").fill(inDays(84));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            window.__fakeSupabaseTables.training_goals?.[0]?.data?.sbd?.squat,
+        ),
+      )
+      .toBe(105);
+    // Les performances et le profil sont aussi synchronisés.
+    expect(
+      await page.evaluate(
+        () => window.__fakeSupabaseTables.performances?.length,
+      ),
+    ).toBe(1);
+  });
+
+  test("la déconnexion efface toutes les données de l'appareil", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": VISITOR_PERFORMANCE,
+      "luxa-fit-goals-v1": {
+        sbd: { squat: 105, date: inDays(60), start: inDays(0) },
+        running: null,
+        hyrox: null,
+      },
+      "luxa-fit-training-log-v1": {
+        sessions: [],
+        starts: { physique: inDays(0) },
+      },
+      "luxa-fit-hyrox-target-v1": "or",
+    });
+    await page.goto("/compte.html");
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    expect(await readKeys(page)).toEqual(DEVICE_KEYS.map(() => null));
+
+    // L'espace membre est refermé.
+    await page.goto("/dashboard.html");
+    await expect(page.locator("[data-account-gate]")).toBeVisible();
+    await expect(page.locator("[data-performance-form]")).toBeHidden();
+  });
+});

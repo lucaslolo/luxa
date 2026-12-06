@@ -142,7 +142,7 @@
         raceData.updateSegment(input.dataset.hyroxTimeId, seconds);
       }
       input.removeAttribute("aria-invalid");
-      status.textContent = "Temps enregistré automatiquement sur cet appareil.";
+      status.textContent = "Temps enregistré automatiquement.";
     } catch (error) {
       console.error("Impossible de modifier ce temps HYROX.", error);
       input.setAttribute("aria-invalid", "true");
@@ -161,7 +161,7 @@
     try {
       raceData.updatePenalty(penaltyInput.valueAsNumber);
       penaltyInput.removeAttribute("aria-invalid");
-      status.textContent = "Pénalité enregistrée automatiquement sur cet appareil.";
+      status.textContent = "Pénalité enregistrée automatiquement.";
     } catch (error) {
       console.error("Impossible de modifier la pénalité HYROX.", error);
       penaltyInput.value = String(raceData.getSnapshot().penaltySeconds);
@@ -173,7 +173,7 @@
   renderTimes();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
-    : "Les temps sont enregistrés automatiquement sur cet appareil.";
+    : "Les temps sont enregistrés automatiquement dans ton compte.";
 
   window.addEventListener("storage", (event) => {
     if (event.key !== raceData.storageKey) return;

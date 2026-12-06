@@ -69,7 +69,7 @@
     <main id="contenu">
       <section class="detail-page-hero">
         <p class="eyebrow">
-          <span class="dot"></span> FORCE · MES REPÈRES ACTUELS
+          <span class="dot"></span> Force · mes repères actuels
         </p>
         <h1>MES OBJECTIFS<br /><em>DE FORCE.</em></h1>
         <p>
@@ -91,8 +91,9 @@
         class="text-panel sbd-generator program-section"
         id="programme"
         aria-labelledby="sbd-generator-title"
+        data-requires-account="force"
       >
-        <p class="eyebrow">01 — MON PROGRAMME SBD</p>
+        <p class="eyebrow">Mon programme SBD</p>
         <h2 id="sbd-generator-title">
           Un bloc SBD.<br /><em>Jusqu&#39;à ton objectif.</em>
         </h2>
@@ -114,7 +115,7 @@
                 <span>Squat</span>
                 <strong
                   ><span data-sbd-max="squat" data-performance-display="squat"
-                    >170</span
+                    >—</span
                   ><small>kg</small></strong
                 >
               </article>
@@ -122,7 +123,7 @@
                 <span>Développé couché</span>
                 <strong
                   ><span data-sbd-max="bench" data-performance-display="bench"
-                    >135</span
+                    >—</span
                   ><small>kg</small></strong
                 >
               </article>
@@ -132,7 +133,7 @@
                   ><span
                     data-sbd-max="deadlift"
                     data-performance-display="deadlift"
-                    >215</span
+                    >—</span
                   ><small>kg</small></strong
                 >
               </article>
@@ -228,7 +229,7 @@
       </section>
       <section class="detail-columns" id="progression">
         <div>
-          <p class="eyebrow">02 — MES CHARGES</p>
+          <p class="eyebrow">Mes charges</p>
           <h2>La force se<br /><em>construit.</em></h2>
         </div>
         <div class="detail-body">
@@ -237,11 +238,11 @@
             <span data-performance-display="bench">135</span> kg au développé
             couché, <span data-performance-display="squat">170</span> kg au
             squat et <span data-performance-display="deadlift">215</span> kg au
-            soulevé de terre. Mes cibles sont les seuils du rang Chad, qui
+            soulevé de terre. Ces barres dépassent les seuils du rang Chad, qui
             correspond au top 1 % :
             <span data-rank-value="strength:chad:bench">122,5</span> kg,
-            <span data-rank-value="strength:chad:squat">175</span> kg et
-            <span data-rank-value="strength:chad:deadlift">210</span> kg à mon
+            <span data-rank-value="strength:chad:squat">167,5</span> kg et
+            <span data-rank-value="strength:chad:deadlift">202,5</span> kg à mon
             poids de corps.
           </p>
           <div class="progress-list">
@@ -349,11 +350,13 @@
         class="text-panel rank-panel"
         aria-labelledby="force-ranks-title"
       >
-        <p class="eyebrow">03 — MES RANGS</p>
+        <p class="eyebrow">Mes rangs</p>
         <h2 id="force-ranks-title">La force a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
-          Échelle personnelle, sans valeur de classement officiel. Les seuils
-          sont des multiples du poids de corps et le rang Chad vise le top 1 %.
+          Échelle personnelle, sans valeur de classement officiel, pensée pour
+          tout le monde : Bronze se valide dans les premiers mois
+          d'entraînement, Chad est réservé au top 1 %. Les seuils sont des
+          multiples du poids de corps.
           Pour valider un rang, il faut atteindre les trois seuils de la ligne ;
           le rang global suit le mouvement le moins avancé.
           <span data-rank-basis></span>
@@ -361,6 +364,8 @@
         <ul
           class="rank-ladder"
           data-performance-ranks="strength"
+          data-mobile-carousel="ranks-strength"
+          data-mobile-carousel-start="0"
           aria-label="Rangs de force"
         >
           <li class="rank-row" data-rank-key="bronze">
@@ -368,8 +373,9 @@
               <span class="rank-dot rank-bronze" aria-hidden="true"></span
               ><strong>Bronze</strong>
             </div>
+            <p class="rank-who">Tu débutes : premiers mois d'entraînement régulier.</p>
             <p class="rank-threshold">
-              Développé couché 52,5 kg (×0,75) · Squat 70 kg (×1) · Soulevé de terre 87,5 kg (×1,25)
+              Développé couché 35 kg (×0,5) · Squat 52,5 kg (×0,75) · Soulevé de terre 70 kg (×1)
             </p>
           </li>
           <li class="rank-row" data-rank-key="argent">
@@ -377,8 +383,9 @@
               <span class="rank-dot rank-argent" aria-hidden="true"></span
               ><strong>Argent</strong>
             </div>
+            <p class="rank-who">Pratique régulière depuis plusieurs mois.</p>
             <p class="rank-threshold">
-              Développé couché 62,5 kg (×0,9) · Squat 87,5 kg (×1,25) · Soulevé de terre 105 kg (×1,5)
+              Développé couché 52,5 kg (×0,75) · Squat 70 kg (×1) · Soulevé de terre 87,5 kg (×1,25)
             </p>
           </li>
           <li class="rank-row" data-rank-key="or">
@@ -386,8 +393,9 @@
               <span class="rank-dot rank-or" aria-hidden="true"></span
               ><strong>Or</strong>
             </div>
+            <p class="rank-who">Pratiquant confirmé : un à deux ans d'entraînement sérieux.</p>
             <p class="rank-threshold">
-              Développé couché 77,5 kg (×1,1) · Squat 105 kg (×1,5) · Soulevé de terre 130 kg (×1,85)
+              Développé couché 70 kg (×1) · Squat 95 kg (×1,35) · Soulevé de terre 112,5 kg (×1,6)
             </p>
           </li>
           <li class="rank-row" data-rank-key="elite">
@@ -395,8 +403,9 @@
               <span class="rank-dot rank-elite" aria-hidden="true"></span
               ><strong>Elite</strong>
             </div>
+            <p class="rank-who">Avancé : plusieurs années d'entraînement structuré.</p>
             <p class="rank-threshold">
-              Développé couché 87,5 kg (×1,25) · Squat 122,5 kg (×1,75) · Soulevé de terre 150 kg (×2,15)
+              Développé couché 87,5 kg (×1,25) · Squat 115 kg (×1,65) · Soulevé de terre 140 kg (×2)
             </p>
           </li>
           <li class="rank-row" data-rank-key="champion">
@@ -404,8 +413,9 @@
               <span class="rank-dot rank-champion" aria-hidden="true"></span
               ><strong>Champion</strong>
             </div>
+            <p class="rank-who">Niveau compétition : parmi les meilleurs de ta salle ou de ton club.</p>
             <p class="rank-threshold">
-              Développé couché 105 kg (×1,5) · Squat 147,5 kg (×2,1) · Soulevé de terre 175 kg (×2,5)
+              Développé couché 105 kg (×1,5) · Squat 140 kg (×2) · Soulevé de terre 167,5 kg (×2,4)
             </p>
           </li>
           <li class="rank-row" data-rank-key="chad">
@@ -413,32 +423,33 @@
               <span class="rank-dot rank-chad" aria-hidden="true"></span
               ><strong>Chad</strong>
             </div>
+            <p class="rank-who">Très fort : top 1 % des pratiquants.</p>
             <p class="rank-threshold">
-              Développé couché 122,5 kg (×1,75) · Squat 175 kg (×2,5) · Soulevé de terre 210 kg (×3)
+              Développé couché 122,5 kg (×1,75) · Squat 167,5 kg (×2,4) · Soulevé de terre 202,5 kg (×2,9)
             </p>
           </li>
         </ul>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">04 — CE QUE J'APPLIQUE</p>
+        <p class="eyebrow">Ce que j'applique</p>
         <h2>Les bases de ma<br /><em>progression.</em></h2>
-        <div class="lesson-grid">
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Les principes">
           <article class="lesson-card">
-            <b>01 / RÉGULARITÉ</b>
+            <b>Régularité</b>
             <p>
               Répéter le travail dans la durée et garder une structure
               d'entraînement cohérente.
             </p>
           </article>
           <article class="lesson-card">
-            <b>02 / PROGRESSION</b>
+            <b>Progression</b>
             <p>
               Faire évoluer les charges et le volume avec contrôle, sans
               chercher à battre un record à chaque séance.
             </p>
           </article>
           <article class="lesson-card">
-            <b>03 / TECHNIQUE</b>
+            <b>Technique</b>
             <p>
               Soigner le placement, l'amplitude et la qualité des répétitions
               avant de vouloir ajouter du poids.
@@ -448,7 +459,7 @@
       </section>
       <section class="detail-columns">
         <div>
-          <p class="eyebrow">05 — LES LEÇONS</p>
+          <p class="eyebrow">Les leçons</p>
           <h2>Ce que j'aurais<br /><em>voulu savoir.</em></h2>
         </div>
         <div class="detail-body">
@@ -465,7 +476,7 @@
       </section>
       <section class="detail-cta">
         <div>
-          <p class="eyebrow">LA SUITE DU PARCOURS</p>
+          <p class="eyebrow">La suite du parcours</p>
           <h2>Le prochain objectif<br /><em>se construit maintenant.</em></h2>
         </div>
         <a class="btn btn-primary" href="training.html"
@@ -510,6 +521,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>

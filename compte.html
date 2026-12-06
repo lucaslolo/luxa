@@ -69,7 +69,7 @@
     </header>
         <main id="contenu">
       <section class="detail-page-hero account-hero">
-        <p class="eyebrow"><span class="dot"></span> ESPACE MEMBRE</p>
+        <p class="eyebrow"><span class="dot"></span> Espace membre</p>
         <h1>MON<br /><em>COMPTE.</em></h1>
         <p>
           Crée ton compte pour retrouver ton profil, tes performances et tes
@@ -85,14 +85,14 @@
         </div>
 
         <div class="account-message" data-account-view="unconfigured" hidden>
-          <p class="eyebrow">COMPTES EN PRÉPARATION</p>
+          <p class="eyebrow">Comptes en préparation</p>
           <h3>Les comptes ne sont pas encore activés.</h3>
           <p>
-            Tu peux déjà utiliser tout le site : ton profil et tes performances
-            sont enregistrés dans ce navigateur. Les comptes en ligne arrivent
-            bientôt pour les retrouver sur tous tes appareils.
+            Le Dashboard et les programmes d'entraînement sont réservés aux
+            membres. Ils ouvriront dès l'activation des comptes ; en attendant,
+            découvre l'univers LUXA FIT.
           </p>
-          <a class="btn btn-primary" href="dashboard.html#profil">Compléter mon profil <span>↗</span></a>
+          <a class="btn btn-primary" href="index.html">Découvrir LUXA FIT <span>↗</span></a>
         </div>
 
         <div class="account-auth" data-account-view="signed-out" hidden>
@@ -154,7 +154,7 @@
           </div>
 
           <aside class="account-benefits" aria-label="Avantages du compte">
-            <p class="eyebrow">AVEC UN COMPTE</p>
+            <p class="eyebrow">Avec un compte</p>
             <ul>
               <li><strong>Tes données partout</strong> Profil, records et temps HYROX synchronisés sur ton téléphone et ton ordinateur.</li>
               <li><strong>Ton historique</strong> Chaque mise à jour de tes performances est conservée pour suivre ta progression.</li>
@@ -165,7 +165,7 @@
         </div>
 
         <div class="account-message" data-account-view="recovery" hidden>
-          <p class="eyebrow">NOUVEAU MOT DE PASSE</p>
+          <p class="eyebrow">Nouveau mot de passe</p>
           <h3>Choisis ton nouveau mot de passe.</h3>
           <form class="account-form" data-auth-form="update-password">
             <label class="performance-field"
@@ -181,7 +181,7 @@
 
         <div class="account-dashboard" data-account-view="signed-in" hidden>
           <article class="dashboard-form account-card">
-            <p class="eyebrow">MON IDENTITÉ</p>
+            <p class="eyebrow">Mon identité</p>
             <h3 data-account-greeting>Bonjour</h3>
             <p class="account-email" data-account-email></p>
             <form class="account-inline-form" data-auth-form="display-name">
@@ -195,7 +195,7 @@
           </article>
 
           <article class="dashboard-form account-card">
-            <p class="eyebrow">SYNCHRONISATION</p>
+            <p class="eyebrow">Synchronisation</p>
             <h3 data-sync-title>Données synchronisées</h3>
             <p class="account-sync-text" data-sync-text></p>
             <ul class="account-checklist" data-account-checklist></ul>
@@ -203,22 +203,26 @@
               <button class="btn btn-primary" type="button" data-sync-now>Synchroniser maintenant <span>↻</span></button>
               <button class="btn btn-outline" type="button" data-sign-out>Se déconnecter</button>
             </div>
+            <p class="field-hint">
+              À la déconnexion, tes données sont retirées de cet appareil. Elles
+              restent dans ton compte et reviennent à ta prochaine connexion.
+            </p>
           </article>
 
           <article class="dashboard-form account-card account-card-wide">
-            <p class="eyebrow">MES PROGRAMMES</p>
+            <p class="eyebrow">Mes programmes</p>
             <h3>Reprendre l'entraînement</h3>
             <nav class="account-shortcuts" aria-label="Mes programmes">
               <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Âge, objectif, douleurs</span></a>
               <a href="physique.html#programme"><strong>Physique</strong><span>Musculation personnalisée</span></a>
               <a href="force.html#programme"><strong>Force SBD</strong><span>Squat, développé, soulevé</span></a>
-              <a href="course.html#programme"><strong>Course</strong><span>5 km et 10 km</span></a>
+              <a href="course.html#programme"><strong>Course</strong><span>Du 5 km au marathon</span></a>
               <a href="hyrox.html#programme"><strong>HYROX</strong><span>Bloc de 8 semaines</span></a>
             </nav>
           </article>
 
           <article class="dashboard-form account-card account-card-wide">
-            <p class="eyebrow">MON HISTORIQUE</p>
+            <p class="eyebrow">Mon historique</p>
             <h3>Mes dernières performances</h3>
             <div class="sbd-table-wrap" data-history>
               <p class="account-sync-text">Chargement…</p>
@@ -226,12 +230,12 @@
           </article>
 
           <article class="dashboard-form account-card account-card-wide account-danger">
-            <p class="eyebrow">ZONE SENSIBLE</p>
+            <p class="eyebrow">Zone sensible</p>
             <h3>Effacer mes données en ligne</h3>
             <p class="account-sync-text">
-              Supprime ton profil, tes performances, ton historique et tes temps
-              HYROX enregistrés en ligne, puis te déconnecte. Ton compte reste
-              actif et les données de cet appareil sont conservées. Pour supprimer définitivement ton
+              Supprime ton profil, tes performances, ton historique, tes temps
+              HYROX, tes objectifs et tes séances validées, en ligne et sur cet
+              appareil, puis te déconnecte. Ton compte reste actif. Pour supprimer définitivement ton
               compte, contacte LUXA FIT sur Instagram.
             </p>
             <button class="btn btn-outline btn-danger" type="button" data-delete-data>Effacer mes données en ligne</button>

@@ -36,15 +36,34 @@
     status.dataset.state = state;
   }
 
+  // mm:ss (24:30) ou h:mm:ss (1:52:00, semi et marathon).
   function parseTime(value) {
-    if (typeof value !== "string" || !/^\d{1,3}:[0-5]\d$/.test(value.trim())) {
+    if (typeof value !== "string") return null;
+    const text = value.trim();
+    let total;
+    if (/^\d{1,3}:[0-5]\d$/.test(text)) {
+      const [minutes, seconds] = text.split(":").map(Number);
+      total = minutes * 60 + seconds;
+    } else if (/^\d{1,2}:[0-5]\d:[0-5]\d$/.test(text)) {
+      const [hours, minutes, seconds] = text.split(":").map(Number);
+      total = hours * 3600 + minutes * 60 + seconds;
+    } else {
       return null;
     }
-
-    const [minutes, seconds] = value.trim().split(":").map(Number);
-    const total = minutes * 60 + seconds;
     return total > 0 ? total : null;
   }
+
+  // Distances : 5 / 10 / 21 / 42 (valeur de l'objectif) -> clé du record,
+  // distance réelle en km et nom.
+  const distanceInfo = (distance) => {
+    const info = Goals?.RUN_DISTANCES?.[distance];
+    return info ? { ...info, km: info.meters / 1000 } : null;
+  };
+  const isLong = (distance) => distance === 21 || distance === 42;
+  const RECORD_KEYS = ["fiveKm", "tenKm", "halfMarathon", "marathon"];
+  const PLACEHOLDERS = { 5: "Ex. 24:00", 10: "Ex. 50:00", 21: "Ex. 1:50:00", 42: "Ex. 3:59:00" };
+  const OPTIONAL_KEYS = ["halfMarathon", "marathon"];
+  const RECORD_NAMES = { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "semi", marathon: "marathon" };
 
   function formatPace(secondsPerKilometer) {
     const rounded = Math.round(secondsPerKilometer);
@@ -90,7 +109,7 @@
 
   function readTimes() {
     const times = {};
-    for (const key of ["fiveKm", "tenKm"]) {
+    for (const key of RECORD_KEYS) {
       const element = document.querySelector(`[data-running-time="${key}"]`);
       if (!(element instanceof HTMLElement)) {
         throw new Error(`Le chrono "${key}" est manquant.`);
@@ -98,7 +117,13 @@
 
       const value = element.dataset.runningValue || element.textContent.trim();
       const seconds = parseTime(value);
+      if (!seconds && OPTIONAL_KEYS.includes(key)) continue;
       if (!seconds) {
+        // Aucun chrono enregistré : on n'invente pas de valeur de départ.
+        if (!value || value === "—") {
+          setStatus("Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton plan.", "info");
+          return null;
+        }
         setStatus(
           `Le chrono ${key === "fiveKm" ? "5 km" : "10 km"} chargé depuis le Dashboard est invalide.`,
           "error",
@@ -112,8 +137,12 @@
 
   function updateTimes(data) {
     const values = {};
-    for (const key of ["fiveKm", "tenKm"]) {
+    for (const key of RECORD_KEYS) {
       const seconds = parseTime(data?.[key]);
+      if (!seconds && OPTIONAL_KEYS.includes(key)) {
+        values[key] = "";
+        continue;
+      }
       if (!seconds) {
         setStatus(
           `Le chrono ${key === "fiveKm" ? "5 km" : "10 km"} reçu depuis le Dashboard est invalide.`,
@@ -129,8 +158,13 @@
       if (!(element instanceof HTMLElement)) {
         throw new Error(`Le chrono "${key}" est manquant.`);
       }
-      element.dataset.runningValue = value;
-      element.textContent = value;
+      if (value) {
+        element.dataset.runningValue = value;
+        element.textContent = value;
+      } else {
+        delete element.dataset.runningValue;
+        element.textContent = "—";
+      }
     });
 
     if (!results.hidden) {
@@ -163,7 +197,7 @@
     return saved ? Profile.flags(profile) : {};
   }
 
-  function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks) {
+  function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance) {
     const flags = getProfileFlags();
     const deloadEvery = flags.senior ? 3 : 4;
     const growth = flags.lowImpact || flags.cardio ? 1.03 : 1.05;
@@ -173,14 +207,20 @@
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
       const isFinal = weekNumber === numberOfWeeks;
-      const isDeload = !isFinal && weekNumber % deloadEvery === 0;
+      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %).
+      const isTaper = distance === 42 && !isFinal && numberOfWeeks >= 6 && weekNumber === numberOfWeeks - 1;
+      const isDeload = !isFinal && !isTaper && weekNumber % deloadEvery === 0;
       let totalKm;
 
       if (index === 0) {
         totalKm = startKm;
+      } else if (isTaper) {
+        totalKm = peakVolume * 0.75;
       } else if (isFinal) {
-        const testSessionKm = distanceKm + 2.5;
-        const minimumOtherRunsKm = Math.max(0, frequency - 1) * 1.5;
+        const testSessionKm = raceSessionKm(distanceKm, distance);
+        // Semaine de course : footings courts mais utiles (4 km sur semi et
+        // marathon).
+        const minimumOtherRunsKm = Math.max(0, frequency - 1) * (isLong(distance) ? 4 : 1.5);
         totalKm = Math.max(
           peakVolume * 0.7,
           testSessionKm + minimumOtherRunsKm,
@@ -197,13 +237,19 @@
         weekNumber,
         totalKm: roundDistance(totalKm),
         isFinal,
-        isDeload,
+        isDeload: isDeload || isTaper,
+        isTaper,
       });
     }
     return volumes;
   }
 
-  function getSessionRoles(frequency, isFinal, isDeload) {
+  // Séance de la course finale : échauffement court sur semi et marathon.
+  function raceSessionKm(distanceKm, distance) {
+    return roundDistance(distanceKm + (isLong(distance) ? 1 : 2.5));
+  }
+
+  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber) {
     const rolesByFrequency = {
       2: [
         { type: "quality", weight: 0.42 },
@@ -245,6 +291,12 @@
           role.type = "easy";
         }
       });
+    } else if (isLong(distance) && weekNumber % 2 === 0) {
+      // Semi et marathon : une semaine sur deux, la séance de qualité
+      // devient un tempo au seuil.
+      roles.forEach((role) => {
+        if (role.type === "quality") role.type = "tempo";
+      });
     }
     return roles;
   }
@@ -256,6 +308,21 @@
     let description;
     let workoutType;
 
+    if (type === "test" && isLong(context.distance)) {
+      const warmupKm = 1;
+      const totalKm = roundDistance(context.distanceKm + warmupKm);
+      duration = warmupKm * easyPace + context.goalTimeSeconds;
+      workoutType = `Course · ${context.distanceName}`;
+      description = `Échauffement ${formatKm(warmupKm)} très facile et quelques accélérations. ${context.distanceName[0].toUpperCase()}${context.distanceName.slice(1)} en ${formatDuration(
+        context.goalTimeSeconds,
+      )} : allure visée ${formatPace(context.goalPace)}/km (${formatSpeed(
+        context.goalPace,
+      )}). Pars 5 à 10 s/km plus lent sur les premiers kilomètres, bois à chaque ravitaillement${
+        context.distance === 42 ? " et prends un apport glucidique toutes les 30 à 40 minutes" : ""
+      }, puis accélère seulement dans le dernier quart si tu es encore solide.`;
+      return { distanceKm: totalKm, duration, type: workoutType, description, role: "test", keyPace: context.goalPace };
+    }
+
     if (type === "test") {
       const warmupKm = 1.5;
       const cooldownKm = 1;
@@ -264,10 +331,10 @@
         warmupKm * easyPace +
         context.goalTimeSeconds +
         cooldownKm * easyPace;
-      workoutType = `Test final · ${context.distanceKm} km`;
+      workoutType = `Test final · ${context.distanceName}`;
       description = `Échauffement ${formatKm(warmupKm)} à ${formatPace(
         easyPace,
-      )}/km (${formatSpeed(easyPace)}), mobilité dynamique et 4 accélérations progressives. Test ${context.distanceKm} km en ${formatDuration(
+      )}/km (${formatSpeed(easyPace)}), mobilité dynamique et 4 accélérations progressives. Test ${context.distanceName} en ${formatDuration(
         context.goalTimeSeconds,
       )} : allure moyenne visée ${formatPace(
         context.goalPace,
@@ -280,11 +347,16 @@
     if (type === "quality") {
       const warmupKm = Math.min(1.2, roundDistance(distance * 0.24));
       const cooldownKm = Math.min(0.8, roundDistance(distance * 0.16));
-      const intervalDistance =
-        context.distanceKm === 5 || context.weekNumber < 5 ? 0.4 : 0.6;
-      const recoveryDistance = roundDistance(intervalDistance * 0.5);
+      const intervalDistance = isLong(context.distance)
+        ? 1
+        : context.distance === 5 || context.weekNumber < 5
+          ? 0.4
+          : 0.6;
+      const recoveryDistance = roundDistance(intervalDistance * (isLong(context.distance) ? 0.4 : 0.5));
       const availableKm = roundDistance(distance - warmupKm - cooldownKm);
-      const plannedReps = Math.min(8, 4 + Math.floor(context.weekIndex / 3));
+      const plannedReps = isLong(context.distance)
+        ? Math.min(6, 3 + Math.floor(context.weekIndex / 3))
+        : Math.min(8, 4 + Math.floor(context.weekIndex / 3));
       const reps = Math.min(
         plannedReps,
         Math.floor(
@@ -397,6 +469,22 @@
       };
     }
 
+    if (type === "long" && context.specific && distance >= 8) {
+      const share = context.distance === 42 ? 0.35 : 0.3;
+      const raceKm = roundDistance(Math.min(context.distance === 42 ? 16 : 8, distance * share));
+      const easyKm = roundDistance(distance - raceKm);
+      duration = easyKm * context.longPace + raceKm * context.racePace;
+      workoutType = "Sortie longue · allure course";
+      description = `Cours ${formatKm(easyKm)} en endurance à ${formatPace(
+        context.longPace,
+      )}/km (${formatSpeed(context.longPace)}), puis enchaîne ${formatKm(
+        raceKm,
+      )} à ton allure de course actuelle, ${formatPace(context.racePace)}/km (${formatSpeed(
+        context.racePace,
+      )}). Teste ici ta boisson et tes apports pendant l'effort.`;
+      return { distanceKm: distance, duration, type: workoutType, description, role: "long-race", keyPace: context.racePace };
+    }
+
     const pace = type === "long" ? context.longPace : easyPace;
     duration = distance * pace;
     workoutType =
@@ -420,11 +508,13 @@
       context.frequency,
       week.isFinal,
       week.isDeload,
+      context.distance,
+      week.weekNumber,
     );
     let distances;
 
     if (week.isFinal) {
-      const testSessionKm = context.distanceKm + 2.5;
+      const testSessionKm = raceSessionKm(context.distanceKm, context.distance);
       const remainingKm = roundDistance(week.totalKm - testSessionKm);
       const otherWeights = roles
         .slice(0, -1)
@@ -444,13 +534,21 @@
           week.weekNumber -
           1 -
           Math.floor((week.weekNumber - 1) / 4);
-        const progressiveLongRun =
-          context.longestRunKm + buildWeeks * 0.5;
+        // Semi : jusqu'à 20 km ; marathon : jusqu'à 32 km, sans dépasser
+        // 55 % du volume de la semaine.
+        const step = context.distance === 42 ? 1.5 : context.distance === 21 ? 1 : 0.5;
+        const longCap = context.distance === 42 ? 32 : context.distance === 21 ? 20 : Infinity;
+        const progressiveLongRun = Math.min(
+          longCap,
+          Math.max(context.longestRunKm, Math.min(longCap, context.longestRunKm + buildWeeks * step)),
+        );
         const targetLongRun = week.isDeload
-          ? progressiveLongRun * 0.85
+          ? progressiveLongRun * (week.isTaper ? 0.6 : 0.85)
           : progressiveLongRun;
-        const maximumLongRun =
-          week.totalKm - 2 * (roles.length - 1);
+        const maximumLongRun = Math.min(
+          week.totalKm - 2 * (roles.length - 1),
+          isLong(context.distance) ? week.totalKm * 0.55 : Infinity,
+        );
         const longRunKm = roundDistance(
           Math.max(2, Math.min(targetLongRun, maximumLongRun)),
         );
@@ -476,6 +574,7 @@
         ...context,
         weekIndex: week.index,
         weekNumber: week.weekNumber,
+        specific: isLong(context.distance) && week.isSpecific && !week.isDeload && !week.isFinal,
       }),
     );
   }
@@ -519,24 +618,37 @@
   // Allures de Jack Daniels calculées sur le VDOT du chrono de la distance
   // visée. Le VDOT d'entraînement monte d'un point toutes les 4 semaines,
   // sans dépasser celui de l'objectif.
-  function getVdots(times, distanceKm, goalTimeSeconds) {
+  // Chrono actuel sur la distance visée : record, ou estimation (LuxaGoals).
+  function currentTimeFor(times, distance) {
+    const records = Object.fromEntries(
+      RECORD_KEYS.filter((key) => times[key]).map((key) => [key, formatDuration(times[key])]),
+    );
+    return Goals.currentRunTime(distance, records);
+  }
+
+  function getVdots(times, distance, goalTimeSeconds) {
     const science = window.LuxaTrainingScience;
-    const current = science.vdot(distanceKm * 1000, times[distanceKm === 5 ? "fiveKm" : "tenKm"]);
-    const goal = science.vdot(distanceKm * 1000, goalTimeSeconds);
+    const info = distanceInfo(distance);
+    const current = science.vdot(info.meters, currentTimeFor(times, distance).seconds);
+    const goal = science.vdot(info.meters, goalTimeSeconds);
     return { current, goal };
   }
 
   // speedFactor : vitesse réelle / vitesse prévue sur les dernières séances
   // validées (1,03 = 3 % plus rapide). Il ajuste toutes les allures.
-  function getWorkoutPaces(times, distanceKm, goalPace, weekIndex, speedFactor = 1) {
+  function getWorkoutPaces(times, distance, goalPace, weekIndex, speedFactor = 1) {
     const science = window.LuxaTrainingScience;
-    const currentPace = times[distanceKm === 5 ? "fiveKm" : "tenKm"] / distanceKm;
-    const { current, goal } = getVdots(times, distanceKm, goalPace * distanceKm);
+    const info = distanceInfo(distance);
+    const currentPace = currentTimeFor(times, distance).seconds / info.km;
+    const { current, goal } = getVdots(times, distance, goalPace * info.km);
     const gain = Math.min(Math.max(0, goal - current), Math.floor(weekIndex / 4));
     const paces = science.paces(current + gain);
     const adjust = (pace) => pace / speedFactor;
+    // Allure de course du moment : jamais plus rapide que l'objectif.
+    const racePace = Math.max(goalPace, science.predict(current + gain, info.meters) / info.km);
     return {
       currentPace,
+      racePace: adjust(racePace),
       easyPace: adjust(paces.easyFast),
       longPace: adjust((paces.easyFast + paces.easySlow) / 2),
       intervalPace: adjust(paces.interval),
@@ -550,7 +662,7 @@
     const box = document.createElement("div");
     box.className = `goal-feasibility is-${assessment.verdict}`;
     box.append(
-      createTextElement("p", "eyebrow", "MON OBJECTIF"),
+      createTextElement("p", "eyebrow", "Mon objectif"),
       createTextElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`),
     );
     const list = document.createElement("ul");
@@ -564,6 +676,7 @@
     tempo: "Vitesse moyenne sur le tempo",
     tuneup: "Vitesse moyenne sur les 200 m",
     test: "Vitesse moyenne du test",
+    "long-race": "Vitesse moyenne sur la partie à allure course",
   };
 
   function renderPlan(times, settings, goal, schedule) {
@@ -572,7 +685,8 @@
     const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : { plan: "libre", current: 0 };
     const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
 
-    const currentTime = times[settings.distanceKm === 5 ? "fiveKm" : "tenKm"];
+    const known = currentTimeFor(times, settings.distance);
+    const currentTime = known.seconds;
     const currentPace = currentTime / settings.distanceKm;
     const goalPace = settings.goalTimeSeconds / settings.distanceKm;
     const weeks = getWeeklyVolumes(
@@ -580,7 +694,11 @@
       settings.distanceKm,
       settings.frequency,
       settings.weeks,
-    );
+      settings.distance,
+    ).map((week) => ({ ...week, isSpecific: week.weekNumber > settings.weeks * 0.65 }));
+    const recordText = RECORD_KEYS.filter((key) => times[key])
+      .map((key) => `${RECORD_NAMES[key]} ${formatDuration(times[key])}`)
+      .join(", ");
     const totalPlanKm = weeks.reduce((sum, week) => sum + week.totalKm, 0);
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
@@ -588,7 +706,7 @@
       createTextElement(
         "h3",
         "",
-        `Plan ${settings.distanceKm} km · objectif ${formatDuration(
+        `Plan ${settings.distanceName} · objectif ${formatDuration(
           settings.goalTimeSeconds,
         )}`,
       ),
@@ -599,15 +717,11 @@
           totalPlanKm,
         )} environ sur le bloc. Sortie longue récente : ${formatKm(
           settings.longestRunKm,
-        )}. Chrono actuel : ${formatDuration(
+        )}. ${known.estimated ? "Niveau actuel estimé" : "Chrono actuel"} : ${formatDuration(
           currentTime,
         )} (${formatPace(currentPace)}/km, ${formatSpeed(
           currentPace,
-        )}); records Dashboard 5 km ${formatDuration(
-          times.fiveKm,
-        )} et 10 km ${formatDuration(
-          times.tenKm,
-        )}; allure moyenne visée : ${formatPace(goalPace)}/km (${formatSpeed(
+        )}); records Dashboard : ${recordText}; allure moyenne visée : ${formatPace(goalPace)}/km (${formatSpeed(
           goalPace,
         )}).`,
       ),
@@ -615,11 +729,17 @@
 
     const fasterByPercent = (currentPace / goalPace - 1) * 100;
     const science = window.LuxaTrainingScience;
-    const vdots = getVdots(times, settings.distanceKm, settings.goalTimeSeconds);
+    const vdots = getVdots(times, settings.distance, settings.goalTimeSeconds);
     const startPaces = science.paces(vdots.current);
-    const otherDistance = settings.distanceKm === 5 ? 10 : 5;
+    const equivalents = [5, 10, 21, 42]
+      .filter((distance) => distance !== settings.distance)
+      .map((distance) => `${formatDuration(science.predict(vdots.current, distanceInfo(distance).meters))} sur ${distanceInfo(distance).name}`)
+      .join(", ");
     const decimal = (value) => value.toFixed(1).replace(".", ",");
-    let insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Allures de départ : facile ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km, seuil ${formatPace(startPaces.threshold)}/km, intervalles ${formatPace(startPaces.interval)}/km. Ce niveau correspond à ${formatDuration(science.predict(vdots.current, otherDistance * 1000))} sur ${otherDistance} km. Environ 80 % du volume reste en endurance facile.`;
+    let insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Allures de départ : facile ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km, seuil ${formatPace(startPaces.threshold)}/km, intervalles ${formatPace(startPaces.interval)}/km. Ce niveau correspond à ${equivalents}. Environ 80 % du volume reste en endurance facile.`;
+    if (isLong(settings.distance)) {
+      insight += ` En fin de préparation, la sortie longue se termine à allure course (jusqu'à ${settings.distance === 42 ? "32" : "20"} km au total)${settings.distance === 42 ? " et les deux dernières semaines servent d'affûtage" : ""}.`;
+    }
     if (fasterByPercent > 8) {
       insight += ` Ton objectif demande une amélioration de vitesse d'environ ${Math.round(
         fasterByPercent,
@@ -630,7 +750,7 @@
     if (times.fiveKm / 5 > times.tenKm / 10 + 10) {
       insight += " Les chronos 5 km et 10 km semblent incohérents : vérifie-les dans le Dashboard; les séances utilisent le chrono de la distance choisie.";
     }
-    if (settings.weeklyKm < settings.distanceKm * 1.5) {
+    if (!isLong(settings.distance) && settings.weeklyKm < settings.distanceKm * 1.5) {
       insight += " Le test représente une grosse part de ton volume récent; privilégie la récupération et envisage plus de semaines de préparation.";
     }
     heading.append(createTextElement("p", "running-plan-insight", insight));
@@ -657,17 +777,21 @@
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}${week.index === cycle.current ? " is-current" : ""}`;
       const phase = week.isFinal
-        ? "Affûtage · test final"
-        : week.isDeload
+        ? isLong(settings.distance)
+          ? "Affûtage · jour de course"
+          : "Affûtage · test final"
+        : week.isTaper
+          ? "Affûtage"
+          : week.isDeload
           ? "Semaine allégée"
           : week.weekNumber === 1
             ? "Base"
-            : week.weekNumber > settings.weeks * 0.65
+            : week.isSpecific
               ? "Développement spécifique"
               : "Développement";
       const paces = getWorkoutPaces(
         times,
-        settings.distanceKm,
+        settings.distance,
         goalPace,
         week.index,
         week.index >= cycle.current ? speed.factor : 1,
@@ -685,14 +809,14 @@
       );
 
       card.append(
-        createTextElement("p", "eyebrow", `SEMAINE ${week.weekNumber}${week.index === cycle.current ? " · EN COURS" : ""}`),
+        createTextElement("p", "eyebrow", `Semaine ${week.weekNumber}${week.index === cycle.current ? " · en cours" : ""}`),
         createTextElement("h4", "", phase),
         createTextElement(
           "p",
           "sbd-week-meta",
           `${settings.frequency} séances · ${formatKm(
             actualWeekKm,
-          )} au total${week.isDeload ? " · volume réduit" : ""}${week.isFinal ? " · test inclus" : ""}`,
+          )} au total${week.isDeload ? " · volume réduit" : ""}${week.isFinal ? (isLong(settings.distance) ? " · course incluse" : " · test inclus") : ""}`,
         ),
       );
 
@@ -764,8 +888,7 @@
   }
 
   distanceInput.addEventListener("change", () => {
-    goalTimeInput.placeholder =
-      distanceInput.value === "5" ? "Ex. 24:00" : "Ex. 50:00";
+    goalTimeInput.placeholder = PLACEHOLDERS[distanceInput.value] || "Ex. 24:00";
     invalidatePlan(
       "Distance modifiée. Génère à nouveau le plan pour afficher le nouvel objectif.",
     );
@@ -782,6 +905,7 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    goalTimeInput.value = goalTimeInput.value.trim();
     if (!form.reportValidity()) {
       setStatus("Vérifie les champs signalés avant de générer le plan.", "error");
       return;
@@ -792,8 +916,9 @@
     const weeklyKm = Number(weeklyKmInput.value);
     const longestRunKm = Number(longestRunInput.value);
     const goalTimeSeconds = parseTime(goalTimeInput.value);
+    const info = distanceInfo(distanceKm);
     if (
-      ![5, 10].includes(distanceKm) ||
+      !info ||
       ![2, 3, 4, 5].includes(frequency) ||
       !Number.isFinite(weeklyKm) ||
       weeklyKm < 6 ||
@@ -814,7 +939,7 @@
       );
       return;
     }
-    const goalPace = goalTimeSeconds / distanceKm;
+    const goalPace = goalTimeSeconds / info.km;
     if (goalPace < 150 || goalPace > 900) {
       setStatus(
         "Le temps visé doit correspondre à une allure comprise entre 2:30 et 15:00 min/km.",
@@ -860,14 +985,17 @@
     const schedule = Goals.schedule(goal, 3, 24);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     setStatus(
-      `Plan ${distanceKm} km généré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, test final inclus.`,
+      `Plan ${info.name} généré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.`,
       "success",
     );
   });
 
   function settingsFromGoal(goal, schedule) {
+    const info = distanceInfo(goal.distance);
     return {
-      distanceKm: goal.distance,
+      distance: goal.distance,
+      distanceKm: info.km,
+      distanceName: info.name,
       frequency: goal.frequency,
       weeks: schedule.weeks,
       weeklyKm: goal.weeklyKm,
@@ -884,6 +1012,7 @@
     if (!goal) return null;
     distanceInput.value = String(goal.distance);
     goalTimeInput.value = formatDuration(goal.time);
+    goalTimeInput.placeholder = PLACEHOLDERS[String(goal.distance)] || "Ex. 24:00";
     dateInput.value = goal.date;
     if (goal.weeklyKm) weeklyKmInput.value = String(goal.weeklyKm);
     if (goal.longestKm) longestRunInput.value = String(goal.longestKm);
@@ -910,6 +1039,13 @@
     if (event.key === Goals.STORAGE_KEY || event.key === Log?.STORAGE_KEY) {
       if (!showSavedPlan()) fillFromGoal();
     }
+    // Données remplacées en bloc (connexion, déconnexion) : on repart des
+    // chronos et de l'objectif actuels.
+    if (event.key === null && !showSavedPlan()) {
+      results.hidden = true;
+      lastRender = null;
+      fillFromGoal();
+    }
   });
 
   window.addEventListener("luxafit:performancechange", (event) => {
@@ -921,7 +1057,7 @@
     }
   });
 
-  goalTimeInput.placeholder = "Ex. 24:00";
+  goalTimeInput.placeholder = PLACEHOLDERS[distanceInput.value] || "Ex. 24:00";
   if (!Goals) throw new Error("Le plan de course nécessite js/training-goals.js.");
   showSavedPlan("Plan chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.");
 })();

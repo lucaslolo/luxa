@@ -402,7 +402,7 @@
       initial.error
         ? "Le profil enregistré était illisible : valeurs par défaut affichées."
         : initial.saved
-          ? "Profil chargé depuis ce navigateur."
+          ? "Profil chargé depuis ton compte."
           : "Profil non enregistré : complète-le pour personnaliser tes programmes.",
       initial.error ? "error" : "info",
     );

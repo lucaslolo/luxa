@@ -1,6 +1,9 @@
 import { test, expect, PAGES } from "./fixtures.js";
 
 // Ces tests tournent dans chaque projet (desktop et mobiles) de la config.
+// Le Dashboard et les programmes sont réservés aux membres connectés.
+test.use({ supabaseMode: "member" });
+
 test.describe("Responsive", () => {
   // Mesures de mise en page : les vraies polices sont indispensables.
   test.use({ realFonts: true });

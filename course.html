@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#080908" />
     <meta
       name="description"
-      content="Mes chronos sur 5 km et 10 km et un plan de course personnalisé : allures calculées à partir de tes temps (VDOT), volume progressif et semaines de récupération."
+      content="Mes chronos du 5 km au marathon et un plan de course personnalisé : allures calculées à partir de tes temps (VDOT), volume progressif et semaines de récupération."
     />
-    <title>Plan de course 5 km et 10 km — LUXA FIT</title>
+    <title>Plan de course du 5 km au marathon — LUXA FIT</title>
     <link rel="canonical" href="https://luxa.lucaslolo1312.workers.dev/course" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="LUXA FIT" />
-    <meta property="og:title" content="Plan de course 5 km et 10 km — LUXA FIT" />
-    <meta property="og:description" content="Mes chronos sur 5 km et 10 km et un plan de course personnalisé : allures calculées à partir de tes temps (VDOT), volume progressif et semaines de récupération." />
+    <meta property="og:title" content="Plan de course du 5 km au marathon — LUXA FIT" />
+    <meta property="og:description" content="Mes chronos du 5 km au marathon et un plan de course personnalisé : allures calculées à partir de tes temps (VDOT), volume progressif et semaines de récupération." />
     <meta property="og:url" content="https://luxa.lucaslolo1312.workers.dev/course" />
     <meta property="og:image" content="https://luxa.lucaslolo1312.workers.dev/assets/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -69,7 +69,7 @@
     <main id="contenu">
       <section class="detail-page-hero">
         <p class="eyebrow">
-          <span class="dot"></span> COURSE À PIED · MES CHRONOS
+          <span class="dot"></span> Course à pied · mes chronos
         </p>
         <h1>
           <span data-performance-display="fiveKm">21:02</span> SUR 5 KM<br /><em
@@ -94,7 +94,7 @@
       </section>
       <section class="detail-columns" id="progression">
         <div>
-          <p class="eyebrow">02 — MES REPÈRES</p>
+          <p class="eyebrow">Mes repères</p>
           <h2>Progresser sur<br /><em>chaque distance.</em></h2>
         </div>
         <div class="detail-body">
@@ -167,17 +167,22 @@
         class="text-panel rank-panel"
         aria-labelledby="course-ranks-title"
       >
-        <p class="eyebrow">03 — MES RANGS</p>
+        <p class="eyebrow">Mes rangs</p>
         <h2>La course a<br /><em>ses paliers.</em></h2>
         <p class="rank-explanation">
-          Échelle personnelle, sans valeur de classement officiel. Le rang Chad
-          vise le top 1 % ; les seuils féminins s'appliquent si ton profil
-          l'indique. Pour valider un rang, il faut atteindre les seuils sur
-          5 km et 10 km ; le rang global suit la distance la moins avancée.
+          Échelle personnelle, sans valeur de classement officiel, pensée pour
+          tout le monde : Bronze se valide quand tu débutes, Chad est réservé
+          au top 1 %. Les quatre seuils d'un rang demandent le même niveau
+          (même VDOT) ; les seuils féminins s'appliquent si ton profil
+          l'indique. Pour valider un rang, il faut atteindre le seuil sur
+          chaque distance que tu as courue (5 km et 10 km au minimum) ; le
+          rang global suit la distance la moins avancée.
         </p>
         <ul
           class="rank-ladder"
           data-performance-ranks="running"
+          data-mobile-carousel="ranks-running"
+          data-mobile-carousel-start="0"
           aria-label="Rangs de course à pied"
         >
           <li class="rank-row" data-rank-key="bronze">
@@ -185,65 +190,83 @@
               <span class="rank-dot rank-bronze" aria-hidden="true"></span
               ><strong>Bronze</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 30:00 · 10 km ≤ 60:00</p>
+            <p class="rank-who">Tu débutes : premiers mois d'entraînement régulier.</p>
+            <p class="rank-threshold">
+              5 km ≤ 35:00 · 10 km ≤ 73:00 · Semi ≤ 2:41:00 · Marathon ≤ 5:30:00
+            </p>
           </li>
           <li class="rank-row" data-rank-key="argent">
             <div class="rank-title">
               <span class="rank-dot rank-argent" aria-hidden="true"></span
               ><strong>Argent</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 26:00 · 10 km ≤ 54:00</p>
+            <p class="rank-who">Pratique régulière depuis plusieurs mois.</p>
+            <p class="rank-threshold">
+              5 km ≤ 30:00 · 10 km ≤ 62:30 · Semi ≤ 2:18:00 · Marathon ≤ 4:45:00
+            </p>
           </li>
           <li class="rank-row" data-rank-key="or">
             <div class="rank-title">
               <span class="rank-dot rank-or" aria-hidden="true"></span
               ><strong>Or</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 23:00 · 10 km ≤ 48:00</p>
+            <p class="rank-who">Pratiquant confirmé : un à deux ans d'entraînement sérieux.</p>
+            <p class="rank-threshold">
+              5 km ≤ 26:00 · 10 km ≤ 54:00 · Semi ≤ 2:00:00 · Marathon ≤ 4:08:00
+            </p>
           </li>
           <li class="rank-row" data-rank-key="elite">
             <div class="rank-title">
               <span class="rank-dot rank-elite" aria-hidden="true"></span
               ><strong>Elite</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 20:30 · 10 km ≤ 42:30</p>
+            <p class="rank-who">Avancé : plusieurs années d'entraînement structuré.</p>
+            <p class="rank-threshold">
+              5 km ≤ 22:30 · 10 km ≤ 46:45 · Semi ≤ 1:43:30 · Marathon ≤ 3:35:00
+            </p>
           </li>
           <li class="rank-row" data-rank-key="champion">
             <div class="rank-title">
               <span class="rank-dot rank-champion" aria-hidden="true"></span
               ><strong>Champion</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 18:00 · 10 km ≤ 37:30</p>
+            <p class="rank-who">Niveau compétition : parmi les meilleurs de ta salle ou de ton club.</p>
+            <p class="rank-threshold">
+              5 km ≤ 19:30 · 10 km ≤ 40:30 · Semi ≤ 1:29:30 · Marathon ≤ 3:07:00
+            </p>
           </li>
           <li class="rank-row" data-rank-key="chad">
             <div class="rank-title">
               <span class="rank-dot rank-chad" aria-hidden="true"></span
               ><strong>Chad</strong>
             </div>
-            <p class="rank-threshold">5 km ≤ 16:00 · 10 km ≤ 33:00</p>
+            <p class="rank-who">Très fort : top 1 % des pratiquants.</p>
+            <p class="rank-threshold">
+              5 km ≤ 17:00 · 10 km ≤ 35:15 · Semi ≤ 1:18:00 · Marathon ≤ 2:43:00
+            </p>
           </li>
         </ul>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">04 — COMMENT J'AI CONSTRUIT MON ENDURANCE</p>
+        <p class="eyebrow">Comment j'ai construit mon endurance</p>
         <h2>Courir avec<br /><em>une intention.</em></h2>
-        <div class="lesson-grid">
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Les principes">
           <article class="lesson-card">
-            <b>01 / ENDURANCE</b>
+            <b>Endurance</b>
             <p>
               Développer une base aérobie avec des sorties adaptées, sans
               transformer chaque footing en compétition.
             </p>
           </article>
           <article class="lesson-card">
-            <b>02 / QUALITÉ</b>
+            <b>Qualité</b>
             <p>
               Ajouter des séances plus ciblées pour travailler l'allure, le
               seuil et la capacité à maintenir un effort.
             </p>
           </article>
           <article class="lesson-card">
-            <b>03 / RÉCUPÉRATION</b>
+            <b>Récupération</b>
             <p>
               Respecter les jours faciles et ajuster la charge quand la fatigue
               s'accumule, surtout avec la musculation.
@@ -253,7 +276,7 @@
       </section>
       <section class="detail-columns">
         <div>
-          <p class="eyebrow">05 — MES SÉANCES</p>
+          <p class="eyebrow">Mes séances</p>
           <h2>Les séances<br /><em>qui comptent.</em></h2>
         </div>
         <div class="detail-body">
@@ -274,7 +297,7 @@
         </div>
       </section>
       <section class="text-panel">
-        <p class="eyebrow">06 — DE LA COURSE AU HYROX</p>
+        <p class="eyebrow">De la course au HYROX</p>
         <h2>Une endurance utile<br /><em>pour l'hybride.</em></h2>
         <p class="detail-body">
           La course est devenue une base importante de ma préparation HYROX. Je
@@ -282,13 +305,14 @@
           les stations et de gérer la fatigue.
         </p>
       </section>
-      <section class="text-panel program-section" id="programme">
-        <p class="eyebrow">01 — MON PROGRAMME COURSE À PIED</p>
+      <section class="text-panel program-section" id="programme" data-requires-account="course">
+        <p class="eyebrow">Mon programme course à pied</p>
         <h2>Un plan pour<br /><em>passer un cap.</em></h2>
         <p class="detail-body">
-          Choisis ta distance, ton chrono cible et ta date, puis indique ton
-          volume actuel et tes sorties hebdomadaires. Le plan détaille chaque
-          séance jour par jour, avec un test final. Après chaque séance,
+          Choisis ta distance (5 km, 10 km, semi-marathon ou marathon), ton
+          chrono cible et ta date, puis indique ton volume actuel et tes
+          sorties hebdomadaires. Le plan détaille chaque séance jour par jour,
+          jusqu&#39;au test ou à la course. Après chaque séance,
           indique ta vitesse réelle : les allures suivantes s&#39;adaptent.
         </p>
         <div data-profile-notice data-profile-context="running"></div>
@@ -301,7 +325,7 @@
                   ><span
                     data-running-time="fiveKm"
                     data-performance-display="fiveKm"
-                    >21:02</span
+                    >—</span
                   ><small>min:s</small></strong
                 >
               </article>
@@ -311,8 +335,28 @@
                   ><span
                     data-running-time="tenKm"
                     data-performance-display="tenKm"
-                    >50:00</span
+                    >—</span
                   ><small>min:s</small></strong
+                >
+              </article>
+              <article class="sbd-record-card">
+                <span>Record semi</span>
+                <strong
+                  ><span
+                    data-running-time="halfMarathon"
+                    data-performance-display="halfMarathon"
+                    >—</span
+                  ></strong
+                >
+              </article>
+              <article class="sbd-record-card">
+                <span>Record marathon</span>
+                <strong
+                  ><span
+                    data-running-time="marathon"
+                    data-performance-display="marathon"
+                    >—</span
+                  ></strong
                 >
               </article>
             </div>
@@ -328,7 +372,7 @@
               <legend>Mon objectif <span>DISTANCE ET CHRONO</span></legend>
               <div class="performance-input-grid">
                 <label class="performance-field" for="running-distance">
-                  Distance du test
+                  Distance visée
                   <select
                     class="sbd-level-select"
                     id="running-distance"
@@ -337,6 +381,8 @@
                   >
                     <option value="5">5 km</option>
                     <option value="10">10 km</option>
+                    <option value="21">Semi-marathon (21,1 km)</option>
+                    <option value="42">Marathon (42,2 km)</option>
                   </select>
                 </label>
                 <label class="performance-field" for="running-goal-time">
@@ -347,18 +393,19 @@
                       name="goalTime"
                       type="text"
                       inputmode="numeric"
-                      pattern="[0-9]{1,3}:[0-5][0-9]"
+                      pattern="([0-9]{1,2}:)?[0-9]{1,3}:[0-5][0-9]"
                       placeholder="Ex. 24:00"
                       required
                       data-running-goal-time
                       aria-describedby="running-goal-hint"
-                    /><span>min:s</span>
+                    /><span>chrono</span>
                   </span>
                 </label>
               </div>
               <p class="field-hint" id="running-goal-hint">
-                Saisis ton objectif au format mm:ss; le chrono actuel vient du
-                Dashboard.
+                Format mm:ss (24:00) ou h:mm:ss pour le semi et le marathon
+                (1:50:00). Le chrono actuel vient du Dashboard ; sans record sur
+                la distance, il est estimé depuis tes autres chronos.
               </p>
             </fieldset>
             <fieldset class="performance-fieldset">
@@ -436,7 +483,7 @@
             <div class="dashboard-form-footer">
               <p>
                 Les allures sont calculées depuis ton chrono actuel sur la
-                distance choisie; le plan se termine par un test.
+                distance choisie ; le plan se termine par le test ou la course.
               </p>
               <button
                 class="btn btn-primary"
@@ -468,7 +515,7 @@
       </section>
       <section class="detail-cta">
         <div>
-          <p class="eyebrow">LA SUITE DU PARCOURS</p>
+          <p class="eyebrow">La suite du parcours</p>
           <h2>Le prochain objectif<br /><em>se construit maintenant.</em></h2>
         </div>
         <a class="btn btn-primary" href="training.html"
@@ -513,6 +560,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>

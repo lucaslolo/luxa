@@ -14,11 +14,99 @@ const SUPABASE_HOSTS =
   /^https?:\/\/([^/]+\.)?(supabase\.(co|in|com)|luxa-test\.invalid)(\/|$)/;
 const SDK_CDN = "https://cdn.jsdelivr.net/**";
 
-/** Faux SDK Supabase en mémoire : aucune requête réseau. */
-function installFakeSupabase() {
+/**
+ * Faux SDK Supabase en mémoire : aucune requête réseau.
+ * `member` : une session est ouverte (compte « membre@luxa.test ») et les
+ * tables sont simulées en mémoire, vides au chargement de chaque page.
+ * La déconnexion est mémorisée dans sessionStorage pour la suite du test.
+ */
+function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
   const error = (message) => ({ data: null, error: { message } });
+  const SIGNED_OUT = "__fakeSupabaseSignedOut";
+  const user = { id: "member-1", email: "membre@luxa.test" };
+  const signedIn = () => member && sessionStorage.getItem(SIGNED_OUT) !== "1";
+  const tables = {};
   window.__fakeSupabaseCalls = [];
+  window.__fakeSupabaseTables = tables;
+
+  // Constructeur de requêtes minimal : select / eq / maybeSingle / order /
+  // limit / upsert / update / delete, suffisant pour js/account.js.
+  function query(table) {
+    const rows = (tables[table] ||= []);
+    const filters = [];
+    let action = "select";
+    let payload = null;
+    const matches = (row) =>
+      filters.every(([column, value]) => row[column] === value);
+    const run = () => {
+      const now = new Date().toISOString();
+      if (action === "upsert") {
+        const key = "id" in payload ? "id" : "user_id";
+        const existing = rows.find((row) => row[key] === payload[key]);
+        if (existing) Object.assign(existing, payload, { updated_at: now });
+        else rows.push({ ...payload, updated_at: now });
+        return { data: null, error: null };
+      }
+      if (action === "update") {
+        rows
+          .filter(matches)
+          .forEach((row) => Object.assign(row, payload, { updated_at: now }));
+        return { data: null, error: null };
+      }
+      if (action === "delete") {
+        tables[table] = rows.filter((row) => !matches(row));
+        return { data: null, error: null };
+      }
+      return {
+        data: rows.filter(matches).map((row) => ({ ...row })),
+        error: null,
+      };
+    };
+    const builder = {
+      select() {
+        return builder;
+      },
+      eq(column, value) {
+        filters.push([column, value]);
+        return builder;
+      },
+      order() {
+        return builder;
+      },
+      limit() {
+        return builder;
+      },
+      upsert(row) {
+        window.__fakeSupabaseCalls.push(["upsert", table]);
+        action = "upsert";
+        payload = row;
+        return builder;
+      },
+      update(values) {
+        action = "update";
+        payload = values;
+        return builder;
+      },
+      delete() {
+        window.__fakeSupabaseCalls.push(["delete", table]);
+        action = "delete";
+        return builder;
+      },
+      maybeSingle() {
+        const result = run();
+        return Promise.resolve({
+          data: result.data ? result.data[0] || null : null,
+          error: null,
+        });
+      },
+      then(resolve, reject) {
+        return Promise.resolve(run()).then(resolve, reject);
+      },
+    };
+    return builder;
+  }
+
   window.supabase = {
     createClient(url, key) {
       window.__fakeSupabaseCalls.push(["createClient", url, key]);
@@ -29,7 +117,10 @@ function installFakeSupabase() {
             return { data: { subscription: { unsubscribe() {} } } };
           },
           async getSession() {
-            return { data: { session: null }, error: null };
+            return {
+              data: { session: signedIn() ? { user } : null },
+              error: null,
+            };
           },
           async signInWithPassword({ email }) {
             window.__fakeSupabaseCalls.push(["signInWithPassword", email]);
@@ -47,14 +138,20 @@ function installFakeSupabase() {
             return { data: {}, error: null };
           },
           async signOut() {
+            sessionStorage.setItem(SIGNED_OUT, "1");
+            listeners.forEach((callback) => callback("SIGNED_OUT", null));
             return { error: null };
           },
           async updateUser() {
             return { data: {}, error: null };
           },
         },
-        from() {
-          throw new Error("Le faux SDK n'autorise aucun accès aux tables.");
+        from(table) {
+          if (!signedIn())
+            throw new Error(
+              "Le faux SDK n'autorise aucun accès aux tables sans session.",
+            );
+          return query(table);
         },
       };
     },
@@ -62,7 +159,11 @@ function installFakeSupabase() {
 }
 
 export const test = base.extend({
-  /** "local" : site sans compte. "fake" : compte branché sur le faux SDK. */
+  /**
+   * "local" : comptes non configurés (visiteur). "fake" : faux SDK, visiteur
+   * non connecté. "member" : faux SDK avec une session ouverte, pour accéder
+   * au Dashboard et aux programmes.
+   */
   supabaseMode: ["local", { option: true }],
   /** false pour tester l'écran d'intro. */
   skipIntro: [true, { option: true }],
@@ -95,7 +196,7 @@ export const test = base.extend({
     }
 
     const config =
-      supabaseMode === "fake"
+      supabaseMode === "fake" || supabaseMode === "member"
         ? { url: "https://luxa-test.invalid", anonKey: "sb_publishable_test" }
         : { url: "", anonKey: "" };
     await page.route("**/js/supabase-config.js", (route) =>
@@ -106,7 +207,11 @@ export const test = base.extend({
       }),
     );
 
-    if (supabaseMode === "fake") await page.addInitScript(installFakeSupabase);
+    if (supabaseMode === "fake" || supabaseMode === "member") {
+      await page.addInitScript(installFakeSupabase, {
+        member: supabaseMode === "member",
+      });
+    }
     if (skipIntro) {
       await page.addInitScript(() => {
         sessionStorage.setItem("luxa-intro-seen", "1");

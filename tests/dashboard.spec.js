@@ -6,6 +6,9 @@ const PERFORMANCE_KEY = "luxa-fit-performance-v1";
 const readStorage = (page, key) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 
+// Le Dashboard et les programmes sont réservés aux membres connectés.
+test.use({ supabaseMode: "member" });
+
 test.describe("Dashboard : profil d'entraînement", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/dashboard.html");
@@ -80,7 +83,7 @@ test.describe("Dashboard : performances", () => {
       .click();
 
     await expect(form.locator("[data-performance-status]")).toHaveText(
-      "Performances enregistrées sur cet appareil.",
+      "Performances enregistrées et synchronisées avec ton compte.",
     );
     expect(await readStorage(page, PERFORMANCE_KEY)).toMatchObject({
       bench: 100,
@@ -96,7 +99,7 @@ test.describe("Dashboard : performances", () => {
       page.locator("[data-performance-form]").getByLabel("Squat"),
     ).toHaveValue("140");
     await expect(page.locator("[data-performance-status]")).toHaveText(
-      "Valeurs chargées depuis ce navigateur.",
+      "Valeurs chargées depuis ton compte.",
     );
   });
 

@@ -59,8 +59,9 @@
   }
 
   // ---------- Rangs (source unique : js/performance.js) ----------
-  // Chad = top 1 % en HYROX, en force (multiples du poids de corps) et en course.
-  const RANK_KEYS = ["or", "elite", "champion", "chad"];
+  // Bronze = course terminée, Chad = top 1 %. Le programme vise un chrono :
+  // à partir d'Argent (le premier rang défini par un temps).
+  const RANK_KEYS = ["argent", "or", "elite", "champion", "chad"];
   let RANKS = [];
   let rankTables = null;
   function loadRanks(sex) {
@@ -77,6 +78,16 @@
   // ---------- Intensification selon le rang visé ----------
   // Une valeur par semaine (S1 à S8). S4 et S8 sont allégées.
   const LEVELS = {
+    argent: {
+      sessions: 4,
+      intervalReps: [4, 5, 5, 3, 5, 6, 4, 3],
+      hybridRounds: [2, 3, 3, 2, 3, 4, 0, 2],
+      longRun: [35, 40, 45, 30, 45, 50, 40, 30],
+      gapSets: [2, 2, 3, 1, 3, 3, 2, 1],
+      overload: 0,
+      simulation: { runs: 4, label: "demi-simulation à allure contrôlée" },
+      rpe: "6–7",
+    },
     or: {
       sessions: 4,
       intervalReps: [5, 6, 6, 4, 6, 7, 5, 4],
@@ -455,6 +466,17 @@
 
   function renderProgram(performance) {
     results.replaceChildren();
+    // Sans chronos enregistrés, aucune allure ni cible ne peut être calculée.
+    if (!performance) {
+      results.append(
+        textElement(
+          "p",
+          "field-hint",
+          "Enregistre tes chronos 5 km et 10 km dans le Dashboard : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
+        ),
+      );
+      return;
+    }
     const athlete = getAthlete();
     const analysis = raceData.analyze();
     const raceProfile = raceData.getSnapshot().profile;
@@ -517,7 +539,7 @@
     // ----- En-tête : diagnostic -----
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
-    const reachedLabel = target.reached ? `rang actuel ${target.reached.name}` : "rang actuel Argent (finisher)";
+    const reachedLabel = target.reached ? `rang actuel ${target.reached.name}` : "rang actuel Bronze (finisher)";
     heading.append(
       textElement(
         "h3",
@@ -579,7 +601,7 @@
       const box = document.createElement("div");
       box.className = `goal-feasibility is-${target.assessment.verdict}`;
       box.append(
-        textElement("p", "eyebrow", "MON OBJECTIF"),
+        textElement("p", "eyebrow", "Mon objectif"),
         textElement("p", "goal-verdict", `${target.assessment.label} · ${Goals.formatDate(target.goal.date)} · ${schedule.weeks} semaines`),
       );
       const list = document.createElement("ul");
@@ -850,7 +872,7 @@
       if (level.sessions >= 5) sessions.push(gapSession(index, week));
       if (level.sessions >= 6) sessions.push(racePaceSession(index, week));
       card.append(
-        textElement("p", "eyebrow", `SEMAINE ${index + 1}${index === cycle.current ? " · EN COURS" : ""}`),
+        textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
         textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
@@ -892,14 +914,11 @@
   }
 
   // ---------- Données de performance ----------
-  function getDisplayedRunPerformance() {
-    return { fiveKm: fiveKmElement.textContent.trim(), tenKm: tenKmElement.textContent.trim(), hasSavedSbd: false };
-  }
+  // Visiteur sans données : aucun chiffre par défaut.
+  const NO_PERFORMANCE = { fiveKm: "", tenKm: "", hyrox: "", bench: "", squat: "", deadlift: "", hasSavedSbd: false };
   function readPerformanceData(serialized) {
     const stored = serialized === undefined ? window.localStorage.getItem(STORAGE_KEY) : serialized;
-    if (stored === null) {
-      return { ...(window.luxaFitPerformance?.getDefaults() ?? getDisplayedRunPerformance()), hasSavedSbd: false };
-    }
+    if (stored === null) return { ...NO_PERFORMANCE };
     return { ...JSON.parse(stored), hasSavedSbd: true };
   }
 
@@ -907,7 +926,18 @@
     const fiveKmSeconds = parseClock(data.fiveKm);
     const tenKmSeconds = parseClock(data.tenKm);
     if (!fiveKmSeconds || !tenKmSeconds) {
-      setStatus("Les chronos 5 km et 10 km du Dashboard doivent être valides pour calculer les allures.", "error");
+      [fiveKmElement, tenKmElement, benchElement, squatMaxElement, deadliftElement].forEach((element) => {
+        element.textContent = "—";
+      });
+      currentPerformance = null;
+      renderProgram(null);
+      const missing = !data.fiveKm && !data.tenKm;
+      setStatus(
+        missing
+          ? "Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton programme HYROX."
+          : "Les chronos 5 km et 10 km du Dashboard doivent être valides pour calculer les allures.",
+        missing ? "info" : "error",
+      );
       return false;
     }
     const sbd = { benchMax: Number(data.bench), squatMax: Number(data.squat), deadliftMax: Number(data.deadlift) };
@@ -931,13 +961,11 @@
     initialData = readPerformanceData();
   } catch (error) {
     console.error("Impossible de lire les repères du Dashboard.", error);
-    initialData = { ...(window.luxaFitPerformance?.getDefaults() ?? getDisplayedRunPerformance()), hasSavedSbd: false };
-    performanceLoadWarning = "Les données enregistrées sont illisibles; les chronos par défaut sont utilisés, sans charges SBD.";
+    initialData = { ...NO_PERFORMANCE };
+    performanceLoadWarning = "Les données enregistrées sont illisibles; réenregistre tes performances dans le Dashboard.";
   }
   targetSelect.value = readTargetChoice();
-  if (!updatePerformance(initialData)) {
-    throw new Error("Les chronos de course du Dashboard ne sont pas valides.");
-  }
+  const performanceReady = updatePerformance(initialData);
   syncProfileControls();
   Object.values(profileInputs).forEach((input) => input.addEventListener("change", handleProfileChange));
   targetSelect.addEventListener("change", () => {
@@ -950,10 +978,8 @@
     setStatus("Programme recalculé pour le rang visé.", "success");
   });
 
-  setStatus(
-    performanceLoadWarning || "Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.",
-    performanceLoadWarning ? "error" : "success",
-  );
+  if (performanceLoadWarning) setStatus(performanceLoadWarning, "error");
+  else if (performanceReady) setStatus("Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.", "success");
 
   // ---------- Objectif chronométré (même stockage que le Dashboard) ----------
   const hasGoalForm =
@@ -1023,6 +1049,23 @@
     setStatus("Programme recalculé avec tes nouveaux splits.", "success");
   });
   window.addEventListener("storage", (event) => {
+    // Données remplacées en bloc (connexion, déconnexion) : tout est relu.
+    if (event.key === null) {
+      try {
+        raceData.reload();
+      } catch (error) {
+        console.warn("Impossible de relire les temps HYROX.", error);
+      }
+      syncProfileControls();
+      fillGoalForm();
+      targetSelect.value = readTargetChoice();
+      try {
+        updatePerformance(readPerformanceData());
+      } catch {
+        updatePerformance({ ...NO_PERFORMANCE });
+      }
+      return;
+    }
     if (event.key === raceData.storageKey) {
       try {
         raceData.reload();

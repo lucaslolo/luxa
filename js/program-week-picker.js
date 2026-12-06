@@ -49,7 +49,7 @@
         Math.min(index, weekLabels.length - 1),
       );
       select.value = String(selectedIndex);
-      progress.textContent = `SEMAINE ${selectedIndex + 1} / ${weekLabels.length}`;
+      progress.textContent = `Semaine ${selectedIndex + 1} sur ${weekLabels.length}`;
       previous.disabled = selectedIndex === 0;
       next.disabled = selectedIndex === weekLabels.length - 1;
       if (notify) onChange(selectedIndex);

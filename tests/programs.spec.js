@@ -6,6 +6,18 @@ import {
   SAMPLE_PROFILE,
 } from "./fixtures.js";
 
+// Le Dashboard et les programmes sont réservés aux membres connectés.
+test.use({ supabaseMode: "member" });
+
+const PERFORMANCE = {
+  bench: 100,
+  squat: 140,
+  deadlift: 180,
+  fiveKm: "22:30",
+  tenKm: "47:15",
+  hyrox: "1:25:00",
+};
+
 test.describe("Générateurs de programmes", () => {
   test("Force SBD : génère un bloc de 4 semaines à partir des records", async ({
     page,
@@ -45,7 +57,10 @@ test.describe("Générateurs de programmes", () => {
   test("Force SBD : le profil enregistré adapte le message", async ({
     page,
   }) => {
-    await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": PERFORMANCE,
+    });
     await page.goto("/force.html");
     await page.getByRole("button", { name: /Générer mon bloc SBD/ }).click();
     await expect(page.locator("[data-sbd-status]")).toContainText(
@@ -53,12 +68,33 @@ test.describe("Générateurs de programmes", () => {
     );
   });
 
+  test("sans performances enregistrées, aucun programme n'utilise de valeurs inventées", async ({
+    page,
+  }) => {
+    await page.goto("/force.html");
+    await expect(page.locator("[data-sbd-max='squat']")).toHaveText("—");
+    await page.getByRole("button", { name: /Générer mon bloc SBD/ }).click();
+    await expect(page.locator("#sbd-program-results")).toBeHidden();
+    await expect(page.locator("[data-sbd-status]")).toContainText(
+      "Enregistre tes 1RM",
+    );
+
+    await page.goto("/course.html");
+    await expect(page.locator("[data-running-time='tenKm']")).toHaveText("—");
+
+    await page.goto("/hyrox.html");
+    await expect(page.locator("#hyrox-program-results")).toContainText(
+      "Enregistre tes chronos 5 km et 10 km",
+    );
+  });
+
   test("Course : génère un plan à partir d'un objectif valide", async ({
     page,
   }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": PERFORMANCE });
     await page.goto("/course.html");
     const form = page.locator("[data-running-form]");
-    await form.getByLabel("Distance du test").selectOption("5");
+    await form.getByLabel("Distance visée").selectOption("5");
     await form.getByLabel("Temps visé").fill("20:00");
     await form.getByLabel("Kilomètres actuels par semaine").fill("30");
     await form.getByLabel("Sortie la plus longue récente").fill("10");
@@ -100,15 +136,16 @@ test.describe("Générateurs de programmes", () => {
     await page.goto("/physique.html");
     const program = page.locator("[data-physique-program]");
     await expect(program).toBeVisible();
-    await expect(program.getByText("SEMAINE 1", { exact: true })).toBeVisible();
+    await expect(program.getByText("Semaine 1", { exact: true })).toBeVisible();
     // 4 séances par semaine dans le profil.
     await expect(program.getByText(/^Jour 4 ·/).first()).toBeVisible();
-    await expect(program).toContainText("EXERCICES REMPLACÉS POUR TOI");
+    await expect(program).toContainText("Exercices remplacés pour toi");
   });
 
   test("HYROX : le programme est calculé et suit le rang visé", async ({
     page,
   }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": PERFORMANCE });
     await page.goto("/hyrox.html");
     const results = page.locator("#hyrox-program-results");
     await expect(results).not.toBeEmpty();
@@ -137,10 +174,11 @@ test.describe("Générateurs de programmes", () => {
   });
 });
 
-test.describe("Synchronisation entre pages (sans compte)", () => {
+test.describe("Synchronisation entre pages", () => {
   test("des performances enregistrées au Dashboard alimentent le bloc SBD", async ({
     page,
   }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": PERFORMANCE });
     await page.goto("/dashboard.html");
     const form = page.locator("[data-performance-form]");
     await form.getByLabel("Squat").fill("200");

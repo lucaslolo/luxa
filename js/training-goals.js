@@ -9,6 +9,14 @@
   // Horizon maximal d'un objectif : au-delà de 24 semaines, mieux vaut fixer
   // une étape intermédiaire.
   const MAX_DAYS = 168;
+  // Distances de course : valeur enregistrée dans l'objectif -> clé du
+  // record (luxa-fit-performance-v1), distance réelle et libellé.
+  const RUN_DISTANCES = Object.freeze({
+    5: Object.freeze({ key: "fiveKm", meters: 5000, label: "5 km", name: "5 km" }),
+    10: Object.freeze({ key: "tenKm", meters: 10000, label: "10 km", name: "10 km" }),
+    21: Object.freeze({ key: "halfMarathon", meters: 21097.5, label: "21,1 km", name: "semi-marathon" }),
+    42: Object.freeze({ key: "marathon", meters: 42195, label: "42,2 km", name: "marathon" }),
+  });
 
   // ---- Dates (jour local, format AAAA-MM-JJ) --------------------------------
   function toISODate(date) {
@@ -77,8 +85,8 @@
     if (kind === "running") {
       const distance = Number(value.distance);
       const time = Number(value.time);
-      if (![5, 10].includes(distance) || !Number.isInteger(time)) return null;
-      const pace = time / distance;
+      if (!RUN_DISTANCES[distance] || !Number.isInteger(time)) return null;
+      const pace = time / (RUN_DISTANCES[distance].meters / 1000);
       if (pace < 150 || pace > 900) return null;
       const goal = { ...dates, distance, time };
       const weeklyKm = Number(value.weeklyKm);
@@ -262,15 +270,41 @@
     return { kind: "sbd", verdict, label: VERDICTS[verdict].label, lifts, messages };
   }
 
+  // Chrono actuel sur une distance : le record s'il existe, sinon une
+  // estimation à partir du meilleur niveau (VDOT) des autres records.
+  function currentRunTime(distance, records) {
+    const science = window.LuxaTrainingScience;
+    const info = RUN_DISTANCES[distance];
+    if (!info) return null;
+    const own = parseClock(records?.[info.key]);
+    if (own) return { seconds: own, estimated: false };
+    if (!science) return null;
+    let best = null;
+    Object.values(RUN_DISTANCES).forEach((other) => {
+      const seconds = parseClock(records?.[other.key]);
+      if (!seconds) return;
+      const value = science.vdot(other.meters, seconds);
+      if (!best || value > best.vdot) best = { vdot: value, from: other };
+    });
+    if (!best) return null;
+    // Sur plus long, l'endurance manque souvent : estimation prudente
+    // (+3 % au-delà du double de la distance connue, +6 % au-delà du quadruple).
+    const ratio = info.meters / best.from.meters;
+    const factor = ratio > 4 ? 1.06 : ratio > 2 ? 1.03 : 1;
+    return { seconds: Math.round(science.predict(best.vdot, info.meters) * factor), estimated: true, from: best.from.name };
+  }
+
   // Course : progression du VDOT (Jack Daniels), plus rapide quand le niveau
   // de départ est modeste.
   function assessRunning(goal, records) {
     const science = window.LuxaTrainingScience;
-    const currentTime = parseClock(goal.distance === 5 ? records?.fiveKm : records?.tenKm);
-    if (!science || !currentTime) return null;
+    const info = RUN_DISTANCES[goal.distance];
+    const known = currentRunTime(goal.distance, records);
+    if (!science || !info || !known) return null;
+    const currentTime = known.seconds;
     const { profile, saved } = athlete();
     const weeks = Math.max(0, daysBetween(today(), goal.date) / 7);
-    const meters = goal.distance * 1000;
+    const meters = info.meters;
     const current = science.vdot(meters, currentTime);
     const target = science.vdot(meters, goal.time);
     const perFourWeeks = (current < 35 ? 1.5 : current < 45 ? 1 : current < 55 ? 0.6 : 0.35) * ageFactor(saved ? profile : null);
@@ -278,16 +312,35 @@
     const projectedTime = science.predict(projectedVdot, meters);
     let verdict = verdictFor(target - current, projectedVdot - current);
     if (weeks < 3 && verdict !== "atteint") verdict = "irrealiste";
+    // Un niveau estimé ne prouve rien : l'objectif reste à valider en course.
+    if (known.estimated && verdict === "atteint") verdict = "realiste";
     const Log = window.LuxaTrainingLog;
     const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
     const decimal = (value) => value.toFixed(1).replace(".", ",");
-    const messages = [
-      verdict === "atteint"
-        ? `Ton record ${goal.distance} km (${formatClock(currentTime)}) est déjà sous ${formatClock(goal.time)}.`
-        : `${goal.distance} km : de ${formatClock(currentTime)} à ${formatClock(goal.time)}, il faut passer d'un VDOT de ${decimal(current)} à ${decimal(target)}. À ce niveau, on gagne environ ${decimal(perFourWeeks)} point toutes les 4 semaines : projection ${formatClock(projectedTime)} à la date visée.`,
-    ];
+    const messages = [];
+    if (known.estimated) {
+      messages.push(`Pas encore de record sur ${info.name} : ton niveau actuel est estimé à ${formatClock(currentTime)} à partir de ton ${known.from}.`);
+    }
+    messages.push(
+      currentTime <= goal.time
+        ? `Ton ${known.estimated ? "niveau estimé" : "record"} sur ${info.name} (${formatClock(currentTime)}) est déjà sous ${formatClock(goal.time)}${known.estimated ? " : il reste à le confirmer en course." : "."}`
+        : `${info.name[0].toUpperCase()}${info.name.slice(1)} : de ${formatClock(currentTime)} à ${formatClock(goal.time)}, il faut passer d'un VDOT de ${decimal(current)} à ${decimal(target)}. À ce niveau, on gagne environ ${decimal(perFourWeeks)} point toutes les 4 semaines : projection ${formatClock(projectedTime)} à la date visée.`,
+    );
+    // Semi et marathon : la préparation compte autant que le niveau.
+    const raise = (reason) => {
+      if (verdict === "realiste") verdict = "ambitieux";
+      messages.push(reason);
+    };
+    if (goal.distance === 42) {
+      if (weeks < 12) raise("Un marathon se prépare idéalement en 12 à 20 semaines : avec moins, le plan reste prudent et l'objectif est ambitieux.");
+      if (goal.weeklyKm && goal.weeklyKm < 25) raise(`Avec ${goal.weeklyKm} km par semaine, le volume de départ est faible pour un marathon (au moins 25 à 30 km conseillés).`);
+      if (goal.longestKm && goal.longestKm < 12) raise(`Ta sortie la plus longue (${goal.longestKm} km) est courte : le plan l'allonge progressivement jusqu'à 30 à 32 km.`);
+    } else if (goal.distance === 21) {
+      if (weeks < 8) raise("Un semi-marathon se prépare idéalement en 8 à 16 semaines.");
+      if (goal.weeklyKm && goal.weeklyKm < 15) raise(`Avec ${goal.weeklyKm} km par semaine, le volume de départ est faible pour un semi (au moins 15 à 20 km conseillés).`);
+    }
     let suggestedDate = null;
-    if (verdict === "irrealiste" && target - current <= 6) {
+    if (verdict === "irrealiste" && target - current <= 6 && perFourWeeks > 0) {
       suggestedDate = addDays(today(), Math.ceil(((target - current) / perFourWeeks) * 4) * 7);
       messages.push(`Date réaliste pour ${formatClock(goal.time)} : vers le ${formatDate(suggestedDate)}. Les allures du plan suivent ta progression réelle.`);
     } else if (verdict === "irrealiste") {
@@ -298,7 +351,7 @@
       if (percent) messages.push(`Tes ${speed.samples} dernières séances sont ${percent > 0 ? "plus rapides" : "plus lentes"} que prévu (${percent > 0 ? "+" : "−"}${Math.abs(percent)} %) : les allures suivantes sont ajustées.`);
     }
     if (!saved) messages.push("Renseigne ton profil pour tenir compte de ton âge.");
-    return { kind: "running", verdict, label: VERDICTS[verdict].label, current: currentTime, projected: projectedTime, target: goal.time, suggestedDate, messages };
+    return { kind: "running", verdict, label: VERDICTS[verdict].label, current: currentTime, estimated: known.estimated, projected: projectedTime, target: goal.time, suggestedDate, messages };
   }
 
   // HYROX : gain réaliste par bloc de 4 semaines selon le chrono actuel.
@@ -348,6 +401,8 @@
     STORAGE_KEY,
     MAX_DAYS,
     LIFTS,
+    RUN_DISTANCES,
+    currentRunTime,
     VERDICTS,
     load,
     loadAll,

@@ -33,7 +33,7 @@ tests/                  tests Playwright de bout en bout
 
 ### HTML
 
-- Chaque page charge ses scripts en fin de `<body>`, avec des `<script src>` classiques. **L'ordre compte** : les modules de données (`performance.js`, `athlete-profile.js`, `hyrox-race-data.js`) passent avant `supabase-config.js` → `account.js` → `main.js`, puis viennent les scripts propres à la page.
+- Chaque page charge ses scripts en fin de `<body>`, avec des `<script src>` classiques. **L'ordre compte** : les modules de données (`performance.js`, `athlete-profile.js`, `hyrox-race-data.js`) passent avant `supabase-config.js` → `account.js` → `account-gate.js` (pages avec espace membre) → `main.js`, puis viennent les scripts propres à la page.
 - Dans le `<head>`, un petit script inline ajoute la classe `intro-seen` si l'intro a déjà été vue (clé `luxa-intro-seen` dans **sessionStorage**).
 - Les balises `canonical`, `og:url`, `og:image`, le JSON-LD d'`index.html`, `robots.txt` et `sitemap.xml` utilisent l'URL de production, **sans `.html`** (`/compte`), car Cloudflare redirige `/compte.html` vers `/compte`. Si le domaine change, il faut les remplacer partout.
 - `404.html` utilise des chemins absolus (`/css/…`, `/js/…`), car Cloudflare la sert pour n'importe quelle URL inconnue (`not_found_handling: "404-page"`). Toutes les autres pages utilisent des chemins relatifs.
@@ -44,7 +44,8 @@ tests/                  tests Playwright de bout en bout
 - Une seule feuille : `css/style.css`. Polices Google Fonts (Barlow Condensed, DM Sans).
 - Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
 - Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.
-- Carrousels mobiles (≤ 760 px) : attribut `data-mobile-carousel` (`mobile-carousels.js`, initialisé aussi sur le contenu ajouté plus tard). Options : `data-mobile-carousel-start` (élément de départ) et `data-mobile-carousel-chips` (pastilles nommées par `data-carousel-short`, `data-carousel-label` et `data-carousel-done` sur chaque élément). Une piste doit rester en `position: relative` pour contenir les éléments en position absolue, sinon la page déborde en mobile.
+- Carrousels mobiles (≤ 760 px) : attribut `data-mobile-carousel` (`mobile-carousels.js`, initialisé aussi sur le contenu ajouté plus tard). Options : `data-mobile-carousel-start` (élément de départ) et `data-mobile-carousel-chips` (pastilles nommées par `data-carousel-short`, `data-carousel-label` et `data-carousel-done` sur chaque élément). Une piste doit rester en `position: relative` pour contenir les éléments en position absolue, sinon la page déborde en mobile. Une piste `<ul>`/`<ol>` garde son rôle de liste (pas de `role="region"`). Si la piste a déjà un `display: grid` plus loin dans la feuille (`.rank-ladder`, `.lesson-grid`…), forcer `display: flex` dans la règle mobile.
+- Titres de section : surtitre (`.eyebrow`) en casse de phrase, sans numéro « 0N — » ; seconde ligne du `h2` (`em`) en gris, le lime étant réservé au `h1` du hero, aux actions et aux données. Pas de marqueurs numérotés hors vraie séquence (les 3 étapes de `training.html`).
 
 ### JavaScript
 
@@ -61,28 +62,33 @@ tests/                  tests Playwright de bout en bout
   - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
 - Ils échangent aussi des **événements** sur `window` :
   - `luxafit:profilechange`, `luxafit:performancechange`, `luxafit:hyroxchange` : une donnée locale vient d'être enregistrée
-  - `luxafit:goalchange`, `luxafit:trainingchange` : un objectif ou une séance validée vient d'être enregistré (local uniquement, non synchronisé)
+  - `luxafit:goalchange`, `luxafit:trainingchange` : un objectif ou une séance validée vient d'être enregistré
   - `luxafit:accountchange` : l'état du compte a changé
-  - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit
+  - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit. `key: null` signifie « tout a changé » (déconnexion, changement de compte) : chaque module relit toutes ses données.
 - Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`. Les règles métier sont décrites dans `README.md`.
 - Les quatre programmes ont la même structure (celle de Physique) : une carte par semaine, des séances « Jour N » avec leur tableau, puis « Valider ma séance ». Ils s'ouvrent sur la semaine en cours et se recalculent à chaque `luxafit:trainingchange`.
-- Suivi intelligent : le Dashboard (section `#ameliorer`, `goals-dashboard.js`) et les pages lisent les **mêmes** objectifs et le **même** journal. Aucune donnée de programme n'est dupliquée. Objectifs et journal ne sont pas encore synchronisés avec Supabase (il faudrait une nouvelle table, donc une migration).
+- Suivi intelligent : le Dashboard (section `#ameliorer`, `goals-dashboard.js`) et les pages lisent les **mêmes** objectifs et le **même** journal. Aucune donnée de programme n'est dupliquée.
+
+### Espace membre et records de l'auteur
+
+- Le Dashboard et les programmes sont **réservés aux comptes connectés**. Les zones privées portent `data-requires-account="dashboard|physique|force|course|hyrox"` ; la feuille de style les masque tant que `account-gate.js` ne les a pas ouvertes (`data-account-open`). À leur place, une vitrine (`[data-account-gate]`, construite en `createElement`) présente LUXA FIT et renvoie vers `compte.html#inscription`.
+- Les pages publiques racontent le parcours de l'auteur : hors de `[data-requires-account]`, `performance.js` affiche **toujours** `AUTHOR_RECORDS` et des seuils calculés pour 70 kg (homme). Les données d'un visiteur n'apparaissent que dans les zones privées, et valent « — » / vide tant qu'il n'a rien saisi. Aucun programme ne retombe sur des valeurs par défaut.
 
 ## Données
 
-### localStorage : « local d'abord »
+### localStorage : copie de travail du compte
 
-Le site fonctionne **sans compte**, et toutes les données vivent dans le navigateur :
+Chaque module lit et écrit dans le navigateur ; `account.js` synchronise avec le compte. **À la déconnexion, toutes ces clés sont effacées de l'appareil** (elles restent dans le compte) :
 
-| Clé                        | Contenu                                                                  | Écrite par           |
-| -------------------------- | ------------------------------------------------------------------------ | -------------------- |
-| `luxa-fit-profile-v1`      | profil (sexe, âge, poids, objectif, limitations…)                        | `athlete-profile.js` |
-| `luxa-fit-performance-v1`  | bench / squat / deadlift (kg), 5 km / 10 km (`mm:ss`), HYROX (`h:mm:ss`) | `performance.js`     |
-| `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                | `hyrox-race-data.js` |
-| `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                          | `hyrox-program.js`   |
-| `luxa-fit-sync-meta-v1`    | horodatage de la dernière modification locale, par type                  | `account.js`         |
-| `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX (+ réglages du plan de course)      | `training-goals.js`  |
-| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé) et départ des blocs sans date         | `training-log.js`    |
+| Clé                        | Contenu                                                                                                                   | Écrite par           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `luxa-fit-profile-v1`      | profil (sexe, âge, poids, objectif, limitations…)                                                                         | `athlete-profile.js` |
+| `luxa-fit-performance-v1`  | bench / squat / deadlift (kg), 5 km / 10 km (`mm:ss`), semi / marathon facultatifs (`h:mm:ss` ou `""`), HYROX (`h:mm:ss`) | `performance.js`     |
+| `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                                                                 | `hyrox-race-data.js` |
+| `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                                                                           | `hyrox-program.js`   |
+| `luxa-fit-sync-meta-v1`    | horodatage des modifications locales par type, et `owner` (dernier compte)                                                | `account.js`         |
+| `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX (+ réglages du plan de course)                                                       | `training-goals.js`  |
+| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé) et départ des blocs sans date                                                          | `training-log.js`    |
 
 Règles :
 
@@ -92,8 +98,8 @@ Règles :
 ### Supabase (optionnel)
 
 - `js/supabase-config.js` contient l'URL du projet et la **clé publishable/anon**. Cette clé est publique par conception : la sécurité repose entièrement sur le RLS.
-- `account.js` charge le SDK `@supabase/supabase-js@2` depuis jsDelivr **uniquement si** la configuration est remplie. Sans configuration, le site reste 100 % local.
-- Tables (`public`) : `profiles`, `performances`, `performance_history`, `hyrox_race_data`. Chacune est liée à `auth.users(id)` avec `ON DELETE CASCADE`.
+- `account.js` charge le SDK `@supabase/supabase-js@2` depuis jsDelivr **uniquement si** la configuration est remplie. Sans configuration, l'espace membre reste fermé (la vitrine annonce l'ouverture des comptes).
+- Tables (`public`) : `profiles`, `performances`, `performance_history`, `hyrox_race_data`, et `training_goals` / `training_log` (migration `20261207000000_goals_training_log.sql`, **à exécuter par le propriétaire**). `performances` reçoit aussi `half_marathon_seconds` / `marathon_seconds` (facultatifs, migration `20261207010000_half_marathon_marathon.sql`, à exécuter aussi ; sans elle, `account.js` les garde sur l'appareil et émet un `console.warn`). Chacune est liée à `auth.users(id)` avec `ON DELETE CASCADE`.
   - Le RLS est actif partout, avec des politiques « propriétaire uniquement » (`(select auth.uid()) = user_id`).
   - `performance_history` n'est remplie que par le trigger `log_performance_history` (SECURITY DEFINER). Le client peut la lire et la supprimer, jamais y insérer ni la modifier.
   - Le trigger `on_auth_user_created` → `handle_new_user()` crée la ligne `profiles` à l'inscription.
@@ -101,10 +107,12 @@ Règles :
 
 ### Synchronisation (`account.js`)
 
-1. **À la connexion** (`pull`) : pour chaque type (profil, performances, HYROX), on compare `updated_at` côté serveur avec `luxa-fit-sync-meta-v1` côté local. Le plus récent gagne. Le serveur écrit dans localStorage (`writeLocal`, qui émet `storage`), le local fait un `upsert`.
+1. **À la connexion** (`pull`) : si l'appareil appartenait à un autre compte (`owner`), il est d'abord vidé. Puis, pour chaque type (profil, performances, HYROX, objectifs, journal), on compare `updated_at` côté serveur avec `luxa-fit-sync-meta-v1` côté local. Le plus récent gagne. Le serveur écrit dans localStorage (`writeLocal`, qui émet `storage`), le local fait un `upsert`.
 2. **Ensuite** : chaque événement `luxafit:*change` horodate la modification locale et planifie un envoi, regroupé par une temporisation de 800 ms.
 3. `performances` exige les 6 valeurs (colonnes NOT NULL). Si une seule manque, `performanceToRow` renvoie `null` et rien n'est envoyé.
-4. « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification.
+4. Tant que `training_goals` / `training_log` n'existent pas, l'erreur est détectée (`PGRST205`, `42P01`), un `console.warn` le signale et objectifs et séances restent sur l'appareil.
+5. **À la déconnexion** (bouton, session expirée), `wipeLocal` efface toutes les clés ci-dessus et émet `storage` avec `key: null`.
+6. « Effacer mes données en ligne » vide les tables (et l'appareil, via la déconnexion) mais ne supprime pas l'utilisateur d'authentification.
 
 ### Migrations
 
@@ -135,7 +143,7 @@ Règles :
 - **Pas de framework, pas de build, pas de nouvelle dépendance d'exécution** sans accord. Les dépendances npm servent uniquement aux outils de développement (lint, format, tests).
 - Le JavaScript navigateur reste en **scripts classiques**. Pour en ajouter un : créer une IIFE, exposer au besoin une globale `window.Luxa…` gelée, l'ajouter à `globals` dans `eslint.config.js`, et respecter l'ordre des `<script>`.
 - Les fichiers Node (`*.config.js`, `scripts/`, `tests/`) sont en **ESM** (`"type": "module"` dans `package.json`).
-- Toute nouvelle fonctionnalité doit marcher **sans compte** (localStorage). La synchronisation n'est qu'un plus.
+- Toute donnée d'entraînement vit dans localStorage et doit être synchronisée par `account.js` (nouvelle table = nouvelle migration) et effacée à la déconnexion (ajouter sa clé à `KEYS`). Une zone qui affiche des données personnelles porte `data-requires-account`.
 - Interface et textes en **français**, accessibles : labels, `aria-live` pour les statuts, navigation au clavier, respect de `prefers-reduced-motion`.
 - Responsive : vérifier mobile (≈ 375 px) et desktop. Les tests Playwright couvrent les deux.
 - Avant de proposer un commit : `npm run check` doit passer.
@@ -143,12 +151,12 @@ Règles :
 
 ### Tests
 
-- Les tests Playwright **n'atteignent jamais Supabase**. `tests/fixtures.js` remplace `supabase-config.js` par une configuration vide, et bloque `*.supabase.co` et le CDN du SDK. Le test de la page Compte utilise un faux SDK en mémoire.
+- Les tests Playwright **n'atteignent jamais Supabase**. `tests/fixtures.js` remplace `supabase-config.js` par une configuration vide, et bloque `*.supabase.co` et le CDN du SDK. Option `supabaseMode` : `"local"` (comptes non configurés), `"fake"` (faux SDK, visiteur déconnecté), `"member"` (faux SDK connecté, tables en mémoire dans `window.__fakeSupabaseTables`). Les tests du Dashboard et des programmes utilisent `"member"`.
 - On teste depuis le point de vue de l'utilisateur : rôles, labels et textes visibles, pas de sélecteurs CSS fragiles quand on peut l'éviter.
 - La fixture fait échouer un test à la moindre exception JavaScript ou au moindre `console.error`. On ne filtre une erreur que de façon étroite et commentée, comme aujourd'hui pour l'interruption de `@view-transition` lors des navigations rapides.
 - Les polices Google sont remplacées par une feuille vide, sauf avec `test.use({ realFonts: true })`. Cette option est **obligatoire pour toute mesure de mise en page** : une police de secours est plus large et produit de faux débordements.
 - Projets : `chromium`, `firefox`, `webkit` (desktop 1280 px), `mobile-chrome` (Pixel 7, 412 px), `mobile-safari` (iPhone SE, 320 px). En mobile, les liens du menu ont une flèche décorative (« → HYROX ») et le menu fermé est masqué.
-- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `account`, `responsive`.
+- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `ranks` (rangs, semi et marathon), `access` (espace membre, vitrine, déconnexion), `account`, `responsive`.
 
 ### Formatage
 

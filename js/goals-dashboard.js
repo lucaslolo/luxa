@@ -106,7 +106,7 @@
         report.append(progressRow(lift.label, lift.current / lift.target, `${formatKg(Math.round(lift.current * 2) / 2)} / ${formatKg(lift.target)}`));
       });
     } else if (assessment) {
-      report.append(progressRow(kind === "running" ? `${goal.distance} km` : "HYROX", assessment.target / assessment.current, `${Goals.formatClock(assessment.current)} → ${Goals.formatClock(assessment.target)}`));
+      report.append(progressRow(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", assessment.target / assessment.current, `${Goals.formatClock(assessment.current)} → ${Goals.formatClock(assessment.target)}`));
     } else {
       report.append(el("p", "field-hint", "Renseigne tes performances actuelles ci-dessus pour analyser cet objectif."));
     }
@@ -184,7 +184,9 @@
     const time = Goals.parseClock(value("time"));
     if (kind === "running") {
       const distance = Number(value("distance"));
-      if (!time || time / distance < 150 || time / distance > 900) return { error: "Indique un chrono au format mm:ss, entre 2:30 et 15:00 min/km.", field: "time" };
+      const km = Goals.RUN_DISTANCES[distance]?.meters / 1000;
+      if (!km) return { error: "Choisis une distance.", field: "distance" };
+      if (!time || time / km < 150 || time / km > 900) return { error: "Indique un chrono (min:s, ou h:mm:ss pour le semi et le marathon) correspondant à une allure entre 2:30 et 15:00 min/km.", field: "time" };
       if (!date) return { error: "Indique la date du test ou de la course.", field: "date" };
       return { goal: { distance, time, date } };
     }
