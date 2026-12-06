@@ -92,19 +92,33 @@ test.describe("Espace membre : visiteur non connecté", () => {
     ).toHaveAttribute("aria-selected", "true");
   });
 
-  test("les pages publiques affichent toujours les records de l'auteur", async ({
+  test("les pages publiques racontent le parcours de l'auteur, sans ses chronos bruts", async ({
     page,
   }) => {
     // Même avec des données sur l'appareil, le récit reste celui de l'auteur.
     await seedStorage(page, { "luxa-fit-performance-v1": VISITOR_PERFORMANCE });
     await page.goto("/course.html");
     const hero = page.locator(".detail-page-hero");
-    await expect(hero.locator("h1")).toContainText("21:02 SUR 5 KM");
-    await expect(hero.locator("h1")).toContainText("50:00 SUR 10 KM");
+    await expect(hero.locator("h1")).toContainText("JE DÉTESTAIS COURIR");
+    for (const part of [hero, page.locator("#progression")]) {
+      for (const time of ["21:02", "50:00", "25:00"]) {
+        await expect(part).not.toContainText(time);
+      }
+    }
+
+    await page.goto("/physique.html");
+    await expect(page.locator(".detail-page-hero h1")).toContainText(
+      "CONSTRUIRE DU MUSCLE",
+    );
+    await expect(page.locator(".detail-page-hero")).not.toContainText("56 KG");
+    await expect(page.locator("#progression")).not.toContainText("56 kg");
 
     await page.goto("/index.html");
     await expect(page.locator(".stamp-strength strong")).toHaveText("135");
-    await expect(page.locator(".stamp-running strong")).toHaveText("21:02");
+    await expect(page.locator(".stamp-running strong")).toHaveText("5 → 42");
+    await expect(
+      page.locator('[data-rank-system="running"]'),
+    ).not.toContainText("21:02");
   });
 });
 
@@ -132,8 +146,8 @@ test.describe("Espace membre : connecté", () => {
     await expect(page.locator("[data-running-time='fiveKm']")).toHaveText(
       "25:00",
     );
-    await expect(page.locator(".detail-page-hero h1")).toContainText(
-      "21:02 SUR 5 KM",
+    await expect(page.locator(".detail-page-hero h1")).not.toContainText(
+      "25:00",
     );
   });
 

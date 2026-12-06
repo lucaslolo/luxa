@@ -58,6 +58,7 @@ tests/                  tests Playwright de bout en bout
   - `window.LuxaTrainingLog` (`training-log.js`) : journal des séances validées et calculs d'adaptation
   - `window.LuxaGoals` (`training-goals.js`) : objectifs datés et analyse de faisabilité
   - `window.LuxaSessionTracker` (`session-tracker.js`) : bloc « Valider ma séance », commun aux quatre programmes
+  - `window.LuxaRankLevelUp` (`rank-levelup.js`, accueil et Dashboard) : animation « Niveau supérieur » d'un badge de rang. Sur l'accueil, un visiteur voit une démo (barres qui se remplissent, rang qui monte jusqu'à celui de l'auteur) ; un membre ne la voit pas. Au Dashboard, le bloc « Mes rangs » (`[data-member-ranks]`, rendu par `performance.js` avec le gabarit du membre) ne s'anime qu'à l'enregistrement d'une performance qui fait monter de rang, jamais au chargement ni à la synchronisation.
   - `window.LuxaAccount` (`account.js`) : compte et synchronisation
   - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
 - Ils échangent aussi des **événements** sur `window` :
@@ -72,7 +73,7 @@ tests/                  tests Playwright de bout en bout
 ### Espace membre et records de l'auteur
 
 - Le Dashboard et les programmes sont **réservés aux comptes connectés**. Les zones privées portent `data-requires-account="dashboard|physique|force|course|hyrox"` ; la feuille de style les masque tant que `account-gate.js` ne les a pas ouvertes (`data-account-open`). À leur place, une vitrine (`[data-account-gate]`, construite en `createElement`) présente LUXA FIT et renvoie vers `compte.html#inscription`.
-- Les pages publiques racontent le parcours de l'auteur : hors de `[data-requires-account]`, `performance.js` affiche **toujours** `AUTHOR_RECORDS` et des seuils calculés pour 70 kg (homme). Les données d'un visiteur n'apparaissent que dans les zones privées, et valent « — » / vide tant qu'il n'a rien saisi. Aucun programme ne retombe sur des valeurs par défaut.
+- Les pages publiques racontent le parcours de l'auteur : hors de `[data-requires-account]`, `performance.js` affiche **toujours** `AUTHOR_RECORDS` et des seuils calculés pour 70 kg (homme). Les chronos de course de l'auteur (5 km, 10 km) et son poids (56 → 70 kg) ne sont plus affichés en chiffres sur les pages publiques : le récit les raconte en texte. Les données d'un visiteur n'apparaissent que dans les zones privées, et valent « — » / vide tant qu'il n'a rien saisi. Aucun programme ne retombe sur des valeurs par défaut.
 
 ## Données
 
@@ -156,7 +157,7 @@ Règles :
 - La fixture fait échouer un test à la moindre exception JavaScript ou au moindre `console.error`. On ne filtre une erreur que de façon étroite et commentée, comme aujourd'hui pour l'interruption de `@view-transition` lors des navigations rapides.
 - Les polices Google sont remplacées par une feuille vide, sauf avec `test.use({ realFonts: true })`. Cette option est **obligatoire pour toute mesure de mise en page** : une police de secours est plus large et produit de faux débordements.
 - Projets : `chromium`, `firefox`, `webkit` (desktop 1280 px), `mobile-chrome` (Pixel 7, 412 px), `mobile-safari` (iPhone SE, 320 px). En mobile, les liens du menu ont une flèche décorative (« → HYROX ») et le menu fermé est masqué.
-- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `ranks` (rangs, semi et marathon), `access` (espace membre, vitrine, déconnexion), `account`, `responsive`.
+- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `ranks` (rangs, semi et marathon), `levelup` (démo visiteur, passage de rang d'un membre), `access` (espace membre, vitrine, déconnexion), `account`, `responsive`.
 
 ### Formatage
 

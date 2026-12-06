@@ -251,6 +251,14 @@
           </p>
         </div>
         <div class="dashboard-grid">
+          <aside class="member-ranks" data-member-ranks aria-labelledby="member-ranks-title">
+            <div class="member-ranks-heading">
+              <h3 id="member-ranks-title">Mes rangs</h3>
+              <p>Calculés pour ton gabarit. Enregistre un nouveau record pour passer au rang supérieur.</p>
+            </div>
+            <ul class="member-rank-list" data-member-ranks-list></ul>
+            <p class="member-ranks-status" data-member-ranks-status role="status" aria-live="polite"></p>
+          </aside>
           <form class="dashboard-form" data-performance-form>
             <fieldset class="performance-fieldset" id="sbd">
               <legend>SBD <span>CHARGE EN KG</span></legend>
@@ -635,6 +643,7 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/rank-levelup.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/goals-dashboard.js"></script>
     <script src="js/mobile-carousels.js"></script>

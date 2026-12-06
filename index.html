@@ -133,8 +133,8 @@
           </div>
           <div class="visual-stamp stamp-running">
             <small>RUNNING</small
-            ><strong data-performance-display="fiveKm">21:02</strong
-            ><em>5 KM · CHRONO</em>
+            ><strong>5 → 42</strong
+            ><em>DU 5 KM AU MARATHON</em>
           </div>
           <div class="visual-stamp stamp-hybrid">
             <small data-performance-rank-label="hyrox">HYROX · RANG OR</small
@@ -432,7 +432,7 @@
                 ></span
               >
             </div>
-            <h3>Mes chronos</h3>
+            <h3>Ma progression</h3>
             <label class="rank-target-control"
               ><span>Progression vers</span
               ><select
@@ -476,13 +476,11 @@
               <div
                 class="progress-item"
                 data-rank-metric="fiveKm"
-                data-current-time="21:02"
               >
                 <div class="progress-heading">
                   <span>5 km</span
                   ><strong
-                    ><span data-performance-current>21:02</span> /
-                    <span data-rank-target-value>21:30</span></strong
+                    >Seuil <span data-rank-target-value>22:30</span></strong
                   >
                 </div>
                 <div
@@ -493,7 +491,7 @@
                   aria-valuemin="0"
                   aria-valuemax="100"
                   aria-valuenow="100"
-                  aria-valuetext="21 minutes 2 secondes, progression vers le rang Elite"
+                  aria-valuetext="Progression vers le rang Elite"
                 >
                   <span data-rank-fill style="--progress: 100%"></span>
                 </div>
@@ -505,13 +503,11 @@
               <div
                 class="progress-item"
                 data-rank-metric="tenKm"
-                data-current-time="50:00"
               >
                 <div class="progress-heading">
                   <span>10 km</span
                   ><strong
-                    ><span data-performance-current>50:00</span> /
-                    <span data-rank-target-value>43:00</span></strong
+                    >Seuil <span data-rank-target-value>46:45</span></strong
                   >
                 </div>
                 <div
@@ -522,7 +518,7 @@
                   aria-valuemin="0"
                   aria-valuemax="100"
                   aria-valuenow="86"
-                  aria-valuetext="50 minutes, progression vers le rang Elite"
+                  aria-valuetext="Progression vers le rang Elite"
                 >
                   <span data-rank-fill style="--progress: 86%"></span>
                 </div>
@@ -533,7 +529,7 @@
               </div>
             </div>
             <p class="progress-note">
-              Indice chrono : cible ÷ chrono actuel, plafonné à 100%.
+              Indice : seuil du rang ÷ mon chrono, plafonné à 100 %.
             </p>
             <a href="course.html" class="text-link"
               >Découvrir les étapes <span>↗</span></a
@@ -756,6 +752,7 @@
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/rank-levelup.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

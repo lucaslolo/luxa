@@ -266,8 +266,8 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
             item,
             percentage,
             `Rang ${rank} · ${targetLabel}`,
-            `${metricLabel} : ${item.dataset.currentTime} vers ${targetLabel} pour le rang ${rank}`,
-            `${item.dataset.currentTime} vers ${targetLabel}, indice de progression de ${Math.round(percentage)} pour cent`,
+            `${metricLabel} : seuil ${targetLabel} pour le rang ${rank}`,
+            `Indice de progression de ${Math.round(percentage)} pour cent vers le rang ${rank}`,
             targetLabel,
           );
         }

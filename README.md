@@ -19,7 +19,7 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 ## Fichiers
 
 - `index.html` : structure et sections de la page d'accueil
-- `physique.html` : récit de progression de 56 à 70 kg
+- `physique.html` : construire du muscle (principes en texte, sans chiffres de poids)
 - `nutrition.html` : approche personnelle de la nutrition
 - `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation
 - `force.html` et `course.html` : parcours détaillés en force et en course

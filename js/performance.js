@@ -290,9 +290,9 @@
     }
   }
 
-  function strengthRank(data) {
+  function strengthRank(data, t = tables) {
     let current = null;
-    tables.strength.forEach((rank) => {
+    t.strength.forEach((rank) => {
       if (
         data.bench >= rank.bench &&
         data.squat >= rank.squat &&
@@ -305,31 +305,31 @@
 
   // Toutes les distances renseignées doivent atteindre le seuil du rang :
   // le rang global suit la distance la moins avancée.
-  function runningRank(data) {
+  function runningRank(data, t = tables) {
     const entered = RUN_DISTANCES.filter((key) => parseDuration(data[key]) > 0);
     if (!entered.length) return null;
     let current = null;
-    tables.running.forEach((rank) => {
+    t.running.forEach((rank) => {
       if (entered.every((key) => parseDuration(data[key]) <= parseDuration(rank[key]))) current = rank;
     });
     return current;
   }
 
   // Bronze : course terminée, quel que soit le chrono.
-  function hyroxRank(data) {
+  function hyroxRank(data, t = tables) {
     const seconds = parseDuration(data.hyrox);
-    let current = seconds > 0 ? tables.hyrox[0] : null;
-    tables.hyrox.slice(1).forEach((rank) => {
+    let current = seconds > 0 ? t.hyrox[0] : null;
+    t.hyrox.slice(1).forEach((rank) => {
       if (seconds <= rank.seconds) current = rank;
     });
     return current;
   }
 
-  function getRanks(data) {
+  function getRanks(data, t = tables) {
     return {
-      strength: strengthRank(data),
-      running: runningRank(data),
-      hyrox: hyroxRank(data),
+      strength: strengthRank(data, t),
+      running: runningRank(data, t),
+      hyrox: hyroxRank(data, t),
     };
   }
 
@@ -508,8 +508,125 @@
     return data[source] === "" || data[source] === undefined ? "—" : displayValue(key, data);
   }
 
-  function render(data) {
+  // ---------- Rangs du membre (Dashboard) ----------
+  // Calculés avec SES données et SON gabarit. Seul un enregistrement de
+  // performances (celebrate) anime un passage au rang supérieur : les données
+  // qui arrivent du compte à la connexion ne sont pas un passage de rang.
+  const SYSTEM_LABELS = { strength: "Force", running: "Course", hyrox: "HYROX" };
+  const SYSTEM_EMPTY = {
+    strength: "Renseigne tes trois 1RM pour être classé.",
+    running: "Renseigne au moins un chrono pour être classé.",
+    hyrox: "Termine une course HYROX pour être classé.",
+  };
+  let lastMemberRanks = null;
+
+  function hasSystemData(system, data) {
+    if (system === "strength") return ["bench", "squat", "deadlift"].every((lift) => Number(data[lift]) > 0);
+    if (system === "running") return RUN_DISTANCES.some((key) => parseDuration(data[key]) > 0);
+    return parseDuration(data.hyrox) > 0;
+  }
+
+  // Avancement vers le rang suivant : la valeur la moins avancée décide.
+  function nextRankProgress(system, data, rank, memberTables) {
+    const next = memberTables[system][rank ? rank.index + 1 : 0];
+    if (!next) return { next: null, value: 100 };
+    let ratioValue;
+    if (system === "strength") {
+      ratioValue = Math.min(...["bench", "squat", "deadlift"].map((lift) => (Number(data[lift]) || 0) / next[lift]));
+    } else if (system === "running") {
+      const entered = RUN_DISTANCES.filter((key) => parseDuration(data[key]) > 0);
+      ratioValue = entered.length ? Math.min(...entered.map((key) => parseDuration(next[key]) / parseDuration(data[key]))) : 0;
+    } else {
+      const seconds = parseDuration(data.hyrox);
+      ratioValue = seconds > 0 && next.seconds ? next.seconds / seconds : 0;
+    }
+    return { next, value: Math.max(0, Math.min(100, Math.round(ratioValue * 100))) };
+  }
+
+  function buildMemberRankRow(system) {
+    const item = document.createElement("li");
+    item.className = "member-rank";
+    item.dataset.memberRank = system;
+    const head = document.createElement("div");
+    head.className = "member-rank-head";
+    const name = document.createElement("strong");
+    name.textContent = SYSTEM_LABELS[system];
+    const badge = document.createElement("span");
+    badge.className = "rank-logo rank-unranked";
+    badge.setAttribute("role", "img");
+    const mark = document.createElement("span");
+    mark.className = "rank-logo-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "★";
+    const badgeName = document.createElement("span");
+    badgeName.className = "rank-logo-name";
+    badge.append(mark, badgeName);
+    head.append(name, badge);
+    const track = document.createElement("div");
+    track.className = "progress-track";
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", "100");
+    track.append(document.createElement("span"));
+    const meta = document.createElement("p");
+    meta.className = "member-rank-meta";
+    item.append(head, track, meta);
+    return item;
+  }
+
+  function renderMemberRanks(data, celebrate) {
+    const container = document.querySelector("[data-member-ranks]");
+    const list = container?.querySelector("[data-member-ranks-list]");
+    if (!container || !list) return;
+    const memberTables = rankTables();
+    const ranks = getRanks(data, memberTables);
+    const promoted = [];
+
+    Object.keys(SYSTEM_LABELS).forEach((system) => {
+      let row = list.querySelector(`[data-member-rank="${system}"]`);
+      if (!row) {
+        row = buildMemberRankRow(system);
+        list.append(row);
+      }
+      const rank = hasSystemData(system, data) ? ranks[system] : null;
+      const badge = row.querySelector(".rank-logo");
+      badge.classList.remove(...RANK_CLASSES, "rank-unranked");
+      badge.classList.add(rank ? `rank-${rank.key}` : "rank-unranked");
+      badge.querySelector(".rank-logo-name").textContent = rank ? rank.name : "—";
+      badge.setAttribute("aria-label", `Rang ${SYSTEM_LABELS[system]} : ${displayRank(rank)}`);
+
+      const track = row.querySelector(".progress-track");
+      const meta = row.querySelector(".member-rank-meta");
+      if (!hasSystemData(system, data)) {
+        track.hidden = true;
+        meta.textContent = SYSTEM_EMPTY[system];
+      } else {
+        const { next, value } = nextRankProgress(system, data, rank, memberTables);
+        track.hidden = false;
+        track.querySelector("span").style.setProperty("--progress", `${value}%`);
+        track.setAttribute("aria-valuenow", String(value));
+        track.setAttribute("aria-label", next ? `${SYSTEM_LABELS[system]} : progression vers ${next.name}` : `${SYSTEM_LABELS[system]} : rang maximal`);
+        meta.textContent = next ? `${value} % vers ${next.name}` : "Rang maximal atteint.";
+      }
+
+      const before = lastMemberRanks ? lastMemberRanks[system] : null;
+      const now = rank ? rank.index : -1;
+      if (celebrate && lastMemberRanks && now > before) promoted.push({ system, rank, badge });
+    });
+
+    const status = container.querySelector("[data-member-ranks-status]");
+    if (promoted.length && status) {
+      status.textContent = `Niveau supérieur ! ${promoted.map(({ system, rank }) => `${SYSTEM_LABELS[system]} : rang ${rank.name}`).join(" · ")}.`;
+      promoted.forEach(({ badge, rank }) => window.LuxaRankLevelUp?.celebrate(badge, { label: `Rang ${rank.name}` }));
+    }
+    lastMemberRanks = Object.fromEntries(
+      Object.keys(SYSTEM_LABELS).map((system) => [system, hasSystemData(system, data) && ranks[system] ? ranks[system].index : -1]),
+    );
+  }
+
+  function render(data, options = {}) {
     renderThresholds();
+    renderMemberRanks(data, Boolean(options.celebrate));
     const ranks = getRanks(AUTHOR_RECORDS);
 
     document
@@ -644,7 +761,7 @@
       if (!savePerformance(normalized)) return;
 
       activeData = normalized;
-      render(activeData);
+      render(activeData, { celebrate: true });
       setStatus("Performances enregistrées et synchronisées avec ton compte.", "success");
       window.dispatchEvent(
         new CustomEvent("luxafit:performancechange", {
