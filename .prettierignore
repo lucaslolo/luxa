@@ -1,0 +1,18 @@
+# Dépendances, rapports et fichiers générés
+node_modules/
+package-lock.json
+test-results/
+playwright-report/
+blob-report/
+supabase/.temp/
+
+# Le SQL n'est pas géré par Prettier
+supabase/
+
+# Sources historiques du site, pas encore formatées.
+# Les reformater toutes changerait environ 1 100 lignes dans 29 fichiers :
+# à faire dans un commit dédié (« style: formatage Prettier »), puis retirer
+# ces trois lignes pour que tout le projet soit contrôlé.
+*.html
+css/
+js/

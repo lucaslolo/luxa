@@ -1,0 +1,22 @@
+# Fins de ligne LF dans le dépôt et dans la copie de travail, quel que soit
+# l'OS (cohérent avec Prettier « endOfLine: lf »).
+* text=auto eol=lf
+
+# Scripts Windows : CRLF obligatoire
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binaires : jamais de conversion ni de diff texte
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.pdf  binary
+
+# Fichiers générés : diff replié dans les revues GitHub
+package-lock.json linguist-generated=true
