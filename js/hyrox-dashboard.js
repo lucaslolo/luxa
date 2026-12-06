@@ -145,7 +145,6 @@
   }
 
   function handleProfileChange() {
-    const currentProfile = raceData.getSnapshot().profile;
     const nextProfile = {
       format: profileInputs.format.value,
       division: profileInputs.division.value,

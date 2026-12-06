@@ -177,7 +177,9 @@
 
   // ---- Onglets connexion / inscription ---------------------------------------
   const tabs = Array.from(document.querySelectorAll("[data-auth-tab]"));
-  function showForm(name) {
+  // focusField : false quand on navigue entre onglets au clavier, pour que le
+  // focus reste sur l'onglet (modèle d'onglets WAI-ARIA).
+  function showForm(name, { focusField = true } = {}) {
     ["signin", "signup", "reset"].forEach((key) => {
       forms[key].hidden = key !== name;
     });
@@ -188,15 +190,15 @@
     });
     setStatus(authStatus, "", "info");
     const firstField = forms[name].querySelector("input");
-    if (firstField) firstField.focus({ preventScroll: true });
+    if (focusField && firstField) firstField.focus({ preventScroll: true });
   }
   tabs.forEach((tab, index) => {
     tab.addEventListener("click", () => showForm(tab.dataset.authTab));
     tab.addEventListener("keydown", (event) => {
       if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
       const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+      showForm(next.dataset.authTab, { focusField: false });
       next.focus();
-      showForm(next.dataset.authTab);
     });
   });
   document.querySelectorAll("[data-auth-show]").forEach((button) =>

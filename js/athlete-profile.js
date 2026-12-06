@@ -105,7 +105,7 @@
   }
 
   function load() {
-    let serialized = null;
+    let serialized;
     try {
       serialized = localStorage.getItem(STORAGE_KEY);
     } catch (error) {

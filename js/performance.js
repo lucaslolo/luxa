@@ -352,9 +352,9 @@
   function updateProgressItem(item, data) {
     const type = item.dataset.performanceProgress;
     const metric = item.dataset.performanceMetric;
-    let currentLabel = "";
-    let targetLabel = "";
-    let percentage = 0;
+    let currentLabel;
+    let targetLabel;
+    let percentage;
 
     if (type === "strength") {
       const current = data[metric];
