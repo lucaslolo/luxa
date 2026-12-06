@@ -277,6 +277,7 @@
       console.error("Impossible d'enregistrer les temps HYROX.", error);
       throw new Error(
         "La modification n'a pas été sauvegardée. Vérifie les réglages de stockage du navigateur.",
+        { cause: error },
       );
     }
     currentData = nextData;

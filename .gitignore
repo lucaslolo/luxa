@@ -1,2 +1,38 @@
-# Local Netlify folder
-.netlify
+# Dépendances
+node_modules/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Cloudflare Wrangler (état local de wrangler dev)
+.wrangler/
+
+# Supabase CLI : état local (projet lié, URL du pooler, versions)
+supabase/.temp/
+supabase/.branches/
+
+# Secrets et variables d'environnement : ne jamais committer
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Journaux
+*.log
+npm-debug.log*
+
+# Systèmes et éditeurs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Réglages personnels de Claude Code (les réglages partagés restent suivis)
+.claude/settings.local.json

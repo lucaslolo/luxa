@@ -1,0 +1,20 @@
+{
+  // Déploiement Cloudflare Workers (static assets) de LUXA FIT.
+  // Site statique sans code serveur : le Worker ne sert que des fichiers.
+  // Les fichiers publiés sont filtrés par .assetsignore.
+  // Les en-têtes HTTP sont définis dans _headers.
+
+  "name": "luxa",
+  "compatibility_date": "2026-12-01",
+
+  "assets": {
+    "directory": ".",
+    // Adresse inconnue → 404.html avec le statut 404.
+    "not_found_handling": "404-page",
+    // /compte.html redirige vers /compte.
+    "html_handling": "auto-trailing-slash",
+  },
+
+  // Configuration nécessaire pour les Preview Cloudflare.
+  "previews": {},
+}

@@ -245,7 +245,8 @@
   ];
 
   function weekValues(base, weekIndex, isPriority) {
-    let { sets, low, high, rir } = base;
+    const { low, high, rir } = base;
+    let { sets } = base;
     if (isPriority) sets += 1;
     if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
     if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };

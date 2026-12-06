@@ -1,0 +1,71 @@
+// Configuration ESLint (flat config) de LUXA FIT.
+//
+// Deux mondes :
+//   - js/**        scripts navigateur classiques (<script src>), pas de modules ES ;
+//   - le reste     outillage Node en ESM (configs, scripts/, tests/).
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import globals from "globals";
+
+// Globales partagées entre les scripts du site (voir CLAUDE.md).
+const luxaGlobals = {
+  LUXA_SUPABASE_CONFIG: "readonly",
+  LuxaAccount: "readonly",
+  LuxaAthleteProfile: "readonly",
+  LuxaExercises: "readonly",
+  LuxaProgramWeekPicker: "readonly",
+  LuxaTrainingScience: "readonly",
+  luxaFitPerformance: "readonly",
+  luxaHyroxRaceData: "readonly",
+  supabase: "readonly",
+};
+
+export default defineConfig([
+  globalIgnores([
+    "node_modules/",
+    "test-results/",
+    "playwright-report/",
+    "blob-report/",
+    "supabase/.temp/",
+    ".wrangler/",
+  ]),
+
+  js.configs.recommended,
+
+  {
+    name: "luxa/browser-scripts",
+    files: ["js/**/*.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "script",
+      globals: { ...globals.browser, ...luxaGlobals },
+    },
+    rules: {
+      eqeqeq: ["error", "always", { null: "ignore" }],
+      "no-implicit-globals": "error",
+      "no-unused-vars": ["error", { args: "after-used", caughtErrors: "none" }],
+      "prefer-const": "error",
+      "no-var": "error",
+    },
+  },
+
+  {
+    name: "luxa/node-tooling",
+    files: ["**/*.{js,mjs}"],
+    ignores: ["js/**"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+      globals: { ...globals.node },
+    },
+  },
+
+  {
+    name: "luxa/playwright-tests",
+    files: ["tests/**/*.js"],
+    languageOptions: {
+      // Le code passé à page.evaluate / addInitScript s'exécute dans le navigateur.
+      globals: { ...globals.browser },
+    },
+  },
+]);
