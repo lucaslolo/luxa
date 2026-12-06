@@ -1,0 +1,139 @@
+# CLAUDE.md — LUXA FIT
+
+Site personnel de coaching sportif (musculation, force SBD, course, HYROX), en français, publié comme un site statique (Netlify n'est plus utilisé). Ce fichier décrit l'architecture réelle et les règles à respecter pour travailler dessus.
+
+## Commandes
+
+| Commande               | Rôle                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run serve`        | Serveur statique local sur `http://localhost:4173` (`scripts/serve.mjs`, sans dépendance) |
+| `npm test`             | Tests Playwright (lance le serveur tout seul)                                             |
+| `npm run test:ui`      | Tests en mode interactif                                                                  |
+| `npm run lint`         | ESLint sur tout le JavaScript                                                             |
+| `npm run lint:fix`     | ESLint avec corrections automatiques sûres                                                |
+| `npm run format`       | Prettier : réécrit les fichiers formatables                                               |
+| `npm run format:check` | Prettier : vérifie sans rien modifier                                                     |
+| `npm run check`        | `lint` + `format:check` + `test` : à lancer avant de proposer un commit                   |
+
+Un test isolé : `npx playwright test tests/dashboard.spec.js --project=chromium`.
+
+## Architecture
+
+**Site 100 % statique, sans build ni framework.** Il n'y a ni bundler ni transpilation : chaque fichier est servi tel quel.
+
+```
+*.html                  11 pages (index, training, physique, force, course, hyrox, dashboard, compte, nutrition, mentalite, 404)
+css/style.css           feuille unique (thème sombre / lime, responsive)
+js/*.js                 scripts navigateur classiques (pas de modules ES)
+assets/                 images optimisées (webp) et icônes
+supabase/migrations/    schéma SQL versionné (source de vérité de la base)
+scripts/serve.mjs       serveur de développement (Node, ESM)
+tests/                  tests Playwright de bout en bout
+```
+
+### HTML
+
+- Chaque page charge ses scripts en fin de `<body>`, avec des `<script src>` classiques. **L'ordre compte** : les modules de données (`performance.js`, `athlete-profile.js`, `hyrox-race-data.js`) passent avant `supabase-config.js` → `account.js` → `main.js`, puis viennent les scripts propres à la page.
+- Dans le `<head>`, un petit script inline ajoute la classe `intro-seen` si l'intro a déjà été vue (clé `luxa-intro-seen` dans **sessionStorage**).
+- ⚠️ Les balises `canonical`, `og:url` et `og:image` et le JSON-LD d'`index.html` pointent encore vers l'ancien domaine `luxaweb.netlify.app`. Il faudra les remplacer quand le nouveau domaine sera connu.
+- `404.html` utilise des chemins absolus (`/css/…`, `/js/…`), car l'hébergeur peut la servir pour n'importe quelle URL. Toutes les autres pages utilisent des chemins relatifs.
+- En-tête commun à toutes les pages : `.header`, `.nav`, `.menu-toggle` (menu mobile), lien `[data-account-link]`.
+
+### CSS
+
+- Une seule feuille : `css/style.css`. Polices Google Fonts (Barlow Condensed, DM Sans).
+- Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
+- Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.
+
+### JavaScript
+
+- Chaque fichier `js/*.js` est un **script classique**, le plus souvent dans une IIFE `(() => { … })()`. Pas d'`import`/`export` : ESLint les analyse en `sourceType: "script"`.
+- Les modules communiquent par des **globales gelées** (`Object.freeze`) :
+  - `window.luxaFitPerformance` (`performance.js`) : rangs et performances, source unique des seuils
+  - `window.LuxaAthleteProfile` (`athlete-profile.js`) : profil d'entraînement
+  - `window.luxaHyroxRaceData` (`hyrox-race-data.js`) : splits HYROX
+  - `window.LuxaExercises` (`exercise-library.js`), `window.LuxaTrainingScience` (`training-science.js`), `window.LuxaProgramWeekPicker`
+  - `window.LuxaAccount` (`account.js`) : compte et synchronisation
+  - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
+- Ils échangent aussi des **événements** sur `window` :
+  - `luxafit:profilechange`, `luxafit:performancechange`, `luxafit:hyroxchange` : une donnée locale vient d'être enregistrée
+  - `luxafit:accountchange` : l'état du compte a changé
+  - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit
+- Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`. Les règles métier sont décrites dans `README.md`.
+
+## Données
+
+### localStorage : « local d'abord »
+
+Le site fonctionne **sans compte**, et toutes les données vivent dans le navigateur :
+
+| Clé                        | Contenu                                                                  | Écrite par           |
+| -------------------------- | ------------------------------------------------------------------------ | -------------------- |
+| `luxa-fit-profile-v1`      | profil (sexe, âge, poids, objectif, limitations…)                        | `athlete-profile.js` |
+| `luxa-fit-performance-v1`  | bench / squat / deadlift (kg), 5 km / 10 km (`mm:ss`), HYROX (`h:mm:ss`) | `performance.js`     |
+| `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                | `hyrox-race-data.js` |
+| `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                          | `hyrox-program.js`   |
+| `luxa-fit-sync-meta-v1`    | horodatage de la dernière modification locale, par type                  | `account.js`         |
+
+Règles :
+
+- Toute lecture se fait dans un `try/catch`, et toute valeur lue passe par la fonction `normalize…` du module. Une donnée invalide ne doit jamais casser une page.
+- Si un format change, on **incrémente le suffixe `-vN`** de la clé et on migre l'ancienne valeur. On ne réinterprète jamais silencieusement une ancienne clé.
+
+### Supabase (optionnel)
+
+- `js/supabase-config.js` contient l'URL du projet et la **clé publishable/anon**. Cette clé est publique par conception : la sécurité repose entièrement sur le RLS.
+- `account.js` charge le SDK `@supabase/supabase-js@2` depuis jsDelivr **uniquement si** la configuration est remplie. Sans configuration, le site reste 100 % local.
+- Tables (`public`) : `profiles`, `performances`, `performance_history`, `hyrox_race_data`. Chacune est liée à `auth.users(id)` avec `ON DELETE CASCADE`.
+  - Le RLS est actif partout, avec des politiques « propriétaire uniquement » (`(select auth.uid()) = user_id`).
+  - `performance_history` n'est remplie que par le trigger `log_performance_history` (SECURITY DEFINER). Le client peut la lire et la supprimer, jamais y insérer ni la modifier.
+  - Le trigger `on_auth_user_created` → `handle_new_user()` crée la ligne `profiles` à l'inscription.
+  - `anon` n'a aucun droit sur les tables.
+
+### Synchronisation (`account.js`)
+
+1. **À la connexion** (`pull`) : pour chaque type (profil, performances, HYROX), on compare `updated_at` côté serveur avec `luxa-fit-sync-meta-v1` côté local. Le plus récent gagne. Le serveur écrit dans localStorage (`writeLocal`, qui émet `storage`), le local fait un `upsert`.
+2. **Ensuite** : chaque événement `luxafit:*change` horodate la modification locale et planifie un envoi, regroupé par une temporisation de 800 ms.
+3. `performances` exige les 6 valeurs (colonnes NOT NULL). Si une seule manque, `performanceToRow` renvoie `null` et rien n'est envoyé.
+4. « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification.
+
+### Migrations
+
+- La **source de vérité** est `supabase/migrations/AAAAMMJJHHMMSS_nom.sql`. On ne modifie **jamais** une migration déjà appliquée : on en ajoute une nouvelle.
+- ⚠️ Aujourd'hui, l'historique des migrations côté serveur est **vide**, car les fichiers ont été exécutés dans le SQL Editor. Avant tout `supabase db push`, il faut d'abord resynchroniser avec `supabase migration repair --status applied <version>`, avec l'accord du propriétaire.
+- Chaque nouvelle table doit avoir : RLS activé, des politiques par opération pour `authenticated`, des `GRANT` explicites, aucun droit pour `anon`, des fonctions avec `set search_path = ''`.
+
+## Règles strictes
+
+### Sécurité
+
+- **Jamais** de clé `service_role`, de jeton d'accès, de mot de passe ou de `.env` dans le dépôt, ni dans le code client.
+- **Jamais** désactiver ni assouplir le RLS. On n'ajoute jamais de politique `using (true)` sur des données utilisateur.
+- **Jamais** de migration, d'écriture ou de suppression sur la base de production sans demande explicite. Le MCP Supabase est configuré en `read_only=true` : il faut le laisser ainsi.
+- Toute donnée affichée dans le DOM passe par `textContent` ou `createElement`. **Pas d'`innerHTML` avec une donnée utilisateur ou distante.**
+- Les données de profil (poids, âge, limitations physiques) sont des données de santé : on ne les envoie qu'à Supabase, jamais à un service tiers ou dans des journaux.
+
+### Développement
+
+- **Pas de framework, pas de build, pas de nouvelle dépendance d'exécution** sans accord. Les dépendances npm servent uniquement aux outils de développement (lint, format, tests).
+- Le JavaScript navigateur reste en **scripts classiques**. Pour en ajouter un : créer une IIFE, exposer au besoin une globale `window.Luxa…` gelée, l'ajouter à `globals` dans `eslint.config.js`, et respecter l'ordre des `<script>`.
+- Les fichiers Node (`*.config.js`, `scripts/`, `tests/`) sont en **ESM** (`"type": "module"` dans `package.json`).
+- Toute nouvelle fonctionnalité doit marcher **sans compte** (localStorage). La synchronisation n'est qu'un plus.
+- Interface et textes en **français**, accessibles : labels, `aria-live` pour les statuts, navigation au clavier, respect de `prefers-reduced-motion`.
+- Responsive : vérifier mobile (≈ 375 px) et desktop. Les tests Playwright couvrent les deux.
+- Avant de proposer un commit : `npm run check` doit passer.
+- **Ne jamais committer ni pousser** sans l'accord explicite du propriétaire.
+
+### Tests
+
+- Les tests Playwright **n'atteignent jamais Supabase**. `tests/fixtures.js` remplace `supabase-config.js` par une configuration vide, et bloque `*.supabase.co` et le CDN du SDK. Le test de la page Compte utilise un faux SDK en mémoire.
+- On teste depuis le point de vue de l'utilisateur : rôles, labels et textes visibles, pas de sélecteurs CSS fragiles quand on peut l'éviter.
+- La fixture fait échouer un test à la moindre exception JavaScript ou au moindre `console.error`. On ne filtre une erreur que de façon étroite et commentée, comme aujourd'hui pour l'interruption de `@view-transition` lors des navigations rapides.
+- Les polices Google sont remplacées par une feuille vide, sauf avec `test.use({ realFonts: true })`. Cette option est **obligatoire pour toute mesure de mise en page** : une police de secours est plus large et produit de faux débordements.
+- Projets : `chromium`, `firefox`, `webkit` (desktop 1280 px), `mobile-chrome` (Pixel 7, 412 px), `mobile-safari` (iPhone SE, 320 px). En mobile, les liens du menu ont une flèche décorative (« → HYROX ») et le menu fermé est masqué.
+- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `account`, `responsive`.
+
+### Formatage
+
+- `.prettierignore` exclut **temporairement** `*.html`, `css/` et `js/`, qui n'ont jamais été formatés. Le premier passage changerait environ 1 100 lignes et doit se faire dans un commit dédié. Il suffira ensuite de retirer ces trois lignes.
+- Ne lancez pas `prettier --write` sur ces fichiers en même temps qu'une modification fonctionnelle : le diff deviendrait illisible.

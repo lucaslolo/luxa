@@ -4,7 +4,17 @@ Première base visuelle responsive construite autour du cahier des charges : tro
 
 ## Lancer le prototype
 
-Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessaire pour cette maquette.
+Ouvrir `index.html` dans un navigateur. Aucun serveur ni package n'est nécessaire pour consulter la maquette.
+
+Pour développer (Node.js requis) :
+
+```sh
+npm install           # outils de développement uniquement
+npm run serve         # http://localhost:4173
+npm run check         # ESLint + Prettier + tests Playwright
+```
+
+Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`.
 
 ## Fichiers
 
@@ -20,8 +30,7 @@ Ouvrir `index.html` dans un navigateur. Aucun serveur ou package n'est nécessai
 - `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
 - `assets/luxa-logo.png` : logo transmis (source) ; `luxa-logo.webp` et `luxa-logo-sm.webp` sont les versions optimisées utilisées par le site
 - `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
-- `404.html`, `robots.txt`, `sitemap.xml`, `site.webmanifest` : page d'erreur, référencement et installation mobile
-- `netlify.toml` : publication, en-têtes de sécurité et cache
+- `404.html`, `site.webmanifest` : page d'erreur et installation mobile
 - `assets/founder-training.jpeg` : photo de sport transmise
 
 ## Comment les programmes sont construits
@@ -46,10 +55,10 @@ Sans configuration, le site fonctionne comme avant : tout reste dans le navigate
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
 2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés).
-3. Dans **Project Settings → API**, copier la *Project URL* et la clé *anon public* dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
+3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
-   - mettre le domaine Netlify en *Site URL* ;
-   - ajouter `https://<ton-domaine>/compte.html` dans *Redirect URLs*, pour la confirmation d'e-mail et le mot de passe oublié.
+   - mettre l'adresse du site en _Site URL_ ;
+   - ajouter `https://<ton-domaine>/compte.html` dans _Redirect URLs_, pour la confirmation d'e-mail et le mot de passe oublié.
 5. Dans **Authentication → Providers → Email**, laisser « Confirm email » activé (recommandé).
 
 Fonctionnement :
