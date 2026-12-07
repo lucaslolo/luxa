@@ -78,9 +78,10 @@
     const input = document.createElement("input");
     input.type = "text";
     input.name = name;
-    input.inputMode = "numeric";
     input.placeholder = placeholder;
-    input.pattern = "[0-9]{1,3}:[0-5][0-9]";
+    // Saisi avec les listes minutes / secondes (js/duration-picker.js).
+    input.dataset.duration = "ms";
+    input.dataset.durationParts = "ms";
     if (value) input.value = value;
     return input;
   }
@@ -123,7 +124,6 @@
         field(
           item.timeLabel || "Temps réalisé (par répétition)",
           textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : ""),
-          "min:s",
         ),
       );
     }

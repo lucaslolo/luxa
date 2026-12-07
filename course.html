@@ -275,6 +275,7 @@
           indique ta vitesse réelle : les allures suivantes s&#39;adaptent.
         </p>
         <div data-profile-notice data-profile-context="running"></div>
+        <div data-program-checklist hidden></div>
         <div class="sbd-generator-grid running-generator-grid">
           <div class="sbd-record-source">
             <div class="sbd-record-grid running-record-grid">
@@ -326,6 +327,7 @@
           <form
             class="dashboard-form sbd-program-form running-plan-form"
             data-running-form
+            data-program-questionnaire
           >
             <fieldset class="performance-fieldset">
               <legend>Mon objectif <span>DISTANCE ET CHRONO</span></legend>
@@ -351,19 +353,16 @@
                       id="running-goal-time"
                       name="goalTime"
                       type="text"
-                      inputmode="numeric"
-                      pattern="([0-9]{1,2}:)?[0-9]{1,3}:[0-5][0-9]"
-                      placeholder="Ex. 24:00"
                       required
+                      data-duration="auto"
                       data-running-goal-time
                       aria-describedby="running-goal-hint"
-                    /><span>chrono</span>
+                    />
                   </span>
                 </label>
               </div>
               <p class="field-hint" id="running-goal-hint">
-                Format mm:ss (24:00) ou h:mm:ss pour le semi et le marathon
-                (1:50:00). Le chrono actuel vient du Dashboard ; sans record sur
+                Choisis les heures, les minutes puis les secondes. Le chrono actuel vient du Dashboard ; sans record sur
                 la distance, il est estimé depuis tes autres chronos.
               </p>
             </fieldset>
@@ -443,22 +442,25 @@
               <p>
                 Les allures sont calculées depuis ton chrono actuel sur la
                 distance choisie ; le plan se termine par le test ou la course.
+                Une fois validé, il est enregistré : pour en créer un autre, il
+                faudra d&#39;abord l&#39;abandonner.
               </p>
               <button
                 class="btn btn-primary"
                 type="submit"
               >
-                Générer mon plan <span>↗</span>
+                Valider mon plan <span>↗</span>
               </button>
             </div>
-            <p
-              class="dashboard-status"
-              data-running-status
-              role="status"
-              aria-live="polite"
-            ></p>
           </form>
         </div>
+        <div data-program-lock hidden></div>
+        <p
+          class="dashboard-status"
+          data-running-status
+          role="status"
+          aria-live="polite"
+        ></p>
         <div
           class="sbd-program-results running-program-results"
           id="running-program-results"
@@ -521,9 +523,11 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/running-program.js"></script>

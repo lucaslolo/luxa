@@ -316,11 +316,10 @@
                     ><input
                       name="fiveKm"
                       type="text"
-                      inputmode="numeric"
                       required
-                      pattern="[0-9]{1,4}:[0-5][0-9]"
+                      data-duration="ms"
                       aria-describedby="running-format"
-                    /><span>min:s</span></span
+                    /></span
                   >
                 </label>
                 <label class="performance-field"
@@ -329,15 +328,14 @@
                     ><input
                       name="tenKm"
                       type="text"
-                      inputmode="numeric"
                       required
-                      pattern="[0-9]{1,4}:[0-5][0-9]"
+                      data-duration="ms"
                       aria-describedby="running-format"
-                    /><span>min:s</span></span
+                    /></span
                   >
                 </label>
               </div>
-              <p class="field-hint" id="running-format">Format min:s, exemple : 24:30</p>
+              <p class="field-hint" id="running-format">Choisis les heures, les minutes puis les secondes.</p>
               <div class="performance-input-grid">
                 <label class="performance-field"
                   >Semi-marathon (21,1 km)
@@ -345,11 +343,9 @@
                     ><input
                       name="halfMarathon"
                       type="text"
-                      inputmode="numeric"
-                      pattern="[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]"
-                      placeholder="h:mm:ss"
+                      data-duration="hms"
                       aria-describedby="running-long-format"
-                    /><span>h:mm:ss</span></span
+                    /></span
                   >
                 </label>
                 <label class="performance-field"
@@ -358,39 +354,36 @@
                     ><input
                       name="marathon"
                       type="text"
-                      inputmode="numeric"
-                      pattern="[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]"
-                      placeholder="h:mm:ss"
+                      data-duration="hms"
                       aria-describedby="running-long-format"
-                    /><span>h:mm:ss</span></span
+                    /></span
                   >
                 </label>
               </div>
               <p class="field-hint" id="running-long-format">
-                Facultatif, format h:mm:ss, exemple : 1:52:00. Laisse vide si tu
-                n'as pas encore couru la distance.
+                Facultatif : laisse 0 h 00 min 00 s si tu n'as pas encore couru
+                la distance.
               </p>
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance">
-              <legend>HYROX <span>FORMAT H:MM:SS</span></legend>
+              <legend>HYROX <span>HEURES · MINUTES · SECONDES</span></legend>
               <label class="performance-field"
                 >Meilleur chrono
                 <span class="performance-input-wrap"
                   ><input
                     name="hyrox"
                     type="text"
-                    inputmode="numeric"
                     required
-                    pattern="[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]"
+                    data-duration="hms"
                     aria-describedby="hyrox-format"
-                  /><span>h:min:s</span></span
+                  /></span
                 >
               </label>
-              <p class="field-hint" id="hyrox-format">Exemple : 1:32:00</p>
+              <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
               <div class="hyrox-splits dashboard-times" data-hyrox-times>
                 <h3>Temps de course et de stations</h3>
                 <p class="field-hint hyrox-edit-hint">
-                  Les temps de stations sont facultatifs. Laisse un champ vide
+                  Les temps de stations sont facultatifs. Laisse 00 min 00 s
                   si tu ne connais pas ce split; l'analyse indiquera qu'il
                   manque au lieu de le compter comme un temps réel.
                 </p>
@@ -536,14 +529,14 @@
                   </label>
                   <label class="performance-field" for="coach-running-time">
                     Chrono visé
-                    <span class="performance-input-wrap"><input id="coach-running-time" name="time" type="text" inputmode="numeric" pattern="([0-9]{1,2}:)?[0-9]{1,3}:[0-5][0-9]" placeholder="Ex. 22:00" required aria-describedby="coach-running-time-hint" /><span>chrono</span></span>
+                    <span class="performance-input-wrap"><input id="coach-running-time" name="time" type="text" required data-duration="auto" aria-describedby="coach-running-time-hint" /></span>
                   </label>
                   <label class="performance-field" for="coach-running-date">
                     Date visée
                     <span class="performance-input-wrap"><input id="coach-running-date" name="date" type="date" required /></span>
                   </label>
                 </div>
-                <p class="field-hint" id="coach-running-time-hint">Chrono en min:s (24:30) ou en h:mm:ss pour le semi et le marathon (1:52:00).</p>
+                <p class="field-hint" id="coach-running-time-hint">Choisis les heures, les minutes puis les secondes du chrono visé.</p>
               </fieldset>
               <div class="coach-actions">
                 <button class="btn btn-primary" type="submit">Enregistrer l&#39;objectif <span>↗</span></button>
@@ -564,7 +557,7 @@
                 <div class="performance-input-grid">
                   <label class="performance-field" for="coach-hyrox-time">
                     Temps visé
-                    <span class="performance-input-wrap"><input id="coach-hyrox-time" name="time" type="text" inputmode="numeric" pattern="[0-9]:[0-5][0-9]:[0-5][0-9]" placeholder="Ex. 1:20:00" required /><span>h:mm:ss</span></span>
+                    <span class="performance-input-wrap"><input id="coach-hyrox-time" name="time" type="text" required data-duration="hms" /></span>
                   </label>
                   <label class="performance-field" for="coach-hyrox-date">
                     Date de la course
@@ -643,6 +636,7 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
     <script src="js/rank-levelup.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/goals-dashboard.js"></script>

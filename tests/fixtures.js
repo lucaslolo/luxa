@@ -300,3 +300,48 @@ export async function seedStorage(page, entries) {
     }
   }, entries);
 }
+
+/**
+ * Choisit une durée dans les listes heures / minutes / secondes
+ * (js/duration-picker.js), comme sur téléphone. « name » est le libellé du
+ * champ ; « value » s'écrit « mm:ss » ou « h:mm:ss ».
+ */
+export async function selectDuration(scope, name, value) {
+  const numbers = value.split(":").map(Number);
+  const total = numbers.reduce((sum, number) => sum * 60 + number, 0);
+  const hours = scope.getByRole("combobox", {
+    name: `${name}, heures`,
+    exact: true,
+  });
+  const withHours = (await hours.count()) > 0;
+  if (withHours) await hours.selectOption(String(Math.floor(total / 3600)));
+  const minutes = withHours
+    ? Math.floor((total % 3600) / 60)
+    : Math.floor(total / 60);
+  await scope
+    .getByRole("combobox", { name: `${name}, minutes`, exact: true })
+    .selectOption(String(minutes));
+  await scope
+    .getByRole("combobox", { name: `${name}, secondes`, exact: true })
+    .selectOption(String(total % 60));
+}
+
+/** Durée affichée par les listes, au format « h:mm:ss » (heures facultatives). */
+export async function durationOf(scope, name) {
+  const read = async (unit) => {
+    const select = scope.getByRole("combobox", {
+      name: `${name}, ${unit}`,
+      exact: true,
+    });
+    return (await select.count()) ? Number(await select.inputValue()) : 0;
+  };
+  const [hours, minutes, seconds] = [
+    await read("heures"),
+    await read("minutes"),
+    await read("secondes"),
+  ];
+  const pad = (number) => String(number).padStart(2, "0");
+  return hours
+    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+    : `${minutes}:${pad(seconds)}`;
+}

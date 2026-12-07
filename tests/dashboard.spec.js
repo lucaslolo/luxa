@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, selectDuration, durationOf } from "./fixtures.js";
 
 const PROFILE_KEY = "luxa-fit-profile-v1";
 const PERFORMANCE_KEY = "luxa-fit-performance-v1";
@@ -75,9 +75,11 @@ test.describe("Dashboard : performances", () => {
     await form.getByLabel("Développé couché").fill("100");
     await form.getByLabel("Squat").fill("140");
     await form.getByLabel("Soulevé de terre").fill("180");
-    await form.getByLabel("5 km").fill("22:30");
-    await form.getByLabel("10 km").fill("47:15");
-    await form.getByLabel("Meilleur chrono").fill("1:25:00");
+    // Sur téléphone, le clavier n'a pas de « : » : on choisit heures,
+    // minutes et secondes dans des listes.
+    await selectDuration(form, "5 km", "22:30");
+    await selectDuration(form, "10 km", "47:15");
+    await selectDuration(form, "Meilleur chrono", "1:25:00");
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
@@ -98,14 +100,27 @@ test.describe("Dashboard : performances", () => {
     await expect(
       page.locator("[data-performance-form]").getByLabel("Squat"),
     ).toHaveValue("140");
+    expect(
+      await durationOf(page.locator("[data-performance-form]"), "10 km"),
+    ).toBe("47:15");
+    expect(
+      await durationOf(
+        page.locator("[data-performance-form]"),
+        "Meilleur chrono",
+      ),
+    ).toBe("1:25:00");
     await expect(page.locator("[data-performance-status]")).toHaveText(
       "Valeurs chargées depuis ton compte.",
     );
   });
 
-  test("refuse un chrono au mauvais format", async ({ page }) => {
+  test("exige un chrono 5 km (listes restées à zéro)", async ({ page }) => {
     const form = page.locator("[data-performance-form]");
-    await form.getByLabel("5 km").fill("22h30");
+    await form.getByLabel("Développé couché").fill("100");
+    await form.getByLabel("Squat").fill("140");
+    await form.getByLabel("Soulevé de terre").fill("180");
+    await selectDuration(form, "10 km", "47:15");
+    await selectDuration(form, "Meilleur chrono", "1:25:00");
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();

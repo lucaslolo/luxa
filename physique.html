@@ -196,6 +196,24 @@
           progression du bloc.
         </p>
         <div data-profile-notice></div>
+        <div data-program-checklist hidden></div>
+        <div class="dashboard-form-footer physique-validate" data-program-questionnaire>
+          <p>
+            Ton profil du Dashboard sert de questionnaire. Une fois validé, le
+            programme est enregistré : modifier ton profil ne le change plus,
+            et pour en créer un autre il faudra d&#39;abord l&#39;abandonner.
+          </p>
+          <button class="btn btn-primary" type="button" data-physique-validate>
+            Valider mon programme Physique <span>↗</span>
+          </button>
+        </div>
+        <div data-program-lock hidden></div>
+        <p
+          class="dashboard-status"
+          data-physique-status
+          role="status"
+          aria-live="polite"
+        ></p>
         <div
           class="sbd-program-results custom-program-results"
           data-physique-program
@@ -254,9 +272,11 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/physique-program.js"></script>

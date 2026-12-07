@@ -11,6 +11,7 @@
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
 
   const PROGRAM_LABELS = { physique: "Physique", sbd: "Force SBD", running: "Course", hyrox: "HYROX" };
+  const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme" };
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -228,8 +229,33 @@
     });
   }
 
+  // Programme validé : son objectif en fait partie et ne se modifie plus
+  // ici. Il faut d'abord abandonner le programme sur sa page.
+  function renderLock(kind) {
+    const card = section.querySelector(`[data-goal-card="${kind}"]`);
+    const form = card.querySelector(`[data-goal-form="${kind}"]`);
+    const active = Log.activeProgram(kind);
+    form.hidden = Boolean(active);
+    let note = card.querySelector("[data-goal-locked]");
+    if (!note) {
+      note = el("p", "field-hint coach-locked-note");
+      note.dataset.goalLocked = "";
+      form.after(note);
+    }
+    note.hidden = !active;
+    if (!active) return;
+    const link = el("a", "text-link", `page ${PROGRAM_LABELS[kind]}`);
+    link.href = PROGRAM_PAGES[kind];
+    note.replaceChildren(
+      document.createTextNode("Programme validé : cet objectif est verrouillé. Pour en fixer un autre, abandonne d'abord le programme sur la "),
+      link,
+      document.createTextNode("."),
+    );
+  }
+
   function renderAll() {
     renderStats();
+    ["sbd", "running", "hyrox"].forEach(renderLock);
     ["sbd", "running", "hyrox"].forEach(renderReport);
     renderPhysique();
   }

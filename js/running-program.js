@@ -61,7 +61,6 @@
   };
   const isLong = (distance) => distance === 21 || distance === 42;
   const RECORD_KEYS = ["fiveKm", "tenKm", "halfMarathon", "marathon"];
-  const PLACEHOLDERS = { 5: "Ex. 24:00", 10: "Ex. 50:00", 21: "Ex. 1:50:00", 42: "Ex. 3:59:00" };
   const OPTIONAL_KEYS = ["halfMarathon", "marathon"];
   const RECORD_NAMES = { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "semi", marathon: "marathon" };
 
@@ -681,8 +680,8 @@
 
   function renderPlan(times, settings, goal, schedule) {
     results.replaceChildren();
-    lastRender = { settings };
     const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : { plan: "libre", current: 0 };
+    lastRender = { settings, plan: cycle.plan };
     const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
 
     const known = currentTimeFor(times, settings.distance);
@@ -868,13 +867,6 @@
     results.hidden = false;
   }
 
-  function invalidatePlan(message) {
-    if (!results.hidden) {
-      results.hidden = true;
-      setStatus(message, "info");
-    }
-  }
-
   function refreshFromStorage(value) {
     try {
       updateTimes(JSON.parse(value));
@@ -887,27 +879,11 @@
     }
   }
 
-  distanceInput.addEventListener("change", () => {
-    goalTimeInput.placeholder = PLACEHOLDERS[distanceInput.value] || "Ex. 24:00";
-    invalidatePlan(
-      "Distance modifiée. Génère à nouveau le plan pour afficher le nouvel objectif.",
-    );
-  });
-
-  form.querySelectorAll("input, select").forEach((input) => {
-    input.addEventListener("input", () =>
-      invalidatePlan("Tes réglages ont changé. Génère à nouveau le plan."),
-    );
-    input.addEventListener("change", () =>
-      invalidatePlan("Tes réglages ont changé. Génère à nouveau le plan."),
-    );
-  });
-
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     goalTimeInput.value = goalTimeInput.value.trim();
     if (!form.reportValidity()) {
-      setStatus("Vérifie les champs signalés avant de générer le plan.", "error");
+      setStatus("Vérifie les champs signalés avant de valider le plan.", "error");
       return;
     }
 
@@ -966,7 +942,8 @@
     const times = readTimes();
     if (!times) return;
     // L'objectif est enregistré une seule fois, au même endroit que celui du
-    // Dashboard : les deux pages affichent le même plan.
+    // Dashboard : les deux pages affichent le même plan. Le questionnaire
+    // validé verrouille ensuite le programme jusqu'à son abandon.
     let goal;
     try {
       goal = Goals.save("running", {
@@ -982,12 +959,15 @@
       dateInput.focus();
       return;
     }
+    Log.activate("running", {});
+    lock.render();
     const schedule = Goals.schedule(goal, 3, 24);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     setStatus(
-      `Plan ${info.name} généré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.`,
+      `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.`,
       "success",
     );
+    lock.reveal();
   });
 
   function settingsFromGoal(goal, schedule) {
@@ -1012,7 +992,6 @@
     if (!goal) return null;
     distanceInput.value = String(goal.distance);
     goalTimeInput.value = formatDuration(goal.time);
-    goalTimeInput.placeholder = PLACEHOLDERS[String(goal.distance)] || "Ex. 24:00";
     dateInput.value = goal.date;
     if (goal.weeklyKm) weeklyKmInput.value = String(goal.weeklyKm);
     if (goal.longestKm) longestRunInput.value = String(goal.longestKm);
@@ -1020,10 +999,19 @@
     return goal;
   }
 
-  // Affiche le plan enregistré, ouvert sur la semaine en cours.
+  function hidePlan() {
+    results.hidden = true;
+    results.replaceChildren();
+    lastRender = null;
+  }
+
+  // Affiche le plan validé, ouvert sur la semaine en cours.
   function showSavedPlan(message) {
     const goal = fillFromGoal();
-    if (!goal || !goal.weeklyKm || !goal.longestKm || !goal.frequency) return false;
+    if (!lock.isActive() || !goal || !goal.weeklyKm || !goal.longestKm || !goal.frequency) {
+      hidePlan();
+      return false;
+    }
     const times = readTimes();
     if (!times) return false;
     const schedule = Goals.schedule(goal, 3, 24);
@@ -1032,20 +1020,35 @@
     return true;
   }
 
-  window.addEventListener("luxafit:trainingchange", () => {
-    if (!results.hidden && lastRender) showSavedPlan();
-  });
-  window.addEventListener("storage", (event) => {
-    if (event.key === Goals.STORAGE_KEY || event.key === Log?.STORAGE_KEY) {
-      if (!showSavedPlan()) fillFromGoal();
-    }
-    // Données remplacées en bloc (connexion, déconnexion) : on repart des
-    // chronos et de l'objectif actuels.
-    if (event.key === null && !showSavedPlan()) {
-      results.hidden = true;
-      lastRender = null;
+  if (!Goals || !Log) throw new Error("Le plan de course nécessite js/training-goals.js et js/training-log.js.");
+  // Étapes « avant de créer ton programme » (js/program-lock.js).
+  const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
+  const hasRunTimes = () => Boolean(savedRecords().fiveKm && savedRecords().tenKm);
+  const hasProfile = () => Boolean(window.LuxaAthleteProfile?.load().saved);
+  const lock = window.LuxaProgramLock.bind({
+    program: "running",
+    checklist: [
+      { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
+      { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+    ],
+    lastStep: "Choisis ta distance, ton chrono visé, ton volume et ta date, puis valide ton plan.",
+    bar: document.querySelector("[data-program-lock]"),
+    questionnaire: [form],
+    plan: () => lastRender?.plan ?? null,
+    onAbandon: () => {
+      // L'objectif faisait partie du programme abandonné.
+      if (Goals.load("running")) Goals.clear("running");
+      hidePlan();
       fillFromGoal();
-    }
+      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau plan.", "info");
+    },
+  });
+
+  window.addEventListener("luxafit:trainingchange", () => showSavedPlan());
+  // Objectif, journal ou données remplacées en bloc (connexion, déconnexion) :
+  // on repart des chronos, de l'objectif et du programme validé actuels.
+  window.addEventListener("storage", (event) => {
+    if (event.key === Goals.STORAGE_KEY || event.key === Log.STORAGE_KEY || event.key === null) showSavedPlan();
   });
 
   window.addEventListener("luxafit:performancechange", (event) => {
@@ -1057,7 +1060,5 @@
     }
   });
 
-  goalTimeInput.placeholder = PLACEHOLDERS[distanceInput.value] || "Ex. 24:00";
-  if (!Goals) throw new Error("Le plan de course nécessite js/training-goals.js.");
   showSavedPlan("Plan chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.");
 })();

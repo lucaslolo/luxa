@@ -4,6 +4,7 @@ import {
   seedStorage,
   inDays,
   SAMPLE_PROFILE,
+  selectDuration,
 } from "./fixtures.js";
 
 const PERFORMANCE_KEY = "luxa-fit-performance-v1";
@@ -49,7 +50,7 @@ test.describe("Semi-marathon et marathon", () => {
     await seedStorage(page, { [PERFORMANCE_KEY]: BASE });
     await page.goto("/dashboard.html");
     const form = page.locator("[data-performance-form]");
-    await form.getByLabel("Marathon (42,2 km)").fill("1:30:00");
+    await selectDuration(form, "Marathon (42,2 km)", "1:30:00");
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
@@ -58,8 +59,8 @@ test.describe("Semi-marathon et marathon", () => {
       "error",
     );
 
-    await form.getByLabel("Semi-marathon (21,1 km)").fill("2:05:00");
-    await form.getByLabel("Marathon (42,2 km)").fill("4:30:00");
+    await selectDuration(form, "Semi-marathon (21,1 km)", "2:05:00");
+    await selectDuration(form, "Marathon (42,2 km)", "4:30:00");
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
@@ -95,7 +96,7 @@ test.describe("Semi-marathon et marathon", () => {
     await page.goto("/dashboard.html");
     const card = page.locator('[data-goal-card="running"]');
     await card.getByLabel("Distance").selectOption("21");
-    await card.getByLabel("Chrono visé").fill("2:05:00");
+    await selectDuration(card, "Chrono visé", "2:05:00");
     await card.getByLabel("Date visée").fill(inDays(84));
     await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
     await expect(card.locator("[data-goal-status]")).toHaveAttribute(
@@ -118,12 +119,12 @@ test.describe("Semi-marathon et marathon", () => {
     await page.goto("/course.html");
     const form = page.locator("[data-running-form]");
     await form.getByLabel("Distance visée").selectOption("42");
-    await form.getByLabel("Temps visé").fill("4:00:00");
+    await selectDuration(form, "Temps visé", "4:00:00");
     await form.getByLabel("Kilomètres actuels par semaine").fill("35");
     await form.getByLabel("Sortie la plus longue récente").fill("16");
     await form.getByLabel("Entraînements par semaine").selectOption("4");
     await form.getByLabel("Date du test ou de la course").fill(inDays(112));
-    await form.getByRole("button", { name: /Générer mon plan/ }).click();
+    await form.getByRole("button", { name: /Valider mon plan/ }).click();
 
     const results = page.locator("#running-program-results");
     await expect(results).toBeVisible();

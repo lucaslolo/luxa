@@ -105,6 +105,7 @@
           séances prévues.
         </p>
         <div data-profile-notice></div>
+        <div data-program-checklist hidden></div>
         <div class="sbd-generator-grid">
           <div class="sbd-record-source">
             <div
@@ -142,7 +143,7 @@
               >Modifier mes records dans le Dashboard <span>↗</span></a
             >
           </div>
-          <div class="dashboard-form sbd-program-form">
+          <div class="dashboard-form sbd-program-form" data-program-questionnaire>
             <fieldset class="performance-fieldset">
               <legend>Niveau <span>FORMAT DU BLOC</span></legend>
               <label class="performance-field" for="sbd-level">
@@ -196,23 +197,26 @@
             <div class="dashboard-form-footer">
               <p>
                 Les records peuvent uniquement être modifiés dans le Dashboard.
+                Une fois validé, le bloc est enregistré : pour en créer un
+                autre, il faudra d&#39;abord l&#39;abandonner.
               </p>
               <button
                 class="btn btn-primary"
                 type="button"
                 data-generate-sbd
               >
-                Générer mon bloc SBD <span>↗</span>
+                Valider mon bloc SBD <span>↗</span>
               </button>
             </div>
-            <p
-              class="dashboard-status"
-              data-sbd-status
-              role="status"
-              aria-live="polite"
-            ></p>
           </div>
         </div>
+        <div data-program-lock hidden></div>
+        <p
+          class="dashboard-status"
+          data-sbd-status
+          role="status"
+          aria-live="polite"
+        ></p>
         <div
           class="sbd-program-results"
           id="sbd-program-results"
@@ -523,9 +527,11 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
     <script src="js/program-page-layout.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/sbd-program.js"></script>

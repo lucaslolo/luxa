@@ -223,13 +223,6 @@
     return { name: replacement.name, reps: accessory.reps, from: exercise.name, reason };
   }
 
-  function invalidateProgram(message) {
-    if (!results.hidden) {
-      results.hidden = true;
-      setStatus(message || "Tes données ont changé. Génère à nouveau le bloc pour actualiser les charges.", "info");
-    }
-  }
-
   function renderSwaps(swaps) {
     if (!swaps.length) return null;
     const box = document.createElement("div");
@@ -255,7 +248,8 @@
   const Tracker = window.LuxaSessionTracker;
   const Goals = window.LuxaGoals;
   let viewedWeek = null;
-  let lastLevelKey = null;
+  // Plan affiché (identifiant des séances validées).
+  let currentPlan = null;
 
   // RIR cible d'après le RPE affiché (« 7–8 » → 2 répétitions en réserve).
   const reserveFromRpe = (rpe) => Math.max(0, 10 - Math.round(Number.parseFloat(String(rpe).replace(",", ".")) || 8));
@@ -324,6 +318,7 @@
     const assessment = goal ? Goals.assess("sbd", goal, maxes) : null;
     const schedule = goal ? Goals.schedule(goal, 4, 24) : null;
     const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log ? Log.cycle("sbd", 4) : { plan: "bloc", current: 0 };
+    currentPlan = cycle.plan;
     const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal));
     const waves = Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
 
@@ -587,7 +582,10 @@
   function applyProfileDefaults() {
     const { profile, saved } = Profile.load();
     if (notice) Profile.renderNotice(notice);
-    if (saved) levelInput.value = profile.experience === "debutant" ? "beginner" : "expert";
+    // Programme validé : son niveau est figé. Sinon, le profil propose un niveau.
+    const active = Log ? Log.activeProgram("sbd") : null;
+    if (active && Object.prototype.hasOwnProperty.call(levels, active.settings.level)) levelInput.value = active.settings.level;
+    else if (saved) levelInput.value = profile.experience === "debutant" ? "beginner" : "expert";
   }
 
   // ---- Objectif SBD (formulaire de la page, même stockage que le Dashboard) --
@@ -645,75 +643,109 @@
     }
   }
 
+  // Niveau du programme : celui du programme validé, sinon celui du questionnaire.
+  function currentLevelKey() {
+    const active = Log ? Log.activeProgram("sbd") : null;
+    return active ? active.settings.level : levelInput.value;
+  }
+
   function generate(announce = true) {
-    if (!Object.prototype.hasOwnProperty.call(levels, levelInput.value)) {
+    const levelKey = currentLevelKey();
+    if (!Object.prototype.hasOwnProperty.call(levels, levelKey)) {
       setStatus("Choisis un niveau valide pour générer le bloc.", "error");
-      return;
+      return false;
     }
     const maxes = readMaxes();
     if (!maxes) {
       results.hidden = true;
-      return;
+      return false;
     }
 
     const { profile, saved } = Profile.load();
     const flags = Profile.flags(profile);
-    const level = levels[levelInput.value];
-    lastLevelKey = levelInput.value;
+    const level = levels[levelKey];
     renderProgram(level, maxes, profile, flags);
-    if (!announce) return;
+    if (!announce) return true;
     setStatus(
       saved
-        ? `Bloc ${level.label.toLowerCase()} généré à partir de tes records et adapté à ton profil.`
-        : `Bloc ${level.label.toLowerCase()} généré. Renseigne ton profil dans le Dashboard pour l'adapter à ton âge et à tes douleurs.`,
+        ? `Bloc ${level.label.toLowerCase()} validé et enregistré : il est calculé à partir de tes records et adapté à ton profil.`
+        : `Bloc ${level.label.toLowerCase()} validé et enregistré. Renseigne ton profil dans le Dashboard pour l'adapter à ton âge et à tes douleurs.`,
       "success",
     );
+    return true;
   }
 
-  // Recalcule le bloc affiché (séance validée, objectif modifié ailleurs).
-  function refreshVisible() {
-    if (results.hidden || !lastLevelKey || levelInput.value !== lastLevelKey) return;
-    generate(false);
+  // Seul un programme validé s'affiche ; il se recalcule avec les dernières
+  // données (records, profil, séances validées, objectif).
+  function showActive(message) {
+    if (!lock.isActive()) {
+      results.hidden = true;
+      results.replaceChildren();
+      currentPlan = null;
+      return;
+    }
+    if (generate(false) && message) setStatus(message, "info");
   }
 
-  // performance.js met déjà à jour l'affichage des 1RM ; ici on masque
-  // simplement un bloc calculé avec d'anciennes valeurs.
-  window.addEventListener("luxafit:performancechange", () => invalidateProgram());
-  window.addEventListener("luxafit:trainingchange", refreshVisible);
+  // Étapes « avant de créer ton programme » (js/program-lock.js).
+  const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
+  const hasLifts = () => ["squat", "bench", "deadlift"].every((key) => Number(savedRecords()[key]) > 0);
+  const hasProfile = () => Boolean(window.LuxaAthleteProfile?.load().saved);
+  const lock = window.LuxaProgramLock.bind({
+    program: "sbd",
+    checklist: [
+      { label: "Tes 1RM : squat, développé couché, soulevé de terre", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM" },
+      { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+    ],
+    lastStep: "Choisis ton niveau et, si tu veux, une barre visée avec une date, puis valide ton bloc.",
+    bar: document.querySelector("[data-program-lock]"),
+    questionnaire: [document.querySelector("[data-program-questionnaire]")],
+    plan: () => currentPlan,
+    onAbandon: () => {
+      // L'objectif faisait partie du programme abandonné.
+      if (Goals && Goals.load("sbd")) Goals.clear("sbd");
+      applyProfileDefaults();
+      fillGoalForm();
+      showActive();
+      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau bloc.", "info");
+    },
+  });
+
+  window.addEventListener("luxafit:performancechange", () => showActive());
+  window.addEventListener("luxafit:trainingchange", () => showActive());
   window.addEventListener("luxafit:goalchange", (event) => {
-    if (event.detail?.kind === "sbd") refreshVisible();
+    if (event.detail?.kind === "sbd") showActive();
   });
   window.addEventListener("storage", (event) => {
-    if (event.key === null) {
-      // Données remplacées en bloc (connexion, déconnexion).
+    if (event.key === null || event.key === Profile.STORAGE_KEY) {
+      // Données remplacées en bloc (connexion, déconnexion) ou profil modifié.
       applyProfileDefaults();
       fillGoalForm();
-      if ((Goals && Goals.load("sbd")) || (Log && Log.hasCycle("sbd"))) generate(false);
-      else invalidateProgram();
-    } else if (event.key === Profile.STORAGE_KEY) {
-      applyProfileDefaults();
-      invalidateProgram("Ton profil a changé. Génère à nouveau le bloc pour l'adapter.");
+      showActive();
     } else if (event.key === STORAGE_KEY) {
-      invalidateProgram();
+      showActive();
     } else if ((Log && event.key === Log.STORAGE_KEY) || (Goals && event.key === Goals.STORAGE_KEY)) {
+      applyProfileDefaults();
       fillGoalForm();
-      refreshVisible();
+      showActive();
     }
   });
-  levelInput.addEventListener("change", () =>
-    invalidateProgram("Niveau modifié. Génère le bloc pour afficher le nouveau programme."),
-  );
   generateButton.addEventListener("click", () => {
+    if (!Object.prototype.hasOwnProperty.call(levels, levelInput.value)) {
+      setStatus("Choisis un niveau valide pour générer le bloc.", "error");
+      return;
+    }
+    if (!readMaxes()) return;
     if (!saveGoalFromForm()) return;
+    // Questionnaire validé : le programme est enregistré et verrouillé.
+    Log.activate("sbd", { level: levelInput.value });
+    lock.render();
     generate();
+    lock.reveal();
   });
 
   applyProfileDefaults();
   fillGoalForm();
-  // Un objectif enregistré ou un bloc déjà commencé : le programme s'affiche
-  // directement, ouvert sur la semaine en cours.
-  if ((Goals && Goals.load("sbd")) || (Log && Log.hasCycle("sbd"))) {
-    generate(false);
-    if (!results.hidden) setStatus("Programme chargé : il s'ouvre sur ta semaine en cours.", "info");
-  }
+  // Un programme validé s'affiche directement, ouvert sur la semaine en cours.
+  showActive("Programme chargé : il s'ouvre sur ta semaine en cours.");
 })();

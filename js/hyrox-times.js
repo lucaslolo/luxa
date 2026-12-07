@@ -58,16 +58,16 @@
     name.textContent = label;
     input.className = "hyrox-time-input";
     input.type = "text";
-    input.inputMode = "numeric";
     input.autocomplete = "off";
     input.spellcheck = false;
     input.maxLength = 9;
-    input.pattern = "(?:\\d{1,3}:[0-5]\\d|\\d{1,2}:[0-5]\\d:[0-5]\\d)";
+    // Saisi avec les listes minutes / secondes (js/duration-picker.js).
+    input.dataset.duration = "auto";
+    input.dataset.durationParts = "ms";
     input.value = formatDuration(seconds);
-    if (optional) input.placeholder = "mm:ss";
     input.setAttribute(
       "aria-label",
-      `Temps ${label}${optional ? ", facultatif" : ""}, minutes et secondes`,
+      `Temps ${label}${optional ? ", facultatif" : ""}`,
     );
     input.dataset[key] = value;
     input.addEventListener("input", handleTimeChange);
@@ -131,7 +131,7 @@
     if (seconds === null) {
       input.setAttribute("aria-invalid", "true");
       status.textContent =
-        "Temps invalide. Utilise minutes:secondes, par exemple 04:20.";
+        "Temps invalide. Choisis les minutes et les secondes.";
       return;
     }
 

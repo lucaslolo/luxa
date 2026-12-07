@@ -6,16 +6,37 @@
   const weekPicker = window.LuxaProgramWeekPicker;
   const container = document.querySelector("[data-physique-program]");
   const notice = document.querySelector("[data-profile-notice]");
+  const validateButton = document.querySelector("[data-physique-validate]");
+  const status = document.querySelector("[data-physique-status]");
   // Suivi des séances (facultatif : le programme reste affiché sans lui).
   const Log = window.LuxaTrainingLog;
   const Tracker = window.LuxaSessionTracker;
   let cycle = { plan: "bloc", current: 0 };
   let viewedWeek = null;
 
-  if (!Profile || !Exercises || !weekPicker || !container) {
+  if (!Profile || !Exercises || !weekPicker || !container || !Log || !(validateButton instanceof HTMLButtonElement) || !status) {
     throw new Error(
-      "Le programme Physique nécessite le profil, la bibliothèque d'exercices et le sélecteur de semaine.",
+      "Le programme Physique nécessite le profil, le journal, la bibliothèque d'exercices, le sélecteur de semaine et son bouton de validation.",
     );
+  }
+
+  function setStatus(message, state) {
+    status.textContent = message;
+    status.dataset.state = state;
+  }
+
+  // Réglages du profil qui définissent le programme : figés à la validation.
+  // L'âge, le poids et les douleurs restent ceux du profil actuel.
+  const PROGRAM_FIELDS = ["goal", "experience", "days", "duration", "equipment", "priority"];
+
+  function programProfile() {
+    const { profile, saved } = Profile.load();
+    const active = Log.activeProgram("physique");
+    if (!active) return { profile, saved };
+    const settings = Object.fromEntries(
+      PROGRAM_FIELDS.filter((key) => active.settings[key] !== undefined).map((key) => [key, active.settings[key]]),
+    );
+    return { profile: Profile.normalize({ ...profile, ...settings }) || profile, saved };
   }
 
   // ---- Répartition des séances --------------------------------------------
@@ -391,10 +412,17 @@
   }
 
   function render() {
-    const { profile, saved } = Profile.load();
-    const flags = Profile.flags(profile);
     if (notice) Profile.renderNotice(notice);
-    if (Log) cycle = Log.cycle("physique", WEEKS.length);
+    // Seul un programme validé s'affiche.
+    if (!lock.isActive()) {
+      container.replaceChildren();
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+    const { profile, saved } = programProfile();
+    const flags = Profile.flags(profile);
+    cycle = Log.cycle("physique", WEEKS.length);
 
     const { sessions, replacements } = buildSessions(profile, flags);
     const goal = GOALS[profile.goal];
@@ -486,6 +514,40 @@
       },
     });
   }
+
+  // Questionnaire validé : le programme est verrouillé jusqu'à son abandon.
+  const lock = window.LuxaProgramLock.bind({
+    program: "physique",
+    checklist: [
+      {
+        label: "Ton profil : objectif, niveau, séances, durée, matériel, douleurs",
+        done: () => Profile.load().saved,
+        href: "dashboard.html#profil",
+        action: "Compléter mon profil",
+      },
+    ],
+    lastStep: "Vérifie que ton profil est à jour, puis valide ton programme ci-dessous.",
+    bar: document.querySelector("[data-program-lock]"),
+    questionnaire: [document.querySelector("[data-program-questionnaire]")],
+    plan: () => cycle.plan,
+    onAbandon: () => {
+      render();
+      setStatus("Programme abandonné. Mets à jour ton profil si besoin, puis valide un nouveau programme.", "info");
+    },
+  });
+
+  validateButton.addEventListener("click", () => {
+    const { profile, saved } = Profile.load();
+    if (!saved) {
+      setStatus("Renseigne ton profil dans le Dashboard avant de valider ton programme : il sert de questionnaire.", "error");
+      return;
+    }
+    Log.activate("physique", Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])));
+    lock.render();
+    render();
+    setStatus("Programme Physique validé et enregistré : modifier ton profil ne le change plus.", "success");
+    lock.reveal();
+  });
 
   render();
   window.addEventListener("luxafit:profilechange", render);

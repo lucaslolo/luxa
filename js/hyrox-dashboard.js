@@ -256,16 +256,16 @@
     const input = document.createElement("input");
     input.className = "hyrox-time-input";
     input.type = "text";
-    input.inputMode = "numeric";
     input.autocomplete = "off";
     input.spellcheck = false;
     input.maxLength = 9;
-    input.pattern = "(?:\\d{1,3}:[0-5]\\d|\\d{1,2}:[0-5]\\d:[0-5]\\d)";
+    // Saisi avec les listes minutes / secondes (js/duration-picker.js).
+    input.dataset.duration = "auto";
+    input.dataset.durationParts = "ms";
     input.value = formatEditableDuration(item.seconds);
-    if (item.kind === "station") input.placeholder = "mm:ss";
     input.setAttribute(
       "aria-label",
-      `Temps ${item.label}${item.kind === "station" ? ", facultatif" : ""}, minutes et secondes`,
+      `Temps ${item.label}${item.kind === "station" ? ", facultatif" : ""}`,
     );
     if (summaryKey) {
       input.dataset.hyroxSummary = summaryKey;
@@ -404,7 +404,7 @@
     if (seconds === null) {
       input.setAttribute("aria-invalid", "true");
       calculationStatus.textContent =
-        "Temps invalide. Utilise le format minutes:secondes, par exemple 04:20.";
+        "Temps invalide. Choisis les minutes et les secondes.";
       return;
     }
 

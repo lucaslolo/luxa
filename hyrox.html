@@ -96,6 +96,8 @@
           squat, ton développé couché et tes chronos 5 km et 10 km.
         </p>
         <div data-profile-notice data-profile-context="hyrox"></div>
+        <div data-program-checklist hidden></div>
+        <div class="hyrox-program-questionnaire" data-program-questionnaire>
         <fieldset class="hyrox-profile-controls hyrox-program-profile">
           <legend>Mon format de course</legend>
           <div class="hyrox-profile-grid">
@@ -152,12 +154,10 @@
                 <input
                   id="hyrox-goal-time"
                   type="text"
-                  inputmode="numeric"
-                  placeholder="Ex. 1:20:00"
-                  pattern="[0-9]:[0-5][0-9]:[0-5][0-9]"
+                  data-duration="hms"
                   data-hyrox-goal-time
                   aria-describedby="hyrox-goal-hint"
-                /><span>h:mm:ss</span>
+                />
               </span>
             </label>
             <label class="performance-field" for="hyrox-goal-date">
@@ -166,14 +166,6 @@
                 <input id="hyrox-goal-date" type="date" data-hyrox-goal-date />
               </span>
             </label>
-            <div class="hyrox-goal-actions">
-              <button class="btn btn-primary" type="button" data-hyrox-goal-save>
-                Enregistrer mon objectif <span>↗</span>
-              </button>
-              <button class="btn btn-outline" type="button" data-hyrox-goal-clear hidden>
-                Retirer l&#39;objectif
-              </button>
-            </div>
           </div>
           <p class="field-hint" id="hyrox-goal-hint">
             Facultatif. Avec un objectif, le programme dure jusqu&#39;à ta
@@ -187,6 +179,17 @@
             aria-live="polite"
           ></p>
         </fieldset>
+        <div class="dashboard-form-footer hyrox-validate-footer">
+          <p>
+            Une fois validé, le programme est enregistré : pour en créer un
+            autre, il faudra d&#39;abord l&#39;abandonner.
+          </p>
+          <button class="btn btn-primary" type="button" data-hyrox-validate>
+            Valider mon programme HYROX <span>↗</span>
+          </button>
+        </div>
+        </div>
+        <div data-program-lock hidden></div>
         <div class="sbd-generator-grid hyrox-generator-grid">
           <div class="sbd-record-source">
             <div class="sbd-record-grid hyrox-record-grid">
@@ -342,7 +345,7 @@
                   aria-live="polite"
                 ></p>
                 <p class="field-hint hyrox-edit-hint">
-                  Modifie les temps au format mm:ss; l'analyse se met à jour
+                  Choisis les minutes et les secondes de chaque temps; l'analyse se met à jour
                   automatiquement et les changements sont sauvegardés dans ce
                   navigateur.
                 </p>
@@ -525,8 +528,10 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/training-science.js"></script>

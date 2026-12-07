@@ -45,6 +45,7 @@ tests/                  tests Playwright de bout en bout
 - Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
 - Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.
 - Carrousels mobiles (≤ 760 px) : attribut `data-mobile-carousel` (`mobile-carousels.js`, initialisé aussi sur le contenu ajouté plus tard). Options : `data-mobile-carousel-start` (élément de départ) et `data-mobile-carousel-chips` (pastilles nommées par `data-carousel-short`, `data-carousel-label` et `data-carousel-done` sur chaque élément). Une piste doit rester en `position: relative` pour contenir les éléments en position absolue, sinon la page déborde en mobile. Une piste `<ul>`/`<ol>` garde son rôle de liste (pas de `role="region"`). Si la piste a déjà un `display: grid` plus loin dans la feuille (`.rank-ladder`, `.lesson-grid`…), forcer `display: flex` dans la règle mobile.
+- Mobile (iPhone) : `color-scheme: dark` sur `html` (sinon une liste déroulante claire affiche un texte blanc invisible), les `<button>` héritent de la police du site, et sur écran tactile les champs font au moins 16 px (en dessous, Safari zoome la page au toucher). Les tableaux de séances passent en lignes « libellé / valeur » sous 480 px.
 - Titres de section : surtitre (`.eyebrow`) en casse de phrase, sans numéro « 0N — » ; seconde ligne du `h2` (`em`) en gris, le lime étant réservé au `h1` du hero, aux actions et aux données. Pas de marqueurs numérotés hors vraie séquence (les 3 étapes de `training.html`).
 
 ### JavaScript
@@ -58,6 +59,7 @@ tests/                  tests Playwright de bout en bout
   - `window.LuxaTrainingLog` (`training-log.js`) : journal des séances validées et calculs d'adaptation
   - `window.LuxaGoals` (`training-goals.js`) : objectifs datés et analyse de faisabilité
   - `window.LuxaSessionTracker` (`session-tracker.js`) : bloc « Valider ma séance », commun aux quatre programmes
+  - `window.LuxaProgramLock` (`program-lock.js`) : programme validé. Le bouton « Valider mon … » du questionnaire (`[data-program-questionnaire]`) appelle `LuxaTrainingLog.activate(programme, réglages)` ; le questionnaire est alors masqué (même après rechargement) et le bandeau `[data-program-lock]` propose « Abandonner le programme » (avec confirmation), seul moyen d'en recréer un. Un programme n'est affiché que s'il est validé. L'objectif daté du Dashboard est verrouillé tant que son programme est validé. Tant qu'aucun programme n'est validé, `[data-program-checklist]` liste ce qui est prêt et ce qui manque (profil, records, chronos) avec un lien vers le Dashboard ; après validation, la page défile jusqu'au bandeau (`lock.reveal()`).
   - `window.LuxaRankLevelUp` (`rank-levelup.js`, accueil et Dashboard) : animation « Niveau supérieur » d'un badge de rang. Sur l'accueil, un visiteur voit une démo (barres qui se remplissent, rang qui monte jusqu'à celui de l'auteur) ; un membre ne la voit pas. Au Dashboard, le bloc « Mes rangs » (`[data-member-ranks]`, rendu par `performance.js` avec le gabarit du membre) ne s'anime qu'à l'enregistrement d'une performance qui fait monter de rang, jamais au chargement ni à la synchronisation.
   - `window.LuxaAccount` (`account.js`) : compte et synchronisation
   - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
@@ -66,6 +68,7 @@ tests/                  tests Playwright de bout en bout
   - `luxafit:goalchange`, `luxafit:trainingchange` : un objectif ou une séance validée vient d'être enregistré
   - `luxafit:accountchange` : l'état du compte a changé
   - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit. `key: null` signifie « tout a changé » (déconnexion, changement de compte) : chaque module relit toutes ses données.
+- Durées (chronos, splits) : jamais saisies au clavier (pas de « : » sur un clavier numérique de téléphone). Un `<input type="text" data-duration="ms|hms|auto">` est remplacé à l'écran par des listes heures / minutes / secondes (`duration-picker.js`, aussi pour les champs créés plus tard) ; le champ masqué garde le même format et reçoit `input`/`change`. `data-duration-parts="ms"` retire la liste des heures. En test : `selectDuration` / `durationOf` de `tests/fixtures.js`.
 - Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`. Les règles métier sont décrites dans `README.md`.
 - Les quatre programmes ont la même structure (celle de Physique) : une carte par semaine, des séances « Jour N » avec leur tableau, puis « Valider ma séance ». Ils s'ouvrent sur la semaine en cours et se recalculent à chaque `luxafit:trainingchange`.
 - Suivi intelligent : le Dashboard (section `#ameliorer`, `goals-dashboard.js`) et les pages lisent les **mêmes** objectifs et le **même** journal. Aucune donnée de programme n'est dupliquée.
@@ -89,7 +92,7 @@ Chaque module lit et écrit dans le navigateur ; `account.js` synchronise avec l
 | `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                                                                           | `hyrox-program.js`   |
 | `luxa-fit-sync-meta-v1`    | horodatage des modifications locales par type, et `owner` (dernier compte)                                                | `account.js`         |
 | `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX (+ réglages du plan de course)                                                       | `training-goals.js`  |
-| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé) et départ des blocs sans date                                                          | `training-log.js`    |
+| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé), départ des blocs sans date et programmes validés (`programs`)                         | `training-log.js`    |
 
 Règles :
 

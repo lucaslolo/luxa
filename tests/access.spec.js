@@ -4,6 +4,7 @@ import {
   seedStorage,
   inDays,
   SAMPLE_PROFILE,
+  durationOf,
 } from "./fixtures.js";
 
 // Clés effacées de l'appareil à la déconnexion (voir js/account.js).
@@ -157,7 +158,7 @@ test.describe("Espace membre : connecté", () => {
     await page.goto("/dashboard.html");
     const form = page.locator("[data-performance-form]");
     await expect(form).toBeVisible();
-    await expect(form.getByLabel("10 km")).toHaveValue("");
+    expect(await durationOf(form, "10 km")).toBe("0:00");
     await expect(form.getByLabel("Squat")).toHaveValue("");
   });
 

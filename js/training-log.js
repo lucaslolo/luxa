@@ -76,30 +76,58 @@
   const isISODate = (value) =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00`).getTime());
 
-  // État complet : séances validées et date de départ des blocs sans objectif daté.
+  // Réglages d'un programme validé : uniquement des valeurs simples
+  // (texte court ou nombre), au plus 12. Chaque programme vérifie ensuite les
+  // siennes.
+  function normalizeSettings(value) {
+    const out = {};
+    if (!value || typeof value !== "object") return out;
+    Object.entries(value)
+      .slice(0, 12)
+      .forEach(([key, entry]) => {
+        if (!/^[a-zA-Z]{1,24}$/.test(key)) return;
+        if (typeof entry === "string" && entry.length <= 40) out[key] = entry;
+        else if (typeof entry === "number" && Number.isFinite(entry)) out[key] = entry;
+      });
+    return out;
+  }
+
+  // Programme validé : date de validation et réglages du questionnaire.
+  function normalizeActive(value) {
+    if (!value || typeof value !== "object" || !isISODate(value.since)) return null;
+    return { since: value.since, settings: normalizeSettings(value.settings) };
+  }
+
+  // État complet : séances validées, date de départ des blocs sans objectif
+  // daté et programmes validés (« programs », absent des anciens journaux :
+  // aucun programme n'est alors validé).
   function readState() {
+    const empty = () => ({ sessions: [], starts: {}, programs: {} });
     try {
       const serialized = localStorage.getItem(STORAGE_KEY);
-      if (serialized === null) return { sessions: [], starts: {} };
+      if (serialized === null) return empty();
       const parsed = JSON.parse(serialized);
       const sessions = Array.isArray(parsed?.sessions) ? parsed.sessions.map(normalizeSession).filter(Boolean) : [];
       const starts = {};
+      const programs = {};
       PROGRAMS.forEach((program) => {
         if (isISODate(parsed?.starts?.[program])) starts[program] = parsed.starts[program];
+        const active = normalizeActive(parsed?.programs?.[program]);
+        if (active) programs[program] = active;
       });
-      return { sessions, starts };
+      return { sessions, starts, programs };
     } catch (error) {
       // Journal illisible : on repart d'un journal vide sans casser la page.
       console.warn("Journal d'entraînement illisible, il est ignoré.", error);
-      return { sessions: [], starts: {} };
+      return empty();
     }
   }
 
   const readAll = () => readState().sessions;
 
-  function writeAll(sessions, starts) {
+  function writeState({ sessions, starts, programs }) {
     const sorted = [...sessions].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_SESSIONS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sessions: sorted, starts }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sessions: sorted, starts, programs }));
   }
 
   // Bloc répété sans date cible (Physique, ou SBD et HYROX sans objectif) :
@@ -112,7 +140,7 @@
     if (!start) {
       start = todayISO;
       try {
-        writeAll(state.sessions, { ...state.starts, [program]: start });
+        writeState({ ...state, starts: { ...state.starts, [program]: start } });
       } catch (error) {
         console.warn("Impossible d'enregistrer le départ du bloc.", error);
       }
@@ -125,6 +153,49 @@
 
   const hasCycle = (program) => Boolean(readState().starts[program]);
 
+  // ---- Programme validé -----------------------------------------------------
+  // Une fois le questionnaire validé, le programme est enregistré : il ne peut
+  // plus être recréé tant qu'il n'est pas abandonné.
+  function activeProgram(program) {
+    const active = readState().programs[program];
+    return active ? { since: active.since, settings: { ...active.settings } } : null;
+  }
+
+  // Valide un programme : ses réglages sont figés et son bloc démarre aujourd'hui.
+  function activate(program, settings = {}) {
+    if (!PROGRAMS.includes(program)) throw new Error("Programme inconnu.");
+    const state = readState();
+    const since = localISO(new Date());
+    const active = { since, settings: normalizeSettings(settings) };
+    writeState({
+      ...state,
+      starts: { ...state.starts, [program]: since },
+      programs: { ...state.programs, [program]: active },
+    });
+    emit({ program, active: true });
+    return { since, settings: { ...active.settings } };
+  }
+
+  // Abandonne le programme en cours. Les séances validées restent dans
+  // l'historique, sauf celles d'un programme validé le jour même (« plan ») :
+  // un nouveau programme créé aujourd'hui aurait le même identifiant.
+  function abandon(program, plan) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const programs = { ...state.programs };
+    delete programs[program];
+    const starts = { ...state.starts };
+    delete starts[program];
+    const sameDay = active.since === localISO(new Date());
+    const sessions = sameDay && plan
+      ? state.sessions.filter((entry) => entry.program !== program || entry.plan !== plan)
+      : state.sessions;
+    writeState({ sessions, starts, programs });
+    emit({ program, active: false });
+    return true;
+  }
+
   function emit(detail) {
     window.dispatchEvent(new CustomEvent("luxafit:trainingchange", { detail }));
   }
@@ -136,7 +207,7 @@
     const state = readState();
     const sessions = state.sessions.filter((entry) => entry.id !== normalized.id);
     sessions.push(normalized);
-    writeAll(sessions, state.starts);
+    writeState({ ...state, sessions });
     emit({ program: normalized.program, id: normalized.id });
     return normalized;
   }
@@ -146,7 +217,7 @@
     const state = readState();
     const kept = state.sessions.filter((entry) => entry.id !== id);
     if (kept.length === state.sessions.length) return false;
-    writeAll(kept, state.starts);
+    writeState({ ...state, sessions: kept });
     emit({ program, id });
     return true;
   }
@@ -332,6 +403,9 @@
     recentOneRepMax,
     cycle,
     hasCycle,
+    activeProgram,
+    activate,
+    abandon,
     stats,
   });
 })();

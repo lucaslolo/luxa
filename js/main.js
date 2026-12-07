@@ -103,6 +103,59 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
   linkFor.forEach((_, section) => observer.observe(section));
 }
 
+// Onglets du Dashboard : l'onglet de la section affichée est mis en avant et
+// ramené dans la barre (défilement horizontal sur mobile). Le fondu de droite
+// disparaît quand le dernier onglet est visible.
+const subnav = document.querySelector(".dashboard-subnav");
+if (subnav) {
+  const tabs = [...subnav.querySelectorAll('a[href^="#"]')];
+  const updateEnd = () =>
+    subnav.classList.toggle(
+      "is-at-end",
+      subnav.scrollLeft + subnav.clientWidth >= subnav.scrollWidth - 4,
+    );
+  subnav.addEventListener("scroll", updateEnd, { passive: true });
+  window.addEventListener("resize", updateEnd);
+  updateEnd();
+  // Onglet actif : la dernière section dont le haut a passé le tiers de
+  // l'écran. Au-dessus de la première section, aucun onglet n'est actif.
+  const targets = tabs
+    .map((tab) => ({ tab, section: document.querySelector(tab.getAttribute("href")) }))
+    .filter(({ section }) => section);
+  let current = null;
+  let pending = false;
+  const updateActive = () => {
+    pending = false;
+    const line = window.innerHeight / 3;
+    let active = null;
+    targets.forEach((target) => {
+      const rect = target.section.getBoundingClientRect();
+      if (rect.height && rect.top <= line) active = target.tab;
+    });
+    if (active === current) return;
+    current = active;
+    tabs.forEach((tab) => tab.removeAttribute("aria-current"));
+    if (!active) {
+      subnav.scrollTo({ left: 0, behavior: "auto" });
+      return;
+    }
+    active.setAttribute("aria-current", "location");
+    const left = active.offsetLeft - (subnav.clientWidth - active.offsetWidth) / 2;
+    subnav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(updateActive);
+    },
+    { passive: true },
+  );
+  window.addEventListener("load", updateActive);
+  updateActive();
+}
+
 // Ombre de l'en-tête au défilement.
 if (header) {
   const onScroll = () =>

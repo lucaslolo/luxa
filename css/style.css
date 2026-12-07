@@ -61,6 +61,11 @@
 
 html {
   scroll-behavior: smooth;
+  /* Site sombre : listes déroulantes, dates et cases natives en thème sombre
+     (sur iPhone, une liste claire affichait un texte blanc invisible). */
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -74,6 +79,29 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* Les champs et boutons n'héritent pas de la police par défaut (Safari
+   affichait une police à empattements). */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+select {
+  background-color: #090b08;
+  color: var(--white);
+}
+
+/* Écran tactile : sous 16 px, Safari zoome la page dès qu'on touche un champ. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
 }
 
 h1,
@@ -657,6 +685,11 @@ h2 em {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  font-family: var(--font);
+  text-align: center;
   font-weight: 700;
   letter-spacing: 0.3px;
   min-height: 48px;
@@ -1876,7 +1909,10 @@ h2,
 /* ----- Accueil : programmes ----- */
 .programs-home .section-heading > p {
   max-width: 44ch;
+  margin-top: 18px;
   color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 .program-steps {
@@ -2939,6 +2975,70 @@ body.theme-mindset .media-note {
   white-space: nowrap;
 }
 
+/* Durées : listes heures / minutes / secondes (js/duration-picker.js).
+   Le champ texte d'origine reste dans le formulaire, masqué. */
+.duration-source {
+  display: none !important;
+}
+
+.duration-picker,
+.performance-input-wrap > .duration-picker {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  white-space: normal;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  padding: 7px 0;
+}
+
+.duration-picker-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.duration-picker-select {
+  min-width: 2.8em;
+  padding: 5px 2px;
+  border: 1px solid #343a2b;
+  border-radius: 2px;
+  background: #11140f;
+  color: var(--white);
+  color-scheme: dark;
+  font: 700 17px var(--display);
+  text-align: center;
+  cursor: pointer;
+}
+
+.duration-picker-select:focus-visible {
+  border-color: var(--lime);
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+
+.duration-picker-unit {
+  color: #707966;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+td > .duration-picker {
+  gap: 4px;
+  padding: 0;
+}
+
+td > .duration-picker .duration-picker-select {
+  min-width: 2.6em;
+  padding: 3px 2px;
+  font-size: 13px;
+}
+
+td > .duration-picker .duration-picker-unit {
+  font-size: 9px;
+}
+
 .program-week-picker {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) auto 42px;
@@ -3479,6 +3579,14 @@ body.theme-mindset .media-note {
   color: var(--lime);
 }
 
+/* Section affichée à l'écran (main.js). */
+.dashboard-subnav a[aria-current] {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: #090a06;
+  font-weight: 700;
+}
+
 .dashboard-section,
 #hyrox-performance {
   scroll-margin-top: 150px;
@@ -3530,6 +3638,15 @@ body.theme-mindset .media-note {
 @media (max-width: 760px) {
   .dashboard-subnav {
     top: 70px;
+    /* Le fondu à droite indique qu'il reste des onglets à faire défiler. */
+    -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 82%, transparent);
+    scroll-padding-inline: 24px;
+  }
+
+  .dashboard-subnav.is-at-end {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   /* Formulaires : boutons pleine largeur, plus faciles à toucher. */
@@ -3738,8 +3855,9 @@ body.theme-mindset .media-note {
   border: 1px solid #252a20;
   border-radius: 4px;
   background: #0c0e0b;
-  grid-template-rows: 1fr auto;
-  align-content: stretch;
+  /* Records puis lien juste en dessous, sans grand vide. */
+  grid-template-rows: auto auto;
+  align-content: start;
 }
 
 .sbd-record-grid {
@@ -3747,6 +3865,8 @@ body.theme-mindset .media-note {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   align-items: stretch;
+  /* Cartes compactes, même quand le formulaire voisin est plus haut. */
+  align-content: start;
 }
 
 .sbd-record-card {
@@ -4785,6 +4905,11 @@ body.theme-mindset .media-note {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Objectif chronométré : le temps (3 listes) prend toute la largeur. */
+  .hyrox-goal-controls .hyrox-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .hyrox-record-grid {
     grid-template-columns: 1fr;
   }
@@ -4794,6 +4919,36 @@ body.theme-mindset .media-note {
   .hyrox-program-table tr {
     display: block;
     width: 100%;
+  }
+
+  /* Téléphones étroits : une ligne par donnée (« Séries × reps   4 × 6 »)
+     au lieu de trois colonnes où les mots se coupent. */
+  @media (max-width: 480px) {
+    .sbd-program-results .sbd-program-table tr,
+    .sbd-program-table:not(.custom-program-table, .running-program-table, .hyrox-program-table, .account-history-table)
+        tr {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    .sbd-program-results .sbd-program-table td:nth-child(n):not(:first-child) {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+      overflow-wrap: break-word;
+    }
+
+    .sbd-program-results .sbd-program-table td:nth-child(n)::before {
+      margin-bottom: 0;
+    }
+
+    /* Bloc SBD : la deuxième cellule (mouvement) reste un titre sans libellé. */
+    .sbd-program-results
+      .sbd-program-table:not(.custom-program-table, .running-program-table, .hyrox-program-table, .account-history-table)
+      td:nth-child(2) {
+      display: block;
+    }
   }
 
   .hyrox-program-table thead {
@@ -5818,12 +5973,165 @@ body.theme-mindset .media-note {
   color: #ff9076;
 }
 
-/* HYROX : objectif chronométré. */
-.hyrox-goal-actions {
+/* Programme validé (js/program-lock.js) : le questionnaire est masqué et un
+   bandeau propose d'abandonner le programme. */
+[data-program-questionnaire][hidden],
+[data-program-lock][hidden],
+[data-goal-form][hidden],
+[data-goal-locked][hidden] {
+  display: none !important;
+}
+
+.sbd-generator-grid:has(> [data-program-questionnaire][hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.program-lock {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid #343a2b;
+  border-left: 3px solid var(--lime);
+  background: #090b08;
+}
+
+.program-lock {
+  scroll-margin-top: 96px;
+}
+
+.program-lock:focus {
+  outline: none;
+}
+
+.program-lock:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.program-lock-text {
+  margin: 0;
+  color: #b9c0ae;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.program-lock-text strong {
+  color: var(--white);
+}
+
+.program-lock-confirm {
+  display: grid;
+  gap: 12px;
+}
+
+.program-lock-confirm[hidden],
+.program-lock-abandon[hidden] {
+  display: none;
+}
+
+.program-lock-confirm p {
+  margin: 0;
+  color: var(--white);
+  font-size: 14px;
+}
+
+.program-lock-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  align-items: end;
+}
+
+/* Étapes « avant de créer ton programme » (js/program-lock.js). */
+[data-program-checklist][hidden] {
+  display: none !important;
+}
+
+.program-checklist {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid #343a2b;
+  background: #090b08;
+}
+
+.program-checklist .eyebrow {
+  margin-bottom: 12px;
+}
+
+.program-checklist-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.program-checklist-steps li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  color: var(--white);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.program-checklist-mark {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid #4a5238;
+  border-radius: 50%;
+  color: #090a06;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.program-checklist-steps .is-done .program-checklist-mark {
+  border-color: var(--lime);
+  background: var(--lime);
+}
+
+.program-checklist-steps .is-done .program-checklist-text {
+  color: #a3a99b;
+}
+
+.program-checklist-steps .is-todo .program-checklist-mark {
+  border-color: #ff9076;
+}
+
+.program-checklist-steps .is-next .program-checklist-mark {
+  border-style: dashed;
+  border-color: var(--lime);
+}
+
+.program-checklist-link,
+.program-checklist-note {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.program-checklist-link {
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--lime);
+  font-weight: 700;
+}
+
+.program-checklist-note {
+  color: #858980;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* HYROX : validation du questionnaire. */
+.hyrox-validate-footer {
+  margin-bottom: 8px;
 }
 
 /* Dashboard : centre de pilotage. */
@@ -6195,12 +6503,7 @@ body.theme-mindset .media-note {
     grid-column: 1 / -1;
   }
 
-  /* HYROX : boutons de l'objectif sur toute la largeur. */
-  .hyrox-goal-actions {
-    grid-column: 1 / -1;
-  }
-
-  .hyrox-goal-actions .btn {
+  .program-lock-actions .btn {
     flex: 1 1 140px;
     justify-content: center;
   }
@@ -6588,7 +6891,9 @@ body[class] .text-panel h2 em {
   }
 
   .pillar-row h3 {
-    font-size: 38px;
+    /* « Entraînement » doit tenir à côté de sa flèche, même à 320 px. */
+    font-size: clamp(28px, 9vw, 38px);
+    min-width: 0;
   }
 
   .pillar-row p {
@@ -6871,6 +7176,8 @@ body[class] .text-panel h2 em {
 }
 
 .milestone-list li {
+  /* Titre au-dessus du texte : lisible même sur un écran étroit. */
+  display: block;
   padding-left: 18px;
   border-left: 2px solid var(--lime);
 }

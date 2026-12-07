@@ -32,10 +32,11 @@
   const Goals = window.LuxaGoals;
   const goalTimeInput = document.querySelector("[data-hyrox-goal-time]");
   const goalDateInput = document.querySelector("[data-hyrox-goal-date]");
-  const goalSaveButton = document.querySelector("[data-hyrox-goal-save]");
-  const goalClearButton = document.querySelector("[data-hyrox-goal-clear]");
   const goalStatus = document.querySelector("[data-hyrox-goal-status]");
+  const validateButton = document.querySelector("[data-hyrox-validate]");
   let viewedWeek = null;
+  // Plan affiché (identifiant des séances validées).
+  let currentPlan = null;
 
   if (
     !(squatMaxElement instanceof HTMLElement) ||
@@ -48,6 +49,8 @@
     !status ||
     !profileStatus ||
     !(targetSelect instanceof HTMLSelectElement) ||
+    !(validateButton instanceof HTMLButtonElement) ||
+    !Log ||
     !Object.values(profileInputs).every((input) => input instanceof HTMLSelectElement)
   ) {
     throw new Error(
@@ -287,6 +290,9 @@
 
   // ---------- Rang visé ----------
   function readTargetChoice() {
+    // Programme validé : le rang visé est celui du questionnaire validé.
+    const active = Log.activeProgram("hyrox");
+    if (active) return ["auto", ...RANK_KEYS].includes(active.settings.target) ? active.settings.target : "auto";
     try {
       const value = window.localStorage.getItem(TARGET_KEY);
       return ["auto", ...RANK_KEYS].includes(value) ? value : "auto";
@@ -466,6 +472,14 @@
 
   function renderProgram(performance) {
     results.replaceChildren();
+    currentPlan = null;
+    // Seul un programme validé s'affiche.
+    results.hidden = !lock.isActive();
+    if (results.hidden) {
+      // Questionnaire ouvert : le rang visé reste modifiable.
+      targetSelect.disabled = false;
+      return;
+    }
     // Sans chronos enregistrés, aucune allure ni cible ne peut être calculée.
     if (!performance) {
       results.append(
@@ -485,7 +499,8 @@
     const current = currentSplits(analysis, performance);
     const target = resolveTarget(current.total, { hyrox: clock(current.total), tenKm: clock(performance.tenKmSeconds) });
     const schedule = target.goal ? Goals.schedule(target.goal, 3, 24) : null;
-    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log ? Log.cycle("hyrox", WEEKS.length) : { plan: "bloc", current: 0 };
+    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log.cycle("hyrox", WEEKS.length);
+    currentPlan = cycle.plan;
     const strengthRank = rankTables.strength.find((rank) => rank.key === target.rank.key);
     const runningRank = rankTables.running.find((rank) => rank.key === target.rank.key);
     const level = LEVELS[target.rank.key];
@@ -964,6 +979,35 @@
     initialData = { ...NO_PERFORMANCE };
     performanceLoadWarning = "Les données enregistrées sont illisibles; réenregistre tes performances dans le Dashboard.";
   }
+  // Questionnaire validé : le programme est verrouillé jusqu'à son abandon.
+  // Étapes « avant de créer ton programme » (js/program-lock.js).
+  const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
+  const hasLifts = () => ["squat", "bench", "deadlift"].every((key) => Number(savedRecords()[key]) > 0);
+  const hasRunTimes = () => Boolean(savedRecords().fiveKm && savedRecords().tenKm);
+  const lock = window.LuxaProgramLock.bind({
+    program: "hyrox",
+    checklist: [
+      { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
+      { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
+    ],
+    lastStep: "Choisis ton format et ton rang visé (l'objectif chronométré est facultatif), puis valide ton programme.",
+    bar: document.querySelector("[data-program-lock]"),
+    questionnaire: [document.querySelector("[data-program-questionnaire]")],
+    plan: () => currentPlan,
+    onAbandon: () => {
+      // L'objectif faisait partie du programme abandonné.
+      if (Goals && Goals.load("hyrox")) Goals.clear("hyrox");
+      fillGoalForm();
+      targetSelect.value = readTargetChoice();
+      renderProgram(currentPerformance);
+      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau programme.", "info");
+    },
+  });
+  // Message affiché seulement quand un programme validé vient d'être recalculé.
+  const announce = (message) => {
+    if (lock.isActive()) setStatus(message, "success");
+  };
+
   targetSelect.value = readTargetChoice();
   const performanceReady = updatePerformance(initialData);
   syncProfileControls();
@@ -974,20 +1018,17 @@
     } catch {
       /* choix gardé pour cette visite seulement */
     }
-    renderProgram(currentPerformance);
-    setStatus("Programme recalculé pour le rang visé.", "success");
   });
 
   if (performanceLoadWarning) setStatus(performanceLoadWarning, "error");
-  else if (performanceReady) setStatus("Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.", "success");
+  else if (performanceReady && lock.isActive()) setStatus("Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.", "success");
+  else if (performanceReady) setStatus("Choisis ton format, ton rang visé et, si tu veux, un objectif chronométré, puis valide ton programme.", "info");
 
   // ---------- Objectif chronométré (même stockage que le Dashboard) ----------
   const hasGoalForm =
     Goals &&
     goalTimeInput instanceof HTMLInputElement &&
     goalDateInput instanceof HTMLInputElement &&
-    goalSaveButton instanceof HTMLButtonElement &&
-    goalClearButton instanceof HTMLButtonElement &&
     goalStatus;
   function setGoalStatus(message, state) {
     goalStatus.textContent = message;
@@ -1000,53 +1041,66 @@
     goalDateInput.value = goal ? goal.date : "";
     goalDateInput.min = Goals.addDays(Goals.today(), 7);
     goalDateInput.max = Goals.addDays(Goals.today(), Goals.MAX_DAYS);
-    goalClearButton.hidden = !goal;
   }
-  if (hasGoalForm) {
-    fillGoalForm();
-    goalSaveButton.addEventListener("click", () => {
-      const time = Goals.parseClock(goalTimeInput.value);
-      if (!time || time < 2700 || time > 4 * 3600) {
-        setGoalStatus("Indique un temps visé entre 0:45:00 et 4:00:00 (format h:mm:ss).", "error");
-        goalTimeInput.focus();
-        return;
-      }
-      if (!goalDateInput.value) {
-        setGoalStatus("Indique la date de ta course.", "error");
-        goalDateInput.focus();
-        return;
-      }
-      try {
-        Goals.save("hyrox", { time, date: goalDateInput.value });
-      } catch (error) {
-        setGoalStatus(error.message, "error");
-        goalDateInput.focus();
-        return;
-      }
-      fillGoalForm();
-      renderProgram(currentPerformance);
-      setGoalStatus("Objectif enregistré : le programme mène jusqu'à ta course.", "success");
-      setStatus("Programme recalculé pour ton objectif chronométré.", "success");
-    });
-    goalClearButton.addEventListener("click", () => {
-      Goals.clear("hyrox");
-      fillGoalForm();
-      renderProgram(currentPerformance);
-      setGoalStatus("Objectif retiré : le programme suit à nouveau le rang visé.", "info");
+  // Objectif facultatif : enregistré s'il est rempli, retiré s'il est vide.
+  // Renvoie false si la saisie est invalide.
+  function saveGoalFromForm() {
+    if (!hasGoalForm) return true;
+    if (!goalTimeInput.value.trim() && !goalDateInput.value) {
+      if (Goals.load("hyrox")) Goals.clear("hyrox");
+      return true;
+    }
+    const time = Goals.parseClock(goalTimeInput.value);
+    if (!time || time < 2700 || time > 4 * 3600) {
+      setGoalStatus("Indique un temps visé entre 0 h 45 min et 4 h 00 min.", "error");
       goalTimeInput.focus();
-    });
+      return false;
+    }
+    if (!goalDateInput.value) {
+      setGoalStatus("Indique la date de ta course.", "error");
+      goalDateInput.focus();
+      return false;
+    }
+    try {
+      Goals.save("hyrox", { time, date: goalDateInput.value });
+    } catch (error) {
+      setGoalStatus(error.message, "error");
+      goalDateInput.focus();
+      return false;
+    }
+    setGoalStatus("", "info");
+    return true;
   }
+
+  fillGoalForm();
+  validateButton.addEventListener("click", () => {
+    if (!currentPerformance) {
+      setStatus("Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton programme HYROX.", "info");
+      return;
+    }
+    if (!saveGoalFromForm()) return;
+    Log.activate("hyrox", { target: targetSelect.value });
+    lock.render();
+    renderProgram(currentPerformance);
+    setStatus(
+      Goals && Goals.load("hyrox")
+        ? "Programme HYROX validé et enregistré : il mène jusqu'à ta course."
+        : "Programme HYROX validé et enregistré pour le rang visé.",
+      "success",
+    );
+    lock.reveal();
+  });
 
   // Séance validée : les séances suivantes sont recalculées.
   window.addEventListener("luxafit:trainingchange", () => renderProgram(currentPerformance));
 
   window.addEventListener("luxafit:performancechange", (event) => {
-    if (updatePerformance(event.detail, true)) setStatus("Programme actualisé avec tes nouvelles performances.", "success");
+    if (updatePerformance(event.detail, true)) announce("Programme actualisé avec tes nouvelles performances.");
   });
   // Splits modifiés sur cette page (section « Analyse de mes temps »).
   window.addEventListener("luxafit:hyroxchange", () => {
     renderProgram(currentPerformance);
-    setStatus("Programme recalculé avec tes nouveaux splits.", "success");
+    announce("Programme recalculé avec tes nouveaux splits.");
   });
   window.addEventListener("storage", (event) => {
     // Données remplacées en bloc (connexion, déconnexion) : tout est relu.
@@ -1071,7 +1125,7 @@
         raceData.reload();
         syncProfileControls();
         renderProgram(currentPerformance);
-        setStatus("Programme actualisé depuis les temps et le profil HYROX du Dashboard.", "success");
+        announce("Programme actualisé depuis les temps et le profil HYROX du Dashboard.");
       } catch (error) {
         console.error("Impossible de lire les temps HYROX du Dashboard.", error);
         setStatus("Impossible de lire les temps HYROX du Dashboard.", "error");
@@ -1091,7 +1145,7 @@
     if (event.key !== STORAGE_KEY) return;
     try {
       const data = readPerformanceData(event.newValue);
-      if (updatePerformance(data)) setStatus("Programme actualisé avec tes performances enregistrées.", "success");
+      if (updatePerformance(data)) announce("Programme actualisé avec tes performances enregistrées.");
     } catch (error) {
       console.error("Impossible de lire les repères du Dashboard.", error);
       setStatus("Impossible de lire les repères du Dashboard.", "error");
