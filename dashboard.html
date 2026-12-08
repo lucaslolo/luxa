@@ -51,6 +51,7 @@
         <a href="index.html#parcours">Mon parcours</a>
         <a href="index.html#piliers">Ce qui m'a aidé</a>
         <a href="hyrox.html">HYROX</a>
+        <a href="hybride.html">Hybride</a>
         <a href="training.html">Programmes</a>
         <a href="dashboard.html" aria-current="page">Dashboard</a>
       </nav>
@@ -575,6 +576,44 @@
             <a class="text-link coach-link" href="hyrox.html#programme">Ouvrir mon programme HYROX <span>↗</span></a>
           </article>
 
+          <article class="dashboard-form coach-card" data-goal-card="hybrid" data-carousel-short="Hybride" data-carousel-label="Objectif Hybride" aria-labelledby="coach-hybrid-title">
+            <p class="eyebrow">Course le matin, salle le soir</p>
+            <h3 id="coach-hybrid-title">Objectif Hybride</h3>
+            <form data-goal-form="hybrid" novalidate>
+              <fieldset class="performance-fieldset">
+                <legend>HYROX et course visés <span>DATE DE COMPÉTITION</span></legend>
+                <div class="performance-input-grid">
+                  <label class="performance-field" for="coach-hybrid-hyrox">
+                    Temps HYROX visé
+                    <span class="performance-input-wrap"><input id="coach-hybrid-hyrox" name="hyroxTime" type="text" required data-duration="hms" /></span>
+                  </label>
+                  <label class="performance-field" for="coach-hybrid-distance">
+                    Distance
+                    <select class="sbd-level-select" id="coach-hybrid-distance" name="distance">
+                      <option value="10">10 km</option>
+                      <option value="5">5 km</option>
+                    </select>
+                  </label>
+                  <label class="performance-field" for="coach-hybrid-run">
+                    Chrono course visé
+                    <span class="performance-input-wrap"><input id="coach-hybrid-run" name="runTime" type="text" required data-duration="auto" /></span>
+                  </label>
+                  <label class="performance-field" for="coach-hybrid-date">
+                    Date de la course
+                    <span class="performance-input-wrap"><input id="coach-hybrid-date" name="date" type="date" required /></span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="coach-actions">
+                <button class="btn btn-primary" type="submit">Enregistrer l&#39;objectif <span>↗</span></button>
+                <button class="btn btn-outline" type="button" data-goal-clear hidden>Retirer</button>
+              </div>
+              <p class="dashboard-status" data-goal-status role="status" aria-live="polite"></p>
+            </form>
+            <div class="coach-report" data-goal-report aria-live="polite"></div>
+            <a class="text-link coach-link" href="hybride.html#programme">Ouvrir mon programme Hybride <span>↗</span></a>
+          </article>
+
           <article class="dashboard-form coach-card" data-carousel-short="Physique" data-carousel-label="Programme Physique" aria-labelledby="coach-physique-title">
             <p class="eyebrow">Musculation</p>
             <h3 id="coach-physique-title">Programme Physique</h3>
@@ -605,7 +644,7 @@
         <nav class="footer-nav" aria-label="Plan du site">
           <div>
             <span class="footer-title">Mon parcours</span>
-            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
           <div>
             <span class="footer-title">Ce qui m'a aidé</span>

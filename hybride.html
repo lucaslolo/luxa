@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr" id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080908" />
+    <meta
+      name="description"
+      content="Course le matin, salle le soir, jusqu'à ta course HYROX : le programme le plus exigeant du site, à deux séances par jour."
+    />
+    <title>Programme Hybride : course et salle jusqu'à ta course HYROX — LUXA FIT</title>
+    <link rel="canonical" href="https://luxa.lucaslolo1312.workers.dev/hybride" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="LUXA FIT" />
+    <meta property="og:title" content="Programme Hybride : course et salle jusqu'à ta course HYROX — LUXA FIT" />
+    <meta property="og:description" content="Course le matin, salle le soir, jusqu'à ta course HYROX : le programme le plus exigeant du site, à deux séances par jour." />
+    <meta property="og:url" content="https://luxa.lucaslolo1312.workers.dev/hybride" />
+    <meta property="og:image" content="https://luxa.lucaslolo1312.workers.dev/assets/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="assets/luxa-logo.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
+    <script>
+      try {
+        if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loader-mark">
+        <img src="assets/luxa-logo.webp" alt="" width="656" height="380" fetchpriority="high" />
+      </div>
+      <p class="loader-caption">CONSTRUIS TA MEILLEURE VERSION</p>
+      <div class="loader-track"><span></span></div>
+      <span class="loader-status">HYBRIDE · COURSE + SALLE</span>
+    </div>
+    <header class="header">
+      <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+        ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="index.html#parcours">Mon parcours</a>
+        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="hyrox.html">HYROX</a>
+        <a href="hybride.html" aria-current="page">Hybride</a>
+        <a href="training.html">Programmes</a>
+        <a href="dashboard.html">Dashboard</a>
+      </nav>
+      <a class="header-cta account-cta" href="compte.html" data-account-link
+        ><span class="account-dot" aria-hidden="true"></span
+        ><span data-account-label>Mon compte</span></a
+      ><button
+        class="menu-toggle"
+        type="button"
+        aria-label="Ouvrir le menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+    </header>
+    <main id="contenu">
+      <section class="detail-page-hero">
+        <p class="eyebrow">
+          <span class="dot"></span> Hybride · le plus exigeant
+        </p>
+        <h1>COURIR LE MATIN.<br /><em>S'ENTRAÎNER LE SOIR.</em></h1>
+        <p>
+          Une séance de course le matin, une séance de salle le soir, jusqu'à la
+          date de ta course HYROX : le programme le plus exigeant du site, pour
+          t'amener au temps visé.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#programme"
+            >Mon programme <span>↓</span></a
+          ><a class="text-link" href="training.html"
+            >Retour aux objectifs <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section class="text-panel program-section" id="programme" data-requires-account="hybride">
+        <p class="eyebrow">Mon programme Hybride</p>
+        <h2>Deux séances par jour,<br /><em>jusqu'à ta course.</em></h2>
+        <p class="detail-body">
+          Ce programme enchaîne chaque jour une séance de course le matin et une
+          séance de salle le soir, de maintenant jusqu'à ta course HYROX. Il part
+          de ton temps HYROX visé, de la distance et du chrono de course que tu
+          veux atteindre, puis il s'adapte à chaque séance validée. Les charges
+          et les allures s'appuient sur tes repères du Dashboard.
+        </p>
+        <div data-profile-notice data-profile-context="hybride"></div>
+        <div data-program-checklist hidden></div>
+        <div class="hyrox-program-questionnaire" data-program-questionnaire>
+          <fieldset class="hyrox-profile-controls hyrox-program-profile">
+            <legend>Ma course HYROX</legend>
+            <div class="hyrox-profile-grid">
+              <label class="performance-field" for="hybrid-division">
+                Division
+                <select id="hybrid-division" data-hybrid-division>
+                  <option value="open">Open</option>
+                  <option value="pro">Pro</option>
+                </select>
+              </label>
+              <label class="performance-field" for="hybrid-gender">
+                Catégorie
+                <select id="hybrid-gender" data-hybrid-gender>
+                  <option value="men">Homme</option>
+                  <option value="women">Femme</option>
+                </select>
+              </label>
+              <label class="performance-field" for="hybrid-hyrox-time">
+                Temps HYROX visé
+                <span class="performance-input-wrap">
+                  <input
+                    id="hybrid-hyrox-time"
+                    type="text"
+                    data-duration="hms"
+                    data-hybrid-hyrox-time
+                  />
+                </span>
+              </label>
+              <label class="performance-field" for="hybrid-date">
+                Date de la course
+                <span class="performance-input-wrap">
+                  <input id="hybrid-date" type="date" data-hybrid-date />
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="hyrox-profile-controls hyrox-program-profile">
+            <legend>Mon objectif de course à pied</legend>
+            <div class="hyrox-profile-grid">
+              <label class="performance-field" for="hybrid-distance">
+                Distance course
+                <select id="hybrid-distance" data-hybrid-distance>
+                  <option value="10">10 km</option>
+                  <option value="5">5 km</option>
+                </select>
+              </label>
+              <label class="performance-field" for="hybrid-run-time">
+                Chrono course visé
+                <span class="performance-input-wrap">
+                  <input
+                    id="hybrid-run-time"
+                    type="text"
+                    data-duration="auto"
+                    data-hybrid-run-time
+                  />
+                </span>
+              </label>
+            </div>
+            <p class="field-hint">
+              La date et les temps visés apparaissent aussi dans le Dashboard,
+              avec l'analyse de faisabilité.
+            </p>
+          </fieldset>
+          <div class="dashboard-form-footer hyrox-validate-footer">
+            <p>
+              Une fois validé, le programme est enregistré : pour en créer un
+              autre, il faudra d&#39;abord l&#39;abandonner.
+            </p>
+            <button class="btn btn-primary" type="button" data-hybrid-validate>
+              Valider mon programme Hybride <span>↗</span>
+            </button>
+          </div>
+        </div>
+        <div data-program-lock hidden></div>
+        <p
+          class="dashboard-status"
+          data-hybrid-status
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div
+          class="sbd-program-results hyrox-program-results"
+          id="hybrid-program-results"
+          aria-live="polite"
+        ></div>
+        <p class="small-note sbd-program-note">
+          Ce programme demande un volume très élevé : deux séances par jour,
+          presque tous les jours. Le sommeil et l'alimentation passent avant tout.
+          Allège la séance, ou prends un jour de repos, en cas de fatigue qui
+          dure ou de douleur, et ne cherche pas à tout rattraper.
+        </p>
+      </section>
+      <section class="detail-cta">
+        <div>
+          <p class="eyebrow">Suivre le parcours</p>
+          <h2>La préparation commence<br /><em>un entraînement à la fois.</em></h2>
+        </div>
+        <a class="btn btn-primary" href="index.html#hyrox"
+          >Voir mon objectif HYROX <span>↗</span></a
+        >
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+            ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
+          /></a>
+          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Plan du site">
+          <div>
+            <span class="footer-title">Mon parcours</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
+          </div>
+          <div>
+            <span class="footer-title">Ce qui m'a aidé</span>
+            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
+          </div>
+          <div>
+            <span class="footer-title">Mon espace</span>
+            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+          </div>
+          <div>
+            <span class="footer-title">Réseaux</span>
+            <a href="https://www.instagram.com/luxa_fit_/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.tiktok.com/@luxa_fit_" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://www.youtube.com/@luxa_fit" target="_blank" rel="noopener noreferrer">YouTube</a>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>CONSTRUIS TA MEILLEURE VERSION.</span><span>© <span data-year>2026</span> LUXA FIT</span>
+        <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
+      </div>
+    </footer>
+    <script src="js/performance.js"></script>
+    <script src="js/hyrox-race-data.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/duration-picker.js"></script>
+    <script src="js/program-week-picker.js"></script>
+    <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
+    <script src="js/athlete-profile.js"></script>
+    <script src="js/exercise-library.js"></script>
+    <script src="js/training-science.js"></script>
+    <script src="js/hybrid-program.js"></script>
+    <script src="js/profile-notice.js"></script>
+    <script src="js/mobile-carousels.js"></script>
+  </body>
+</html>

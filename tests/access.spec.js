@@ -74,6 +74,7 @@ test.describe("Espace membre : visiteur non connecté", () => {
     ["/force.html", /Ton bloc SBD/],
     ["/course.html", /Ton plan de course/],
     ["/hyrox.html", /Ton programme HYROX/],
+    ["/hybride.html", /Ton programme Hybride/],
   ]) {
     test(`${path} : le programme est réservé aux membres`, async ({ page }) => {
       await page.goto(path);

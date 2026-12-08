@@ -27,11 +27,11 @@ meilleur programme ») : les choix d'entraînement ci-dessous sont les miens.
 
 ## Approches considérées
 
-| Approche | Avantage | Inconvénient |
-| --- | --- | --- |
-| **A. Nouvel objectif « Hybride » au Dashboard** (choisie) | Visible et analysé au Dashboard comme les autres | Plus de code (objectifs, Dashboard, tests) |
-| B. Réutiliser l'objectif HYROX | Peu de code | Un objectif pour deux programmes : conflit de verrou et d'abandon |
-| C. Objectif stocké dans les réglages du programme | Autonome, peu de code | Absent du Dashboard |
+| Approche                                                  | Avantage                                         | Inconvénient                                                      |
+| --------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| **A. Nouvel objectif « Hybride » au Dashboard** (choisie) | Visible et analysé au Dashboard comme les autres | Plus de code (objectifs, Dashboard, tests)                        |
+| B. Réutiliser l'objectif HYROX                            | Peu de code                                      | Un objectif pour deux programmes : conflit de verrou et d'abandon |
+| C. Objectif stocké dans les réglages du programme         | Autonome, peu de code                            | Absent du Dashboard                                               |
 
 Le propriétaire a choisi **A**.
 
@@ -97,15 +97,15 @@ Identifiant de plan = `schedule.plan`.
 Les séances dures du matin et du soir sont groupées le même jour, pour que les
 jours faciles restent vraiment faciles. Jamais deux jours durs de suite.
 
-| Jour | Matin · course | Soir · salle | Charge |
-| --- | --- | --- | --- |
-| Lundi | VMA : 5→8 × 1000 m allure intervalles (VDOT), récup 90 s | Force jambes : squat (vague 72,5→85 % 1RM) + sled push / pull lourds | Dur |
-| Mardi | Footing facile 45→65 min + 6 accélérations | Moteur : SkiErg + rameur fractionnés, wall balls, développé couché, tractions | Modéré |
-| Mercredi | Seuil : 3→5 × 2 km allure seuil (VDOT), récup 2 min | Chaîne postérieure : soulevé de terre (vague 70→82,5 %), farmers carry, sandbag lunges | Dur |
-| Jeudi | Footing facile 40→55 min | Lacunes : 2 stations les plus faibles (technique + temps visé), gainage | Facile |
-| Vendredi | Allure HYROX : 5→8 × 1 km allure HYROX + 15 wall balls entre | Tours hybrides : 5→8 × (1 km + station), stations dans l'ordre des lacunes | Dur |
-| Samedi | Sortie longue 70→100 min facile, dernières 15 min à allure 10 km (semaines de charge) | Mobilité 30 min + gainage | Facile |
-| Dimanche | Repos complet | — | — |
+| Jour     | Matin · course                                                                        | Soir · salle                                                                           | Charge |
+| -------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------ |
+| Lundi    | VMA : 5→8 × 1000 m allure intervalles (VDOT), récup 90 s                              | Force jambes : squat (vague 72,5→85 % 1RM) + sled push / pull lourds                   | Dur    |
+| Mardi    | Footing facile 45→65 min + 6 accélérations                                            | Moteur : SkiErg + rameur fractionnés, wall balls, développé couché, tractions          | Modéré |
+| Mercredi | Seuil : 3→5 × 2 km allure seuil (VDOT), récup 2 min                                   | Chaîne postérieure : soulevé de terre (vague 70→82,5 %), farmers carry, sandbag lunges | Dur    |
+| Jeudi    | Footing facile 40→55 min                                                              | Lacunes : 2 stations les plus faibles (technique + temps visé), gainage                | Facile |
+| Vendredi | Allure HYROX : 5→8 × 1 km allure HYROX + 15 wall balls entre                          | Tours hybrides : 5→8 × (1 km + station), stations dans l'ordre des lacunes             | Dur    |
+| Samedi   | Sortie longue 70→100 min facile, dernières 15 min à allure 10 km (semaines de charge) | Mobilité 30 min + gainage                                                              | Facile |
+| Dimanche | Repos complet                                                                         | —                                                                                      | —      |
 
 - **Semaine allégée** : volumes −40 %, pas de VMA (footing + accélérations),
   charges −10 points de %, tours hybrides réduits.
@@ -123,7 +123,8 @@ jours faciles restent vraiment faciles. Jamais deux jours durs de suite.
   dépasser celui de l'objectif. Allure HYROX = (temps HYROX du plan × 0,5) / 8,
   jamais plus rapide que l'allure seuil.
 - **Charges** : % du 1RM arrondis à 2,5 kg, 2 répétitions en réserve. Sleds au
-  poids de course + 15 % les semaines de charge.
+  poids de course + 15 % les semaines de charge (au poids de course en
+  simulation ou avec un profil prudent).
 - **Temps de station** : répartition du temps visé comme le programme HYROX ;
   lacunes tirées de `luxaHyroxRaceData.analyze` si des splits existent, sinon
   ordre par défaut (wall balls, sled push, burpees).

@@ -5,7 +5,7 @@
 // navigateur (localStorage), sans compte nécessaire.
 (() => {
   const STORAGE_KEY = "luxa-fit-training-log-v1";
-  const PROGRAMS = ["physique", "sbd", "running", "hyrox"];
+  const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid"];
   const KINDS = ["strength", "run", "rounds", "time", "check"];
   const MAX_SESSIONS = 400;
 
@@ -369,11 +369,11 @@
   }
 
   // Meilleur 1RM estimé récent (8 dernières semaines) sur un mouvement SBD,
-  // à partir des séances SBD et HYROX validées.
+  // à partir des séances SBD, HYROX et Hybride validées.
   function recentOneRepMax(liftKey, now = new Date()) {
     const since = now.getTime() - 56 * 86400000;
     let best = null;
-    ["sbd", "hyrox"].forEach((program) => {
+    ["sbd", "hyrox", "hybrid"].forEach((program) => {
       itemHistory(program, liftKey)
         .filter((item) => new Date(item.date).getTime() >= since)
         .forEach((item) => {

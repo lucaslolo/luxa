@@ -4,7 +4,7 @@
 // l'univers LUXA FIT et invite à créer un compte.
 //
 // La valeur de data-requires-account donne le contexte de la vitrine :
-// dashboard, physique, force, course ou hyrox.
+// dashboard, physique, force, course, hyrox ou hybride.
 (() => {
   const gated = Array.from(document.querySelectorAll("[data-requires-account]"));
   if (!gated.length) return;
@@ -31,6 +31,10 @@
       title: ["Ton programme HYROX,", "jusqu'à la ligne d'arrivée."],
       lead: "Analyse de tes splits, temps visé et date de course : le programme cible tes points faibles et s'organise jusqu'au jour J.",
     },
+    hybride: {
+      title: ["Ton programme Hybride,", "le plus exigeant."],
+      lead: "Course le matin, salle le soir, jusqu'à la date de ta course HYROX : un plan à deux séances par jour qui s'adapte à ta forme.",
+    },
   };
 
   const FEATURES = [
@@ -45,6 +49,7 @@
     ["force", "Force SBD", "Squat, développé, soulevé", "force.html"],
     ["course", "Course", "Du 5 km au marathon", "course.html"],
     ["hyrox", "HYROX", "Course hybride", "hyrox.html"],
+    ["hybride", "Hybride", "Course + salle", "hybride.html"],
   ];
 
   const el = (tag, className, text) => {

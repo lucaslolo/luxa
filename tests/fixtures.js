@@ -261,6 +261,7 @@ export const PAGES = [
   { path: "/force.html", title: /Programme force SBD/ },
   { path: "/course.html", title: /Plan de course/ },
   { path: "/hyrox.html", title: /Préparation HYROX/ },
+  { path: "/hybride.html", title: /Programme Hybride/ },
   { path: "/dashboard.html", title: /Dashboard performances/ },
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
@@ -344,4 +345,23 @@ export async function durationOf(scope, name) {
   return hours
     ? `${hours}:${pad(minutes)}:${pad(seconds)}`
     : `${minutes}:${pad(seconds)}`;
+}
+
+/**
+ * Remplit le questionnaire du programme Hybride (hybride.html) et le valide :
+ * course HYROX dans `days` jours, temps et chrono visés choisis dans les
+ * listes de durée.
+ */
+export async function validateHybrid(
+  page,
+  { days = 70, hyroxTime = "1:20:00", distance = "10", runTime = "45:00" } = {},
+) {
+  const form = page.locator("[data-program-questionnaire]");
+  await selectDuration(form, "Temps HYROX visé", hyroxTime);
+  await form.getByLabel("Distance course").selectOption(distance);
+  await selectDuration(form, "Chrono course visé", runTime);
+  await form.getByLabel("Date de la course").fill(inDays(days));
+  await form
+    .getByRole("button", { name: /Valider mon programme Hybride/ })
+    .click();
 }

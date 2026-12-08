@@ -1,4 +1,4 @@
-// Validation d'une séance : composant commun aux quatre programmes.
+// Validation d'une séance : composant commun aux cinq programmes.
 // Pour chaque exercice, l'athlète coche « objectif atteint » ; sinon il
 // indique ce qu'il a réellement fait (répétitions, charge, tours, temps).
 // Pour la course, il indique sa vitesse moyenne. Le résultat est enregistré
@@ -155,140 +155,159 @@
     );
     details.append(summary);
 
-    const form = el("form", "session-tracker-form");
-    form.noValidate = true;
-    form.append(
-      el(
-        "p",
-        "field-hint",
-        "Coche chaque objectif atteint. Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
-      ),
-    );
-    const list = el("ul", "session-tracker-list");
-    const rows = items.map((item, index) => {
-      const previous = saved?.items.find((entry) => entry.key === item.key) || null;
-      const li = el("li", "session-tracker-item");
-      uid += 1;
-      const checkId = `session-tracker-check-${uid}`;
-      const check = document.createElement("input");
-      check.type = "checkbox";
-      check.id = checkId;
-      check.checked = previous ? previous.done : true;
-      const checkLabel = el("label", "session-tracker-check");
-      checkLabel.htmlFor = checkId;
-      checkLabel.append(check, el("span", "", item.label), el("small", "", "objectif atteint"));
-      li.append(checkLabel);
-      const actual = el("div", "session-tracker-actual");
-      const fields = buildActualFields(item, previous);
-      actual.append(...fields);
-      li.append(actual);
-      // La vitesse de course reste visible ; les autres champs n'apparaissent
-      // qu'en cas d'objectif manqué.
-      const sync = () => {
-        actual.hidden = !fields.length || (item.kind !== "run" && check.checked);
-      };
-      check.addEventListener("change", sync);
-      sync();
-      list.append(li);
-      return { item, check, actual, index };
+    // Le formulaire n'est construit qu'à la première ouverture du bloc : un
+    // plan de 24 semaines compte des centaines de séances, et chaque
+    // recalcul du programme reconstruirait sinon tous leurs champs.
+    let built = false;
+    const ensureForm = () => {
+      if (built) return;
+      built = true;
+      details.append(buildForm());
+    };
+    // Le clic (souris, Entrée ou Espace sur le résumé) précède l'ouverture :
+    // le contenu est prêt avant d'être affiché. « toggle » couvre une
+    // ouverture par script.
+    summary.addEventListener("click", ensureForm);
+    details.addEventListener("toggle", () => {
+      if (details.open) ensureForm();
     });
-    form.append(list);
 
-    const actions = el("div", "session-tracker-actions");
-    const submit = el("button", "btn btn-primary", "Enregistrer la séance");
-    submit.type = "submit";
-    actions.append(submit);
-    if (saved) {
-      const reset = el("button", "btn btn-outline", "Annuler la validation");
-      reset.type = "button";
-      reset.addEventListener("click", () => {
-        pendingFocus = id;
-        Log.remove(program, plan, week, day);
-        announce(`${title} : validation annulée.`);
-      });
-      actions.append(reset);
-    }
-    const status = el("p", "dashboard-status session-tracker-status");
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-    form.append(actions, status);
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const results = [];
-      for (const { item, check, actual } of rows) {
-        const value = (name) => {
-          const input = actual.querySelector(`[name="${name}"]`);
-          return input instanceof HTMLInputElement ? input.value.trim() : "";
+    function buildForm() {
+      const form = el("form", "session-tracker-form");
+      form.noValidate = true;
+      form.append(
+        el(
+          "p",
+          "field-hint",
+          "Coche chaque objectif atteint. Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
+        ),
+      );
+      const list = el("ul", "session-tracker-list");
+      const rows = items.map((item, index) => {
+        const previous = saved?.items.find((entry) => entry.key === item.key) || null;
+        const li = el("li", "session-tracker-item");
+        uid += 1;
+        const checkId = `session-tracker-check-${uid}`;
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.id = checkId;
+        check.checked = previous ? previous.done : true;
+        const checkLabel = el("label", "session-tracker-check");
+        checkLabel.htmlFor = checkId;
+        checkLabel.append(check, el("span", "", item.label), el("small", "", "objectif atteint"));
+        li.append(checkLabel);
+        const actual = el("div", "session-tracker-actual");
+        const fields = buildActualFields(item, previous);
+        actual.append(...fields);
+        li.append(actual);
+        // La vitesse de course reste visible ; les autres champs n'apparaissent
+        // qu'en cas d'objectif manqué.
+        const sync = () => {
+          actual.hidden = !fields.length || (item.kind !== "run" && check.checked);
         };
-        const entry = { key: item.key, label: item.label, kind: item.kind, done: check.checked, target: item.target, actual: {} };
-        if (item.kind === "strength" && !check.checked) {
-          const reps = Number(value("reps"));
-          if (value("reps") === "" || !Number.isInteger(reps) || reps < 0 || reps > 200) {
-            status.textContent = `${item.label} : indique le nombre de répétitions réussies par série.`;
-            status.dataset.state = "error";
-            actual.querySelector('[name="reps"]')?.focus();
-            return;
-          }
-          entry.actual.reps = reps;
-          const load = Number(value("load"));
-          if (value("load") !== "" && Number.isFinite(load) && load > 0) entry.actual.load = load;
-        }
-        if (item.kind === "run") {
-          const raw = value("speed").replace(",", ".");
-          const speed = Number(raw);
-          if (raw !== "" && (!Number.isFinite(speed) || speed < 3 || speed > 30)) {
-            status.textContent = `${item.label} : la vitesse doit être comprise entre 3 et 30 km/h.`;
-            status.dataset.state = "error";
-            actual.querySelector('[name="speed"]')?.focus();
-            return;
-          }
-          if (raw === "" && !check.checked) {
-            status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
-            status.dataset.state = "error";
-            actual.querySelector('[name="speed"]')?.focus();
-            return;
-          }
-          if (raw !== "") entry.actual.speed = speed;
-        }
-        if (item.kind === "rounds" && !check.checked) {
-          const rounds = Number(value("rounds"));
-          if (value("rounds") === "" || !Number.isInteger(rounds) || rounds < 0) {
-            status.textContent = `${item.label} : indique le nombre de tours réalisés.`;
-            status.dataset.state = "error";
-            actual.querySelector('[name="rounds"]')?.focus();
-            return;
-          }
-          entry.actual.rounds = rounds;
-        }
-        if (item.kind === "time" && !check.checked) {
-          const seconds = parseClock(value("seconds"));
-          if (!seconds) {
-            status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
-            status.dataset.state = "error";
-            actual.querySelector('[name="seconds"]')?.focus();
-            return;
-          }
-          entry.actual.seconds = seconds;
-        }
-        results.push(entry);
-      }
-      try {
-        pendingFocus = id;
-        Log.record({ program, plan, week, day, title, items: results });
-        const done = results.filter((entry) => entry.done).length;
-        announce(
-          `${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
-        );
-      } catch (error) {
-        pendingFocus = null;
-        console.warn("Séance non enregistrée.", error);
-        status.textContent = "Impossible d'enregistrer la séance dans ce navigateur.";
-        status.dataset.state = "error";
-      }
-    });
+        check.addEventListener("change", sync);
+        sync();
+        list.append(li);
+        return { item, check, actual, index };
+      });
+      form.append(list);
 
-    details.append(form);
+      const actions = el("div", "session-tracker-actions");
+      const submit = el("button", "btn btn-primary", "Enregistrer la séance");
+      submit.type = "submit";
+      actions.append(submit);
+      if (saved) {
+        const reset = el("button", "btn btn-outline", "Annuler la validation");
+        reset.type = "button";
+        reset.addEventListener("click", () => {
+          pendingFocus = id;
+          Log.remove(program, plan, week, day);
+          announce(`${title} : validation annulée.`);
+        });
+        actions.append(reset);
+      }
+      const status = el("p", "dashboard-status session-tracker-status");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      form.append(actions, status);
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const results = [];
+        for (const { item, check, actual } of rows) {
+          const value = (name) => {
+            const input = actual.querySelector(`[name="${name}"]`);
+            return input instanceof HTMLInputElement ? input.value.trim() : "";
+          };
+          const entry = { key: item.key, label: item.label, kind: item.kind, done: check.checked, target: item.target, actual: {} };
+          if (item.kind === "strength" && !check.checked) {
+            const reps = Number(value("reps"));
+            if (value("reps") === "" || !Number.isInteger(reps) || reps < 0 || reps > 200) {
+              status.textContent = `${item.label} : indique le nombre de répétitions réussies par série.`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="reps"]')?.focus();
+              return;
+            }
+            entry.actual.reps = reps;
+            const load = Number(value("load"));
+            if (value("load") !== "" && Number.isFinite(load) && load > 0) entry.actual.load = load;
+          }
+          if (item.kind === "run") {
+            const raw = value("speed").replace(",", ".");
+            const speed = Number(raw);
+            if (raw !== "" && (!Number.isFinite(speed) || speed < 3 || speed > 30)) {
+              status.textContent = `${item.label} : la vitesse doit être comprise entre 3 et 30 km/h.`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="speed"]')?.focus();
+              return;
+            }
+            if (raw === "" && !check.checked) {
+              status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="speed"]')?.focus();
+              return;
+            }
+            if (raw !== "") entry.actual.speed = speed;
+          }
+          if (item.kind === "rounds" && !check.checked) {
+            const rounds = Number(value("rounds"));
+            if (value("rounds") === "" || !Number.isInteger(rounds) || rounds < 0) {
+              status.textContent = `${item.label} : indique le nombre de tours réalisés.`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="rounds"]')?.focus();
+              return;
+            }
+            entry.actual.rounds = rounds;
+          }
+          if (item.kind === "time" && !check.checked) {
+            const seconds = parseClock(value("seconds"));
+            if (!seconds) {
+              status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="seconds"]')?.focus();
+              return;
+            }
+            entry.actual.seconds = seconds;
+          }
+          results.push(entry);
+        }
+        try {
+          pendingFocus = id;
+          Log.record({ program, plan, week, day, title, items: results });
+          const done = results.filter((entry) => entry.done).length;
+          announce(
+            `${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
+          );
+        } catch (error) {
+          pendingFocus = null;
+          console.warn("Séance non enregistrée.", error);
+          status.textContent = "Impossible d'enregistrer la séance dans ce navigateur.";
+          status.dataset.state = "error";
+        }
+      });
+
+      return form;
+    }
 
     // Après un enregistrement, le programme est recalculé : on rend le focus
     // au bloc de la séance qui vient d'être validée.
@@ -310,21 +329,25 @@
     return "Dernière séance réussie : on continue la progression.";
   }
 
-  // Sur mobile, les séances d'une semaine deviennent un carrousel (une séance
-  // par écran, pastilles J1, J2… cochées une fois validées). Il s'ouvre sur la
-  // séance qui vient d'être enregistrée, sinon sur la première à faire.
-  // Sur ordinateur, la liste reste affichée normalement.
+  // Sur mobile, les séances d'une semaine deviennent un carrousel (un jour
+  // par écran, pastilles J1, J2… cochées une fois validées). Un jour peut
+  // contenir plusieurs séances (Hybride : matin et soir) : sa pastille n'est
+  // cochée que lorsqu'elles sont toutes validées. Le carrousel s'ouvre sur le
+  // jour de la séance qui vient d'être enregistrée, sinon sur le premier à
+  // faire. Sur ordinateur, la liste reste affichée normalement.
   function carousel(sessionList) {
     const days = Array.from(sessionList.children).filter((child) => child instanceof HTMLElement);
     if (days.length < 2) return sessionList;
     let start = -1;
     days.forEach((day, index) => {
       const title = day.querySelector("h5");
-      const tracker = day.querySelector(".session-tracker");
+      const trackers = Array.from(day.querySelectorAll(".session-tracker"));
       day.dataset.carouselShort = `J${index + 1}`;
       day.dataset.carouselLabel = title ? title.textContent.trim() : `Jour ${index + 1}`;
-      if (tracker?.classList.contains("is-logged")) day.dataset.carouselDone = "true";
-      if (tracker?.dataset.justSaved === "true") start = index;
+      if (trackers.length && trackers.every((tracker) => tracker.classList.contains("is-logged"))) {
+        day.dataset.carouselDone = "true";
+      }
+      if (trackers.some((tracker) => tracker.dataset.justSaved === "true")) start = index;
     });
     if (start === -1) start = Math.max(0, days.findIndex((day) => day.dataset.carouselDone !== "true"));
     sessionList.dataset.mobileCarousel = "program-days";

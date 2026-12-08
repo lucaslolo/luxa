@@ -1,4 +1,4 @@
-// Programme validé : verrou commun aux quatre programmes.
+// Programme validé : verrou commun aux cinq programmes.
 // Une fois le questionnaire validé, le programme est enregistré dans le
 // journal (LuxaTrainingLog.activate, synchronisé avec le compte). Le
 // questionnaire disparaît : on ne peut créer un nouveau programme qu'après

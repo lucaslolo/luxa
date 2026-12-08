@@ -10,8 +10,9 @@
   if (!section) return;
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
 
-  const PROGRAM_LABELS = { physique: "Physique", sbd: "Force SBD", running: "Course", hyrox: "HYROX" };
-  const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme" };
+  const KINDS = ["sbd", "running", "hyrox", "hybrid"];
+  const PROGRAM_LABELS = { physique: "Physique", sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
+  const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme", hybrid: "hybride.html#programme" };
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -106,6 +107,13 @@
       assessment.lifts.forEach((lift) => {
         report.append(progressRow(lift.label, lift.current / lift.target, `${formatKg(Math.round(lift.current * 2) / 2)} / ${formatKg(lift.target)}`));
       });
+    } else if (kind === "hybrid" && assessment) {
+      [
+        ["HYROX", assessment.hyrox],
+        [Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()), assessment.running],
+      ].forEach(([label, part]) => {
+        report.append(progressRow(label, part.target / part.current, `${Goals.formatClock(part.current)} → ${Goals.formatClock(part.target)}`));
+      });
     } else if (assessment) {
       report.append(progressRow(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", assessment.target / assessment.current, `${Goals.formatClock(assessment.current)} → ${Goals.formatClock(assessment.target)}`));
     } else {
@@ -160,6 +168,10 @@
     } else if (kind === "running") {
       field("distance").value = goal ? String(goal.distance) : "5";
       field("time").value = goal ? Goals.formatClock(goal.time) : "";
+    } else if (kind === "hybrid") {
+      field("hyroxTime").value = goal ? Goals.formatClock(goal.hyroxTime) : "";
+      field("distance").value = goal ? String(goal.distance) : "10";
+      field("runTime").value = goal ? Goals.formatClock(goal.runTime) : "";
     } else {
       field("time").value = goal ? Goals.formatClock(goal.time) : "";
     }
@@ -181,6 +193,17 @@
       if (!any) return { error: "Indique au moins une barre visée (squat, développé couché ou soulevé de terre).", field: "squat" };
       if (!date) return { error: "Indique la date visée.", field: "date" };
       return { goal };
+    }
+    if (kind === "hybrid") {
+      const hyroxTime = Goals.parseClock(value("hyroxTime"));
+      const distance = Number(value("distance"));
+      const km = Goals.RUN_DISTANCES[distance]?.meters / 1000;
+      const runTime = Goals.parseClock(value("runTime"));
+      if (!hyroxTime || hyroxTime < 2700 || hyroxTime > 4 * 3600) return { error: "Indique un temps visé entre 0:45:00 et 4:00:00 (format h:mm:ss).", field: "hyroxTime" };
+      if (distance !== 5 && distance !== 10) return { error: "Choisis une distance.", field: "distance" };
+      if (!runTime || runTime / km < 150 || runTime / km > 900) return { error: "Indique un chrono (min:s) correspondant à une allure entre 2:30 et 15:00 min/km.", field: "runTime" };
+      if (!date) return { error: "Indique la date de ta course.", field: "date" };
+      return { goal: { hyroxTime, distance, runTime, date } };
     }
     const time = Goals.parseClock(value("time"));
     if (kind === "running") {
@@ -255,12 +278,12 @@
 
   function renderAll() {
     renderStats();
-    ["sbd", "running", "hyrox"].forEach(renderLock);
-    ["sbd", "running", "hyrox"].forEach(renderReport);
+    KINDS.forEach(renderLock);
+    KINDS.forEach(renderReport);
     renderPhysique();
   }
 
-  ["sbd", "running", "hyrox"].forEach((kind) => {
+  KINDS.forEach((kind) => {
     fillForm(kind);
     bindForm(kind);
   });
@@ -270,7 +293,7 @@
     window.addEventListener(name, renderAll),
   );
   window.addEventListener("storage", (event) => {
-    if (event.key === Goals.STORAGE_KEY || event.key === null) ["sbd", "running", "hyrox"].forEach(fillForm);
+    if (event.key === Goals.STORAGE_KEY || event.key === null) KINDS.forEach(fillForm);
     renderAll();
   });
 })();

@@ -489,6 +489,34 @@ h3 {
   border-color: var(--lime);
 }
 
+/* Tablette : les six liens restent sur une ligne dans l'en-tête de 78 px
+   (logo, écarts et bouton de compte plus compacts). */
+@media (min-width: 761px) and (max-width: 960px) {
+  .header {
+    gap: 14px;
+  }
+
+  .brand img {
+    width: 96px;
+    height: 42px;
+  }
+
+  .nav {
+    gap: clamp(10px, 1.6vw, 16px);
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+
+  .nav a {
+    white-space: nowrap;
+  }
+
+  .header-cta {
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+}
+
 @media (max-width: 760px) {
   .header {
     height: 70px;

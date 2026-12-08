@@ -1,4 +1,4 @@
-// Encart « adapté à ton profil » des pages Course et HYROX :
+// Encart « adapté à ton profil » des pages Course, HYROX et Hybride :
 // rappelle les précautions qui découlent du profil saisi dans le Dashboard.
 (() => {
   const Profile = window.LuxaAthleteProfile;
@@ -29,6 +29,23 @@
         tips.push("HYROX : vise la catégorie Open et allonge la préparation avant de chercher un chrono.");
       if (flags.cardio)
         tips.push("HYROX : la course est très intense ; obtiens un avis médical avant de t'y préparer.");
+      return tips;
+    },
+    // Hybride : course chaque matin et salle chaque soir, jusqu'à une course HYROX.
+    hybride: (profile, flags) => {
+      const tips = [];
+      if (flags.knees)
+        tips.push("Hybride : remplace les fentes avec sac par des montées sur marche et les burpees broad jumps par des burpees sans saut ; garde les footings sur sol souple.");
+      if (flags.lowerBack)
+        tips.push("Hybride : réduis la charge du soulevé de terre, du sled pull et du farmers carry, et garde le dos neutre.");
+      if (flags.shoulders)
+        tips.push("Hybride : développé couché et wall balls en amplitude confortable, avec une balle plus légère si besoin.");
+      if (flags.lowImpact || flags.heavy)
+        tips.push("Hybride : deux séances par jour, c'est beaucoup d'impacts ; remplace un footing par du vélo si une articulation réagit.");
+      if (flags.senior)
+        tips.push("Hybride : ce volume demande une excellente récupération ; ajoute un jour de repos dès que la fatigue s'installe.");
+      if (flags.cardio)
+        tips.push("Hybride : ce programme est très intense ; obtiens un avis médical avant de commencer.");
       return tips;
     },
   };

@@ -5,6 +5,7 @@ import {
   inDays,
   SAMPLE_PROFILE,
   selectDuration,
+  validateHybrid,
 } from "./fixtures.js";
 
 // Le Dashboard et les programmes sont réservés aux membres connectés.
@@ -263,6 +264,13 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
         page
           .getByRole("button", { name: /Valider mon programme HYROX/ })
           .click(),
+    },
+    {
+      name: "Hybride",
+      path: "/hybride.html",
+      program: "hybrid",
+      results: "#hybrid-program-results",
+      validate: validateHybrid,
     },
   ];
 

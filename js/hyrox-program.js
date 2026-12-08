@@ -987,6 +987,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "hyrox",
     checklist: [
+      { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
       { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
     ],
@@ -1074,6 +1075,10 @@
 
   fillGoalForm();
   validateButton.addEventListener("click", () => {
+    if (Log.activeProgram("hybrid")) {
+      setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
+      return;
+    }
     if (!currentPerformance) {
       setStatus("Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton programme HYROX.", "info");
       return;

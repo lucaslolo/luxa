@@ -3,7 +3,7 @@
 // et les pages de programme lisent et écrivent la même clé localStorage.
 (() => {
   const STORAGE_KEY = "luxa-fit-goals-v1";
-  const KINDS = ["sbd", "running", "hyrox"];
+  const KINDS = ["sbd", "running", "hyrox", "hybrid"];
   const LIFTS = { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" };
   const DAY = 86400000;
   // Horizon maximal d'un objectif : au-delà de 24 semaines, mieux vaut fixer
@@ -102,11 +102,22 @@
       if (!Number.isInteger(time) || time < 2700 || time > 4 * 3600) return null;
       return { ...dates, time };
     }
+    if (kind === "hybrid") {
+      // Cap HYROX daté + chrono de course à pied (5 ou 10 km) menés de front.
+      const hyroxTime = Number(value.hyroxTime);
+      const distance = Number(value.distance);
+      const runTime = Number(value.runTime);
+      if (!Number.isInteger(hyroxTime) || hyroxTime < 2700 || hyroxTime > 4 * 3600) return null;
+      if (![5, 10].includes(distance) || !Number.isInteger(runTime)) return null;
+      const pace = runTime / (RUN_DISTANCES[distance].meters / 1000);
+      if (pace < 150 || pace > 900) return null;
+      return { ...dates, hyroxTime, distance, runTime };
+    }
     return null;
   }
 
   function loadAll() {
-    const empty = { sbd: null, running: null, hyrox: null };
+    const empty = { sbd: null, running: null, hyrox: null, hybrid: null };
     try {
       const serialized = localStorage.getItem(STORAGE_KEY);
       if (serialized === null) return empty;
@@ -136,7 +147,11 @@
         ? Object.keys(LIFTS).every((lift) => (previous[lift] || null) === (Number(value[lift]) || null))
         : kind === "running"
           ? previous.distance === Number(value.distance) && previous.time === Number(value.time)
-          : previous.time === Number(value.time));
+          : kind === "hybrid"
+            ? previous.hyroxTime === Number(value.hyroxTime) &&
+              previous.distance === Number(value.distance) &&
+              previous.runTime === Number(value.runTime)
+            : previous.time === Number(value.time));
     const start = sameTarget ? previous.start : today();
     // Seuls les réglages de préparation de la course sont repris de l'ancien
     // objectif ; un mouvement SBD laissé vide est bien retiré.
@@ -389,11 +404,22 @@
     return { kind: "hyrox", verdict, label: VERDICTS[verdict].label, current, projected, target: goal.time, planTarget: verdict === "irrealiste" ? Math.round(projected) : goal.time, suggestedDate, messages };
   }
 
+  // Hybride : HYROX et course à pied sont analysés séparément ; le verdict
+  // retenu est le plus prudent des deux.
+  function assessHybrid(goal, records) {
+    const hyrox = assessHyrox({ date: goal.date, start: goal.start, time: goal.hyroxTime }, records);
+    const running = assessRunning({ date: goal.date, start: goal.start, distance: goal.distance, time: goal.runTime }, records);
+    if (!hyrox || !running) return null;
+    const verdict = worst([hyrox.verdict, running.verdict]);
+    return { kind: "hybrid", verdict, label: VERDICTS[verdict].label, hyrox, running, messages: [...hyrox.messages, ...running.messages] };
+  }
+
   function assess(kind, goal, records) {
     if (!goal) return null;
     if (kind === "sbd") return assessSbd(goal, records);
     if (kind === "running") return assessRunning(goal, records);
     if (kind === "hyrox") return assessHyrox(goal, records);
+    if (kind === "hybrid") return assessHybrid(goal, records);
     return null;
   }
 

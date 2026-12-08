@@ -100,6 +100,56 @@ test.describe("Dashboard : améliorer mes performances", () => {
     );
     expect(await readStorage(page, GOALS_KEY)).toBeNull();
   });
+
+  test("Dashboard : objectif Hybride enregistré avec verdict", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="hybrid"]');
+    await selectDuration(card, "Temps HYROX visé", "1:20:00");
+    await card.getByLabel("Distance").selectOption("10");
+    await selectDuration(card, "Chrono course visé", "45:00");
+    await card.getByLabel("Date de la course").fill(inDays(84));
+    await card.getByRole("button", { name: /Enregistrer l'objectif/ }).click();
+
+    await expect(card.locator("[data-goal-status]")).toHaveAttribute(
+      "data-state",
+      "success",
+    );
+    await expect(card.locator(".goal-badge")).toHaveCount(1);
+    await expect(card.locator("progress")).toHaveCount(2);
+    await expect(
+      card.getByRole("progressbar", { name: "HYROX" }),
+    ).toBeVisible();
+    await expect(
+      card.getByRole("progressbar", { name: "10 km" }),
+    ).toBeVisible();
+    const goals = await readStorage(page, GOALS_KEY);
+    expect(goals.hybrid).toMatchObject({
+      hyroxTime: 4800,
+      distance: 10,
+      runTime: 2700,
+      date: inDays(84),
+    });
+  });
+
+  test("Dashboard : objectif Hybride verrouillé quand le programme est validé", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      [LOG_KEY]: {
+        sessions: [],
+        starts: {},
+        programs: { hybrid: { since: inDays(0), settings: {} } },
+      },
+    });
+    await page.goto("/dashboard.html");
+    const card = page.locator('[data-goal-card="hybrid"]');
+    await expect(card.locator('[data-goal-form="hybrid"]')).toBeHidden();
+    await expect(
+      card.getByRole("link", { name: "page Hybride" }),
+    ).toHaveAttribute("href", "hybride.html#programme");
+  });
 });
 
 test.describe("Suivi des séances", () => {

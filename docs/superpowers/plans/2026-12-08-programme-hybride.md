@@ -35,11 +35,13 @@
 ### Task 1: Données — programme et objectif `hybrid`
 
 **Files:**
+
 - Modify: `js/training-log.js` (`PROGRAMS`, `recentOneRepMax`)
 - Modify: `js/training-goals.js` (`KINDS`, `normalizeGoal`, `loadAll`, `save`, nouvelle `assessHybrid`, `assess`)
 - Test: `tests/hybrid.spec.js` (nouveau)
 
 **Interfaces:**
+
 - Produces: `LuxaTrainingLog.PROGRAMS` contient `"hybrid"`. `LuxaGoals.save("hybrid", { date, hyroxTime, distance, runTime })` → `{ date, start, hyroxTime, distance, runTime }`. `LuxaGoals.assess("hybrid", goal, records)` → `{ kind: "hybrid", verdict, label, hyrox, running, messages }` ou `null` si `assessHyrox` ou `assessRunning` renvoie `null`. `hyrox` et `running` sont les objets renvoyés par les deux analyses existantes ; `verdict` = le plus prudent (`worst`).
 
 - [ ] **Step 1: Écrire les tests (page `/dashboard.html`, `supabaseMode: "member"`, via `page.evaluate`)**
@@ -57,11 +59,13 @@
 ### Task 2: Dashboard — carte « Objectif Hybride »
 
 **Files:**
+
 - Modify: `dashboard.html` (nouvelle `article.coach-card` après la carte HYROX)
 - Modify: `js/goals-dashboard.js`
 - Test: `tests/coaching.spec.js`
 
 **Interfaces:**
+
 - Consumes: Task 1.
 - Produces: `[data-goal-card="hybrid"]` contenant `form[data-goal-form="hybrid"]` aux champs nommés `hyroxTime` (`data-duration="hms"`), `distance` (select 10 / 5, 10 par défaut), `runTime` (`data-duration="auto"`), `date` ; lien « Ouvrir mon programme Hybride » → `hybride.html#programme`. `data-carousel-short="Hybride"`, `data-carousel-label="Objectif Hybride"`.
 
@@ -76,12 +80,14 @@
 ### Task 3: Page `hybride.html` et intégration au site
 
 **Files:**
+
 - Create: `hybride.html` (squelette de `hyrox.html` : en-tête, hero, section `#programme` `data-requires-account="hybride"`, pied de page ; sans la section d'analyse des temps)
 - Modify: les 11 autres pages `*.html` (lien `Hybride` après `HYROX` dans `.nav` et dans la liste des programmes du pied de page ; `404.html` en `/hybride.html`)
 - Modify: `index.html` (5ᵉ `.program-card`, `aria-label="Les cinq programmes"`), `training.html` (lien `sport-program`), `compte.html` (lien de la liste des programmes), `js/account-gate.js` (`CONTEXTS.hybride`, `PROGRAMS`), `js/athlete-profile.js` (liste de liens l. ~387), `sitemap.xml` (`/hybride`)
 - Test: `tests/fixtures.js` (`PAGES`), `tests/access.spec.js`, `tests/responsive.spec.js`
 
 **Interfaces:**
+
 - Produces (markup consommé par Task 4) dans `#programme` : `[data-profile-notice][data-profile-context="hybride"]`, `[data-program-checklist]`, `[data-program-questionnaire]` contenant `select[data-hybrid-division]` (Open/Pro, label « Division »), `select[data-hybrid-gender]` (Homme/Femme, label « Catégorie »), `input[data-hybrid-hyrox-time]` (`data-duration="hms"`, label « Temps HYROX visé »), `select[data-hybrid-distance]` (label « Distance course »), `input[data-hybrid-run-time]` (`data-duration="auto"`, label « Chrono course visé »), `input[type=date][data-hybrid-date]` (label « Date de la course »), `button[data-hybrid-validate]` « Valider mon programme Hybride » ; `[data-program-lock]`, `p[data-hybrid-status][role=status][aria-live=polite]`, `#hybrid-program-results[aria-live=polite]`, puis une note de sécurité (volume très élevé, sommeil et alimentation, alléger si fatigue ou douleur). `<title>` contenant « Programme Hybride », canonical et `og:url` `https://luxa.lucaslolo1312.workers.dev/hybride`.
 - Ordre des scripts : celui de `hyrox.html`, sans `hyrox-dashboard.js`, `js/hybrid-program.js` à la place de `js/hyrox-program.js` (le fichier est créé en Task 4 ; dans cette tâche, ne pas encore ajouter la balise).
 
@@ -94,6 +100,7 @@
 ### Task 4: Générateur `js/hybrid-program.js`
 
 **Files:**
+
 - Create: `js/hybrid-program.js`
 - Modify: `js/session-tracker.js` (`carousel`)
 - Modify: `hybride.html` (balise `<script src="js/hybrid-program.js">`)
@@ -101,11 +108,13 @@
 - Test: `tests/hybrid.spec.js`, `tests/programs.spec.js` (tableau `CASES`)
 
 **Interfaces:**
+
 - Consumes: Tasks 1 et 3 ; `LuxaProgramLock.bind`, `LuxaSessionTracker.create/carousel/strengthNote`, `LuxaProgramWeekPicker.enhance`, `LuxaTrainingScience.vdot/paces/predict`, `LuxaGoals.currentRunTime/schedule/assess/save/load/clear`, `luxaFitPerformance.getPerformance`, `luxaHyroxRaceData.analyze`, `LuxaAthleteProfile.load/flags`.
-- Produces: séances du journal `program: "hybrid"`, `plan: schedule.plan`, `week`, `day = 2 × indexDuJour + (0 matin | 1 soir)`. Clés d'items : `hybrid-vma`, `hybrid-threshold`, `hybrid-race-pace`, `hybrid-long`, `hybrid-recovery-easy`, `hybrid-tuesday-easy` (les footings finissent par `-easy` pour être ignorés par `speedAdjustment`), `squat`, `bench`, `deadlift`, `station-<clé>`, `hybrid-rounds`, `hybrid-simulation`, `hybrid-mobility`, `hybrid-race`.
+- Produces: séances du journal `program: "hybrid"`, `plan: schedule.plan`, `week`, `day = 2 × indexDuJour + (0 matin | 1 soir)`. Clés d'items : `hybrid-vma`, `hybrid-threshold`, `hybrid-race-pace`, `hybrid-long-easy`, `hybrid-recovery-easy`, `hybrid-tuesday-easy` (la sortie longue et les footings finissent par `-easy` pour être ignorés par `speedAdjustment`), `squat`, `bench`, `deadlift`, `station-<clé>`, `hybrid-rounds`, `hybrid-simulation`, `hybrid-mobility`, `hybrid-race`.
 - `LuxaSessionTracker.carousel` : un jour est `data-carousel-done="true"` quand **tous** ses `.session-tracker` sont `is-logged` ; il démarre sur le jour qui contient un tracker `data-just-saved`. Les autres programmes (un tracker par jour) gardent leur comportement.
 
 **Règles à coder (spec, section « Le programme ») :**
+
 - Liste de prérequis (`checklist`) : chronos 5 et 10 km, 1RM squat / développé / soulevé, chrono HYROX (obligatoires, liens vers `dashboard.html#saisie` / `#sbd`) ; profil (optionnel). L'étape « Aucun programme Course ou HYROX en cours » est ajoutée en Task 5.
 - Modèle de semaines : `planTemplates(count)` identique à celui de `hyrox-program.js` (copie commentée, avec `STATIONS` et `RACE_WEIGHTS` copiés et commentés « même source que hyrox-program.js »). Clés de semaine : `build` (index 0–2, 4–5), `deload` (3), `simulation` (6), `taper` (7).
 - Progression dans une fourchette spec : `step = min(1, buildIndex / max(1, buildWeeks - 1))`, où `buildIndex` compte les semaines de charge écoulées. Valeur = `round(min + (max - min) × step)`. Fourchettes : VMA 5→8 × 1000 m ; seuil 3→5 × 2 km ; allure HYROX 5→8 × 1 km ; tours hybrides 5→8 ; footing du mardi 45→65 min ; footing du jeudi 40→55 min ; sortie longue 70→100 min ; squat 72,5→85 % ; soulevé de terre 70→82,5 %.
@@ -134,10 +143,12 @@
 ### Task 5: Exclusivité Hybride ↔ Course / HYROX
 
 **Files:**
+
 - Modify: `js/hybrid-program.js`, `js/running-program.js`, `js/hyrox-program.js`
 - Test: `tests/hybrid.spec.js`
 
 **Interfaces:**
+
 - Consumes: `LuxaTrainingLog.activeProgram(program)`.
 - Produces: dans chaque page, une étape de checklist obligatoire (Hybride : « Aucun programme Course ou HYROX en cours », lien vers la page active, action « Abandonner ce programme » ; Course et HYROX : « Aucun programme Hybride en cours », lien `hybride.html#programme`), et un refus à la validation : statut `error` « Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord <nom>. » (texte miroir sur Course / HYROX).
 
@@ -150,6 +161,7 @@
 ### Task 6: Documentation et vérification finale
 
 **Files:**
+
 - Modify: `CLAUDE.md` (12 pages, 5 programmes, contexte `hybride`, programme `hybrid` dans le journal, objectif `hybrid`, liste des fichiers de test avec `hybrid`), `README.md` (règles métier du programme Hybride : semaine type, progression, allures, exclusivité)
 
 - [ ] **Step 1:** Mettre à jour les deux documents.

@@ -78,6 +78,76 @@ test.describe("Responsive", () => {
     await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
   });
 
+  test("l'accueil : le lien Hybride tient dans l'en-tête", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/index.html");
+    await page.evaluate(() => document.fonts.ready);
+    const nav = page.locator(".header .nav");
+    if (isMobile) {
+      await page.locator(".menu-toggle").click();
+      await expect(nav.getByRole("link", { name: /Hybride$/ })).toBeVisible();
+      return;
+    }
+    await expect(nav.getByRole("link", { name: "Hybride" })).toBeVisible();
+    const fits = await page.evaluate(() => {
+      const header = document.querySelector(".header");
+      const nav = document.querySelector(".header .nav");
+      return {
+        header: header.scrollWidth <= header.clientWidth,
+        nav: nav.scrollWidth <= nav.clientWidth,
+      };
+    });
+    expect(fits).toEqual({ header: true, nav: true });
+  });
+
+  // Tablette (761 à 960 px) : la navigation complète reste sur une ligne.
+  for (const width of [761, 800, 960]) {
+    test(`tablette ${width} px : les liens de navigation tiennent sur une ligne`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(
+        isMobile,
+        "Largeur de tablette vérifiée sur les projets desktop.",
+      );
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ["/index.html", "/hybride.html"]) {
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        await expect(
+          page.getByRole("button", { name: "Ouvrir le menu" }),
+        ).toBeHidden();
+        const layout = await page.evaluate(() => {
+          const header = document.querySelector(".header");
+          const nav = header.querySelector(".nav");
+          const links = [...nav.querySelectorAll("a")];
+          // « HYROX » ne peut pas passer à la ligne : hauteur d'une ligne.
+          const oneLine = links
+            .find((link) => link.textContent.trim() === "HYROX")
+            .getBoundingClientRect().height;
+          return {
+            header: header.getBoundingClientRect().height,
+            navFits: nav.getBoundingClientRect().height <= header.clientHeight,
+            headerFits: header.scrollWidth <= header.clientWidth,
+            wrapped: links
+              .filter(
+                (link) => link.getBoundingClientRect().height > oneLine + 1,
+              )
+              .map((link) => link.textContent.trim()),
+          };
+        });
+        expect(layout, path).toEqual({
+          header: 78,
+          navFits: true,
+          headerFits: true,
+          wrapped: [],
+        });
+      }
+    });
+  }
+
   test("desktop : la navigation est visible sans menu burger", async ({
     page,
     isMobile,

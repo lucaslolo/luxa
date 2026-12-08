@@ -881,6 +881,10 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (Log.activeProgram("hybrid")) {
+      setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
+      return;
+    }
     goalTimeInput.value = goalTimeInput.value.trim();
     if (!form.reportValidity()) {
       setStatus("Vérifie les champs signalés avant de valider le plan.", "error");
@@ -1028,6 +1032,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "running",
     checklist: [
+      { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
       { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
       { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],

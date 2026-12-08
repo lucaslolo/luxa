@@ -22,7 +22,7 @@ Un test isolé : `npx playwright test tests/dashboard.spec.js --project=chromium
 **Site 100 % statique, sans build ni framework.** Il n'y a ni bundler ni transpilation : chaque fichier est servi tel quel.
 
 ```
-*.html                  11 pages (index, training, physique, force, course, hyrox, dashboard, compte, nutrition, mentalite, 404)
+*.html                  12 pages (index, training, physique, force, course, hyrox, hybride, dashboard, compte, nutrition, mentalite, 404)
 css/style.css           feuille unique (thème sombre / lime, responsive)
 js/*.js                 scripts navigateur classiques (pas de modules ES)
 assets/                 images optimisées (webp) et icônes
@@ -58,7 +58,7 @@ tests/                  tests Playwright de bout en bout
   - `window.LuxaExercises` (`exercise-library.js`), `window.LuxaTrainingScience` (`training-science.js`), `window.LuxaProgramWeekPicker`
   - `window.LuxaTrainingLog` (`training-log.js`) : journal des séances validées et calculs d'adaptation
   - `window.LuxaGoals` (`training-goals.js`) : objectifs datés et analyse de faisabilité
-  - `window.LuxaSessionTracker` (`session-tracker.js`) : bloc « Valider ma séance », commun aux quatre programmes
+  - `window.LuxaSessionTracker` (`session-tracker.js`) : bloc « Valider ma séance », commun aux cinq programmes
   - `window.LuxaProgramLock` (`program-lock.js`) : programme validé. Le bouton « Valider mon … » du questionnaire (`[data-program-questionnaire]`) appelle `LuxaTrainingLog.activate(programme, réglages)` ; le questionnaire est alors masqué (même après rechargement) et le bandeau `[data-program-lock]` propose « Abandonner le programme » (avec confirmation), seul moyen d'en recréer un. Un programme n'est affiché que s'il est validé. L'objectif daté du Dashboard est verrouillé tant que son programme est validé. Tant qu'aucun programme n'est validé, `[data-program-checklist]` liste ce qui est prêt et ce qui manque (profil, records, chronos) avec un lien vers le Dashboard ; après validation, la page défile jusqu'au bandeau (`lock.reveal()`).
   - `window.LuxaRankLevelUp` (`rank-levelup.js`, accueil et Dashboard) : animation « Niveau supérieur » d'un badge de rang. Sur l'accueil, un visiteur voit une démo (barres qui se remplissent, rang qui monte jusqu'à celui de l'auteur) ; un membre ne la voit pas. Au Dashboard, le bloc « Mes rangs » (`[data-member-ranks]`, rendu par `performance.js` avec le gabarit du membre) ne s'anime qu'à l'enregistrement d'une performance qui fait monter de rang, jamais au chargement ni à la synchronisation.
   - `window.LuxaAccount` (`account.js`) : compte et synchronisation
@@ -69,13 +69,14 @@ tests/                  tests Playwright de bout en bout
   - `luxafit:accountchange` : l'état du compte a changé
   - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit. `key: null` signifie « tout a changé » (déconnexion, changement de compte) : chaque module relit toutes ses données.
 - Durées (chronos, splits) : jamais saisies au clavier (pas de « : » sur un clavier numérique de téléphone). Un `<input type="text" data-duration="ms|hms|auto">` est remplacé à l'écran par des listes heures / minutes / secondes (`duration-picker.js`, aussi pour les champs créés plus tard) ; le champ masqué garde le même format et reçoit `input`/`change`. `data-duration-parts="ms"` retire la liste des heures. En test : `selectDuration` / `durationOf` de `tests/fixtures.js`.
-- Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`. Les règles métier sont décrites dans `README.md`.
-- Les quatre programmes ont la même structure (celle de Physique) : une carte par semaine, des séances « Jour N » avec leur tableau, puis « Valider ma séance ». Ils s'ouvrent sur la semaine en cours et se recalculent à chaque `luxafit:trainingchange`.
+- Générateurs de programmes : `physique-program.js`, `sbd-program.js`, `running-program.js` (VDOT), `hyrox-program.js`, `hybrid-program.js` (course le matin, salle le soir, jusqu'à une course HYROX datée). Les règles métier sont décrites dans `README.md`.
+- Les cinq programmes ont la même structure (celle de Physique) : une carte par semaine, des séances « Jour N » avec leur tableau, puis « Valider ma séance ». Ils s'ouvrent sur la semaine en cours et se recalculent à chaque `luxafit:trainingchange`. Hybride a **deux séances par jour** (« Matin · … » et « Soir · … », chacune avec son tableau et son « Valider ma séance ») ; l'identité d'une séance est `day = 2 × indexDuJour + (0 matin | 1 soir)`. Dans le carrousel mobile, une pastille est cochée quand **toutes** les séances à valider du jour sont enregistrées (`LuxaSessionTracker.carousel`).
+- **Exclusivité** : Hybride remplace Course et HYROX (sinon trois séances par jour). La checklist des pages Hybride, Course et HYROX contient l'étape « Aucun programme … en cours » (lien vers la page concernée) et la validation est refusée tant qu'un programme incompatible est actif.
 - Suivi intelligent : le Dashboard (section `#ameliorer`, `goals-dashboard.js`) et les pages lisent les **mêmes** objectifs et le **même** journal. Aucune donnée de programme n'est dupliquée.
 
 ### Espace membre et records de l'auteur
 
-- Le Dashboard et les programmes sont **réservés aux comptes connectés**. Les zones privées portent `data-requires-account="dashboard|physique|force|course|hyrox"` ; la feuille de style les masque tant que `account-gate.js` ne les a pas ouvertes (`data-account-open`). À leur place, une vitrine (`[data-account-gate]`, construite en `createElement`) présente LUXA FIT et renvoie vers `compte.html#inscription`.
+- Le Dashboard et les programmes sont **réservés aux comptes connectés**. Les zones privées portent `data-requires-account="dashboard|physique|force|course|hyrox|hybride"` ; la feuille de style les masque tant que `account-gate.js` ne les a pas ouvertes (`data-account-open`). À leur place, une vitrine (`[data-account-gate]`, construite en `createElement`) présente LUXA FIT et renvoie vers `compte.html#inscription`.
 - Les pages publiques racontent le parcours de l'auteur : hors de `[data-requires-account]`, `performance.js` affiche **toujours** `AUTHOR_RECORDS` et des seuils calculés pour 70 kg (homme). Les chronos de course de l'auteur (5 km, 10 km) et son poids (56 → 70 kg) ne sont plus affichés en chiffres sur les pages publiques : le récit les raconte en texte. Les données d'un visiteur n'apparaissent que dans les zones privées, et valent « — » / vide tant qu'il n'a rien saisi. Aucun programme ne retombe sur des valeurs par défaut.
 
 ## Données
@@ -84,15 +85,15 @@ tests/                  tests Playwright de bout en bout
 
 Chaque module lit et écrit dans le navigateur ; `account.js` synchronise avec le compte. **À la déconnexion, toutes ces clés sont effacées de l'appareil** (elles restent dans le compte) :
 
-| Clé                        | Contenu                                                                                                                   | Écrite par           |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `luxa-fit-profile-v1`      | profil (sexe, âge, poids, objectif, limitations…)                                                                         | `athlete-profile.js` |
-| `luxa-fit-performance-v1`  | bench / squat / deadlift (kg), 5 km / 10 km (`mm:ss`), semi / marathon facultatifs (`h:mm:ss` ou `""`), HYROX (`h:mm:ss`) | `performance.js`     |
-| `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                                                                 | `hyrox-race-data.js` |
-| `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                                                                           | `hyrox-program.js`   |
-| `luxa-fit-sync-meta-v1`    | horodatage des modifications locales par type, et `owner` (dernier compte)                                                | `account.js`         |
-| `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX (+ réglages du plan de course)                                                       | `training-goals.js`  |
-| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé), départ des blocs sans date et programmes validés (`programs`)                         | `training-log.js`    |
+| Clé                        | Contenu                                                                                                                     | Écrite par           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `luxa-fit-profile-v1`      | profil (sexe, âge, poids, objectif, limitations…)                                                                           | `athlete-profile.js` |
+| `luxa-fit-performance-v1`  | bench / squat / deadlift (kg), 5 km / 10 km (`mm:ss`), semi / marathon facultatifs (`h:mm:ss` ou `""`), HYROX (`h:mm:ss`)   | `performance.js`     |
+| `luxa-fit-hyrox-race-v1`   | splits HYROX (objet JSON)                                                                                                   | `hyrox-race-data.js` |
+| `luxa-fit-hyrox-target-v1` | rang HYROX visé                                                                                                             | `hyrox-program.js`   |
+| `luxa-fit-sync-meta-v1`    | horodatage des modifications locales par type, et `owner` (dernier compte)                                                  | `account.js`         |
+| `luxa-fit-goals-v1`        | objectifs datés SBD / course / HYROX / hybride (+ réglages du plan de course)                                               | `training-goals.js`  |
+| `luxa-fit-training-log-v1` | séances validées (prévu / réalisé, programmes dont `hybrid`), départ des blocs sans date et programmes validés (`programs`) | `training-log.js`    |
 
 Règles :
 
@@ -160,7 +161,7 @@ Règles :
 - La fixture fait échouer un test à la moindre exception JavaScript ou au moindre `console.error`. On ne filtre une erreur que de façon étroite et commentée, comme aujourd'hui pour l'interruption de `@view-transition` lors des navigations rapides.
 - Les polices Google sont remplacées par une feuille vide, sauf avec `test.use({ realFonts: true })`. Cette option est **obligatoire pour toute mesure de mise en page** : une police de secours est plus large et produit de faux débordements.
 - Projets : `chromium`, `firefox`, `webkit` (desktop 1280 px), `mobile-chrome` (Pixel 7, 412 px), `mobile-safari` (iPhone SE, 320 px). En mobile, les liens du menu ont une flèche décorative (« → HYROX ») et le menu fermé est masqué.
-- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `ranks` (rangs, semi et marathon), `levelup` (démo visiteur, passage de rang d'un membre), `access` (espace membre, vitrine, déconnexion), `account`, `responsive`.
+- Les fichiers de test se trouvent dans `tests/` : `navigation`, `dashboard`, `programs`, `coaching` (objectifs et suivi des séances), `hybrid` (programme Hybride), `ranks` (rangs, semi et marathon), `levelup` (démo visiteur, passage de rang d'un membre), `access` (espace membre, vitrine, déconnexion), `account`, `responsive`.
 
 ### Formatage
 
