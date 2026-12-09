@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080908" />
     <meta
       name="description"
-      content="LUXA FIT : mon parcours d'athlète hybride et des programmes personnalisés en musculation, force SBD, course à pied et HYROX, adaptés à ton profil."
+      content="LUXA FIT : de débutant à athlète hybride, mon parcours en musculation, force, course et HYROX. Ma méthode, proposée en programmes adaptés à ton profil, gratuits avec un compte."
     />
     <title>LUXA FIT — Musculation, force, course et HYROX</title>
     <link rel="canonical" href="https://luxa.lucaslolo1312.workers.dev/" />
@@ -14,7 +14,7 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:site_name" content="LUXA FIT" />
     <meta property="og:title" content="LUXA FIT — Musculation, force, course et HYROX" />
-    <meta property="og:description" content="LUXA FIT : mon parcours d'athlète hybride et des programmes personnalisés en musculation, force SBD, course à pied et HYROX, adaptés à ton profil." />
+    <meta property="og:description" content="LUXA FIT : de débutant à athlète hybride, mon parcours en musculation, force, course et HYROX. Ma méthode, proposée en programmes adaptés à ton profil, gratuits avec un compte." />
     <meta property="og:url" content="https://luxa.lucaslolo1312.workers.dev/" />
     <meta property="og:image" content="https://luxa.lucaslolo1312.workers.dev/assets/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -30,6 +30,9 @@
     <script>
       try {
         if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -55,6 +58,7 @@
             "url": "https://luxa.lucaslolo1312.workers.dev/",
             "name": "LUXA FIT",
             "inLanguage": "fr-FR",
+            "description": "De débutant à athlète hybride : mon parcours en musculation, force, course et HYROX, et ma méthode proposée en programmes adaptés à ton profil.",
             "publisher": {
               "@id": "https://luxa.lucaslolo1312.workers.dev/#organization"
             }
@@ -78,11 +82,16 @@
       <a class="brand" href="#accueil" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="#parcours">Mon parcours</a>
-        <a href="#piliers">Ce qui m'a aidé</a>
+        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
+        <a data-visitor-only href="#parcours">Mon parcours</a>
+        <a data-visitor-only href="#piliers">Ce qui m'a aidé</a>
+        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
+        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
+        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
         <a href="hyrox.html">HYROX</a>
         <a href="hybride.html">Hybride</a>
-        <a href="training.html">Programmes</a>
+        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
+        <a data-visitor-only href="training.html">Programmes</a>
         <a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -99,26 +108,59 @@
     </header>
 
     <main id="accueil">
-      <section class="hero hero-home">
+      <section class="member-home" id="mon-espace" data-requires-account="accueil" data-no-teaser aria-labelledby="member-home-title">
+        <div class="detail-page-hero member-home-hero">
+          <p class="eyebrow"><span class="dot"></span> Mon espace</p>
+          <h1 id="member-home-title">Bonjour.</h1>
+          <p>Ton objectif, tes rangs et tes programmes en cours, au même endroit.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="dashboard.html">Mon Dashboard <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="compte.html">Mon compte <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="dashboard-section member-home-body">
+          <p class="member-home-status" data-member-home-status role="status" aria-live="polite"></p>
+          <div class="member-home-grid">
+            <article class="dashboard-form coach-card member-home-goal" aria-labelledby="member-goal-title">
+              <p class="eyebrow">Objectif daté</p>
+              <h2 id="member-goal-title">Mon objectif</h2>
+              <div class="member-home-goal-body" data-member-goal></div>
+            </article>
+            <aside class="member-ranks" data-member-ranks aria-labelledby="member-ranks-title">
+              <div class="member-ranks-heading">
+                <h2 id="member-ranks-title">Mes rangs</h2>
+                <p>Calculés pour ton gabarit. Enregistre un nouveau record pour passer au rang supérieur.</p>
+                <a class="text-link" href="dashboard.html#saisie">Mettre à jour mes performances <span aria-hidden="true">↗</span></a>
+              </div>
+              <ul class="member-rank-list" data-member-ranks-list></ul>
+              <p class="member-ranks-status" data-member-ranks-status role="status" aria-live="polite"></p>
+            </aside>
+          </div>
+          <div class="member-home-programs" aria-labelledby="member-programs-title" role="group">
+            <h2 id="member-programs-title">Mon programme</h2>
+            <div data-member-programs></div>
+          </div>
+        </div>
+      </section>
+      <section data-visitor-only class="hero hero-home">
         <div class="hero-bg"></div>
         <div class="hero-content">
           <p class="eyebrow">
-            <span class="dot"></span> Journal d'un athlète hybride
+            <span class="dot"></span> De débutant à athlète hybride
           </p>
-          <h1>JE N'AI PAS<br />FINI DE<br /><em>PROGRESSER.</em></h1>
+          <h1>J'ÉTAIS DÉBUTANT.<br /><em>REGARDE OÙ J'EN SUIS.</em></h1>
           <p class="hero-copy">
-            J'ai construit ma force et appris à aimer courir. Aujourd'hui, je
-            rassemble ces expériences autour d'un nouveau défi : devenir un
-            athlète hybride.
+            4 ans de salle pour construire mon physique, puis la course, que je
+            détestais, puis l'HYROX. Tout ce qui m'a fait progresser, je l'ai
+            rassemblé dans une méthode, proposée sous forme de programmes.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#parcours"
-              >Découvrir mon parcours <span>↘</span></a
+            <a class="btn btn-primary" href="#transformation"
+              >Découvrir mon parcours <span aria-hidden="true">↘</span></a
             >
-            <a class="text-link" href="training.html"
-              >Les programmes <span>↗</span></a
+            <a class="text-link" href="#programmes"
+              >Voir les programmes <span aria-hidden="true">↘</span></a
             >
-            <a class="text-link" href="#hyrox">Objectif HYROX <span>↗</span></a>
           </div>
         </div>
         <div class="hero-visual" aria-label="Repères de mon parcours sportif">
@@ -145,7 +187,73 @@
           <div class="visual-bottom">DISCIPLINE / REPEAT / EVOLVE</div>
         </div>
       </section>
-      <section class="journey section" id="parcours">
+      <section
+        data-visitor-only
+        class="detail-columns transformation"
+        id="transformation"
+        aria-labelledby="transformation-title"
+      >
+        <div>
+          <p class="eyebrow">Mon parcours</p>
+          <h2 id="transformation-title">De débutant<br /><em>à athlète hybride.</em></h2>
+          <p class="section-intro">
+            D'où je suis parti, et où j'en suis aujourd'hui.
+          </p>
+        </div>
+        <div class="transformation-columns">
+          <div>
+            <h3>Au départ</h3>
+            <ul class="milestone-list">
+              <li>
+                <strong>Débutant</strong>
+                <p>
+                  Avant mes 4 ans de salle, j'étais débutant.
+                </p>
+              </li>
+              <li>
+                <strong>Je ne courais pas</strong>
+                <p>
+                  Il y a un an, je ne courais pas du tout. Et je détestais ça.
+                </p>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3>Aujourd'hui</h3>
+            <ul class="milestone-list">
+              <li>
+                <strong>4 ans de salle</strong>
+                <p>
+                  Un très bon physique, construit à la salle avant de
+                  commencer à courir.
+                </p>
+              </li>
+              <li>
+                <strong>J'aime courir</strong>
+                <p>
+                  La course est devenue un plaisir, au point d'avoir déjà couru
+                  50 kilomètres, hors compétition.
+                </p>
+              </li>
+              <li>
+                <strong>2 HYROX</strong>
+                <p>
+                  Un premier en duo mixte en 1h34, puis un second en solo open
+                  en 1h32.
+                </p>
+              </li>
+              <li>
+                <strong>Course et salle</strong>
+                <p>
+                  Je cours le matin, je m'entraîne à la salle le soir. Prochain
+                  cap : le niveau Elite 15 en HYROX.
+                </p>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <section data-visitor-only class="journey section" id="parcours">
         <div class="section-heading">
           <div>
             <p class="eyebrow">Le chemin parcouru</p>
@@ -539,10 +647,11 @@
         </div>
       </section>
 
-      <section class="pillars section" id="piliers">
+      <section data-visitor-only class="pillars section" id="piliers">
         <div class="section-heading">
           <div>
-            <h2>Ce qui m'a aidé<br /><em>à progresser.</em></h2>
+            <p class="eyebrow">Ce qui m'a aidé</p>
+            <h2>Trois piliers<br /><em>pour progresser.</em></h2>
           </div>
         </div>
         <ul class="pillar-list" aria-label="Les piliers pour progresser">
@@ -550,7 +659,7 @@
             <a class="pillar-row nutrition" href="nutrition.html">
               <img class="pillar-mark" src="assets/nutrition-mark.svg" alt="" width="56" height="56" decoding="async" />
               <h3>Nutrition</h3>
-              <p>De 56 à plus de 70 kg : ce que j'ai appris sur la prise de masse, la sèche et l'organisation des repas.</p>
+              <p>Ce que j'ai appris sur la prise de masse, la sèche et l'organisation des repas, pour construire mon physique.</p>
               <span class="pillar-go" aria-hidden="true">↗</span>
             </a>
           </li>
@@ -573,23 +682,23 @@
         </ul>
       </section>
 
-      <section class="programs-home section" id="programmes" aria-labelledby="programmes-title">
+      <section data-visitor-only class="programs-home section" id="programmes" aria-labelledby="programmes-title">
         <div class="section-heading">
           <div>
             <p class="eyebrow">Les programmes</p>
-            <h2 id="programmes-title">Un programme<br /><em>à ta mesure.</em></h2>
+            <h2 id="programmes-title">Toi aussi.<br /><em>Avec ma méthode.</em></h2>
           </div>
           <p>
-            Renseigne ton profil une fois : âge, objectif, matériel, douleurs.
-            Chaque programme s'adapte ensuite automatiquement et remplace les
-            exercices qui ne te conviennent pas.
+            La méthode qui m'a fait progresser, en cinq programmes. Chacun
+            s'adapte à ton profil, à ton niveau et à tes objectifs, et remplace
+            les exercices qui ne te conviennent pas.
           </p>
         </div>
 
         <ol class="program-steps" aria-label="Comment ça marche">
-          <li><span>01</span><strong>Ton profil</strong>Objectif, niveau, séances par semaine, muscle prioritaire.</li>
-          <li><span>02</span><strong>Tes repères</strong>1RM, chronos du 5 km au marathon, temps HYROX.</li>
-          <li><span>03</span><strong>Ton bloc</strong>Séances détaillées semaine par semaine, à imprimer.</li>
+          <li><span>01</span><strong>Crée ton compte</strong>Gratuit pour l'instant. Tu retrouves tout sur tes appareils.</li>
+          <li><span>02</span><strong>Renseigne ton profil</strong>Objectif, niveau, matériel, douleurs, et tes repères : 1RM, chronos, temps HYROX.</li>
+          <li><span>03</span><strong>Suis ton programme</strong>Séances détaillées semaine par semaine, à valider une à une.</li>
         </ol>
 
         <div class="program-grid" data-mobile-carousel="programs" data-mobile-carousel-start="0" aria-label="Les cinq programmes">
@@ -597,39 +706,40 @@
             <h3>Physique</h3>
             <p>Musculation par split adapté à tes séances, muscle prioritaire et double progression.</p>
             <span class="program-card-meta">4 semaines · 2 à 6 séances</span>
-            <span class="program-card-link">Voir mon programme <span aria-hidden="true">→</span></span>
+            <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="force.html#programme">
             <h3>Force SBD</h3>
             <p>Squat, développé couché, soulevé de terre : charges calculées sur tes 1RM et RPE cible.</p>
             <span class="program-card-meta">4 semaines · 3 ou 4 séances</span>
-            <span class="program-card-link">Générer mon bloc <span aria-hidden="true">→</span></span>
+            <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="course.html#programme">
             <h3>Course</h3>
             <p>Allures personnalisées à partir de tes chronos, du 5 km au marathon, jusqu'à la date de ta course.</p>
             <span class="program-card-meta">Plan par semaines · allures VDOT</span>
-            <span class="program-card-link">Construire mon plan <span aria-hidden="true">→</span></span>
+            <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="hyrox.html#programme">
             <h3>HYROX</h3>
             <p>Course, force et stations combinées, avec l'analyse de tes splits de course.</p>
             <span class="program-card-meta">8 semaines · 4 séances</span>
-            <span class="program-card-link">Préparer ma course <span aria-hidden="true">→</span></span>
+            <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="hybride.html#programme">
             <h3>Hybride</h3>
             <p>Course le matin, salle le soir, jusqu'à la date de ta course HYROX : le programme le plus exigeant.</p>
             <span class="program-card-meta">Jusqu'à ta course · 2 séances par jour</span>
-            <span class="program-card-link">Préparer mon HYROX <span aria-hidden="true">→</span></span>
+            <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
         </div>
 
         <div class="program-cta">
           <p>
-            <strong>Les programmes sont réservés aux membres.</strong> Crée ton
-            compte, renseigne ton profil une fois : chaque programme s'adapte
-            ensuite à toi, et tu le retrouves sur tous tes appareils.
+            <strong>Les programmes sont gratuits pour l'instant.</strong> Il te
+            suffit d'un compte : renseigne ton profil une fois, chaque
+            programme s'adapte ensuite à toi, et tu le retrouves sur tous tes
+            appareils.
           </p>
           <div class="program-cta-actions">
             <a class="btn btn-primary" href="compte.html#inscription">Créer mon compte <span aria-hidden="true">↗</span></a>
@@ -638,16 +748,16 @@
         </div>
       </section>
 
-      <section class="hyrox next-chapter section" id="hyrox">
+      <section data-visitor-only class="hyrox next-chapter section" id="hyrox">
         <div class="next-chapter-copy">
           <div class="hyrox-top">
             <span class="live-tag"><i></i> Objectif en cours</span>
           </div>
           <h2>Un nouveau défi.<br /><em>SUB 1H.</em></h2>
           <p class="hyrox-desc">
-            Après la force et la course, je me lance un nouveau défi : passer
-            sous l'heure en HYROX Solo Open. Je partage la préparation, les
-            séances et les progrès, étape par étape.
+            Deux HYROX déjà courus : en duo mixte en 1h34, puis en solo open
+            en 1h32. Prochain cap : le niveau Elite 15. Je partage la
+            préparation, les séances et les progrès, étape par étape.
           </p>
           <a class="btn btn-primary" href="hyrox.html"
             >Découvrir ma préparation <span>↗</span></a
@@ -668,7 +778,7 @@
         </div>
       </section>
 
-      <section class="socials section" id="youtube">
+      <section data-visitor-only class="socials section" id="youtube">
         <div class="socials-heading">
           <div>
             <p class="eyebrow">Suivre l'aventure</p>
@@ -729,20 +839,25 @@
           <a class="brand" href="#accueil" aria-label="LUXA FIT — Accueil"
             ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
           /></a>
-          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
         </div>
         <nav class="footer-nav" aria-label="Plan du site">
-          <div>
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
             <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
-          <div>
+          <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
             <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>
@@ -756,10 +871,18 @@
       </div>
     </footer>
     <script src="js/performance.js"></script>
+    <script src="js/athlete-profile.js"></script>
+    <script src="js/training-log.js"></script>
+    <script src="js/training-goals.js"></script>
+    <script src="js/nutrition-data.js"></script>
+    <script src="js/nutrition-science.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/rank-levelup.js"></script>
+    <script src="js/training-science.js"></script>
+    <script src="js/member-home.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

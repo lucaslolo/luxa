@@ -37,8 +37,10 @@ test.describe("Passage de rang : membre", () => {
     page,
   }) => {
     await page.goto("/index.html");
+    await expect(page.locator('html[data-account="member"]')).toBeAttached();
     const card = page.locator('[data-rank-system="strength"]');
-    await card.scrollIntoViewIfNeeded();
+    // Les rangs de l'auteur font partie de l'univers visiteur : masqués ici.
+    await expect(card).toBeHidden();
     await page.waitForTimeout(1500);
     await expect(card.locator(".rank-levelup-chip")).toHaveCount(0);
     await expect(card).not.toHaveClass(/is-rank-demo/);

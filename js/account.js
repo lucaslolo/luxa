@@ -24,10 +24,18 @@
     hyroxTarget: "luxa-fit-hyrox-target-v1",
     goals: "luxa-fit-goals-v1",
     log: "luxa-fit-training-log-v1",
+    nutrition: "luxa-fit-nutrition-v1",
     meta: "luxa-fit-sync-meta-v1",
   };
-  // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql.
-  const EXTRA_TABLES = { goals: "training_goals", log: "training_log" };
+  // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
+  // (objectifs, journal) et 20261209000000_nutrition.sql (nutrition).
+  const EXTRA_TABLES = { goals: "training_goals", log: "training_log", nutrition: "nutrition" };
+  const EXTRA_MIGRATIONS = {
+    goals: ["Objectifs et séances non synchronisés", "20261207000000_goals_training_log.sql"],
+    log: ["Objectifs et séances non synchronisés", "20261207000000_goals_training_log.sql"],
+    nutrition: ["Nutrition non synchronisée", "20261209000000_nutrition.sql"],
+  };
+  const warnedMigrations = new Set();
   const configured = Boolean(CONFIG.url && CONFIG.anonKey);
 
   const state = {
@@ -263,25 +271,27 @@
 
   // Tant que la migration des objectifs n'est pas exécutée, ces tables
   // n'existent pas : objectifs et séances restent alors sur l'appareil.
-  let extrasAvailable = true;
+  // Chaque table est gardée à part : l'absence de l'une ne coupe pas les autres.
+  const unavailableExtras = new Set();
   function isMissingTable(error) {
     const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
     return /PGRST205|42P01|could not find the table|does not exist/i.test(text);
   }
-  async function guardExtra(task) {
-    if (!extrasAvailable) return;
+  async function guardExtra(kind, task) {
+    if (unavailableExtras.has(kind)) return;
     try {
       await task();
     } catch (error) {
       if (!isMissingTable(error)) throw error;
-      extrasAvailable = false;
-      console.warn(
-        "Objectifs et séances non synchronisés : exécute supabase/migrations/20261207000000_goals_training_log.sql dans Supabase.",
-      );
+      unavailableExtras.add(kind);
+      const [label, file] = EXTRA_MIGRATIONS[kind];
+      if (warnedMigrations.has(file)) return;
+      warnedMigrations.add(file);
+      console.warn(`${label} : exécute supabase/migrations/${file} dans Supabase.`);
     }
   }
   function pullExtra(kind) {
-    return guardExtra(async () => {
+    return guardExtra(kind, async () => {
       const row = await check(
         client.from(EXTRA_TABLES[kind]).select("data, updated_at").eq("user_id", state.user.id).maybeSingle(),
       );
@@ -294,7 +304,7 @@
     });
   }
   function pushExtra(kind) {
-    return guardExtra(async () => {
+    return guardExtra(kind, async () => {
       const data = readJson(KEYS[kind]);
       if (!data || typeof data !== "object") return;
       await check(client.from(EXTRA_TABLES[kind]).upsert({ user_id: state.user.id, data }));
@@ -378,6 +388,7 @@
   window.addEventListener("luxafit:hyroxchange", () => schedule("hyrox", pushHyrox));
   window.addEventListener("luxafit:goalchange", () => schedule("goals", () => pushExtra("goals")));
   window.addEventListener("luxafit:trainingchange", () => schedule("log", () => pushExtra("log")));
+  window.addEventListener("luxafit:nutritionchange", () => schedule("nutrition", () => pushExtra("nutrition")));
 
   // ---- Session -------------------------------------------------------------
   async function setUser(user) {
@@ -473,8 +484,8 @@
         check(client.from("performances").delete().eq("user_id", id)),
         check(client.from("performance_history").delete().eq("user_id", id)),
         check(client.from("hyrox_race_data").delete().eq("user_id", id)),
-        ...Object.values(EXTRA_TABLES).map((table) =>
-          guardExtra(() => check(client.from(table).delete().eq("user_id", id))),
+        ...Object.entries(EXTRA_TABLES).map(([kind, table]) =>
+          guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id))),
         ),
         check(
           client

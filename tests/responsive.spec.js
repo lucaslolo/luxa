@@ -78,6 +78,35 @@ test.describe("Responsive", () => {
     await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
   });
 
+  test("menu mobile membre : les 7 liens sont atteignables, sans débordement", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Menu burger réservé aux écrans étroits.");
+    await page.goto("/dashboard.html");
+    await expect(page.locator('html[data-account="member"]')).toBeAttached();
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator(".menu-toggle").click();
+    const nav = page.locator(".nav");
+    for (const name of [
+      "Accueil",
+      "Physique",
+      "Force",
+      "Course",
+      "HYROX",
+      "Hybride",
+      "Dashboard",
+    ]) {
+      const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeInViewport();
+    }
+    const fits = await nav.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    );
+    expect(fits).toBe(true);
+  });
+
   test("l'accueil : le lien Hybride tient dans l'en-tête", async ({
     page,
     isMobile,
@@ -102,47 +131,62 @@ test.describe("Responsive", () => {
     expect(fits).toEqual({ header: true, nav: true });
   });
 
-  // Tablette (761 à 960 px) : la navigation complète reste sur une ligne.
-  for (const width of [761, 800, 960]) {
-    test(`tablette ${width} px : les liens de navigation tiennent sur une ligne`, async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(
-        isMobile,
-        "Largeur de tablette vérifiée sur les projets desktop.",
-      );
-      await page.setViewportSize({ width, height: 900 });
-      for (const path of ["/index.html", "/hybride.html"]) {
-        await page.goto(path);
-        await page.evaluate(() => document.fonts.ready);
-        await expect(
-          page.getByRole("button", { name: "Ouvrir le menu" }),
-        ).toBeHidden();
-        const layout = await page.evaluate(() => {
-          const header = document.querySelector(".header");
-          const nav = header.querySelector(".nav");
-          const links = [...nav.querySelectorAll("a")];
-          // « HYROX » ne peut pas passer à la ligne : hauteur d'une ligne.
-          const oneLine = links
-            .find((link) => link.textContent.trim() === "HYROX")
-            .getBoundingClientRect().height;
-          return {
-            header: header.getBoundingClientRect().height,
-            navFits: nav.getBoundingClientRect().height <= header.clientHeight,
-            headerFits: header.scrollWidth <= header.clientWidth,
-            wrapped: links
-              .filter(
-                (link) => link.getBoundingClientRect().height > oneLine + 1,
-              )
-              .map((link) => link.textContent.trim()),
-          };
-        });
-        expect(layout, path).toEqual({
-          header: 78,
-          navFits: true,
-          headerFits: true,
-          wrapped: [],
+  // Tablette (761 à 960 px) : la navigation complète reste sur une ligne,
+  // dans les deux univers (6 liens visiteur, 7 liens membre).
+  for (const [universe, mode] of [
+    ["membre", "member"],
+    ["visiteur", "fake"],
+  ]) {
+    test.describe(`navigation ${universe}`, () => {
+      test.use({ supabaseMode: mode });
+      for (const width of [761, 800, 960]) {
+        test(`tablette ${width} px (${universe}) : les liens de navigation tiennent sur une ligne`, async ({
+          page,
+          isMobile,
+        }) => {
+          test.skip(
+            isMobile,
+            "Largeur de tablette vérifiée sur les projets desktop.",
+          );
+          await page.setViewportSize({ width, height: 900 });
+          for (const path of ["/index.html", "/hybride.html"]) {
+            await page.goto(path);
+            await expect(
+              page.locator(
+                `html[data-account="${mode === "member" ? "member" : "visitor"}"]`,
+              ),
+            ).toBeAttached();
+            await page.evaluate(() => document.fonts.ready);
+            await expect(
+              page.getByRole("button", { name: "Ouvrir le menu" }),
+            ).toBeHidden();
+            const layout = await page.evaluate(() => {
+              const header = document.querySelector(".header");
+              const nav = header.querySelector(".nav");
+              const links = [...nav.querySelectorAll("a")];
+              // « HYROX » ne peut pas passer à la ligne : hauteur d'une ligne.
+              const oneLine = links
+                .find((link) => link.textContent.trim() === "HYROX")
+                .getBoundingClientRect().height;
+              return {
+                header: header.getBoundingClientRect().height,
+                navFits:
+                  nav.getBoundingClientRect().height <= header.clientHeight,
+                headerFits: header.scrollWidth <= header.clientWidth,
+                wrapped: links
+                  .filter(
+                    (link) => link.getBoundingClientRect().height > oneLine + 1,
+                  )
+                  .map((link) => link.textContent.trim()),
+              };
+            });
+            expect(layout, path).toEqual({
+              header: 78,
+              navFits: true,
+              headerFits: true,
+              wrapped: [],
+            });
+          }
         });
       }
     });

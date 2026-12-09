@@ -5,7 +5,7 @@
 // navigateur (localStorage), sans compte nécessaire.
 (() => {
   const STORAGE_KEY = "luxa-fit-training-log-v1";
-  const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid"];
+  const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition"];
   const KINDS = ["strength", "run", "rounds", "time", "check"];
   const MAX_SESSIONS = 400;
 
@@ -176,6 +176,18 @@
     return { since, settings: { ...active.settings } };
   }
 
+  // Fusionne des réglages dans ceux du programme validé, sans toucher à la date
+  // de validation ni au départ du bloc. Renvoie null si le programme n'est pas validé.
+  function updateSettings(program, settings = {}) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return null;
+    const updated = { since: active.since, settings: normalizeSettings({ ...active.settings, ...settings }) };
+    writeState({ ...state, programs: { ...state.programs, [program]: updated } });
+    emit({ program });
+    return { since: updated.since, settings: { ...updated.settings } };
+  }
+
   // Abandonne le programme en cours. Les séances validées restent dans
   // l'historique, sauf celles d'un programme validé le jour même (« plan ») :
   // un nouveau programme créé aujourd'hui aurait le même identifiant.
@@ -332,6 +344,50 @@
     return last && !last.done && last.actual.rounds ? last.actual.rounds : null;
   }
 
+  // Verdict d'une séance d'après ses objectifs atteints : tous -> réussie,
+  // au moins la moitié -> partielle, sinon ratée.
+  function sessionVerdict(session) {
+    const items = Array.isArray(session?.items) ? session.items : [];
+    const done = items.filter((item) => item.done).length;
+    if (items.length && done === items.length) return "reussie";
+    return items.length && done >= Math.ceil(items.length / 2) ? "partielle" : "ratee";
+  }
+
+  // Écart trop grand : sur les 3 dernières séances du plan (hors footings
+  // faciles et mobilité), au moins 2 ratées ou vitesse moyenne sous 95 % du
+  // prévu. « sinceCount » = nombre de séances du plan (toutes, triées par
+  // date) déjà validées au dernier choix : seules les séances prises en compte
+  // qui viennent après sont nouvelles. Il en faut au moins 2, dont au moins
+  // une ratée (ou une vitesse moyenne sous 95 % sur ces seules séances), pour
+  // que l'alerte revienne : une fenêtre qui ne contient que d'anciens échecs,
+  // des footings faciles ou de la mobilité ne la rouvre pas.
+  function struggle(program, plan, sinceCount = 0) {
+    const sessions = list(program, plan).sort((a, b) => a.date.localeCompare(b.date));
+    const counts = (item) => !item.key.endsWith("-easy") && item.kind !== "check";
+    const isConsidered = (session) => session.items.some(counts);
+    const failedIn = (group) => group.filter((session) => sessionVerdict(session) === "ratee").length;
+    const ratioIn = (group) =>
+      average(
+        group
+          .flatMap((session) => session.items)
+          .filter((item) => counts(item) && item.kind === "run")
+          .map(speedRatio)
+          .filter((value) => value !== null),
+      );
+    const considered = sessions.filter(isConsidered).slice(-3);
+    const failed = failedIn(considered);
+    const ratio = ratioIn(considered);
+    const total = sessions.length;
+    const since = Number.isInteger(sinceCount) && sinceCount > 0 ? sinceCount : 0;
+    const fresh = sessions.slice(since).filter(isConsidered);
+    const freshFailed = failedIn(fresh);
+    const freshRatio = ratioIn(fresh);
+    const gap = considered.length === 3 && (failed >= 2 || (ratio !== null && ratio < 0.95));
+    const freshGap = fresh.length >= 2 && (freshFailed >= 1 || (freshRatio !== null && freshRatio < 0.95));
+    const tooHard = gap && (since === 0 || freshGap);
+    return { tooHard, ratio, failed, considered: considered.length, total, fresh: fresh.length, freshFailed, freshRatio };
+  }
+
   // Statistiques globales pour le Dashboard.
   function stats(now = new Date()) {
     const sessions = readAll();
@@ -405,7 +461,10 @@
     hasCycle,
     activeProgram,
     activate,
+    updateSettings,
     abandon,
+    sessionVerdict,
+    struggle,
     stats,
   });
 })();

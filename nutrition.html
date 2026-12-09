@@ -30,6 +30,9 @@
     <script>
       try {
         if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -48,11 +51,16 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html#parcours">Mon parcours</a>
-        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
+        <a data-visitor-only href="index.html#parcours">Mon parcours</a>
+        <a data-visitor-only href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
+        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
+        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
         <a href="hyrox.html">HYROX</a>
         <a href="hybride.html">Hybride</a>
-        <a href="training.html">Programmes</a>
+        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
+        <a data-visitor-only href="training.html">Programmes</a>
         <a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -68,7 +76,22 @@
       </button>
     </header>
     <main id="contenu">
-      <section class="detail-page-hero">
+      <section class="detail-page-hero" data-requires-account="nutrition" data-no-teaser>
+        <p class="eyebrow">
+          <span class="dot"></span> Nutrition · ton espace
+        </p>
+        <h1>Ton programme Nutrition.</h1>
+        <p>
+          Ta cible du jour en calories et en macros, et un menu de 4 repas
+          adapté à ton objectif, à tes allergies et à tes pesées.
+        </p>
+        <div class="hero-actions">
+          <a class="text-link" href="dashboard.html"
+            >Mon Dashboard <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section data-visitor-only class="detail-page-hero">
         <p class="eyebrow">
           <span class="dot"></span> Nutrition · mon approche
         </p>
@@ -79,15 +102,68 @@
           les leçons tirées de mon expérience.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#approche"
-            >Explorer mon approche <span>↓</span></a
+          <a class="btn btn-primary" href="#programme"
+            >Commencer mon programme <span>↓</span></a
           >
           <a class="text-link" href="#physique"
             >Mon parcours de 56 à plus de 70 kg <span>↓</span></a
           >
         </div>
       </section>
-      <section class="detail-columns" id="approche">
+      <section class="text-panel" data-visitor-only aria-labelledby="nutrition-offer-title">
+        <p class="eyebrow">Le programme</p>
+        <h2 id="nutrition-offer-title">Ta cible du jour.<br /><em>Tes quatre repas.</em></h2>
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Le programme Nutrition">
+          <article class="lesson-card">
+            <b>Pour qui</b>
+            <p>
+              Tu veux prendre du muscle, sécher ou stabiliser ton poids, sans
+              compter chaque aliment.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Ce que tu reçois</b>
+            <p>
+              Ta cible du jour en calories et en macros, et un menu de 4 repas
+              avec les quantités adaptées.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Comment il s&#39;adapte</b>
+            <p>
+              Tes pesées ajustent tes calories toutes les deux semaines, et tes
+              allergies écartent les plats interdits.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="text-panel program-section" id="programme" data-requires-account="nutrition">
+        <p class="eyebrow">Ton programme</p>
+        <h2>Ta cible du jour,<br /><em>ton menu.</em></h2>
+        <p class="detail-body">
+          Ton programme part de ton profil, de ton objectif et de ton poids
+          cible. Il calcule tes calories et tes macros, puis les ajuste avec tes
+          pesées.
+        </p>
+        <div data-program-checklist hidden></div>
+        <div class="nutrition-questionnaire" data-program-questionnaire></div>
+        <div data-program-lock hidden></div>
+        <p
+          class="dashboard-status"
+          data-nutrition-status
+          role="status"
+          aria-live="polite"
+        ></p>
+        <div class="nutrition-target" data-nutrition-target></div>
+        <div class="nutrition-menu" data-nutrition-menu></div>
+        <div class="nutrition-weigh" data-nutrition-weigh></div>
+        <p class="small-note sbd-program-note">
+          Ces repères sont indicatifs et ne remplacent pas l'avis d'un
+          professionnel de santé. En cas de doute, de maladie ou de grossesse,
+          demande conseil avant de changer ton alimentation.
+        </p>
+      </section>
+      <section data-visitor-only class="detail-columns" id="approche">
         <div>
           <p class="eyebrow">Partir de l'objectif</p>
           <h2>Une approche<br /><em>qui a du sens.</em></h2>
@@ -109,7 +185,7 @@
           </p>
         </div>
       </section>
-      <section class="text-panel">
+      <section data-visitor-only class="text-panel">
         <p class="eyebrow">Ce que j'essaie de garder en tête</p>
         <h2>Des repères simples.<br /><em>Une routine durable.</em></h2>
         <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Les principes">
@@ -136,7 +212,7 @@
           </article>
         </div>
       </section>
-      <section class="detail-columns" id="physique">
+      <section data-visitor-only class="detail-columns" id="physique">
         <div>
           <p class="eyebrow">Mon retour d'expérience</p>
           <h2>56 kg → 70 kg.<br /><em>Le contexte compte.</em></h2>
@@ -175,7 +251,7 @@
           </p>
         </div>
       </section>
-      <section class="text-panel">
+      <section data-visitor-only class="text-panel">
         <p class="eyebrow">Transparence</p>
         <h2>Du vécu, pas des chiffres<br /><em>inventés.</em></h2>
         <p class="detail-body">
@@ -189,13 +265,22 @@
           remplacent pas les conseils d'un professionnel de santé.
         </div>
       </section>
-      <section class="detail-cta">
+      <section data-visitor-only class="detail-cta">
         <div>
           <p class="eyebrow">À découvrir aussi</p>
           <h2>La nutrition n'est<br /><em>qu'une partie du parcours.</em></h2>
         </div>
         <a class="btn btn-primary" href="training.html"
           >Voir tous les programmes <span>↗</span></a
+        >
+      </section>
+      <section class="detail-cta" data-requires-account="menu" data-no-teaser>
+        <div>
+          <p class="eyebrow">Ton suivi</p>
+          <h2>Tes pesées,<br /><em>tes progrès.</em></h2>
+        </div>
+        <a class="btn btn-primary" href="dashboard.html"
+          >Mon Dashboard <span>↗</span></a
         >
       </section>
     </main>
@@ -205,20 +290,25 @@
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
             ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
           /></a>
-          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
         </div>
         <nav class="footer-nav" aria-label="Plan du site">
-          <div>
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
             <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
-          <div>
+          <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
             <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>
@@ -231,9 +321,17 @@
         <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
       </div>
     </footer>
+    <script src="js/athlete-profile.js"></script>
+    <script src="js/nutrition-data.js"></script>
+    <script src="js/nutrition-science.js"></script>
+    <script src="js/meal-library.js"></script>
+    <script src="js/training-log.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/program-lock.js"></script>
+    <script src="js/nutrition-program.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

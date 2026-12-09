@@ -19,6 +19,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * `member` : une session est ouverte (compte « membre@luxa.test ») et les
  * tables sont simulées en mémoire, vides au chargement de chaque page.
  * La déconnexion est mémorisée dans sessionStorage pour la suite du test.
+ * `window.__fakeSupabaseMissing = ["nutrition"]` (à poser dans un init script)
+ * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -41,6 +43,14 @@ function installFakeSupabase({ member = false } = {}) {
       filters.every(([column, value]) => row[column] === value);
     const run = () => {
       const now = new Date().toISOString();
+      if ((window.__fakeSupabaseMissing || []).includes(table))
+        return {
+          data: null,
+          error: {
+            code: "PGRST205",
+            message: `Could not find the table 'public.${table}' in the schema cache`,
+          },
+        };
       if (action === "upsert") {
         const key = "id" in payload ? "id" : "user_id";
         const existing = rows.find((row) => row[key] === payload[key]);
@@ -97,7 +107,7 @@ function installFakeSupabase({ member = false } = {}) {
         const result = run();
         return Promise.resolve({
           data: result.data ? result.data[0] || null : null,
-          error: null,
+          error: result.error,
         });
       },
       then(resolve, reject) {

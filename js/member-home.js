@@ -1,0 +1,275 @@
+// Accueil membre (index.html, section #mon-espace) : l'univers du membre
+// connecté, sans rien de l'auteur. Salutation, objectif daté le plus proche,
+// rangs (rendus par performance.js dans [data-member-ranks]) et programmes
+// validés avec l'accès à la prochaine séance.
+// Aucune donnée propre : tout vient de LuxaAccount, LuxaGoals, LuxaTrainingLog
+// et luxaFitPerformance, les mêmes sources que le Dashboard et les programmes.
+(() => {
+  const section = document.querySelector("#mon-espace");
+  if (!section) return;
+  const Goals = window.LuxaGoals;
+  const Log = window.LuxaTrainingLog;
+  if (!Goals || !Log) throw new Error("L'accueil membre nécessite js/training-goals.js et js/training-log.js.");
+
+  const DAY = 86400000;
+  // Programme -> nom, page et type d'objectif daté associé.
+  const PROGRAMS = [
+    { key: "physique", name: "Physique", page: "physique.html", goal: null, text: "Musculation personnalisée" },
+    { key: "sbd", name: "Force SBD", page: "force.html", goal: "sbd", text: "Squat, développé, soulevé" },
+    { key: "running", name: "Course", page: "course.html", goal: "running", text: "Du 5 km au marathon" },
+    { key: "hyrox", name: "HYROX", page: "hyrox.html", goal: "hyrox", text: "Course hybride" },
+    { key: "hybrid", name: "Hybride", page: "hybride.html", goal: "hybrid", text: "Course le matin, salle le soir" },
+    { key: "nutrition", name: "Nutrition", page: "nutrition.html", goal: null, text: "Plan alimentaire" },
+  ];
+  const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
+  const VERDICT_LABELS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée" };
+
+  const title = section.querySelector("#member-home-title");
+  const goalBody = section.querySelector("[data-member-goal]");
+  const programsBody = section.querySelector("[data-member-programs]");
+  const status = section.querySelector("[data-member-home-status]");
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const link = (className, text, href) => {
+    const node = el("a", className, text);
+    node.href = href;
+    return node;
+  };
+
+  // ---- Dates (jour local) ------------------------------------------------------
+  const startOfToday = () => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  };
+  const localDate = (iso) => Goals.parseISODate(iso);
+  const daysBetween = (from, to) => Math.round((to - from) / DAY);
+  function mondayOfThisWeek() {
+    const today = startOfToday();
+    return new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  }
+  const countdown = (days) => (days > 0 ? `J−${days}` : "Jour J");
+
+  // Objectif daté encore à venir (date ≥ aujourd'hui), ou null.
+  function upcoming(goal) {
+    const date = goal ? localDate(goal.date) : null;
+    if (!date) return null;
+    const days = daysBetween(startOfToday(), date);
+    return days >= 0 ? days : null;
+  }
+
+  function records() {
+    return window.luxaFitPerformance?.getPerformance?.() ?? null;
+  }
+
+  // ---- Salutation ----------------------------------------------------------------
+  function renderGreeting() {
+    if (!title) return;
+    const state = window.LuxaAccount?.getState?.();
+    const email = state?.user?.email || "";
+    const name = (state?.displayName || email.split("@")[0] || "").trim();
+    title.replaceChildren("Bonjour");
+    if (name) title.append(", ", el("em", "", `${name}.`));
+    else title.append(".");
+  }
+
+  // ---- Objectif daté --------------------------------------------------------------
+  function describeGoal(kind, goal) {
+    if (kind === "sbd") {
+      return Object.entries(Goals.LIFTS)
+        .filter(([lift]) => goal[lift])
+        .map(([lift, label]) => `${label} ${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(goal[lift])} kg`)
+        .join(" · ");
+    }
+    if (kind === "running") return `${Goals.RUN_DISTANCES[goal.distance].label} en ${Goals.formatClock(goal.time)}`;
+    if (kind === "hyrox") return `HYROX en ${Goals.formatClock(goal.time)}`;
+    if (kind === "hybrid") {
+      return `HYROX en ${Goals.formatClock(goal.hyroxTime)} · ${Goals.RUN_DISTANCES[goal.distance].label} en ${Goals.formatClock(goal.runTime)}`;
+    }
+    return "";
+  }
+
+  function nearestGoal() {
+    const all = Goals.loadAll();
+    let best = null;
+    Object.keys(GOAL_NAMES).forEach((kind) => {
+      const goal = all[kind];
+      const days = upcoming(goal);
+      if (days === null) return;
+      if (!best || days < best.days) best = { kind, goal, days };
+    });
+    return best;
+  }
+
+  function renderGoal() {
+    if (!goalBody) return;
+    const nearest = nearestGoal();
+    if (!nearest) {
+      goalBody.replaceChildren(
+        el("p", "member-home-empty", "Aucun objectif daté"),
+        el("p", "field-hint", "Fixe une barre, un chrono ou une course à une date : ton programme s'organise jusque-là."),
+        link("text-link", "Fixer un objectif", "dashboard.html#ameliorer"),
+      );
+      return;
+    }
+    const { kind, goal, days } = nearest;
+    let assessment = null;
+    try {
+      assessment = Goals.assess(kind, goal, records());
+    } catch (error) {
+      // Analyse impossible : l'objectif reste affiché, sans verdict.
+      console.warn("Analyse de l'objectif impossible.", error);
+    }
+    const head = el("div", "coach-report-head");
+    head.append(el("span", "member-home-countdown", countdown(days)), el("span", "coach-countdown", Goals.formatDate(goal.date)));
+    const verdict = el("p", "member-home-verdict");
+    verdict.append("Faisabilité : ");
+    if (assessment) verdict.append(el("span", `goal-badge is-${assessment.verdict}`, assessment.label));
+    else verdict.append("—");
+    const nodes = [el("p", "member-home-goal-name", GOAL_NAMES[kind]), el("p", "member-home-goal-target", describeGoal(kind, goal)), head, verdict];
+    if (!assessment) nodes.push(link("text-link", "Renseigner mes performances", "dashboard.html#saisie"));
+    else nodes.push(link("text-link", "Voir l'analyse", "dashboard.html#ameliorer"));
+    goalBody.replaceChildren(...nodes);
+  }
+
+  // ---- Nutrition ------------------------------------------------------------------------
+  const fmtKg = (kg) => Number(kg).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  const isoDay = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+  // Profil réellement enregistré, tel que stocké : jamais les valeurs par défaut.
+  function savedProfile() {
+    const Profile = window.LuxaAthleteProfile;
+    try {
+      if (!Profile || !Profile.load().saved) return null;
+      const raw = JSON.parse(localStorage.getItem(Profile.STORAGE_KEY));
+      return raw && typeof raw === "object" ? raw : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Lignes propres au programme Nutrition : cible du jour et dernière pesée.
+  function nutritionLines(active) {
+    const Nutrition = window.LuxaNutrition;
+    const Science = window.LuxaNutritionScience;
+    let weighIns = [];
+    let result = null;
+    try {
+      weighIns = Nutrition ? Nutrition.load().weighIns || [] : [];
+      const profile = savedProfile();
+      if (Science && profile) {
+        result = Science.targets({ profile, weighIns, settings: active.settings, since: active.since, today: isoDay(new Date()) });
+      }
+    } catch {
+      result = null;
+    }
+    const sorted = weighIns.filter((entry) => entry && entry.date).sort((a, b) => a.date.localeCompare(b.date));
+    const lastWeigh = sorted[sorted.length - 1] || null;
+    const kcalLine = el("p", "member-program-count");
+    if (result && Number.isFinite(result.kcal)) {
+      kcalLine.textContent = `${Math.round(result.kcal).toLocaleString("fr-FR")} kcal aujourd'hui`;
+    } else {
+      kcalLine.append("— ", link("text-link", "Compléter mon profil", "dashboard.html#profil"));
+    }
+    const weighLine = el("p", "member-program-last", `Dernière pesée : ${lastWeigh ? `${fmtKg(lastWeigh.kg)} kg` : "—"}`);
+    return [kcalLine, weighLine];
+  }
+
+  // ---- Programmes validés ------------------------------------------------------------
+  function programCard(program, active, goals) {
+    const since = localDate(active.since) || startOfToday();
+    const week = Math.max(0, Math.floor(daysBetween(since, startOfToday()) / 7)) + 1;
+    const isNutrition = program.key === "nutrition";
+    const monday = mondayOfThisWeek();
+    const sessions = Log.list(program.key)
+      .filter((session) => new Date(session.date) >= since)
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const thisWeek = sessions.filter((session) => new Date(session.date) >= monday).length;
+    const last = sessions[sessions.length - 1] || null;
+
+    const card = el("article", "dashboard-form coach-card member-program");
+    card.dataset.memberProgram = program.key;
+    const heading = el("h3", "", program.name);
+    heading.id = `member-program-${program.key}`;
+    card.setAttribute("aria-labelledby", heading.id);
+    const head = el("div", "coach-report-head");
+    head.append(el("span", "member-program-week", `Semaine ${week}`));
+    const days = program.goal ? upcoming(goals[program.goal]) : null;
+    if (days !== null) head.append(el("span", "member-home-countdown", countdown(days)));
+
+    const count = el(
+      "p",
+      "member-program-count",
+      `${thisWeek} séance${thisWeek > 1 ? "s" : ""} validée${thisWeek > 1 ? "s" : ""} cette semaine`,
+    );
+    const lastLine = el("p", "member-program-last");
+    lastLine.append("Dernière séance : ");
+    if (last) {
+      const verdict = Log.sessionVerdict(last);
+      lastLine.append(el("span", `member-program-verdict is-${verdict}`, VERDICT_LABELS[verdict]));
+    } else {
+      lastLine.append("—");
+    }
+    const actions = el("div", "coach-actions");
+    const next = link("btn btn-primary", isNutrition ? "Voir mon menu du jour " : "Voir ma prochaine séance ", `${program.page}#programme`);
+    next.append(el("span", "", "↗"));
+    next.lastChild.setAttribute("aria-hidden", "true");
+    actions.append(next);
+    const body = isNutrition ? nutritionLines(active) : [count, lastLine];
+    card.append(el("p", "eyebrow", "Programme en cours"), heading, head, ...body, actions);
+    return card;
+  }
+
+  function renderPrograms() {
+    if (!programsBody) return;
+    const goals = Goals.loadAll();
+    const active = PROGRAMS.map((program) => ({ program, active: Log.activeProgram(program.key) })).filter(
+      (entry) => entry.active,
+    );
+    if (active.length) {
+      const grid = el("div", "member-home-grid member-program-grid");
+      active.forEach(({ program, active: current }) => grid.append(programCard(program, current, goals)));
+      programsBody.replaceChildren(grid);
+      return;
+    }
+    const intro = el("div", "member-home-choose");
+    intro.append(
+      el("p", "member-home-empty", "Choisis ton programme"),
+      el("p", "field-hint", "Aucun programme validé pour l'instant. Ouvre-en un, réponds au questionnaire et valide-le."),
+    );
+    const grid = el("nav", "program-grid member-home-choices");
+    grid.setAttribute("aria-label", "Choisir un programme");
+    PROGRAMS.forEach((program) => {
+      const card = link("program-card", undefined, `${program.page}#programme`);
+      card.append(el("h3", "", program.name), el("p", "", program.text));
+      const go = el("span", "program-card-link", "Commencer ");
+      const arrow = el("span", "", "→");
+      arrow.setAttribute("aria-hidden", "true");
+      go.append(arrow);
+      card.append(go);
+      grid.append(card);
+    });
+    programsBody.replaceChildren(intro, grid);
+  }
+
+  // ---- Rendu -------------------------------------------------------------------------
+  function render(announce) {
+    renderGreeting();
+    renderGoal();
+    renderPrograms();
+    if (status && announce) status.textContent = "Ton espace est à jour.";
+  }
+
+  render(false);
+  window.addEventListener("luxafit:accountchange", () => render(false));
+  ["luxafit:goalchange", "luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange", "luxafit:nutritionchange"].forEach((name) =>
+    window.addEventListener(name, () => render(true)),
+  );
+  // Données distantes ou autre onglet (key: null : tout a changé).
+  window.addEventListener("storage", () => render(false));
+})();

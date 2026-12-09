@@ -16,6 +16,7 @@ const DEVICE_KEYS = [
   "luxa-fit-sync-meta-v1",
   "luxa-fit-goals-v1",
   "luxa-fit-training-log-v1",
+  "luxa-fit-nutrition-v1",
 ];
 
 const VISITOR_PERFORMANCE = {
@@ -81,7 +82,9 @@ test.describe("Espace membre : visiteur non connecté", () => {
       await expect(page.getByRole("heading", { name: heading })).toBeVisible();
       await expect(page.locator("#programme")).toBeHidden();
       // La partie récit reste publique.
-      await expect(page.locator(".detail-page-hero")).toBeVisible();
+      await expect(
+        page.locator(".detail-page-hero:not([data-requires-account])"),
+      ).toBeVisible();
     });
   }
 
@@ -100,7 +103,7 @@ test.describe("Espace membre : visiteur non connecté", () => {
     // Même avec des données sur l'appareil, le récit reste celui de l'auteur.
     await seedStorage(page, { "luxa-fit-performance-v1": VISITOR_PERFORMANCE });
     await page.goto("/course.html");
-    const hero = page.locator(".detail-page-hero");
+    const hero = page.locator(".detail-page-hero:not([data-requires-account])");
     await expect(hero.locator("h1")).toContainText("JE DÉTESTAIS COURIR");
     for (const part of [hero, page.locator("#progression")]) {
       for (const time of ["21:02", "50:00", "25:00"]) {
@@ -109,10 +112,12 @@ test.describe("Espace membre : visiteur non connecté", () => {
     }
 
     await page.goto("/physique.html");
-    await expect(page.locator(".detail-page-hero h1")).toContainText(
+    await expect(page.locator(".detail-page-hero:visible h1")).toContainText(
       "CONSTRUIRE DU MUSCLE",
     );
-    await expect(page.locator(".detail-page-hero")).not.toContainText("56 KG");
+    await expect(
+      page.locator(".detail-page-hero:not([data-requires-account])"),
+    ).not.toContainText("56 KG");
     await expect(page.locator("#progression")).not.toContainText("56 kg");
 
     await page.goto("/index.html");
@@ -148,9 +153,9 @@ test.describe("Espace membre : connecté", () => {
     await expect(page.locator("[data-running-time='fiveKm']")).toHaveText(
       "25:00",
     );
-    await expect(page.locator(".detail-page-hero h1")).not.toContainText(
-      "25:00",
-    );
+    await expect(
+      page.locator(".detail-page-hero:visible h1"),
+    ).not.toContainText("25:00");
   });
 
   test("sans données, le Dashboard est vide : aucune valeur par défaut", async ({
@@ -208,6 +213,13 @@ test.describe("Espace membre : connecté", () => {
         starts: { physique: inDays(0) },
       },
       "luxa-fit-hyrox-target-v1": "or",
+      "luxa-fit-nutrition-v1": {
+        allergens: ["lait"],
+        diet: "aucun",
+        allergiesConfirmed: inDays(0),
+        weighIns: [],
+        swaps: {},
+      },
     });
     await page.goto("/compte.html");
     await page.getByRole("button", { name: "Se déconnecter" }).click();

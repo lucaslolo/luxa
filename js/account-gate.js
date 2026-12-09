@@ -4,10 +4,18 @@
 // l'univers LUXA FIT et invite à créer un compte.
 //
 // La valeur de data-requires-account donne le contexte de la vitrine :
-// dashboard, physique, force, course, hyrox ou hybride.
+// dashboard, physique, force, course, hyrox, hybride ou nutrition. La vitrine se place
+// devant le premier élément réservé sans data-no-teaser ; s'il n'y en a aucun
+// (menu, pied de page, encart des pages auteur), aucune vitrine n'est construite.
+//
+// Deux univers : [data-visitor-only] (l'univers de l'auteur) est masqué par la
+// feuille de style sous html.is-member et html[data-account="member"]. La classe
+// is-member est un indice posé dès le <head> (compte connu sur l'appareil) ;
+// ce script la confirme quand une session existe et la retire dès que l'absence
+// de session est connue. Il est chargé par toutes les pages.
 (() => {
   const gated = Array.from(document.querySelectorAll("[data-requires-account]"));
-  if (!gated.length) return;
+  const anchor = gated.find((element) => !element.hasAttribute("data-no-teaser")) || null;
   const account = window.LuxaAccount;
 
   const CONTEXTS = {
@@ -35,6 +43,10 @@
       title: ["Ton programme Hybride,", "le plus exigeant."],
       lead: "Course le matin, salle le soir, jusqu'à la date de ta course HYROX : un plan à deux séances par jour qui s'adapte à ta forme.",
     },
+    nutrition: {
+      title: ["Ton plan alimentaire,", "calculé pour toi."],
+      lead: "Ta cible du jour en calories et en macros, un menu de 4 repas avec les quantités adaptées, des plats qui respectent tes allergies et des calories qui suivent tes pesées.",
+    },
   };
 
   const FEATURES = [
@@ -50,6 +62,7 @@
     ["course", "Course", "Du 5 km au marathon", "course.html"],
     ["hyrox", "HYROX", "Course hybride", "hyrox.html"],
     ["hybride", "Hybride", "Course + salle", "hybride.html"],
+    ["nutrition", "Nutrition", "Plan alimentaire", "nutrition.html"],
   ];
 
   const el = (tag, className, text) => {
@@ -59,7 +72,7 @@
     return node;
   };
 
-  const contextKey = gated[0].dataset.requiresAccount;
+  const contextKey = anchor ? anchor.dataset.requiresAccount : "dashboard";
   const context = CONTEXTS[contextKey] || CONTEXTS.dashboard;
 
   // ---- Vitrine ---------------------------------------------------------------
@@ -121,9 +134,9 @@
     return section;
   }
 
-  const teaser = buildTeaser();
-  gated[0].before(teaser);
-  const status = teaser.querySelector("[data-account-gate-status]");
+  const teaser = anchor ? buildTeaser() : null;
+  if (teaser) anchor.before(teaser);
+  const status = teaser ? teaser.querySelector("[data-account-gate-status]") : null;
 
   // ---- États -----------------------------------------------------------------
   let open = false;
@@ -144,18 +157,24 @@
     const loading = Boolean(state && state.configured && !state.ready);
     const wasOpen = open;
     open = signedIn;
-    document.documentElement.dataset.account = signedIn ? "member" : loading ? "loading" : "visitor";
+    const root = document.documentElement;
+    root.dataset.account = signedIn ? "member" : loading ? "loading" : "visitor";
+    // Pendant la vérification, l'indice du <head> est conservé tel quel.
+    if (signedIn) root.classList.add("is-member");
+    else if (!loading) root.classList.remove("is-member");
     gated.forEach((element) => {
       if (signedIn) element.setAttribute("data-account-open", "");
       else element.removeAttribute("data-account-open");
     });
-    teaser.hidden = signedIn;
-    teaser.setAttribute("aria-busy", String(loading));
-    status.textContent = loading
-      ? "Vérification de ta session…"
-      : state && !state.configured
-        ? "Les comptes ouvrent bientôt : l'espace membre sera accessible dès leur activation."
-        : "";
+    if (teaser) {
+      teaser.hidden = signedIn;
+      teaser.setAttribute("aria-busy", String(loading));
+      status.textContent = loading
+        ? "Vérification de ta session…"
+        : state && !state.configured
+          ? "Les comptes ouvrent bientôt : l'espace membre sera accessible dès leur activation."
+          : "";
+    }
 
     // Le contenu vient d'apparaître : on rejoint l'ancre demandée (#programme…),
     // que le navigateur n'a pas pu atteindre tant qu'elle était masquée.
@@ -168,7 +187,7 @@
 
   // Un lien vers une section réservée mène à la vitrine tant qu'on n'est pas connecté.
   document.addEventListener("click", (event) => {
-    if (open) return;
+    if (open || !teaser) return;
     const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
     if (!link || !isGatedTarget(link.getAttribute("href"))) return;
     event.preventDefault();
@@ -178,5 +197,5 @@
 
   window.addEventListener("luxafit:accountchange", (event) => apply(event.detail));
   apply(account ? account.getState() : { configured: false, ready: true, user: null });
-  if (!open && isGatedTarget(window.location.hash)) teaser.scrollIntoView({ block: "start" });
+  if (teaser && !open && isGatedTarget(window.location.hash)) teaser.scrollIntoView({ block: "start" });
 })();

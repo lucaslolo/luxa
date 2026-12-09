@@ -1,0 +1,309 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+// Accueil membre (index.html #mon-espace) : l'univers du membre connecté,
+// rendu par js/member-home.js à partir des objectifs, du journal et des
+// performances.
+const MEMBER = 'html[data-account="member"]';
+const LOG_KEY = "luxa-fit-training-log-v1";
+const GOALS_KEY = "luxa-fit-goals-v1";
+const PERFORMANCE_KEY = "luxa-fit-performance-v1";
+const PERFORMANCE = {
+  bench: 60,
+  squat: 80,
+  deadlift: 100,
+  fiveKm: "28:00",
+  tenKm: "58:30",
+  hyrox: "1:50:00",
+};
+
+function session(program, overrides = {}) {
+  return {
+    program,
+    plan: "plan-test",
+    week: 0,
+    day: 0,
+    title: "Jour 1",
+    date: new Date().toISOString(),
+    items: [
+      {
+        key: "squat",
+        label: "Squat",
+        kind: "strength",
+        done: true,
+        target: { sets: 3, reps: 8, load: 60 },
+        actual: {},
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function log(programs, sessions = []) {
+  return {
+    sessions,
+    starts: Object.fromEntries(
+      Object.entries(programs).map(([key, value]) => [key, value.since]),
+    ),
+    programs,
+  };
+}
+
+async function openHome(page) {
+  await page.goto("/index.html");
+  await expect(page.locator(MEMBER)).toBeAttached();
+  const home = page.locator("#mon-espace");
+  await expect(home).toBeVisible();
+  return home;
+}
+
+test.describe("Accueil membre", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("bonjour", async ({ page }) => {
+    const home = await openHome(page);
+    await expect(home.getByRole("heading", { level: 1 })).toHaveText(
+      "Bonjour, membre.",
+    );
+    await expect(
+      home.getByRole("link", { name: /Mon Dashboard/ }),
+    ).toHaveAttribute("href", "dashboard.html");
+    await expect(
+      home.getByRole("link", { name: /Mon compte/ }),
+    ).toHaveAttribute("href", "compte.html");
+  });
+
+  test("sans programme", async ({ page }) => {
+    const home = await openHome(page);
+    const programs = home.locator("[data-member-programs]");
+    await expect(programs.getByText("Choisis ton programme")).toBeVisible();
+    const links = programs.getByRole("link");
+    await expect(links).toHaveCount(6);
+    for (const href of [
+      "physique.html#programme",
+      "force.html#programme",
+      "course.html#programme",
+      "hyrox.html#programme",
+      "hybride.html#programme",
+      "nutrition.html#programme",
+    ]) {
+      await expect(programs.locator(`a[href="${href}"]`)).toHaveCount(1);
+    }
+  });
+
+  test("programme en cours", async ({ page }) => {
+    await seedStorage(page, {
+      [LOG_KEY]: log({ physique: { since: inDays(-8), settings: {} } }, [
+        session("physique"),
+      ]),
+    });
+    const home = await openHome(page);
+    const card = home.getByRole("article", { name: "Physique" });
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Semaine 2");
+    await expect(card).toContainText("1 séance validée cette semaine");
+    await expect(card.getByText("Séance réussie")).toHaveClass(/is-reussie/);
+    await expect(
+      card.getByRole("link", { name: /Voir ma prochaine séance/ }),
+    ).toHaveAttribute("href", "physique.html#programme");
+    await expect(home.getByText("Choisis ton programme")).toHaveCount(0);
+  });
+
+  test("objectif daté", async ({ page }) => {
+    await seedStorage(page, {
+      [GOALS_KEY]: {
+        running: {
+          start: inDays(-1),
+          date: inDays(30),
+          distance: 10,
+          time: 2700,
+        },
+      },
+      [PERFORMANCE_KEY]: { ...PERFORMANCE, tenKm: "44:00" },
+      [LOG_KEY]: log({ running: { since: inDays(-1), settings: {} } }),
+    });
+    const home = await openHome(page);
+    const goal = home.getByRole("article", { name: "Mon objectif" });
+    await expect(goal).toContainText("J−30");
+    await expect(goal).toContainText("10 km en 45:00");
+    await expect(goal.locator(".goal-badge")).toHaveText("Déjà atteint");
+    const course = home.getByRole("article", { name: "Course" });
+    await expect(course).toContainText("J−30");
+    await expect(
+      course.getByRole("link", { name: /Voir ma prochaine séance/ }),
+    ).toHaveAttribute("href", "course.html#programme");
+  });
+
+  test("carte Nutrition", async ({ page }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-nutrition-v1": {
+        weighIns: [{ date: inDays(0), kg: 74 }],
+      },
+      [LOG_KEY]: log({
+        nutrition: {
+          since: inDays(-2),
+          settings: { mode: "maintien" },
+        },
+      }),
+    });
+    const home = await openHome(page);
+    const card = home
+      .locator("[data-member-programs]")
+      .getByRole("article", { name: "Nutrition" });
+    await expect(card).toContainText("Semaine 1");
+    await expect(card).toContainText(/\d[\d\s]* kcal aujourd'hui/);
+    await expect(card).toContainText("Dernière pesée : 74 kg");
+    await expect(card).not.toContainText("séance");
+    await expect(
+      card.getByRole("link", { name: /Voir mon menu du jour/ }),
+    ).toHaveAttribute("href", "nutrition.html#programme");
+  });
+
+  test("carte Nutrition sans profil ni pesée", async ({ page }) => {
+    await seedStorage(page, {
+      [LOG_KEY]: log({ nutrition: { since: inDays(0), settings: {} } }),
+    });
+    const home = await openHome(page);
+    const card = home
+      .locator("[data-member-programs]")
+      .getByRole("article", { name: "Nutrition" });
+    await expect(card).toContainText("Dernière pesée : —");
+    await expect(card).not.toContainText("kcal aujourd'hui");
+    await expect(
+      card.getByRole("link", { name: "Compléter mon profil" }),
+    ).toHaveAttribute("href", "dashboard.html#profil");
+  });
+
+  test("plusieurs programmes, aucun record", async ({ page }) => {
+    await seedStorage(page, {
+      [LOG_KEY]: log({
+        physique: { since: inDays(-3), settings: {} },
+        hybrid: { since: inDays(-1), settings: {} },
+      }),
+    });
+    const home = await openHome(page);
+    const programs = home.locator("[data-member-programs]");
+    await expect(programs.getByRole("article")).toHaveCount(2);
+    await expect(
+      programs.getByRole("article", { name: "Physique" }),
+    ).toContainText("Dernière séance : —");
+    await expect(
+      programs.getByRole("article", { name: "Hybride" }),
+    ).toContainText("0 séance validée cette semaine");
+    const goal = home.getByRole("article", { name: "Mon objectif" });
+    await expect(goal).toContainText("Aucun objectif daté");
+    await expect(
+      goal.getByRole("link", { name: "Fixer un objectif" }),
+    ).toHaveAttribute("href", "dashboard.html#ameliorer");
+    await expect(home.locator("[data-member-ranks]")).toContainText(
+      "Renseigne tes trois 1RM pour être classé.",
+    );
+  });
+
+  test("mes rangs", async ({ page }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: PERFORMANCE,
+    });
+    const rankNames = (scope) =>
+      scope
+        .locator("[data-member-rank] [role='img']")
+        .evaluateAll((nodes) =>
+          nodes.map((node) => node.getAttribute("aria-label")),
+        );
+    const home = await openHome(page);
+    const ranks = home.locator("[data-member-ranks]");
+    await expect(
+      ranks.getByRole("heading", { name: "Mes rangs" }),
+    ).toBeVisible();
+    await expect(
+      ranks.locator('[data-member-rank="strength"]').getByRole("img"),
+    ).toHaveAccessibleName("Rang Force : Argent");
+    const onHome = await rankNames(ranks);
+
+    await page.goto("/dashboard.html");
+    const dashboard = page.locator("[data-member-ranks]");
+    await expect(
+      dashboard.locator('[data-member-rank="strength"]').getByRole("img"),
+    ).toHaveAccessibleName("Rang Force : Argent");
+    expect(onHome).toHaveLength(3);
+    expect(await rankNames(dashboard)).toEqual(onHome);
+  });
+
+  test("mise à jour", async ({ page }) => {
+    await seedStorage(page, {
+      [LOG_KEY]: log({ physique: { since: inDays(-2), settings: {} } }),
+    });
+    const home = await openHome(page);
+    const card = home.getByRole("article", { name: "Physique" });
+    await expect(card).toContainText("0 séance validée cette semaine");
+    await page.evaluate(
+      (entry) => {
+        // record() enregistre la séance et émet luxafit:trainingchange.
+        window.LuxaTrainingLog.record(entry);
+      },
+      session("physique", { date: undefined }),
+    );
+    await expect(card).toContainText("1 séance validée cette semaine");
+    await expect(card.getByText("Séance réussie")).toBeVisible();
+  });
+});
+
+test.describe("Accueil membre : mise en page", () => {
+  test.use({ supabaseMode: "member", realFonts: true });
+
+  for (const [label, seed] of [
+    ["sans programme", {}],
+    [
+      "avec programmes et objectif",
+      {
+        [GOALS_KEY]: {
+          hybrid: {
+            start: inDays(-1),
+            date: inDays(60),
+            hyroxTime: 5400,
+            distance: 10,
+            runTime: 2700,
+          },
+        },
+        [PERFORMANCE_KEY]: PERFORMANCE,
+        "luxa-fit-profile-v1": SAMPLE_PROFILE,
+        [LOG_KEY]: log(
+          {
+            physique: { since: inDays(-10), settings: {} },
+            hybrid: { since: inDays(-1), settings: {} },
+          },
+          [session("physique")],
+        ),
+      },
+    ],
+  ]) {
+    test(`pas de débordement horizontal (${label})`, async ({ page }) => {
+      await seedStorage(page, seed);
+      await openHome(page);
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        width: document.documentElement.clientWidth,
+      }));
+      expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.width);
+    });
+  }
+});
+
+test.describe("Accueil membre : visiteur", () => {
+  test.use({ supabaseMode: "fake" });
+
+  test("visiteur", async ({ page }) => {
+    await page.goto("/index.html");
+    await expect(page.locator('html[data-account="visitor"]')).toBeAttached();
+    await expect(page.locator("#mon-espace")).toBeHidden();
+    await expect(page.locator("[data-account-gate]")).toHaveCount(0);
+  });
+});

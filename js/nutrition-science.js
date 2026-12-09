@@ -1,0 +1,188 @@
+// Calculs de nutrition : dépense, calories, macros, ajustement selon les pesées
+// et date estimée d'arrivée. Fonctions pures, sans accès au DOM ni au stockage.
+(() => {
+  const MODES = Object.freeze({
+    masse: "Prise de masse",
+    seche: "Sèche",
+    maintien: "Maintien",
+  });
+
+  const ACTIVITY = { 2: 1.375, 3: 1.45, 4: 1.55, 5: 1.65, 6: 1.725 };
+  const MULTIPLIER = { maintien: 1, masse: 1.1, seche: 0.8 };
+  const PROTEIN_PER_KG = { masse: 2, seche: 2.2, maintien: 1.8 };
+  const FLOOR = { homme: 1500, femme: 1200, autre: 1350 };
+  const WEEKLY_RATE = { masse: 0.0035, seche: 0.007 };
+  const CAP = 0.2;
+  const DAY = 86400000;
+
+  // ---- Dates locales AAAA-MM-JJ -------------------------------------------
+  function parseDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+    if (!match) return null;
+    const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const date = new Date(y, m - 1, d);
+    if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d)
+      return null;
+    return date;
+  }
+
+  // Numéro de jour sans dérive de fuseau ni d'heure d'été.
+  function dayNumber(value) {
+    const date = parseDate(value);
+    if (!date) return null;
+    return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY);
+  }
+
+  function formatDay(number) {
+    const date = new Date(number * DAY);
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  }
+
+  // ---- Dépense -------------------------------------------------------------
+  function bmr(profile, kg) {
+    const common = 10 * kg + 6.25 * profile.height - 5 * profile.age;
+    if (profile.sex === "homme") return common + 5;
+    if (profile.sex === "femme") return common - 161;
+    return common + (5 - 161) / 2;
+  }
+
+  function activityFactor(days) {
+    return Object.prototype.hasOwnProperty.call(ACTIVITY, days) ? ACTIVITY[days] : null;
+  }
+
+  function cleanWeighIns(weighIns) {
+    if (!Array.isArray(weighIns)) return [];
+    return weighIns
+      .map((entry) => ({
+        day: entry ? dayNumber(entry.date) : null,
+        kg: entry ? Number(entry.kg) : NaN,
+        date: entry ? entry.date : null,
+      }))
+      .filter((entry) => entry.day !== null && Number.isFinite(entry.kg))
+      .sort((a, b) => a.day - b.day);
+  }
+
+  function currentWeight(profile, weighIns, today) {
+    const limit = dayNumber(today);
+    let latest = null;
+    cleanWeighIns(weighIns).forEach((entry) => {
+      if (limit !== null && entry.day > limit) return;
+      latest = entry;
+    });
+    return latest ? latest.kg : profile ? profile.weight : null;
+  }
+
+  // ---- Ajustement ------------------------------------------------------------
+  // Moyenne des pesées dont le jour est dans [from, to], ou null si aucune.
+  function windowMean(entries, from, to) {
+    const inside = entries.filter((entry) => entry.day >= from && entry.day <= to);
+    if (!inside.length) return null;
+    return inside.reduce((sum, entry) => sum + entry.kg, 0) / inside.length;
+  }
+
+  function adjustment({ mode, targetKg, base, weighIns, since, today }) {
+    const start = dayNumber(since);
+    const end = dayNumber(today);
+    if (start === null || end === null || !Number.isFinite(base)) return 0;
+    const entries = cleanWeighIns(weighIns);
+    const limit = CAP * base;
+    let total = 0;
+    for (let check = start + 14; check <= end; check += 14) {
+      const recent = windowMean(entries, check - 6, check);
+      if (recent === null) continue;
+      let step = 0;
+      if (mode === "maintien") {
+        const target = Number(targetKg);
+        if (!Number.isFinite(target) || targetKg === null || targetKg === "") continue;
+        if (recent > target + 1) step = -100;
+        else if (recent < target - 1) step = 100;
+      } else {
+        const older = windowMean(entries, check - 20, check - 14);
+        if (older === null || older <= 0) continue;
+        const rate = (((recent - older) / older) * 100) / 2;
+        if (mode === "seche") {
+          if (-rate < 0.25) step = -150;
+          else if (-rate > 1) step = 100;
+        } else if (mode === "masse") {
+          if (rate < 0.1) step = 150;
+          else if (rate > 0.5) step = -100;
+        }
+      }
+      total = Math.max(-limit, Math.min(limit, total + step));
+    }
+    return total;
+  }
+
+  // ---- Objectifs du jour -----------------------------------------------------
+  function isFilled(value) {
+    return value !== undefined && value !== null && value !== "";
+  }
+
+  function targets({ profile, weighIns, settings, since, today } = {}) {
+    if (!profile || typeof profile !== "object") return null;
+    // Les champs doivent exister dans la saisie brute : normalize ne comble que le reste.
+    const required = ["sex", "age", "height", "weight", "days"];
+    if (!required.every((key) => isFilled(profile[key]))) return null;
+    const clean = window.LuxaAthleteProfile.normalize(profile);
+    if (!clean) return null;
+
+    const config = settings || {};
+    const mode = Object.prototype.hasOwnProperty.call(MULTIPLIER, config.mode)
+      ? config.mode
+      : "maintien";
+    const weight = currentWeight(clean, weighIns, today);
+    const base = bmr(clean, weight) * activityFactor(clean.days) * MULTIPLIER[mode];
+    const delta = adjustment({
+      mode,
+      targetKg: config.targetKg,
+      base,
+      weighIns,
+      since,
+      today,
+    });
+    // Le plancher est arrondi au pas de 10 kcal supérieur : jamais sous le métabolisme de base.
+    const floor = Math.ceil(Math.max(bmr(clean, weight), FLOOR[clean.sex]) / 10) * 10;
+    const wanted = Math.round((base + delta) / 10) * 10;
+    const kcal = Math.max(floor, wanted);
+    const floored = floor > wanted;
+
+    const protein = Math.round(PROTEIN_PER_KG[mode] * weight);
+    const fat = Math.max(Math.round((0.25 * kcal) / 9), Math.round(0.8 * weight));
+    const carbs = Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4));
+
+    const target = isFilled(config.targetKg) ? Number(config.targetKg) : NaN;
+    let reached = false;
+    let estimate = null;
+    if (mode !== "maintien" && Number.isFinite(target)) {
+      reached = mode === "masse" ? weight >= target : weight <= target;
+      if (!reached) {
+        const weeks = Math.ceil(Math.abs(target - weight) / (weight * WEEKLY_RATE[mode]));
+        const now = dayNumber(today);
+        if (now !== null) estimate = formatDay(now + 7 * weeks);
+      }
+    }
+
+    return {
+      kcal,
+      protein,
+      carbs,
+      fat,
+      weight,
+      base,
+      adjustment: delta,
+      floored,
+      reached,
+      estimate,
+    };
+  }
+
+  window.LuxaNutritionScience = Object.freeze({
+    MODES,
+    bmr,
+    activityFactor,
+    currentWeight,
+    adjustment,
+    targets,
+  });
+})();

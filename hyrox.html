@@ -30,6 +30,9 @@
     <script>
       try {
         if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -48,11 +51,16 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html#parcours">Mon parcours</a>
-        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
+        <a data-visitor-only href="index.html#parcours">Mon parcours</a>
+        <a data-visitor-only href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
+        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
+        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
         <a href="hyrox.html" aria-current="page">HYROX</a>
         <a href="hybride.html">Hybride</a>
-        <a href="training.html">Programmes</a>
+        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
+        <a data-visitor-only href="training.html">Programmes</a>
         <a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -68,25 +76,69 @@
       </button>
     </header>
     <main id="contenu">
-      <section class="detail-page-hero">
+      <section class="detail-page-hero" data-visitor-only>
         <p class="eyebrow">
-          <span class="dot"></span> HYROX · mon objectif
+          <span class="dot"></span> HYROX · course, stations, transitions
         </p>
         <h1>COURIR.<br /><em>ENCHAÎNER. PROGRESSER.</em></h1>
         <p>
-          Course à pied, stations et transitions : je prépare mon prochain
-          objectif HYROX avec un cap clair, progresser jusqu'au rang Chad.
+          Deux HYROX bouclés, un cap clair : le niveau Elite 15. Ton programme
+          part de tes splits pour te faire gagner du temps là où tu en perds.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#programme"
-            >Mon programme <span>↓</span></a
-          ><a class="text-link" href="training.html"
-            >Retour aux objectifs <span>↗</span></a
+            >Commencer mon programme <span>↓</span></a
+          ><a class="text-link" href="#progression"
+            >Mon parcours <span>↘</span></a
           >
         </div>
       </section>
+      <section class="detail-page-hero" data-requires-account="hyrox" data-no-teaser>
+        <p class="eyebrow">
+          <span class="dot"></span> HYROX · ton espace
+        </p>
+        <h1>Ton programme HYROX.</h1>
+        <p>
+          Ton bloc construit sur tes splits, puis l&#39;analyse de tes temps :
+          valide chaque séance pour ajuster la suite.
+        </p>
+        <div class="hero-actions">
+          <a class="text-link" href="dashboard.html"
+            >Mon Dashboard <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section class="text-panel" data-visitor-only aria-labelledby="hyrox-offer-title">
+        <p class="eyebrow">Le programme</p>
+        <h2 id="hyrox-offer-title">Tes splits.<br /><em>Ta course.</em></h2>
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Le programme HYROX">
+          <article class="lesson-card">
+            <b>Pour qui</b>
+            <p>
+              Tu prépares une course HYROX, en solo ou en doubles, open ou pro,
+              et tu veux savoir où tu perds du temps.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Ce que tu reçois</b>
+            <p>
+              Un bloc de huit semaines, ou jusqu&#39;à ta course si tu fixes
+              une date (24 semaines au plus) : un temps cible par segment, le
+              travail concentré sur tes trois plus gros écarts, de quatre à six
+              séances par semaine selon le rang visé.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Comment il s&#39;adapte</b>
+            <p>
+              Après chaque séance validée, les allures, les charges et les
+              temps de station des semaines suivantes s&#39;ajustent.
+            </p>
+          </article>
+        </div>
+      </section>
       <section class="text-panel program-section" id="programme" data-requires-account="hyrox">
-        <p class="eyebrow">Mon programme HYROX</p>
+        <p class="eyebrow">Ton programme</p>
         <h2>Un entraînement<br /><em>complet et hybride.</em></h2>
         <p class="detail-body">
           Ce bloc de huit semaines part de tes splits : il fixe un temps cible
@@ -479,13 +531,165 @@
                 </div>
               </section>
       </section>
-      <section class="detail-cta">
+      <section class="detail-columns" id="progression" data-visitor-only>
         <div>
-          <p class="eyebrow">Suivre le parcours</p>
-          <h2>La préparation commence<br /><em>un entraînement à la fois.</em></h2>
+          <p class="eyebrow">Mon parcours</p>
+          <h2>Deux courses,<br /><em>un cap.</em></h2>
         </div>
-        <a class="btn btn-primary" href="index.html#hyrox"
-          >Voir mon objectif HYROX <span>↗</span></a
+        <div class="detail-body">
+          <p>
+            Je suis arrivé sur HYROX avec 4 ans de salle derrière moi ; la
+            course à pied, je ne l&#39;ai découverte qu&#39;il y a un an.
+          </p>
+          <ul class="milestone-list">
+            <li>
+              <strong>Mon premier HYROX</strong>
+              <p>En duo mixte, bouclé en 1h34.</p>
+            </li>
+            <li>
+              <strong>Mon deuxième HYROX</strong>
+              <p>Seul cette fois, en solo open : 1h32.</p>
+            </li>
+            <li>
+              <strong>Le prochain cap</strong>
+              <p>
+                Le niveau Elite 15 en HYROX, avec SUB 1H en ligne de mire.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section
+        class="text-panel rank-panel"
+        aria-labelledby="hyrox-ranks-title"
+        data-visitor-only
+      >
+        <p class="eyebrow">Mes rangs</p>
+        <h2 id="hyrox-ranks-title">Chaque minute<br /><em>a son palier.</em></h2>
+        <p class="rank-explanation">
+          Mon chrono actuel :
+          <strong data-performance-display="hyroxShort">1H32</strong>, rang
+          <strong data-performance-rank-name="hyrox">Or</strong>. Échelle
+          personnelle, sans valeur de classement officiel : Bronze se valide
+          dès ta première ligne d&#39;arrivée, Chad est réservé au top 1 %.
+          Seuils pour un homme ; dans ton espace, ils suivent ton profil.
+        </p>
+        <ul
+          class="rank-ladder"
+          data-performance-ranks="hyrox"
+          data-mobile-carousel="ranks-hyrox"
+          data-mobile-carousel-start="0"
+          aria-label="Rangs HYROX"
+        >
+          <li class="rank-row" data-rank-key="bronze">
+            <div class="rank-title">
+              <span class="rank-dot rank-bronze" aria-hidden="true"></span
+              ><strong>Bronze</strong>
+            </div>
+            <p class="rank-who">Tu débutes : premiers mois d'entraînement régulier.</p>
+            <p class="rank-threshold">Une course HYROX terminée</p>
+          </li>
+          <li class="rank-row" data-rank-key="argent">
+            <div class="rank-title">
+              <span class="rank-dot rank-argent" aria-hidden="true"></span
+              ><strong>Argent</strong>
+            </div>
+            <p class="rank-who">Pratique régulière depuis plusieurs mois.</p>
+            <p class="rank-threshold">HYROX ≤ <span data-rank-value="hyrox:argent">1H55</span></p>
+          </li>
+          <li class="rank-row" data-rank-key="or">
+            <div class="rank-title">
+              <span class="rank-dot rank-or" aria-hidden="true"></span
+              ><strong>Or</strong>
+            </div>
+            <p class="rank-who">Pratiquant confirmé : un à deux ans d'entraînement sérieux.</p>
+            <p class="rank-threshold">HYROX ≤ <span data-rank-value="hyrox:or">1H40</span></p>
+          </li>
+          <li class="rank-row" data-rank-key="elite">
+            <div class="rank-title">
+              <span class="rank-dot rank-elite" aria-hidden="true"></span
+              ><strong>Elite</strong>
+            </div>
+            <p class="rank-who">Avancé : plusieurs années d'entraînement structuré.</p>
+            <p class="rank-threshold">HYROX ≤ <span data-rank-value="hyrox:elite">1H25</span></p>
+          </li>
+          <li class="rank-row" data-rank-key="champion">
+            <div class="rank-title">
+              <span class="rank-dot rank-champion" aria-hidden="true"></span
+              ><strong>Champion</strong>
+            </div>
+            <p class="rank-who">Niveau compétition : parmi les meilleurs de ta salle ou de ton club.</p>
+            <p class="rank-threshold">HYROX ≤ <span data-rank-value="hyrox:champion">1H12</span></p>
+          </li>
+          <li class="rank-row" data-rank-key="chad">
+            <div class="rank-title">
+              <span class="rank-dot rank-chad" aria-hidden="true"></span
+              ><strong>Chad</strong>
+            </div>
+            <p class="rank-who">Très fort : top 1 % des pratiquants.</p>
+            <p class="rank-threshold">HYROX ≤ <span data-rank-value="hyrox:chad">1H02</span></p>
+          </li>
+        </ul>
+      </section>
+      <section class="text-panel" data-visitor-only>
+        <p class="eyebrow">Ma méthode</p>
+        <h2>Courir, enchaîner,<br /><em>récupérer.</em></h2>
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Les principes">
+          <article class="lesson-card">
+            <b>Course</b>
+            <p>
+              Garder une allure régulière sur les huit kilomètres, même quand
+              la fatigue des stations s&#39;accumule.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Stations</b>
+            <p>
+              Travailler en priorité les stations où l&#39;écart est le plus
+              grand, avec une base de force construite à la salle.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Transitions</b>
+            <p>
+              Soigner la roxzone : quelques secondes gagnées à chaque passage
+              finissent par compter.
+            </p>
+          </article>
+        </div>
+        <div class="detail-body">
+          <p>
+            Course à pied, stations et transitions : le chrono final se joue sur
+            les trois. Le but est de progresser segment par segment, un
+            entraînement à la fois.
+          </p>
+          <p class="small-note">
+            Dans ton programme, les temps cibles, les charges et les allures
+            sont calculés à partir de tes propres splits et repères.
+          </p>
+        </div>
+      </section>
+      <section class="detail-cta" data-visitor-only>
+        <div>
+          <p class="eyebrow">Passer à l'action</p>
+          <h2>À ton tour.<br /><em>Un entraînement à la fois.</em></h2>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#programme"
+            >Commencer mon programme <span>↓</span></a
+          >
+          <a class="text-link" href="hybride.html"
+            >Le programme Hybride <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section class="detail-cta" data-requires-account="hyrox" data-no-teaser>
+        <div>
+          <p class="eyebrow">Ton suivi</p>
+          <h2>Tes splits,<br /><em>tes progrès.</em></h2>
+        </div>
+        <a class="btn btn-primary" href="dashboard.html"
+          >Mon Dashboard <span>↗</span></a
         >
       </section>
     </main>
@@ -495,20 +699,25 @@
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
             ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
           /></a>
-          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
         </div>
         <nav class="footer-nav" aria-label="Plan du site">
-          <div>
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
             <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
-          <div>
+          <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
             <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

@@ -20,7 +20,9 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 
 - `index.html` : structure et sections de la page d'accueil
 - `physique.html` : construire du muscle (principes en texte, sans chiffres de poids)
-- `nutrition.html` : approche personnelle de la nutrition
+- `nutrition.html` : approche personnelle de la nutrition pour un visiteur ; pour un membre, le programme Nutrition (cible du jour, menu de 4 repas, pesées)
+- `js/nutrition-data.js`, `nutrition-science.js`, `meal-library.js`, `nutrition-preferences.js`, `nutrition-program.js` : données, calculs, plats, préférences du Dashboard et page du programme Nutrition
+- `assets/plats/` : photos des plats (une par plat, voir « Photos des plats »)
 - `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation
 - `hybride.html` : programme Hybride (course le matin, salle le soir)
 - `force.html` et `course.html` : parcours détaillés en force et en course
@@ -28,6 +30,7 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - `dashboard.html` : saisie des performances, suivi des rangs et des progressions
 - `css/style.css` : identité visuelle sombre / lime et responsive
 - `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil
+- `js/member-home.js` : accueil d'un membre connecté (objectif daté, rangs, programmes en cours et accès à la prochaine séance)
 - `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
 - `assets/luxa-logo.png` : logo transmis (source) ; `luxa-logo.webp` et `luxa-logo-sm.webp` sont les versions optimisées utilisées par le site
 - `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
@@ -41,14 +44,82 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - **SBD** : périodisation ondulée (jour lourd, jour de volume, variante technique), charges en % du 1RM et RPE cible, décharge en semaine 4.
 - **Course** : objectif 5 km, 10 km, semi-marathon ou marathon. Allures calculées par le VDOT (Jack Daniels) à partir du record de la distance, ou à défaut estimées depuis les autres chronos (+3 % au-delà du double de la distance connue, +6 % au-delà du quadruple). Progression du volume avec semaine de récupération toutes les 3 ou 4 semaines. Semi et marathon : fractions de 1 km et tempo une semaine sur deux, sortie longue allongée jusqu'à 20 km (semi) ou 32 km (marathon), au plus 55 % du volume, et terminée à allure course en fin de préparation ; le marathon a deux semaines d'affûtage. Un marathon préparé en moins de 12 semaines, ou avec moins de 25 km par semaine, est au mieux « ambitieux » (semi : 8 semaines, 15 km).
 - **HYROX** : part des splits (course, 8 stations, roxzone) et du rang visé (par défaut le rang suivant). Le chrono du rang est réparti en temps cibles par segment, en gardant les segments déjà assez rapides ; les 3 plus gros écarts deviennent les lacunes travaillées chaque semaine. Le niveau du rang fixe le volume (4 à 6 séances, intervalles, tours hybrides, simulation). Squat et développé couché sont comparés au poids de corps pour choisir entre traîneaux lourds ou au poids de course, et ajouter du renforcement du haut du corps ; les allures viennent des chronos 5 km et 10 km. Au-delà de 8 % à gagner, le bloc vise une étape intermédiaire (−6 %).
-- **Hybride** : course le matin, salle le soir, six jours sur sept (dimanche repos), jusqu'à une course HYROX datée (3 à 24 semaines). Point de départ : chronos 5 km et 10 km, 1RM des trois mouvements et chrono HYROX, tous obligatoires. Semaine type : lundi VMA (5 à 8 × 1000 m) + squat et traîneaux lourds ; mardi footing 45 à 65 min + moteur (SkiErg, rameur, wall balls, développé couché, tractions) ; mercredi seuil (3 à 5 × 2 km) + soulevé de terre, farmers, sandbag lunges ; jeudi footing 40 à 55 min + deux stations les plus faibles et gainage ; vendredi allure HYROX (5 à 8 × 1 km) + tours hybrides (5 à 8 × 1 km + station) ; samedi sortie longue 70 à 100 min (15 dernières minutes à allure 10 km en semaine de charge) + mobilité. Les séances dures sont groupées (lundi, mercredi, vendredi) : jamais deux jours durs de suite. Vagues de 3 semaines de charge + 1 allégée (volume −40 %, pas de VMA, charges −10 points de %) ; avant-dernière semaine = simulation (8 × 1 km + station) ; dernière = affûtage (volume −50 %, activation le vendredi, course le samedi, ou la date réelle si ce n'est pas un samedi). Charges : % du 1RM arrondis à 2,5 kg (squat 72,5 → 85 %, développé couché 70 → 80 %, soulevé de terre 70 → 82,5 %), 2 répétitions en réserve, plafonnées à 70 % si le profil demande de la prudence ; traîneaux au poids de course + 15 % les semaines de charge (sans surcharge en simulation ni avec un profil prudent). Allures : VDOT du chrono de la distance visée, +1 point toutes les 3 semaines sans dépasser celui de l'objectif ; allure HYROX = temps du plan × 0,5 / 8, jamais plus rapide que le seuil. Temps de station répartis comme en HYROX ; lacunes tirées des splits, sinon wall balls et sled push. Adaptation par les séances validées (allures, charges, temps de station, tours hybrides) dans les mêmes bornes que les autres programmes. Un programme Hybride ne se cumule pas avec Course ni HYROX : la validation est refusée tant que l'un des deux est actif, et inversement.
+- **Hybride** : course le matin, salle le soir, six jours sur sept (dimanche repos), jusqu'à une course HYROX datée (3 à 24 semaines). Point de départ : chronos 5 km et 10 km, 1RM des trois mouvements et chrono HYROX, tous obligatoires. Semaine type : lundi VMA (5 à 8 × 1000 m) + squat et traîneaux lourds ; mardi footing 45 à 65 min + moteur (SkiErg, rameur, wall balls, développé couché, tractions) ; mercredi seuil (3 à 5 × 2 km) + soulevé de terre, farmers, sandbag lunges ; jeudi footing 40 à 55 min + deux stations les plus faibles et gainage ; vendredi allure HYROX (5 à 8 × 1 km) + tours hybrides (5 à 8 × 1 km + station) ; samedi sortie longue 70 à 100 min (15 dernières minutes à allure 10 km en semaine de charge) + mobilité. Les séances dures sont groupées (lundi, mercredi, vendredi) : jamais deux jours durs de suite. Vagues de 3 semaines de charge + 1 allégée (volume −40 %, pas de VMA, charges −10 points de %) ; avant-dernière semaine = simulation (8 × 1 km + station) ; dernière = affûtage (volume −50 %, activation le vendredi, course le samedi, ou la date réelle si ce n'est pas un samedi). Charges : % du 1RM arrondis à 2,5 kg (squat 72,5 → 85 %, développé couché 70 → 80 %, soulevé de terre 70 → 82,5 %), 2 répétitions en réserve, plafonnées à 70 % si le profil demande de la prudence ; traîneaux au poids de course + 15 % les semaines de charge (sans surcharge en simulation ni avec un profil prudent). **Temps cibles** : le plan vise les temps de l'objectif, même jugés peu réalistes. VDOT et chrono HYROX de chaque semaine montent linéairement du niveau actuel (semaine 1) jusqu'à l'objectif, atteint à la dernière semaine de charge (simulation et affûtage à l'objectif ; jamais en dessous du niveau actuel) ; allure HYROX = temps HYROX de la semaine × 0,5 / 8, jamais plus rapide que le seuil, et temps de station répartis semaine par semaine. Si l'analyse juge un des temps « peu réaliste », une pop-up rouge « Objectif très ambitieux » l'annonce à la validation (puis une fois par session de navigation, sans mouvement si `prefers-reduced-motion`) et un encadré rouge le rappelle en tête du plan (marche par semaine, date réaliste). Chaque séance validée affiche son verdict : réussie (tous les objectifs), partielle (au moins la moitié) ou ratée. **Ça devient trop dur** : si, sur les 3 dernières séances validées du plan (hors footings faciles et mobilité), au moins 2 sont ratées ou la vitesse de course moyenne est sous 95 % du prévu, et si adapter change vraiment quelque chose (un temps visé plus ambitieux que la projection de l'analyse), un encadré propose « Adapter le programme » (à partir de la semaine en cours, la montée part de la valeur de cette semaine et vise la projection de l'analyse, jamais plus ambitieuse que l'objectif ; semaines passées inchangées ; pas d'avertissement rouge ; un bandeau « Programme adapté le … » permet de revenir aux temps cibles) ou « Garder mes temps cibles ». Après un choix (garder, ou revenir aux temps cibles), l'encadré ne revient qu'avec au moins 2 nouvelles séances prises en compte (hors footings faciles et mobilité), dont au moins une ratée ou une vitesse moyenne sous 95 % sur ces seules séances : les anciens échecs ne suffisent plus. La projection visée en mode adapté est calculée le jour du choix (date du jour → date de course), puis figée dans les réglages. Juste après l'adaptation, le facteur d'allure tiré des dernières séances (plus lentes que prévu) s'applique encore en plus de la cible adaptée : les allures peuvent être un peu plus lentes pendant quelques séances, le temps que de nouvelles séances le recalculent. Sur la page Hybride, la phrase de l'analyse « Le programme vise … pour cette course » (propre au programme HYROX) devient « Le programme Hybride vise quand même … » (ou la cible adaptée). Le choix est enregistré dans les réglages du programme validé (`mode`, `adaptedFrom`, `adaptedHyrox`, `adaptedVdot`, `adaptedOn`, `keptAt`), donc synchronisé avec le compte ; l'objectif du Dashboard n'est jamais modifié. Temps de station répartis comme en HYROX ; lacunes tirées des splits, sinon wall balls et sled push. Adaptation par les séances validées (allures, charges, temps de station, tours hybrides) dans les mêmes bornes que les autres programmes. Un programme Hybride ne se cumule pas avec Course ni HYROX : la validation est refusée tant que l'un des deux est actif, et inversement.
 
 ### Objectifs et suivi intelligent
 
 - **Objectifs** (Dashboard → « Améliorer mes performances », ou directement sur chaque page) : barre visée en SBD, distance et chrono en course, temps final en HYROX, double objectif HYROX + course en Hybride, chacun avec une date (entre 7 jours et 24 semaines). Un seul enregistrement est partagé par le Dashboard et les pages.
-- **Faisabilité** : le gain réaliste dépend du niveau, de l'âge et des séances récentes. Pour le SBD : environ 3,5 % par mois pour un débutant, 1,5 % pour un intermédiaire et 0,75 % pour un avancé, avec un ralentissement au-dessus du rang Elite. Pour la course, on suit la progression du VDOT. Pour HYROX, un pourcentage par bloc de 4 semaines selon le chrono. Verdict : déjà atteint, réaliste, ambitieux ou peu réaliste. Un objectif peu réaliste reçoit une date conseillée, et le programme vise la valeur atteignable.
+- **Faisabilité** : le gain réaliste dépend du niveau, de l'âge et des séances récentes. Pour le SBD : environ 3,5 % par mois pour un débutant, 1,5 % pour un intermédiaire et 0,75 % pour un avancé, avec un ralentissement au-dessus du rang Elite. Pour la course, on suit la progression du VDOT. Pour HYROX, un pourcentage par bloc de 4 semaines selon le chrono. Verdict : déjà atteint, réaliste, ambitieux ou peu réaliste. Un objectif peu réaliste reçoit une date conseillée, et le programme vise la valeur atteignable (sauf Hybride, qui vise les temps cibles : voir plus haut).
 - **Validation des séances** : on coche chaque objectif atteint. Sinon, on saisit les répétitions et la charge, les tours ou le temps. Pour la course, on saisit la vitesse en km/h.
 - **Adaptation** (à partir de la semaine en cours) : charges SBD et HYROX recalculées sur le 1RM estimé (Epley) des 3 dernières séances, entre −10 % et +5 %. Répétitions Physique calées sur la dernière séance manquée. Allures de course et de HYROX corrigées selon la vitesse réelle, entre −8 % et +5 %. Temps de station et tours hybrides plafonnés selon les résultats.
+
+### Nutrition (js/nutrition-science.js, js/meal-library.js)
+
+Réservé aux membres. Le membre déclare ses allergies (14 allergènes) et son régime (aucun, sans porc, végétarien) dans le Dashboard, choisit un objectif (prise de masse, sèche ou maintien) et un poids cible sur `nutrition.html`, puis valide. Le programme n'a ni séances ni « Valider ma séance » : il affiche la cible du jour, un menu de 4 repas et les pesées.
+
+- **Dépense** : métabolisme de base de Mifflin-St Jeor (10 × kg + 6,25 × taille − 5 × âge, puis +5 pour un homme, −161 pour une femme, moyenne des deux si non précisé) × facteur selon les séances par semaine du profil (2 → 1,375 ; 3 → 1,45 ; 4 → 1,55 ; 5 → 1,65 ; 6 → 1,725). Le poids pris en compte est la dernière pesée (jusqu'à aujourd'hui), sinon le poids du profil.
+- **Cible de base** : maintien × 1,00 ; prise de masse × 1,10 ; sèche × 0,80. Arrondie à 10 kcal.
+- **Plancher** : jamais sous le métabolisme de base, ni sous 1 500 kcal (homme), 1 200 kcal (femme) ou 1 350 kcal (non précisé). Le plancher gagne toujours.
+- **Protéines** : 2 g/kg en prise de masse, 2,2 g/kg en sèche, 1,8 g/kg en maintien. **Lipides** : 25 % des kcal, au moins 0,8 g/kg. **Glucides** : le reste (4 kcal/g pour protéines et glucides, 9 kcal/g pour les lipides).
+- **Date estimée** : prise de masse +0,35 % du poids par semaine, sèche −0,7 % par semaine ; pas de date en maintien. Cible atteinte : le poids a rejoint le poids cible.
+- **Ajustement selon les pesées** : un point de contrôle tous les 14 jours depuis la validation. On compare la moyenne des pesées des 7 derniers jours à celle de la fenêtre de 7 jours qui finit 14 jours plus tôt (évolution en % par semaine). Sèche : moins de 0,25 %/semaine → −150 kcal, plus de 1 %/semaine → +100 kcal. Prise de masse : moins de 0,1 %/semaine → +150 kcal, plus de 0,5 %/semaine → −100 kcal. Maintien : moyenne des 7 derniers jours à plus d'1 kg au-dessus du poids cible → −100 kcal, à plus d'1 kg en dessous → +100 kcal. Sans pesée dans une fenêtre, rien n'est évalué. Le cumul est borné à ±20 % de la cible de base.
+- **Repas** : petit-déjeuner 25 %, déjeuner 35 %, collation 10 %, dîner 30 % des kcal et des protéines. Chaque plat est mis à l'échelle : les ingrédients « fixe » gardent leur quantité, les « protéine » sont multipliés par un facteur pour la part de protéines, puis les « glucide » pour la part de kcal. Chaque facteur reste entre 0,5 et 2,5 (aucun autre repas ne compense), les grammes sont arrondis à 5 g, les pièces à l'entier (au moins 1), et les macros affichées sont recalculées après arrondi.
+- **Menu du jour** : les plats compatibles (aucun allergène du membre, régime respecté) sont triés par identifiant ; le plat du jour tourne selon le nombre de jours écoulés depuis la validation. « Changer ce plat » passe au suivant ; le choix vaut pour ce jour et ce repas (conservé 14 jours), et n'est jamais affiché s'il devient interdit. Les allergènes d'un plat sont déduits de ses aliments.
+- **Sans profil complet** (sexe, âge, taille, poids, séances par semaine), aucun calcul n'est affiché et la checklist reste ouverte.
+
+#### Photos des plats
+
+Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800 × 600. Sans photo, un emplacement neutre s'affiche. Fichiers attendus (38 plats, d'après `LuxaMeals.DISHES`) :
+
+**Petit-déjeuner**
+
+- `assets/plats/porridge-avoine-skyr.webp` : Porridge d'avoine, skyr et banane
+- `assets/plats/omelette-pain-complet.webp` : Omelette aux tomates et pain complet
+- `assets/plats/fromage-blanc-fruits-noix.webp` : Fromage blanc, fruits rouges et noix
+- `assets/plats/pancakes-banane-oeufs.webp` : Pancakes banane et œufs
+- `assets/plats/tofu-brouille-patate-douce.webp` : Tofu brouillé, patate douce et épinards
+- `assets/plats/bowl-whey-avoine.webp` : Bowl whey, avoine et beurre de cacahuète
+- `assets/plats/tartine-saumon-avocat.webp` : Tartines saumon, avocat et œufs
+- `assets/plats/wrap-jambon-oeufs.webp` : Wrap jambon et œufs brouillés
+- `assets/plats/omelette-patate-douce.webp` : Omelette, patate douce et épinards
+
+**Déjeuner**
+
+- `assets/plats/poulet-riz-brocoli.webp` : Poulet, riz et brocoli
+- `assets/plats/saumon-patate-douce.webp` : Saumon, patate douce et haricots verts
+- `assets/plats/pates-boeuf-tomate.webp` : Pâtes au bœuf et aux tomates
+- `assets/plats/bowl-lentilles-oeufs.webp` : Bowl de lentilles, œufs et carottes
+- `assets/plats/tofu-saute-riz.webp` : Tofu sauté, riz et courgettes
+- `assets/plats/dinde-quinoa-legumes.webp` : Dinde, quinoa et courgettes poêlées
+- `assets/plats/salade-pates-thon.webp` : Salade de pâtes au thon
+- `assets/plats/wrap-poulet-avocat.webp` : Wraps poulet et avocat
+- `assets/plats/pois-chiches-feta-quinoa.webp` : Pois chiches, feta et quinoa
+- `assets/plats/crevettes-riz-poivrons.webp` : Crevettes sautées, riz et poivrons
+
+**Collation**
+
+- `assets/plats/skyr-fruits-rouges.webp` : Skyr et fruits rouges
+- `assets/plats/pomme-amandes.webp` : Pomme et amandes
+- `assets/plats/oeufs-durs-galettes.webp` : Œufs durs et galettes de riz
+- `assets/plats/galettes-jambon.webp` : Galettes de riz et jambon
+- `assets/plats/shake-whey-banane.webp` : Shake whey et banane
+- `assets/plats/fromage-blanc-miel.webp` : Fromage blanc, miel et noix
+- `assets/plats/houmous-carottes.webp` : Houmous, carottes et galettes de riz
+- `assets/plats/thon-galettes.webp` : Thon et galettes de riz
+- `assets/plats/edamame-pomme.webp` : Edamame et pomme
+
+**Dîner**
+
+- `assets/plats/poulet-patate-douce.webp` : Poulet, patate douce et haricots verts
+- `assets/plats/cabillaud-riz-epinards.webp` : Cabillaud, riz et épinards
+- `assets/plats/omelette-legumes-pain.webp` : Omelette aux courgettes et pain complet
+- `assets/plats/boeuf-pommes-de-terre.webp` : Bœuf haché, pommes de terre et haricots verts
+- `assets/plats/dinde-pates-legumes.webp` : Dinde, pâtes et courgettes poêlées
+- `assets/plats/tofu-pois-chiches-legumes.webp` : Tofu, pois chiches et courgettes poêlées
+- `assets/plats/tofu-quinoa-brocoli.webp` : Tofu, quinoa et brocoli
+- `assets/plats/saumon-quinoa-brocoli.webp` : Saumon, quinoa et brocoli
+- `assets/plats/pates-jambon-brocoli.webp` : Pâtes, jambon et brocoli
+- `assets/plats/lentilles-mozzarella.webp` : Lentilles, mozzarella et tomates
 
 ### Rangs (js/performance.js)
 
@@ -61,10 +132,14 @@ Source unique pour toutes les pages et le programme HYROX. Une échelle pour tou
 
 ## Base de données et comptes (Supabase)
 
-Le Dashboard et les programmes sont réservés aux membres connectés ; les pages publiques affichent toujours les records de l'auteur. Sans configuration, l'espace membre reste fermé. Pour activer les comptes :
+Le Dashboard et les programmes sont réservés aux membres connectés ; les pages publiques affichent toujours les records de l'auteur. Sans configuration, l'espace membre reste fermé.
+
+Deux univers : le visiteur découvre celui de l'auteur (récit, records, pages Entraînement et Mentalité, et page Nutrition vue comme un visiteur), le membre ne voit que le sien. Les éléments propres à l'auteur portent `data-visitor-only` et disparaissent dès qu'une session est ouverte ; le menu et le pied de page changent aussi (menu membre : Accueil, Physique, Force, Course, HYROX, Hybride, Nutrition, Dashboard). Les pages Entraînement et Mentalité affichent à un membre un encart qui le renvoie vers son accueil et son Dashboard. Sur l'accueil, un membre voit son propre espace : salutation, objectif daté le plus proche et sa faisabilité, ses rangs, une carte par programme validé (semaine en cours, séances validées cette semaine, verdict de la dernière séance, lien vers la prochaine séance), ou le choix d'un programme (six, avec Nutrition) s'il n'en a validé aucun.
+
+Pour activer les comptes :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés). Exécuter ensuite `supabase/migrations/20261207000000_goals_training_log.sql` : il crée `training_goals` et `training_log`, pour synchroniser les objectifs et les séances validées (sans lui, ils restent sur l'appareil). Puis `supabase/migrations/20261207010000_half_marathon_marathon.sql` : il ajoute les records semi-marathon et marathon (facultatifs) aux performances et à leur historique.
+2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés). Exécuter ensuite `supabase/migrations/20261207000000_goals_training_log.sql` : il crée `training_goals` et `training_log`, pour synchroniser les objectifs et les séances validées (sans lui, ils restent sur l'appareil). Puis `supabase/migrations/20261207010000_half_marathon_marathon.sql` : il ajoute les records semi-marathon et marathon (facultatifs) aux performances et à leur historique. Enfin `supabase/migrations/20261209000000_nutrition.sql` : il crée la table `nutrition` (allergies, régime, pesées, plats changés) ; sans lui, la nutrition reste sur l'appareil et le reste continue de se synchroniser.
 3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
    - mettre `https://luxa.lucaslolo1312.workers.dev` en _Site URL_ ;

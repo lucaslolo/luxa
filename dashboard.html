@@ -30,6 +30,9 @@
     <script>
       try {
         if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -48,11 +51,16 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html#parcours">Mon parcours</a>
-        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
+        <a data-visitor-only href="index.html#parcours">Mon parcours</a>
+        <a data-visitor-only href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
+        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
+        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
         <a href="hyrox.html">HYROX</a>
         <a href="hybride.html">Hybride</a>
-        <a href="training.html">Programmes</a>
+        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
+        <a data-visitor-only href="training.html">Programmes</a>
         <a href="dashboard.html" aria-current="page">Dashboard</a>
       </nav>
       <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -238,6 +246,32 @@
           </form>
           <aside class="dashboard-summary profile-summary" aria-label="Résumé du profil" data-profile-summary></aside>
         </div>
+        <form class="dashboard-form profile-form nutrition-form" data-nutrition-preferences novalidate>
+          <h3 id="alimentation">Mon alimentation</h3>
+          <fieldset class="performance-fieldset">
+            <legend>Allergies et intolérances <span>FACULTATIF</span></legend>
+            <div class="profile-checks" data-allergen-checks></div>
+          </fieldset>
+          <fieldset class="performance-fieldset">
+            <legend>Régime <span>TES PRÉFÉRENCES</span></legend>
+            <div class="performance-input-grid">
+              <label class="performance-field"
+                >Régime
+                <select class="sbd-level-select" name="diet"></select>
+              </label>
+            </div>
+          </fieldset>
+          <div class="dashboard-form-footer">
+            <p>
+              Les plats sont filtrés selon tes réponses, mais vérifie toujours
+              les étiquettes de tes ingrédients.
+            </p>
+            <button class="btn btn-primary" type="submit">
+              Enregistrer mes préférences <span>↗</span>
+            </button>
+          </div>
+          <p class="dashboard-status" data-nutrition-status role="status" aria-live="polite"></p>
+        </form>
       </section>
 
       <section class="dashboard-section" id="saisie" data-requires-account="dashboard">
@@ -639,20 +673,25 @@
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
             ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
           /></a>
-          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
         </div>
         <nav class="footer-nav" aria-label="Plan du site">
-          <div>
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
             <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
-          <div>
+          <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
             <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>
@@ -671,6 +710,7 @@
     <script src="js/training-log.js"></script>
     <script src="js/training-goals.js"></script>
     <script src="js/hyrox-times.js"></script>
+    <script src="js/nutrition-data.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
@@ -678,6 +718,7 @@
     <script src="js/duration-picker.js"></script>
     <script src="js/rank-levelup.js"></script>
     <script src="js/training-science.js"></script>
+    <script src="js/nutrition-preferences.js"></script>
     <script src="js/goals-dashboard.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>

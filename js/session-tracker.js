@@ -130,6 +130,12 @@
     return fields;
   }
 
+  const VERDICT_LABELS = Object.freeze({
+    reussie: "Séance réussie",
+    partielle: "Séance partielle",
+    ratee: "Séance ratée",
+  });
+
   function summaryText(saved) {
     const total = saved.items.length;
     const done = saved.items.filter((item) => item.done).length;
@@ -146,12 +152,18 @@
     const items = config.items.filter((item) => item && item.key && item.label);
     const saved = Log.get(program, plan, week, day);
     const id = `${program}|${plan}|${week}|${day}`;
+    // Verdict (réussie / partielle / ratée) : activé par le seul Hybride.
+    const verdictOf = (session) => (config.verdict === true ? Log.sessionVerdict(session) : null);
+    const savedVerdict = saved ? verdictOf(saved) : null;
 
     const details = el("details", `session-tracker${saved ? " is-logged" : ""}`);
     const summary = el("summary", "session-tracker-summary");
+    const stateText = saved
+      ? `${savedVerdict ? `${VERDICT_LABELS[savedVerdict]} · ` : ""}${summaryText(saved)}`
+      : "Non validée";
     summary.append(
       el("span", "session-tracker-title", saved ? "Modifier ma séance" : "Valider ma séance"),
-      el("span", "session-tracker-state", saved ? summaryText(saved) : "Non validée"),
+      el("span", `session-tracker-state${savedVerdict ? ` is-${savedVerdict}` : ""}`, stateText),
     );
     details.append(summary);
 
@@ -295,8 +307,9 @@
           pendingFocus = id;
           Log.record({ program, plan, week, day, title, items: results });
           const done = results.filter((entry) => entry.done).length;
+          const verdict = verdictOf({ items: results });
           announce(
-            `${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
+            `${verdict ? `${VERDICT_LABELS[verdict]} : ` : ""}${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
           );
         } catch (error) {
           pendingFocus = null;

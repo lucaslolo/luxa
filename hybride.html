@@ -30,6 +30,9 @@
     <script>
       try {
         if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/style.css" />
@@ -48,11 +51,16 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html#parcours">Mon parcours</a>
-        <a href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
+        <a data-visitor-only href="index.html#parcours">Mon parcours</a>
+        <a data-visitor-only href="index.html#piliers">Ce qui m'a aidé</a>
+        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
+        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
+        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
         <a href="hyrox.html">HYROX</a>
         <a href="hybride.html" aria-current="page">Hybride</a>
-        <a href="training.html">Programmes</a>
+        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
+        <a data-visitor-only href="training.html">Programmes</a>
         <a href="dashboard.html">Dashboard</a>
       </nav>
       <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -68,26 +76,71 @@
       </button>
     </header>
     <main id="contenu">
-      <section class="detail-page-hero">
+      <section class="detail-page-hero" data-visitor-only>
         <p class="eyebrow">
           <span class="dot"></span> Hybride · le plus exigeant
         </p>
         <h1>COURIR LE MATIN.<br /><em>S'ENTRAÎNER LE SOIR.</em></h1>
         <p>
-          Une séance de course le matin, une séance de salle le soir, jusqu'à la
-          date de ta course HYROX : le programme le plus exigeant du site, pour
-          t'amener au temps visé.
+          C&#39;est déjà mon quotidien. Ton programme suit le même rythme : une
+          séance de course le matin, une séance de salle le soir, jusqu&#39;à
+          la date de ta course HYROX.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#programme"
-            >Mon programme <span>↓</span></a
-          ><a class="text-link" href="training.html"
-            >Retour aux objectifs <span>↗</span></a
+            >Commencer mon programme <span>↓</span></a
+          ><a class="text-link" href="#progression"
+            >Mon parcours <span>↘</span></a
           >
         </div>
       </section>
+      <section class="detail-page-hero" data-requires-account="hybride" data-no-teaser>
+        <p class="eyebrow">
+          <span class="dot"></span> Hybride · ton espace
+        </p>
+        <h1>Ton programme Hybride.</h1>
+        <p>
+          Deux séances par jour jusqu&#39;à ta course : valide chacune pour
+          suivre ton écart avec tes temps cibles.
+        </p>
+        <div class="hero-actions">
+          <a class="text-link" href="dashboard.html"
+            >Mon Dashboard <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section class="text-panel" data-visitor-only aria-labelledby="hybrid-offer-title">
+        <p class="eyebrow">Le programme</p>
+        <h2 id="hybrid-offer-title">Deux séances.<br /><em>Un objectif.</em></h2>
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Le programme Hybride">
+          <article class="lesson-card">
+            <b>Pour qui</b>
+            <p>
+              Tu as une course HYROX datée et un chrono de course à pied à
+              battre, et tu peux t&#39;entraîner deux fois par jour, presque
+              tous les jours.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Ce que tu reçois</b>
+            <p>
+              Un plan jour par jour jusqu&#39;à ta course : course le matin,
+              salle le soir, avec une progression de ton niveau actuel jusqu&#39;à
+              tes temps cibles. Il remplace les programmes Course et HYROX.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Comment il s&#39;adapte</b>
+            <p>
+              Chaque séance validée reçoit un verdict. Si l&#39;écart devient
+              trop grand, tu choisis : adapter le programme ou garder tes
+              temps cibles.
+            </p>
+          </article>
+        </div>
+      </section>
       <section class="text-panel program-section" id="programme" data-requires-account="hybride">
-        <p class="eyebrow">Mon programme Hybride</p>
+        <p class="eyebrow">Ton programme</p>
         <h2>Deux séances par jour,<br /><em>jusqu'à ta course.</em></h2>
         <p class="detail-body">
           Ce programme enchaîne chaque jour une séance de course le matin et une
@@ -191,13 +244,101 @@
           dure ou de douleur, et ne cherche pas à tout rattraper.
         </p>
       </section>
-      <section class="detail-cta">
+      <section class="detail-columns" id="progression" data-visitor-only>
         <div>
-          <p class="eyebrow">Suivre le parcours</p>
-          <h2>La préparation commence<br /><em>un entraînement à la fois.</em></h2>
+          <p class="eyebrow">Mon parcours</p>
+          <h2>La salle, puis<br /><em>la course.</em></h2>
         </div>
-        <a class="btn btn-primary" href="index.html#hyrox"
-          >Voir mon objectif HYROX <span>↗</span></a
+        <div class="detail-body">
+          <p>
+            Je ne suis pas devenu hybride du jour au lendemain : la salle est
+            venue d&#39;abord, la course ensuite.
+          </p>
+          <ul class="milestone-list">
+            <li>
+              <strong>4 ans de salle</strong>
+              <p>
+                Un très bon physique, construit à la salle avant de commencer
+                à courir.
+              </p>
+            </li>
+            <li>
+              <strong>La course, il y a un an</strong>
+              <p>
+                Je ne courais pas et je détestais ça. Aujourd&#39;hui j&#39;y
+                prends du plaisir, au point d&#39;avoir déjà couru cinquante
+                kilomètres, hors compétition.
+              </p>
+            </li>
+            <li>
+              <strong>Course et salle</strong>
+              <p>
+                Je cours le matin et je m&#39;entraîne à la salle le soir :
+                ce programme, je le vis déjà.
+              </p>
+            </li>
+            <li>
+              <strong>Pourquoi</strong>
+              <p>Viser le niveau Elite 15 en HYROX.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section class="text-panel" data-visitor-only>
+        <p class="eyebrow">Ma méthode</p>
+        <h2>Deux séances,<br /><em>une seule journée.</em></h2>
+        <div class="lesson-grid" data-mobile-carousel="lessons" data-mobile-carousel-start="0" aria-label="Les principes">
+          <article class="lesson-card">
+            <b>Le matin</b>
+            <p>
+              La course : footings, allure et qualité, pour construire le moteur
+              qui tient tout le HYROX.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Le soir</b>
+            <p>
+              La salle : force et stations, sur les jambes déjà réveillées par
+              la séance du matin.
+            </p>
+          </article>
+          <article class="lesson-card">
+            <b>Récupérer</b>
+            <p>
+              Le sommeil et l&#39;alimentation passent avant tout. En cas de
+              fatigue qui dure, alléger vaut mieux que tout rattraper.
+            </p>
+          </article>
+        </div>
+        <div class="detail-body">
+          <p>
+            C&#39;est le programme le plus exigeant du site : deux séances par
+            jour, presque tous les jours. La préparation se construit un
+            entraînement à la fois.
+          </p>
+        </div>
+      </section>
+      <section class="detail-cta" data-visitor-only>
+        <div>
+          <p class="eyebrow">Passer à l'action</p>
+          <h2>À ton tour.<br /><em>Matin et soir.</em></h2>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#programme"
+            >Commencer mon programme <span>↓</span></a
+          >
+          <a class="text-link" href="hyrox.html"
+            >Le programme HYROX <span>↗</span></a
+          >
+        </div>
+      </section>
+      <section class="detail-cta" data-requires-account="hybride" data-no-teaser>
+        <div>
+          <p class="eyebrow">Ton suivi</p>
+          <h2>Tes temps cibles,<br /><em>tes progrès.</em></h2>
+        </div>
+        <a class="btn btn-primary" href="dashboard.html"
+          >Mon Dashboard <span>↗</span></a
         >
       </section>
     </main>
@@ -207,20 +348,25 @@
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
             ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
           /></a>
-          <p>Journal d'un athlète hybride : force, course, HYROX. Pas de raccourci, juste le process.</p>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
         </div>
         <nav class="footer-nav" aria-label="Plan du site">
-          <div>
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
             <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
-          <div>
+          <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
             <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="training.html">Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

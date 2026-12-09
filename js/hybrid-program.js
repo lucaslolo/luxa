@@ -93,6 +93,65 @@
   }
   const weekKind = (template) => (template === 3 ? "deload" : template === 6 ? "simulation" : template === 7 ? "taper" : "build");
 
+  // ---------- Progression vers les temps visés ----------
+  // Dernière semaine de charge : dernière semaine « build » (ni allégée, ni
+  // simulation, ni affûtage), pour que les temps visés soient vraiment courus
+  // sur une semaine de charge.
+  function lastLoadIndex(templates) {
+    let index = -1;
+    templates.forEach((template, weekIndex) => {
+      if (weekKind(template) === "build") index = weekIndex;
+    });
+    return index;
+  }
+  // progress(w) : 0 en semaine 1, 1 à la dernière semaine de charge, linéaire
+  // entre les deux (une semaine allégée placée avant garde la valeur de son
+  // rang, une semaine allégée placée après vaut 1) ; 1 en simulation et en
+  // affûtage, et partout si la dernière semaine de charge est la première
+  // (plan de 3 semaines).
+  function planProgress(templates) {
+    const lastLoad = lastLoadIndex(templates);
+    const progress = (weekIndex) => {
+      const kind = weekKind(templates[weekIndex]);
+      if (kind === "simulation" || kind === "taper" || lastLoad <= 0) return 1;
+      return Math.min(1, weekIndex / lastLoad);
+    };
+    progress.lastLoad = Math.max(0, lastLoad);
+    // Simulation et affûtage : toujours à la valeur finale.
+    progress.final = (weekIndex) => {
+      const kind = weekKind(templates[weekIndex]);
+      return kind === "simulation" || kind === "taper";
+    };
+    return progress;
+  }
+  // Valeurs visées d'une semaine : { hyroxTime (s), vdot }. Jamais en dessous
+  // du niveau actuel (une cible déjà atteinte garde le niveau actuel).
+  // plan = { startHyrox, startVdot, finalHyrox, finalVdot, adapted } ;
+  // adapted (mode adapté, facultatif) = { fromWeek, finalHyrox, finalVdot } :
+  // les semaines avant fromWeek ne changent pas ; à partir de fromWeek, la
+  // montée part de la valeur de la semaine fromWeek (sans dépasser la cible
+  // adaptée) et atteint la cible adaptée à la dernière semaine de charge.
+  function weekTargets(weekIndex, progress, plan) {
+    const base = (index) => {
+      const p = progress(index);
+      return {
+        hyroxTime: plan.startHyrox - Math.max(0, plan.startHyrox - plan.finalHyrox) * p,
+        vdot: plan.startVdot + Math.max(0, plan.finalVdot - plan.startVdot) * p,
+      };
+    };
+    const adapted = plan.adapted;
+    if (!adapted || weekIndex < adapted.fromWeek) return base(weekIndex);
+    const from = base(adapted.fromWeek);
+    const startHyrox = Math.max(from.hyroxTime, adapted.finalHyrox);
+    const startVdot = Math.min(from.vdot, adapted.finalVdot);
+    const span = progress.lastLoad - adapted.fromWeek;
+    const q = progress.final(weekIndex) || span <= 0 ? 1 : Math.min(1, (weekIndex - adapted.fromWeek) / span);
+    return {
+      hyroxTime: Math.min(plan.startHyrox, startHyrox - (startHyrox - adapted.finalHyrox) * q),
+      vdot: Math.max(plan.startVdot, startVdot + (adapted.finalVdot - startVdot) * q),
+    };
+  }
+
   // ---------- Outils ----------
   function setStatus(message, state) {
     status.textContent = message;
@@ -174,11 +233,36 @@
     return { saved, sex: saved ? profile.sex : null, conservative: saved ? Boolean(Profile.flags(profile).conservative) : false };
   }
 
-  // Réglages du programme validé : division et catégorie (poids de course).
+  // Réglages du programme validé : division et catégorie (poids de course),
+  // puis le choix fait quand ça devient trop dur : mode « cible » (temps
+  // visés) ou « adapte » (projection de l'analyse depuis la semaine
+  // adaptedFrom, enregistrée le adaptedOn), et keptAt (nombre de séances du
+  // plan validées au dernier choix : l'encadré ne revient qu'après 2 séances
+  // nouvelles prises en compte, dont au moins une ratée ou trop lente ; voir
+  // LuxaTrainingLog.struggle).
   function normalizeSettings(settings) {
     const division = settings?.division === "pro" ? "pro" : "open";
     const gender = settings?.gender === "women" || settings?.gender === "femme" ? "women" : "men";
-    return { division, gender };
+    const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 400 ? value : null);
+    const from = count(settings?.adaptedFrom);
+    const hyrox = Number(settings?.adaptedHyrox);
+    const vdot = Number(settings?.adaptedVdot);
+    const on = settings?.adaptedOn;
+    const adapted =
+      settings?.mode === "adapte" &&
+      from !== null &&
+      from <= 60 &&
+      Number.isFinite(hyrox) &&
+      hyrox >= 1800 &&
+      hyrox <= 14400 &&
+      Number.isFinite(vdot) &&
+      vdot >= 20 &&
+      vdot <= 90 &&
+      typeof on === "string" &&
+      /^\d{4}-\d{2}-\d{2}$/.test(on)
+        ? { fromWeek: from, finalHyrox: hyrox, finalVdot: vdot, on }
+        : null;
+    return { division, gender, adapted, keptAt: count(settings?.keptAt) ?? 0 };
   }
 
   // ---------- Rendu ----------
@@ -217,28 +301,301 @@
     return wrap;
   }
 
-  // Bandeau de faisabilité (même analyse que le Dashboard).
-  function renderAssessment(goal, assessment, schedule) {
+  // Bandeau de faisabilité (même analyse que le Dashboard). L'analyse HYROX
+  // annonce « Le programme vise <projection> pour cette course » : vrai pour
+  // le programme HYROX, pas pour Hybride, qui vise le temps cible (ou la
+  // cible adaptée) ; la phrase est réécrite ici, le texte du Dashboard ne
+  // change pas.
+  const PROJECTION_SENTENCE = / Le programme vise \d+(?::\d{2}){1,2} pour cette course\.$/;
+  function renderAssessment(goal, assessment, schedule, { raceTarget, adapted }) {
     const box = document.createElement("div");
     box.className = `goal-feasibility is-${assessment.verdict}`;
     box.append(
       textElement("p", "eyebrow", "Mon objectif"),
       textElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`),
     );
+    const aim = adapted
+      ? ` Le programme Hybride adapté vise ${clock(raceTarget)}.`
+      : ` Le programme Hybride vise quand même ${clock(raceTarget)}.`;
     const list = document.createElement("ul");
-    assessment.messages.forEach((message) => list.append(textElement("li", "", message)));
+    assessment.messages
+      .map((message) => message.replace(PROJECTION_SENTENCE, aim))
+      .forEach((message) => list.append(textElement("li", "", message)));
     box.append(list);
     return box;
+  }
+
+  // ---------- Objectif très ambitieux : encadré et pop-up rouge ----------
+  // Si l'analyse juge un des temps visés « Peu réaliste », le plan les vise
+  // quand même : un encadré en tête du plan le rappelle et une pop-up
+  // (<dialog> modal) l'annonce à la validation, puis une fois par session de
+  // navigation (clé sessionStorage par plan, posée quand on la ferme).
+  const AMBITION_TITLE = "Objectif très ambitieux";
+  const AMBITION_STATUS = "Objectif très ambitieux : la difficulté augmente nettement au fil des semaines.";
+  const WARNING_PREFIX = "luxa-hybride-warning-";
+  function formatSecondsGain(seconds) {
+    const total = Math.round(seconds);
+    if (total < 60) return `−${total}\u00a0s`;
+    return `−${Math.floor(total / 60)}\u00a0min\u00a0${String(total % 60).padStart(2, "0")}`;
+  }
+  // Paragraphes de l'avertissement. gains : { run (s/km), hyrox (s) } par
+  // semaine ; lastLoad : index de la dernière semaine de charge ;
+  // runUnrealistic : la course est « Peu réaliste » (sinon seul HYROX l'est).
+  function ambitionParagraphs({ runGain, hyroxGain, lastLoad, suggestedDate, runUnrealistic }) {
+    const steps = [];
+    if (Math.round(runGain) > 0) steps.push(`−${Math.round(runGain)}\u00a0s/km par semaine en course`);
+    if (Math.round(hyroxGain) > 0) steps.push(`${formatSecondsGain(hyroxGain)} par semaine sur HYROX`);
+    const paragraphs = [
+      lastLoad > 0
+        ? "Ton programme vise tes temps cibles, au-delà de ce que prévoit l'analyse. Les premières semaines partent de ton niveau actuel et te paraîtront accessibles."
+        : "Ton programme vise tes temps cibles, au-delà de ce que prévoit l'analyse. Le plan est trop court pour monter progressivement : tes allures visées s'appliquent dès la première semaine.",
+    ];
+    if (lastLoad > 0) {
+      paragraphs.push(
+        `Ensuite, la marche est forte chaque semaine${steps.length ? `\u00a0: ${steps.join(" et ")}` : ""}. Les dernières semaines de charge demandent ${runUnrealistic ? "des allures que tu n'as jamais tenues" : "des temps que tu n'as jamais réalisés"}.`,
+      );
+    }
+    paragraphs.push("Si plusieurs séances sont ratées, les allures suivantes ralentissent automatiquement.");
+    if (suggestedDate) paragraphs.push(`Date réaliste proposée par l'analyse\u00a0: vers le ${Goals.formatDate(suggestedDate)}.`);
+    return paragraphs;
+  }
+  function ambitionBox(paragraphs) {
+    const box = document.createElement("div");
+    box.className = "ambition-warning";
+    const icon = textElement("span", "ambition-warning-icon", "!");
+    icon.setAttribute("aria-hidden", "true");
+    const body = document.createElement("div");
+    body.append(textElement("p", "ambition-warning-title", AMBITION_TITLE), ...paragraphs.map((text) => textElement("p", "", text)));
+    box.append(icon, body);
+    return box;
+  }
+
+  // Avertissement du plan affiché ({ plan, paragraphs }), null sinon.
+  let currentWarning = null;
+  let ambitionDialog = null;
+  const warningKey = (plan) => `${WARNING_PREFIX}${plan}`;
+  function warningSeen(plan) {
+    try {
+      return sessionStorage.getItem(warningKey(plan)) !== null;
+    } catch {
+      return false;
+    }
+  }
+  function markWarningSeen() {
+    if (!ambitionDialog?.dataset.plan) return;
+    try {
+      sessionStorage.setItem(warningKey(ambitionDialog.dataset.plan), "1");
+    } catch {
+      // Stockage de session indisponible : la pop-up reviendra au prochain affichage.
+    }
+  }
+  function buildAmbitionDialog() {
+    const dialog = document.createElement("dialog");
+    dialog.className = "ambition-dialog";
+    dialog.setAttribute("aria-labelledby", "hybrid-ambition-title");
+    dialog.setAttribute("aria-describedby", "hybrid-ambition-text");
+    const icon = textElement("span", "ambition-dialog-icon", "!");
+    icon.setAttribute("aria-hidden", "true");
+    const title = textElement("h2", "ambition-dialog-title", AMBITION_TITLE);
+    title.id = "hybrid-ambition-title";
+    const text = document.createElement("div");
+    text.className = "ambition-dialog-text";
+    text.id = "hybrid-ambition-text";
+    const button = textElement("button", "ambition-dialog-button", "J'ai compris");
+    button.type = "button";
+    button.autofocus = true;
+    button.addEventListener("click", () => {
+      markWarningSeen();
+      dialog.close();
+    });
+    // Échap : fermeture native, retenue comme « J'ai compris ».
+    dialog.addEventListener("cancel", markWarningSeen);
+    dialog.append(icon, title, text, button);
+    document.body.append(dialog);
+    return dialog;
+  }
+  function closeAmbition() {
+    if (ambitionDialog?.open) ambitionDialog.close();
+  }
+  // Ouvre la pop-up de l'avertissement courant : à la validation (force),
+  // sinon seulement si elle n'a pas encore été fermée pendant la session.
+  function syncAmbition(force = false) {
+    if (!currentWarning) {
+      closeAmbition();
+      return;
+    }
+    if (!force && warningSeen(currentWarning.plan)) return;
+    ambitionDialog ??= buildAmbitionDialog();
+    ambitionDialog.dataset.plan = currentWarning.plan;
+    ambitionDialog
+      .querySelector(".ambition-dialog-text")
+      .replaceChildren(...currentWarning.paragraphs.map((text) => textElement("p", "", text)));
+    if (!ambitionDialog.open) ambitionDialog.showModal();
+    updateAmbitionScroll();
+  }
+  // Texte qui défile (petit écran) : atteignable au clavier, seulement s'il
+  // déborde (sinon un arrêt de tabulation inutile).
+  function updateAmbitionScroll() {
+    if (!ambitionDialog?.open) return;
+    const text = ambitionDialog.querySelector(".ambition-dialog-text");
+    if (text.scrollHeight > text.clientHeight) text.tabIndex = 0;
+    else text.removeAttribute("tabindex");
+  }
+  window.addEventListener("resize", updateAmbitionScroll);
+
+  // ---------- Ça devient trop dur : adapter ou garder ----------
+  // Écart trop grand (LuxaTrainingLog.struggle) : un encadré propose de viser
+  // la projection de l'analyse à partir de la semaine en cours, ou de garder
+  // les temps cibles. Le choix est enregistré dans les réglages du programme
+  // validé (journal, synchronisé avec le compte) ; l'objectif du Dashboard ne
+  // change jamais.
+  const STRUGGLE_TITLE = "Ça devient trop dur";
+  // Encadré affiché ({ plan, total, from, projection, percent, failed, considered }), null sinon.
+  let currentStruggle = null;
+  // Vrai tant que l'encadré affiché a déjà été annoncé par le statut.
+  let struggleAnnounced = false;
+  const struggleGap = (struggle) =>
+    struggle.percent !== null
+      ? `tes dernières séances sont à ${struggle.percent}\u00a0% de ce qui était prévu`
+      : `tu as raté ${struggle.failed} de tes ${struggle.considered} dernières séances`;
+  const struggleStatus = (struggle) =>
+    `${STRUGGLE_TITLE}\u00a0: ${struggleGap(struggle)}. Choisis, en tête du plan, d'adapter le programme ou de garder tes temps cibles.`;
+  const sessionCount = (plan) => Log.list("hybrid", plan).length;
+
+  // Enregistre un choix (le plan est recalculé par luxafit:trainingchange),
+  // l'annonce et place le focus sur l'élément qui le remplace.
+  function chooseStruggle(settings, message, focusSelector) {
+    if (!Log.updateSettings("hybrid", settings)) return;
+    setStatus(message, "success");
+    const target = results.querySelector(focusSelector) || results.querySelector(".sbd-result-heading h3");
+    target?.focus();
+  }
+
+  function struggleBox(struggle, goal, info) {
+    const box = document.createElement("section");
+    box.className = "struggle-box";
+    box.setAttribute("aria-labelledby", "hybrid-struggle-title");
+    const title = textElement("h3", "struggle-box-title", STRUGGLE_TITLE);
+    title.id = "hybrid-struggle-title";
+    const { finalHyrox, finalVdot } = struggle.projection;
+    const changes = [];
+    if (finalHyrox > goal.hyroxTime) changes.push(`${clock(finalHyrox)} sur HYROX`);
+    const run = Science.predict(finalVdot, info.meters);
+    if (Math.round(run) > goal.runTime) changes.push(`${clock(run)} sur ${info.name}`);
+    const aim = changes.length ? changes.join(" et ") : "la projection de l'analyse";
+    const actions = document.createElement("div");
+    actions.className = "struggle-box-actions";
+    const adapt = textElement("button", "btn btn-primary", "Adapter le programme");
+    adapt.type = "button";
+    adapt.addEventListener("click", () => {
+      chooseStruggle(
+        {
+          mode: "adapte",
+          adaptedFrom: struggle.from,
+          adaptedHyrox: finalHyrox,
+          adaptedVdot: finalVdot,
+          adaptedOn: Goals.today(),
+          keptAt: sessionCount(struggle.plan),
+        },
+        `Programme adapté : à partir de la semaine ${struggle.from + 1}, il vise ${aim}. Ton objectif ne change pas.`,
+        ".adapted-banner button",
+      );
+    });
+    const keep = textElement("button", "btn btn-outline", "Garder mes temps cibles");
+    keep.type = "button";
+    keep.addEventListener("click", () => {
+      chooseStruggle(
+        { mode: "cible", keptAt: sessionCount(struggle.plan) },
+        "Tu gardes tes temps cibles : les allures continuent de s'ajuster à chaque séance validée.",
+        ".sbd-result-heading h3",
+      );
+    });
+    actions.append(adapt, keep);
+    box.append(
+      title,
+      textElement("p", "", `${struggleGap(struggle)[0].toUpperCase()}${struggleGap(struggle).slice(1)}. Veux-tu adapter le programme\u00a0?`),
+      textElement(
+        "p",
+        "",
+        `Adapter\u00a0: à partir de la semaine ${struggle.from + 1}, le programme vise la projection de l'analyse (${aim}) au lieu de tes temps cibles. Les semaines passées et ton objectif ne changent pas.`,
+      ),
+      actions,
+    );
+    return box;
+  }
+
+  // Bandeau du mode adapté, avec le retour aux temps cibles.
+  function adaptedBanner({ on, fromWeek, hyrox, goalHyrox, run, goalRun, distance, total }) {
+    const banner = document.createElement("section");
+    banner.className = "adapted-banner";
+    banner.setAttribute("aria-labelledby", "hybrid-adapted-title");
+    const title = textElement("h3", "adapted-banner-title", `Programme adapté le ${Goals.formatDate(on)}`);
+    title.id = "hybrid-adapted-title";
+    const changes = [];
+    if (Math.round(hyrox) !== goalHyrox) changes.push(`${clock(hyrox)} au lieu de ${clock(goalHyrox)} sur HYROX`);
+    if (Math.round(run) > goalRun) changes.push(`${clock(run)} au lieu de ${clock(goalRun)} sur ${distance}`);
+    const back = textElement("button", "btn btn-outline", "Revenir à mes temps cibles");
+    back.type = "button";
+    back.addEventListener("click", () => {
+      chooseStruggle(
+        { mode: "cible", keptAt: Math.max(total, sessionCount(currentPlan)) },
+        "Programme revenu à tes temps cibles.",
+        ".sbd-result-heading h3",
+      );
+    });
+    banner.append(
+      title,
+      textElement(
+        "p",
+        "",
+        `Il vise ${changes.length ? changes.join(" et ") : "la projection de l'analyse"} à partir de la semaine ${fromWeek + 1}. Ton objectif ne change pas.`,
+      ),
+      back,
+    );
+    return banner;
   }
 
   function hidePlan() {
     results.hidden = true;
     results.replaceChildren();
     currentPlan = null;
+    currentWarning = null;
+    currentStruggle = null;
   }
 
-  // Affiche le plan validé. Renvoie false s'il ne peut pas être calculé.
+  // Affiche le plan validé (et sa pop-up d'avertissement si besoin). Renvoie
+  // false s'il ne peut pas être calculé. Un encadré « trop dur » qui apparaît
+  // est annoncé une fois par le statut.
   function renderProgram() {
+    const shown = drawProgram();
+    syncAmbition();
+    if (currentStruggle && !struggleAnnounced) announceStruggle();
+    struggleAnnounced = Boolean(currentStruggle);
+    return shown;
+  }
+
+  // Annonce l'encadré « trop dur ». Si la pop-up modale est ouverte, la page
+  // derrière est inerte : l'annonce attend sa fermeture.
+  let struggleAnnouncePending = false;
+  function announceStruggle() {
+    if (!currentStruggle) return;
+    if (!ambitionDialog?.open) {
+      setStatus(struggleStatus(currentStruggle), "info");
+      return;
+    }
+    if (struggleAnnouncePending) return;
+    struggleAnnouncePending = true;
+    ambitionDialog.addEventListener(
+      "close",
+      () => {
+        struggleAnnouncePending = false;
+        if (currentStruggle) setStatus(struggleStatus(currentStruggle), "info");
+      },
+      { once: true },
+    );
+  }
+
+  function drawProgram() {
     hidePlan();
     const active = Log.activeProgram("hybrid");
     if (!active) return false;
@@ -268,18 +625,66 @@
     const raceDate = Goals.formatDate(goal.date);
     const raceOnSaturday = new Date(`${goal.date}T12:00:00`).getDay() === 6;
 
-    // ----- Allures : VDOT actuel, +1 point toutes les 3 semaines, plafonné -----
-    const planTarget = assessment.hyrox.planTarget;
-    const vdotNow = Science.vdot(info.meters, known.seconds);
-    const vdotGoal = Science.vdot(info.meters, goal.runTime);
-    const vdotFor = (weekIndex) => vdotNow + Math.min(Math.max(0, vdotGoal - vdotNow), Math.floor(weekIndex / 3));
+    // ----- Cibles : montée linéaire du niveau actuel jusqu'aux temps visés -----
+    const templates = planTemplates(schedule.weeks);
+    const progress = planProgress(templates);
+    const targetPlan = {
+      startHyrox: Goals.parseClock(records.hyrox),
+      startVdot: Science.vdot(info.meters, known.seconds),
+      finalHyrox: goal.hyroxTime,
+      finalVdot: Science.vdot(info.meters, goal.runTime),
+      // Mode adapté (choix « Adapter le programme ») : { fromWeek, finalHyrox, finalVdot }.
+      adapted: settings.adapted
+        ? { ...settings.adapted, fromWeek: Math.min(settings.adapted.fromWeek, templates.length - 1) }
+        : null,
+    };
+    const vdotNow = targetPlan.startVdot;
+    const vdotGoal = targetPlan.finalVdot;
+    const targetsFor = (weekIndex) => weekTargets(weekIndex, progress, targetPlan);
+    // Temps visé le jour de course : l'objectif, ou la projection en mode adapté.
+    const raceTarget = targetPlan.adapted ? targetPlan.adapted.finalHyrox : goal.hyroxTime;
+
+    // Ça devient trop dur : en mode « cible », l'encadré propose de viser la
+    // projection de l'analyse (jamais plus ambitieuse que les temps visés)
+    // si les dernières séances s'écartent trop du prévu, et si l'adaptation
+    // change vraiment quelque chose.
+    const projection = {
+      finalHyrox: Math.round(Math.max(goal.hyroxTime, assessment.hyrox.projected)),
+      finalVdot: Math.round(Math.min(vdotGoal, Science.vdot(info.meters, assessment.running.projected)) * 100) / 100,
+    };
+    const struggle = Log.struggle("hybrid", schedule.plan, settings.keptAt);
+    const canAdapt = projection.finalHyrox > goal.hyroxTime || projection.finalVdot < vdotGoal - 0.01;
+    currentStruggle =
+      !targetPlan.adapted && struggle.tooHard && canAdapt
+        ? { plan: schedule.plan, total: struggle.total, from: schedule.current, projection, percent: struggle.ratio !== null && struggle.ratio < 0.95 ? Math.round(struggle.ratio * 100) : null, failed: struggle.failed, considered: struggle.considered }
+        : null;
+
+    // Avertissement si un des temps visés est « Peu réaliste » : marche par
+    // semaine (allure 10 km, chrono HYROX) et date réaliste la plus tardive.
+    // Pas en mode adapté : le plan vise alors la projection de l'analyse.
+    if (!targetPlan.adapted && (assessment.hyrox.verdict === "irrealiste" || assessment.running.verdict === "irrealiste")) {
+      const steps = Math.max(1, progress.lastLoad);
+      const tenKmPace = (vdot) => Science.predict(vdot, 10000) / 10;
+      const dates = [assessment.hyrox.suggestedDate, assessment.running.suggestedDate].filter(Boolean).sort();
+      currentWarning = {
+        plan: schedule.plan,
+        paragraphs: ambitionParagraphs({
+          runGain: Math.max(0, tenKmPace(vdotNow) - tenKmPace(vdotGoal)) / steps,
+          hyroxGain: Math.max(0, targetPlan.startHyrox - targetPlan.finalHyrox) / steps,
+          lastLoad: progress.lastLoad,
+          suggestedDate: dates[dates.length - 1] ?? null,
+          runUnrealistic: assessment.running.verdict === "irrealiste",
+        }),
+      };
+    }
     const speed = Log.speedAdjustment("hybrid");
     function pacesFor(weekIndex) {
-      const value = vdotFor(weekIndex);
+      const targets = targetsFor(weekIndex);
+      const value = targets.vdot;
       const daniels = Science.paces(value);
       const factor = adapted(weekIndex) ? speed.factor : 1;
-      // Allure HYROX : la moitié du temps visé sur 8 km, jamais plus rapide que le seuil.
-      const hyrox = Math.max(daniels.threshold, (planTarget * 0.5) / 8);
+      // Allure HYROX : la moitié du temps de la semaine sur 8 km, jamais plus rapide que le seuil.
+      const hyrox = Math.max(daniels.threshold, (targets.hyroxTime * 0.5) / 8);
       return {
         interval: daniels.interval / factor,
         threshold: daniels.threshold / factor,
@@ -320,7 +725,12 @@
 
     // ----- Stations -----
     const weights = RACE_WEIGHTS[`${settings.division}-${settings.gender}`];
-    const splits = targetSplits(planTarget);
+    // Répartition du temps HYROX de chaque semaine (calculée une fois par semaine).
+    const splitsCache = new Map();
+    function splitsFor(weekIndex) {
+      if (!splitsCache.has(weekIndex)) splitsCache.set(weekIndex, targetSplits(targetsFor(weekIndex).hyroxTime));
+      return splitsCache.get(weekIndex);
+    }
     const gaps = stationGaps();
     const priority = gaps.order;
     const weightFor = (key) => (weights[key] ? `${weights[key]} · ` : "");
@@ -337,7 +747,7 @@
     function stationRow(key, sets, weekIndex, rest = "60 s") {
       const station = STATIONS[key];
       const factor = adapted(weekIndex) ? Log.timeAdjustment("hybrid", `station-${key}`).factor : 1;
-      const seconds = (splits[key] / 4) * 0.95 * factor;
+      const seconds = (splitsFor(weekIndex)[key] / 4) * 0.95 * factor;
       return {
         name: station.name,
         dose: `${sets} × ${station.quarter}`,
@@ -354,7 +764,6 @@
     }
 
     // ----- Séances d'une semaine -----
-    const templates = planTemplates(schedule.weeks);
     const buildWeeks = templates.filter((template) => weekKind(template) === "build").length;
     const roundsCap = Log.roundsCap("hybrid", "hybrid-rounds");
 
@@ -366,6 +775,8 @@
       const range = (min, max) => Math.round(min + (max - min) * step);
       const percent = (min, max) => roundTo(min + (max - min) * step, 2.5) - (kind === "build" || kind === "simulation" ? 0 : 10);
       const p = pacesFor(weekIndex);
+      const splits = splitsFor(weekIndex);
+      const weekHyrox = targetsFor(weekIndex).hyroxTime;
       const light = kind === "deload" || kind === "taper";
       // Surcharge des traîneaux : semaines de charge seulement, jamais avec un profil prudent.
       const sledOverload = kind === "build" && !athlete.conservative;
@@ -487,7 +898,7 @@
             title: "Simulation",
             intro: "Simulation complète dans l'ordre de course : roxzone rapide, note tes temps.",
             rows: [
-              { name: "Simulation", dose: "8 × (1 km + station)", intensity: `course à ${pace(p.hyrox)}`, rest: "Sans pause", track: { key: "hybrid-simulation", label: "Simulation · 8 tours", kind: "rounds", target: { rounds: 8 } } },
+              { name: "Simulation", dose: "8 × (1 km + station)", intensity: `objectif ${clock(weekHyrox)} · course à ${pace(p.hyrox)}`, rest: "Sans pause", track: { key: "hybrid-simulation", label: "Simulation · 8 tours", kind: "rounds", target: { rounds: 8 } } },
               ...STATION_KEYS.map((key) => ({ name: STATIONS[key].name, dose: "Station complète", intensity: `${weightFor(key)}en ${clock(splits[key])}`, rest: "—" })),
             ],
           };
@@ -518,9 +929,9 @@
               {
                 name: "Course HYROX",
                 dose: "8 × (1 km + station)",
-                intensity: `objectif ${clock(goal.hyroxTime)}${planTarget !== goal.hyroxTime ? ` · plan ${clock(planTarget)}` : ""} · course à ${pace(p.hyrox)}`,
+                intensity: `objectif ${clock(raceTarget)} · course à ${pace(p.hyrox)}`,
                 rest: "—",
-                track: { key: "hybrid-race", label: `Course HYROX · objectif ${clock(goal.hyroxTime)}`, kind: "check", target: {} },
+                track: { key: "hybrid-race", label: `Course HYROX · objectif ${clock(raceTarget)}`, kind: "check", target: {} },
               },
             ],
           },
@@ -559,16 +970,19 @@
     const startPaces = pacesFor(0);
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
+    const headingTitle = textElement(
+      "h3",
+      "",
+      `Objectif HYROX ${clock(goal.hyroxTime)} et ${info.name} en ${clock(goal.runTime)} · course le ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`,
+    );
+    // Reçoit le focus après un choix « trop dur » (l'encadré disparaît).
+    headingTitle.tabIndex = -1;
     heading.append(
-      textElement(
-        "h3",
-        "",
-        `Objectif HYROX ${clock(goal.hyroxTime)} et ${info.name} en ${clock(goal.runTime)} · course le ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`,
-      ),
+      headingTitle,
       textElement(
         "p",
         "",
-        `Deux séances par jour, six jours sur sept : course le matin, salle le soir. VDOT ${known.estimated ? "estimé" : "actuel"} ${decimal(vdotNow)}, VDOT de l'objectif ${decimal(vdotGoal)} (+1 point toutes les 3 semaines au plus). Allures de départ : VMA ${pace(startPaces.interval)}, seuil ${pace(startPaces.threshold)}, allure HYROX ${pace(startPaces.hyrox)}, ${easyLabel(startPaces)}.`,
+        `Deux séances par jour, six jours sur sept : course le matin, salle le soir. VDOT ${known.estimated ? "estimé" : "actuel"} ${decimal(vdotNow)}, VDOT de l'objectif ${decimal(vdotGoal)} : montée régulière de ton niveau actuel jusqu'à ${targetPlan.adapted ? `la projection de l'analyse (programme adapté à partir de la semaine ${targetPlan.adapted.fromWeek + 1}), atteinte` : "tes temps visés, atteints"} à la dernière semaine de charge. Allures de départ : VMA ${pace(startPaces.interval)}, seuil ${pace(startPaces.threshold)}, allure HYROX ${pace(startPaces.hyrox)}, ${easyLabel(startPaces)}.`,
       ),
     );
     const notes = [
@@ -590,7 +1004,23 @@
     if (adaptNotes.length) {
       heading.append(textElement("p", "program-adapt-summary", `Adapté à tes dernières séances validées : ${adaptNotes.join(", ")}, à partir de la semaine ${schedule.current + 1}.`));
     }
-    results.append(heading, renderAssessment(goal, assessment, schedule));
+    if (currentStruggle) results.append(struggleBox(currentStruggle, goal, info));
+    if (targetPlan.adapted) {
+      results.append(
+        adaptedBanner({
+          on: targetPlan.adapted.on,
+          fromWeek: targetPlan.adapted.fromWeek,
+          hyrox: targetPlan.adapted.finalHyrox,
+          goalHyrox: goal.hyroxTime,
+          run: Science.predict(targetPlan.adapted.finalVdot, info.meters),
+          goalRun: goal.runTime,
+          distance: info.name,
+          total: struggle.total,
+        }),
+      );
+    }
+    if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
+    results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) }));
 
     // ----- Semaines -----
     const PHASES = { deload: "Semaine allégée", simulation: "Simulation", taper: "Affûtage · course" };
@@ -631,6 +1061,7 @@
             sessionTable(`Hybride semaine ${weekIndex + 1}, jour ${dayIndex + 1}${moment ? `, ${moment}` : ""}`, session.rows),
             Tracker.create({
               program: "hybrid",
+              verdict: true,
               plan: schedule.plan,
               week: weekIndex,
               day: 2 * dayIndex + part,
@@ -766,10 +1197,13 @@
     lock.render();
     if (!renderProgram()) return;
     setStatus(
-      `Programme Hybride validé et enregistré : ${Goals.schedule(goal, 3, 24).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.`,
+      `Programme Hybride validé et enregistré : ${Goals.schedule(goal, 3, 24).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
       "success",
     );
     lock.reveal();
+    // Une nouvelle validation annonce toujours l'avertissement, même si la
+    // pop-up a déjà été fermée pendant la session.
+    if (currentWarning) syncAmbition(true);
   });
 
   // Le questionnaire n'est rempli depuis l'objectif enregistré qu'au
@@ -798,7 +1232,11 @@
 
   fillForm();
   if (renderProgram()) {
-    setStatus("Programme chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "info");
+    // L'encadré « trop dur » a déjà été annoncé par renderProgram, sauf si
+    // la pop-up ouverte retarde son annonce.
+    if (!currentStruggle || struggleAnnouncePending) {
+      setStatus("Programme chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "info");
+    }
   } else if (!lock.isActive()) {
     const missing = missingPrerequisites(savedRecords());
     setStatus(

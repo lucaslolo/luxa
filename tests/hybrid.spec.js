@@ -164,6 +164,200 @@ test.describe("Programme hybride : données", () => {
   });
 });
 
+test.describe("Programme hybride : données de suivi", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": RECORDS });
+    await page.goto("/dashboard.html");
+  });
+
+  test("updateSettings garde since et starts", async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const log = window.LuxaTrainingLog;
+      const first = log.activate("hybrid", { days: 5 });
+      const startsBefore = JSON.parse(
+        localStorage.getItem(log.STORAGE_KEY),
+      ).starts;
+      const updated = log.updateSettings("hybrid", { choice: "adapt" });
+      const stored = JSON.parse(localStorage.getItem(log.STORAGE_KEY));
+      return {
+        first,
+        updated,
+        startsBefore,
+        starts: stored.starts,
+        active: log.activeProgram("hybrid"),
+      };
+    });
+    expect(result.updated.since).toBe(result.first.since);
+    expect(result.active.since).toBe(result.first.since);
+    expect(result.active.settings).toEqual({ days: 5, choice: "adapt" });
+    expect(result.starts).toEqual(result.startsBefore);
+  });
+
+  test("updateSettings sans programme actif : null", async ({ page }) => {
+    const result = await page.evaluate(() =>
+      window.LuxaTrainingLog.updateSettings("hybrid", { a: 1 }),
+    );
+    expect(result).toBeNull();
+  });
+
+  test("sessionVerdict : réussie, partielle, ratée", async ({ page }) => {
+    const verdicts = await page.evaluate(() => {
+      const make = (flags) => ({
+        items: flags.map((done, i) => ({ key: `k${i}`, done })),
+      });
+      const verdict = window.LuxaTrainingLog.sessionVerdict;
+      return [
+        verdict(make([true, true, true])),
+        verdict(make([true, true, false])),
+        verdict(make([true, false, false])),
+        verdict(make([true, false])),
+      ];
+    });
+    expect(verdicts).toEqual(["reussie", "partielle", "ratee", "partielle"]);
+  });
+
+  // Enregistre des séances de course datées (jour i = i-ème jour passé).
+  const seed = (page, specs) =>
+    page.evaluate((list) => {
+      const log = window.LuxaTrainingLog;
+      list.forEach((spec, index) => {
+        log.record({
+          program: "hybrid",
+          plan: "p",
+          week: 0,
+          day: index,
+          title: "t",
+          date: new Date(Date.UTC(2026, 0, 1 + index)).toISOString(),
+          items: spec.map((item) => ({
+            key: item.key,
+            label: "l",
+            kind: item.kind || "run",
+            done: item.done,
+            target: item.kind === "check" ? {} : { speed: 12 },
+            actual: item.speed ? { speed: item.speed } : {},
+          })),
+        });
+      });
+      return log.struggle("hybrid", "p");
+    }, specs);
+
+  const failed = { key: "run-vma", done: false, speed: 10 };
+  const ok = { key: "run-vma", done: true, speed: 12 };
+
+  test("struggle : 3 séances ratées -> trop dur", async ({ page }) => {
+    const result = await seed(page, [[failed], [failed], [failed]]);
+    expect(result.tooHard).toBe(true);
+    expect(result.failed).toBe(3);
+    expect(result.considered).toBe(3);
+    expect(result.total).toBe(3);
+    expect(result.ratio).toBeCloseTo(0.833, 2);
+  });
+
+  test("struggle : 3 séances réussies -> pas trop dur", async ({ page }) => {
+    const result = await seed(page, [[ok], [ok], [ok]]);
+    expect(result.tooHard).toBe(false);
+    expect(result.failed).toBe(0);
+  });
+
+  test("struggle : 2 séances seulement -> faux", async ({ page }) => {
+    const result = await seed(page, [[failed], [failed]]);
+    expect(result.considered).toBe(2);
+    expect(result.tooHard).toBe(false);
+  });
+
+  test("struggle : footings faciles et mobilité ignorés", async ({ page }) => {
+    const easy = { key: "run-easy", done: false, speed: 5 };
+    const check = { key: "mobility", kind: "check", done: false };
+    const result = await seed(page, [
+      [failed],
+      [easy],
+      [check],
+      [failed],
+      [easy, check],
+    ]);
+    expect(result.considered).toBe(2);
+    expect(result.total).toBe(5);
+    expect(result.tooHard).toBe(false);
+    expect(result.ratio).toBeCloseTo(0.833, 2);
+  });
+
+  test("struggle : 2 séances ratées suffisent, même sans retard de vitesse", async ({
+    page,
+  }) => {
+    const miss = (key) => ({ key, kind: "strength", done: false });
+    const session = [ok, miss("s1"), miss("s2")];
+    const result = await seed(page, [session, session, session]);
+    expect(result.failed).toBe(3);
+    expect(result.ratio).toBeCloseTo(1, 2);
+    expect(result.tooHard).toBe(true);
+  });
+
+  test("struggle : vitesse sous 95 % suffit, même sans séance ratée", async ({
+    page,
+  }) => {
+    const slow = { key: "run-vma", done: true, speed: 11 };
+    const result = await seed(page, [[slow], [slow], [slow]]);
+    expect(result.failed).toBe(0);
+    expect(result.ratio).toBeCloseTo(0.917, 2);
+    expect(result.tooHard).toBe(true);
+  });
+
+  test("struggle : sinceCount ramène au silence", async ({ page }) => {
+    await seed(page, [[failed], [failed], [failed]]);
+    const results = await page.evaluate(() => {
+      const struggle = window.LuxaTrainingLog.struggle;
+      return [
+        struggle("hybrid", "p", 1).tooHard,
+        struggle("hybrid", "p", 2).tooHard,
+      ];
+    });
+    expect(results).toEqual([true, false]);
+  });
+
+  // Après un choix (sinceCount), seules les séances prises en compte et
+  // validées depuis comptent comme nouvelles.
+  const since = (page, count) =>
+    page.evaluate(
+      (c) => window.LuxaTrainingLog.struggle("hybrid", "p", c),
+      count,
+    );
+
+  test("struggle : après un choix, footings faciles et mobilité ne rouvrent pas l'alerte", async ({
+    page,
+  }) => {
+    const easy = { key: "run-easy", done: false, speed: 5 };
+    const check = { key: "mobility", kind: "check", done: false };
+    await seed(page, [[failed], [failed], [failed], [easy], [check]]);
+    const result = await since(page, 3);
+    expect(result.total).toBe(5);
+    expect(result.fresh).toBe(0);
+    expect(result.tooHard).toBe(false);
+  });
+
+  test("struggle : après un choix, 2 séances réussies ne rouvrent pas l'alerte", async ({
+    page,
+  }) => {
+    await seed(page, [[failed], [failed], [failed], [ok], [ok]]);
+    const result = await since(page, 3);
+    // La fenêtre des 3 dernières garde une ancienne séance ratée (83 %) :
+    // sans le filtre « nouvelles séances », la moyenne passerait sous 95 %.
+    expect(result.ratio).toBeLessThan(0.95);
+    expect(result.fresh).toBe(2);
+    expect(result.freshFailed).toBe(0);
+    expect(result.tooHard).toBe(false);
+  });
+
+  test("struggle : après un choix, 2 nouvelles séances ratées rouvrent l'alerte", async ({
+    page,
+  }) => {
+    await seed(page, [[failed], [failed], [failed], [ok], [failed], [failed]]);
+    const result = await since(page, 3);
+    expect(result.fresh).toBe(3);
+    expect(result.freshFailed).toBe(2);
+    expect(result.tooHard).toBe(true);
+  });
+});
+
 const LOG_KEY = "luxa-fit-training-log-v1";
 
 // Allure « m:ss/km » d'une cellule -> secondes par km.
@@ -251,6 +445,104 @@ test.describe("Programme hybride : page", () => {
       .toBeLessThan(before);
   });
 
+  // Valide la séance du soir du jour 1 en décochant `uncheck` objectifs
+  // (null = tous), puis renvoie le bloc de validation.
+  async function saveEvening(page, uncheck) {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, { days: 70 });
+    // Première séance de la semaine en cours avec au moins deux objectifs.
+    const trackers = page
+      .locator("#hybrid-program-results .sbd-week-card")
+      .first()
+      .locator(".session-tracker");
+    let evening = null;
+    for (let t = 0; t < (await trackers.count()); t += 1) {
+      const candidate = trackers.nth(t);
+      await candidate.getByText("Valider ma séance").click();
+      if ((await candidate.getByRole("checkbox").count()) > 1) {
+        evening = candidate;
+        break;
+      }
+    }
+    expect(evening).not.toBeNull();
+    const boxes = evening.getByRole("checkbox");
+    const total = await boxes.count();
+    const count = uncheck === null ? total : uncheck;
+    for (let i = 0; i < count; i += 1) {
+      await boxes.nth(i).uncheck();
+      const item = evening.locator(".session-tracker-item").nth(i);
+      const fields = item.getByRole("spinbutton");
+      for (let f = 0; f < (await fields.count()); f += 1) {
+        await fields.nth(f).fill("5");
+      }
+      // Temps réalisé : listes minutes / secondes.
+      const lists = item.getByRole("combobox");
+      if ((await lists.count()) === 2) {
+        await lists.nth(0).selectOption("1");
+        await lists.nth(1).selectOption("5");
+      }
+    }
+    await evening
+      .getByRole("button", { name: "Enregistrer la séance" })
+      .click();
+    return evening;
+  }
+
+  for (const [name, uncheck, label, css] of [
+    ["réussie", 0, "Séance réussie", "is-reussie"],
+    ["partielle", 1, "Séance partielle", "is-partielle"],
+    ["ratée", null, "Séance ratée", "is-ratee"],
+  ]) {
+    test(`verdict : ${name}`, async ({ page }) => {
+      const evening = await saveEvening(page, uncheck);
+      const state = evening.locator(".session-tracker-state");
+      await expect(state).toContainText(label);
+      await expect(state).toHaveClass(new RegExp(css));
+      await expect(
+        page.getByRole("status").filter({ hasText: label }),
+      ).toHaveCount(1);
+    });
+  }
+
+  test("verdict : absent des autres programmes (Course)", async ({ page }) => {
+    await seedStorage(page, {
+      "luxa-fit-performance-v1": RECORDS,
+      "luxa-fit-goals-v1": {
+        sbd: null,
+        hyrox: null,
+        running: {
+          distance: 5,
+          time: 1290,
+          date: inDays(56),
+          start: inDays(0),
+          weeklyKm: 25,
+          longestKm: 8,
+          frequency: 3,
+        },
+      },
+      "luxa-fit-training-log-v1": {
+        sessions: [],
+        starts: { running: inDays(0) },
+        programs: { running: { since: inDays(0), settings: {} } },
+      },
+    });
+    await page.goto("/course.html");
+    const session = page
+      .locator(
+        "#running-program-results .sbd-week-card:not([hidden]) .custom-session",
+      )
+      .nth(1);
+    await session.getByText("Valider ma séance").click();
+    await session.getByRole("checkbox").uncheck();
+    await session.getByRole("spinbutton").fill("12");
+    await session
+      .getByRole("button", { name: "Enregistrer la séance" })
+      .click();
+    const state = session.locator(".session-tracker-state");
+    await expect(state).toContainText("Validée le");
+    await expect(state).not.toContainText(/Séance (réussie|partielle|ratée)/);
+  });
+
   test("allures : la VMA est plus rapide que le seuil", async ({ page }) => {
     await page.goto("/hybride.html");
     await validateHybrid(page, { days: 70 });
@@ -309,32 +601,19 @@ test.describe("Programme hybride : page", () => {
   });
 
   test("allure HYROX : jamais plus rapide que le seuil", async ({ page }) => {
-    // Plan de 18 semaines (≈ 220 séances à afficher) : plus long à générer,
-    // surtout sous Firefox quand les tests tournent en parallèle.
-    test.slow();
     await page.goto("/hybride.html");
-    // 1:15:00 sur 18 semaines : objectif tenable (plan = objectif), dont la
-    // demi-allure (4500 × 0,5 / 8 ≈ 4:41/km) est plus rapide que le seuil.
-    await validateHybrid(page, { days: 120, hyroxTime: "1:15:00" });
-    const check = await page.evaluate(() => {
-      const records = window.luxaFitPerformance.getPerformance();
-      const goal = window.LuxaGoals.load("hybrid");
-      const assessment = window.LuxaGoals.assess("hybrid", goal, records);
-      const science = window.LuxaTrainingScience;
-      const threshold = science.paces(
-        science.vdot(10000, 47 * 60 + 15),
-      ).threshold;
-      return { raw: (assessment.hyrox.planTarget * 0.5) / 8, threshold };
-    });
-    expect(check.raw).toBeLessThan(check.threshold);
-    const days = page
-      .locator("#hybrid-program-results .sbd-week-card")
-      .first()
-      .locator("section.custom-session");
-    const firstPace = async (index) =>
+    // 1:10:00 visé : à la dernière semaine de charge, la demi-allure
+    // (4200 × 0,5 / 8 ≈ 4:23/km) est plus rapide que le seuil du VDOT de
+    // 45:00 : l'allure HYROX est alors bornée au seuil.
+    await validateHybrid(page, { days: 77, hyroxTime: "1:10:00" });
+    const cards = page.locator("#hybrid-program-results .sbd-week-card");
+    await expect(cards).toHaveCount(11);
+    const firstPace = async (weekIndex, dayIndex) =>
       paceOf(
-        await days
-          .nth(index)
+        await cards
+          .nth(weekIndex)
+          .locator("section.custom-session")
+          .nth(dayIndex)
           .locator("table")
           .first()
           .locator("tbody tr")
@@ -343,10 +622,15 @@ test.describe("Programme hybride : page", () => {
           .nth(2)
           .textContent(),
       );
-    const threshold = await firstPace(2);
-    const hyroxPace = await firstPace(4);
-    expect(threshold).toBeGreaterThan(0);
-    expect(hyroxPace).toBe(threshold);
+    // Semaines de charge (0, 1, 2, 4, 5, 6, 8) : jamais plus rapide que le seuil.
+    for (const weekIndex of [0, 1, 2, 4, 5, 6, 8]) {
+      const threshold = await firstPace(weekIndex, 2);
+      const hyroxPace = await firstPace(weekIndex, 4);
+      expect(threshold).toBeGreaterThan(0);
+      expect(hyroxPace).toBeGreaterThanOrEqual(threshold);
+    }
+    // Dernière semaine de charge : bornée exactement au seuil.
+    expect(await firstPace(8, 4)).toBe(await firstPace(8, 2));
   });
 
   test("questionnaire : une saisie en cours survit à une mise à jour des performances", async ({
@@ -763,5 +1047,656 @@ test.describe("Programme hybride : corrections", () => {
     await expect(
       simulation.locator("tr", { hasText: "Sled Push" }).first(),
     ).toContainText("152 kg");
+  });
+});
+
+// Le plan vise les temps cibles : montée linéaire du niveau actuel (semaine 1)
+// jusqu'à la cible (dernière semaine de charge, ni simulation ni affûtage).
+// Plan de 11 semaines (77 jours) : gabarits 0,1,2,allégée,4,5,5,allégée,4,
+// simulation, affûtage ; dernière semaine de charge = index 8.
+const IRREALISTIC = { days: 77, hyroxTime: "1:10:00", runTime: "38:00" };
+const REALISTIC = { days: 70, hyroxTime: "1:24:00", runTime: "46:30" };
+const BUILD_WEEKS = [0, 1, 2, 4, 5, 6, 8];
+const LAST_LOAD = 8;
+
+// Allure de la première ligne de la séance du matin (jour `dayIndex`).
+const morningPaceOf = async (page, weekIndex, dayIndex) =>
+  paceOf(
+    await page
+      .locator("#hybrid-program-results .sbd-week-card")
+      .nth(weekIndex)
+      .locator("section.custom-session")
+      .nth(dayIndex)
+      .locator("table")
+      .first()
+      .locator("tbody tr")
+      .first()
+      .locator("td")
+      .nth(2)
+      .textContent(),
+  );
+
+// Allures intervalles (s/km) du VDOT d'un chrono 10 km.
+const intervalPace = (page, seconds) =>
+  page.evaluate((s) => {
+    const science = window.LuxaTrainingScience;
+    return science.paces(science.vdot(10000, s)).interval;
+  }, seconds);
+
+test.describe("Programme hybride : temps cibles", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": RECORDS });
+  });
+
+  test("cible irréaliste : semaine 1 au niveau actuel, dernière semaine de charge à la cible", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    await expect(
+      page.locator("#hybrid-program-results .sbd-week-card"),
+    ).toHaveCount(11);
+    const now = await intervalPace(page, 47 * 60 + 15);
+    const goal = await intervalPace(page, 38 * 60);
+    expect(
+      Math.abs((await morningPaceOf(page, 0, 0)) - now),
+    ).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs((await morningPaceOf(page, LAST_LOAD, 0)) - goal),
+    ).toBeLessThanOrEqual(1);
+  });
+
+  test("simulation au temps visé", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const results = page.locator("#hybrid-program-results");
+    const simulation = results.locator(".sbd-week-card").nth(9);
+    await expect(simulation).toContainText("Simulation");
+    await expect(simulation).toContainText("1:10:00");
+    await expect(results).not.toContainText("plan 1:");
+  });
+
+  test("bandeau de faisabilité : annonce le temps visé, pas la projection", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const feasibility = page.locator(
+      "#hybrid-program-results .goal-feasibility",
+    );
+    await expect(feasibility).toContainText(
+      "Le programme Hybride vise quand même 1:10:00.",
+    );
+    await expect(feasibility).not.toContainText("Le programme vise");
+    await expect(feasibility).not.toContainText("pour cette course");
+    // La date réaliste proposée par l'analyse reste affichée.
+    await expect(feasibility).toContainText("Date réaliste pour 1:10:00");
+  });
+
+  test("progression monotone", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    let previous = Infinity;
+    for (const weekIndex of BUILD_WEEKS) {
+      const current = await morningPaceOf(page, weekIndex, 0);
+      expect(current).toBeGreaterThan(0);
+      expect(current).toBeLessThanOrEqual(previous);
+      previous = current;
+    }
+    // La montée est réelle : la dernière semaine de charge est plus rapide.
+    expect(await morningPaceOf(page, LAST_LOAD, 0)).toBeLessThan(
+      await morningPaceOf(page, 0, 0),
+    );
+  });
+
+  test("plan de 10 semaines : cible atteinte à la dernière semaine de charge, pas sur l'allégée", async ({
+    page,
+  }) => {
+    // Gabarits 0,1,2,allégée,4,5,5,allégée,simulation,affûtage : la dernière
+    // semaine de charge est l'index 6 (l'allégée qui suit n'en est pas une).
+    await page.goto("/hybride.html");
+    await validateHybrid(page, { ...IRREALISTIC, days: 70 });
+    await expect(
+      page.locator("#hybrid-program-results .sbd-week-card"),
+    ).toHaveCount(10);
+    const goal = await intervalPace(page, 38 * 60);
+    expect(
+      Math.abs((await morningPaceOf(page, 6, 0)) - goal),
+    ).toBeLessThanOrEqual(1);
+    // HYROX : (5100 − 4200) / 6 = 150 s = 2 min 30 par semaine.
+    await expect(
+      page.getByRole("dialog", { name: "Objectif très ambitieux" }),
+    ).toContainText("−2 min 30 par semaine");
+  });
+
+  test("cible déjà atteinte : les allures restent au niveau actuel", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, {
+      days: 77,
+      hyroxTime: "1:30:00",
+      runTime: "50:00",
+    });
+    const vma = await morningPaceOf(page, 0, 0);
+    const hyroxPace = await morningPaceOf(page, 0, 4);
+    const now = await intervalPace(page, 47 * 60 + 15);
+    expect(Math.abs(vma - now)).toBeLessThanOrEqual(1);
+    for (const weekIndex of BUILD_WEEKS) {
+      expect(await morningPaceOf(page, weekIndex, 0)).toBe(vma);
+      expect(await morningPaceOf(page, weekIndex, 4)).toBe(hyroxPace);
+    }
+  });
+
+  test("plan de 3 semaines : semaine 1 à la cible", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, { ...IRREALISTIC, days: 14 });
+    await expect(
+      page.locator("#hybrid-program-results .sbd-week-card"),
+    ).toHaveCount(3);
+    const goal = await intervalPace(page, 38 * 60);
+    expect(
+      Math.abs((await morningPaceOf(page, 0, 0)) - goal),
+    ).toBeLessThanOrEqual(1);
+  });
+});
+
+test.describe("Programme hybride : pop-up objectif ambitieux", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": RECORDS });
+  });
+
+  const dialogOf = (page) =>
+    page.getByRole("dialog", { name: "Objectif très ambitieux" });
+
+  test("pop-up : objectif irréaliste", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    // Gain d'allure 10 km par semaine, sur 8 semaines de montée.
+    const runGain = await page.evaluate((lastLoad) => {
+      const science = window.LuxaTrainingScience;
+      const tenKm = (s) => science.predict(science.vdot(10000, s), 10000) / 10;
+      return Math.round((tenKm(47 * 60 + 15) - tenKm(38 * 60)) / lastLoad);
+    }, LAST_LOAD);
+    await expect(dialog).toContainText(`−${runGain} s/km par semaine`);
+    // HYROX : (5100 − 4200) / 8 = 112,5 s ≈ 1 min 53 par semaine.
+    await expect(dialog).toContainText("−1 min 53 par semaine");
+    await expect(
+      dialog.getByRole("button", { name: "J'ai compris" }),
+    ).toBeFocused();
+    await expect(page.locator("[data-hybrid-status]")).toContainText(
+      "Objectif très ambitieux : la difficulté augmente nettement au fil des semaines.",
+    );
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.locator("#hybrid-program-results .ambition-warning"),
+    ).toContainText("Objectif très ambitieux");
+  });
+
+  test("pop-up : une fois par session", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "J'ai compris" }).click();
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    const warning = page.locator("#hybrid-program-results .ambition-warning");
+    await expect(warning).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("pop-up : texte atteignable au clavier seulement s'il défile", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    await expect(dialogOf(page)).toBeVisible();
+    const state = await page
+      .locator(".ambition-dialog-text")
+      .evaluate((element) => ({
+        overflows: element.scrollHeight > element.clientHeight,
+        tabStop: element.getAttribute("tabindex") === "0",
+      }));
+    expect(state.tabStop).toBe(state.overflows);
+  });
+
+  test("pop-up : fermée par Échap, pas de retour dans la session", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.reload();
+    await expect(
+      page.locator("#hybrid-program-results .ambition-warning"),
+    ).toBeVisible();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("pop-up : course irréaliste → allures jamais tenues", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toContainText("des allures que tu n'as jamais tenues");
+    await expect(dialog).not.toContainText("des temps que tu n'as jamais");
+  });
+
+  test("pop-up : HYROX seul irréaliste → temps jamais réalisés", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, {
+      days: 77,
+      hyroxTime: "1:10:00",
+      runTime: "46:30",
+    });
+    const verdicts = await page.evaluate(() => {
+      const goal = window.LuxaGoals.load("hybrid");
+      const records = window.luxaFitPerformance.getPerformance();
+      const result = window.LuxaGoals.assess("hybrid", goal, records);
+      return [result.hyrox.verdict, result.running.verdict];
+    });
+    expect(verdicts[0]).toBe("irrealiste");
+    expect(verdicts[1]).not.toBe("irrealiste");
+    const dialog = dialogOf(page);
+    await expect(dialog).toContainText("des temps que tu n'as jamais réalisés");
+    await expect(dialog).not.toContainText("des allures que tu n'as jamais");
+  });
+
+  test("pop-up : rouverte à l'ouverture tant qu'elle n'a pas été fermée", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    await expect(dialogOf(page)).toBeVisible();
+    await page.reload();
+    await expect(dialogOf(page)).toBeVisible();
+  });
+
+  test("pop-up : objectif réaliste", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, REALISTIC);
+    const results = page.locator("#hybrid-program-results");
+    await expect(results).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(results.locator(".ambition-warning")).toHaveCount(0);
+    await expect(page.locator("[data-hybrid-status]")).not.toContainText(
+      "Objectif très ambitieux",
+    );
+  });
+
+  test("pop-up : mouvement réduit", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    const animations = await dialog.evaluate((element) => {
+      const icon = element.querySelector(".ambition-dialog-icon");
+      return [
+        getComputedStyle(element).animationName,
+        getComputedStyle(element, "::backdrop").animationName,
+        getComputedStyle(icon).animationName,
+        getComputedStyle(icon, "::after").animationName,
+      ];
+    });
+    animations.forEach((name) => expect(name).toBe("none"));
+  });
+
+  test("pop-up : animée sans mouvement réduit", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    const name = await dialog.evaluate(
+      (element) => getComputedStyle(element).animationName,
+    );
+    expect(name).not.toBe("none");
+  });
+
+  test("pop-up : déconnexion", async ({ page }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = dialogOf(page);
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent("storage", { key: null }));
+    });
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#hybrid-program-results")).toBeHidden();
+  });
+});
+
+// Écart trop grand : l'encadré « Ça devient trop dur » propose d'adapter le
+// programme (projection réaliste) ou de garder les temps cibles.
+test.describe("Programme hybride : ça devient trop dur", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, { "luxa-fit-performance-v1": RECORDS });
+  });
+
+  const boxOf = (page) =>
+    page.getByRole("region", { name: "Ça devient trop dur" });
+  const settingsOf = (page) =>
+    page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)).programs.hybrid.settings,
+      LOG_KEY,
+    );
+  const goalsOf = (page) =>
+    page.evaluate(() => localStorage.getItem("luxa-fit-goals-v1"));
+
+  // Ajoute `count` séances du plan en cours (semaine `week + 1`, à partir de
+  // la séance `from`) : fractions VMA prévues à 12 km/h, courues à `speed`.
+  // `item` remplace l'exercice (footing facile, mobilité…).
+  const seedRuns = (
+    page,
+    { from = 0, count = 3, speed = 10, week = 0, item = null } = {},
+  ) =>
+    page.evaluate(
+      ({ from, count, speed, week, item }) => {
+        const goal = window.LuxaGoals.load("hybrid");
+        const { plan } = window.LuxaGoals.schedule(goal, 3, 24);
+        for (let index = from; index < from + count; index += 1) {
+          window.LuxaTrainingLog.record({
+            program: "hybrid",
+            plan,
+            week,
+            day: index,
+            title: `Séance ${index}`,
+            date: new Date(Date.now() - (20 - index) * 60000).toISOString(),
+            items: [
+              item || {
+                key: "hybrid-vma",
+                label: "VMA",
+                kind: "run",
+                done: speed >= 12,
+                target: { speed: 12 },
+                actual: { speed },
+              },
+            ],
+          });
+        }
+      },
+      { from, count, speed, week, item },
+    );
+  const EASY_RUN = {
+    key: "hybrid-footing-easy",
+    label: "Footing facile",
+    kind: "run",
+    done: false,
+    target: { speed: 10 },
+    actual: { speed: 8 },
+  };
+  const MOBILITY = {
+    key: "hybrid-mobility",
+    label: "Mobilité",
+    kind: "check",
+    done: false,
+    target: {},
+    actual: {},
+  };
+
+  // Garde les temps cibles après 3 séances ratées.
+  async function keepTargets(page) {
+    await start(page);
+    await seedRuns(page);
+    await boxOf(page)
+      .getByRole("button", { name: "Garder mes temps cibles" })
+      .click();
+    await expect(boxOf(page)).toHaveCount(0);
+  }
+
+  // Plan irréaliste validé, pop-up fermée.
+  async function start(page) {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, IRREALISTIC);
+    const dialog = page.getByRole("dialog", {
+      name: "Objectif très ambitieux",
+    });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+
+  test("écart trop grand → encadré", async ({ page }) => {
+    await start(page);
+    await expect(boxOf(page)).toHaveCount(0);
+    await seedRuns(page);
+    const box = boxOf(page);
+    await expect(box).toBeVisible();
+    await expect(box).toContainText("83 %");
+    await expect(
+      box.getByRole("button", { name: "Adapter le programme" }),
+    ).toBeVisible();
+    await expect(
+      box.getByRole("button", { name: "Garder mes temps cibles" }),
+    ).toBeVisible();
+    await expect(page.locator("[data-hybrid-status]")).toContainText(
+      "Ça devient trop dur",
+    );
+  });
+
+  test("adapter : vise la projection à partir de la semaine en cours", async ({
+    page,
+  }) => {
+    await start(page);
+    const goalsBefore = await goalsOf(page);
+    await seedRuns(page);
+    await expect(boxOf(page)).toBeVisible();
+    const week1Before = await morningPaceOf(page, 0, 0);
+    const lastLoadBefore = await morningPaceOf(page, LAST_LOAD, 0);
+
+    await boxOf(page)
+      .getByRole("button", { name: "Adapter le programme" })
+      .click();
+    await expect(boxOf(page)).toHaveCount(0);
+    const settings = await settingsOf(page);
+    expect(settings).toMatchObject({
+      division: "open",
+      gender: "men",
+      mode: "adapte",
+      adaptedFrom: 0,
+      keptAt: 3,
+    });
+    expect(settings.adaptedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Projection HYROX : plus lente que 1:10:00, plus rapide que 1:25:00.
+    expect(settings.adaptedHyrox).toBeGreaterThan(4200);
+    expect(settings.adaptedHyrox).toBeLessThan(5100);
+    expect(settings.adaptedVdot).toBeGreaterThan(0);
+
+    const banner = page.getByRole("region", { name: /Programme adapté le/ });
+    await expect(banner).toBeVisible();
+    const adaptedClock = await page.evaluate((s) => {
+      const h = Math.floor(s / 3600);
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      return `${h}:${m}:${String(s % 60).padStart(2, "0")}`;
+    }, settings.adaptedHyrox);
+    await expect(banner).toContainText(adaptedClock);
+    await expect(banner).toContainText("au lieu de 1:10:00");
+    // Le bandeau de faisabilité annonce la cible adaptée.
+    await expect(
+      page.locator("#hybrid-program-results .goal-feasibility"),
+    ).toContainText(`Le programme Hybride adapté vise ${adaptedClock}.`);
+    await expect(
+      banner.getByRole("button", { name: "Revenir à mes temps cibles" }),
+    ).toBeFocused();
+
+    // Semaine 1 inchangée, dernière semaine de charge moins rapide.
+    expect(await morningPaceOf(page, 0, 0)).toBe(week1Before);
+    expect(await morningPaceOf(page, LAST_LOAD, 0)).toBeGreaterThan(
+      lastLoadBefore,
+    );
+    // Plus d'avertissement « très ambitieux » : le plan vise la projection.
+    await expect(
+      page.locator("#hybrid-program-results .ambition-warning"),
+    ).toHaveCount(0);
+    // L'objectif du Dashboard n'a pas changé.
+    expect(await goalsOf(page)).toBe(goalsBefore);
+
+    // Le choix survit au rechargement.
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: /Programme adapté le/ }),
+    ).toBeVisible();
+    expect(await morningPaceOf(page, LAST_LOAD, 0)).toBeGreaterThan(
+      lastLoadBefore,
+    );
+  });
+
+  test("revenir aux cibles", async ({ page }) => {
+    await start(page);
+    await seedRuns(page);
+    const lastLoadBefore = await morningPaceOf(page, LAST_LOAD, 0);
+    await boxOf(page)
+      .getByRole("button", { name: "Adapter le programme" })
+      .click();
+    const banner = page.getByRole("region", { name: /Programme adapté le/ });
+    await banner
+      .getByRole("button", { name: "Revenir à mes temps cibles" })
+      .click();
+    await expect(banner).toHaveCount(0);
+    expect((await settingsOf(page)).mode).toBe("cible");
+    // Allures de nouveau calées sur 38:00.
+    expect(await morningPaceOf(page, LAST_LOAD, 0)).toBe(lastLoadBefore);
+    await expect(
+      page.locator("#hybrid-program-results .ambition-warning"),
+    ).toBeVisible();
+    // Retour choisi : l'encadré ne revient pas aussitôt.
+    await expect(boxOf(page)).toHaveCount(0);
+  });
+
+  test("garder : l'encadré ne revient qu'après 2 nouvelles séances", async ({
+    page,
+  }) => {
+    await start(page);
+    await seedRuns(page);
+    await boxOf(page)
+      .getByRole("button", { name: "Garder mes temps cibles" })
+      .click();
+    await expect(boxOf(page)).toHaveCount(0);
+    const settings = await settingsOf(page);
+    expect(settings.keptAt).toBe(3);
+    expect(settings.mode ?? "cible").toBe("cible");
+    await expect(page.locator("[data-hybrid-status]")).toContainText(
+      "temps cibles",
+    );
+
+    await seedRuns(page, { from: 3, count: 1 });
+    await expect(page.locator("#hybrid-program-results")).toBeVisible();
+    await expect(boxOf(page)).toHaveCount(0);
+    await seedRuns(page, { from: 4, count: 1 });
+    await expect(boxOf(page)).toBeVisible();
+  });
+
+  test("pop-up ouverte au chargement : l'encadré est annoncé à sa fermeture", async ({
+    page,
+  }) => {
+    await start(page);
+    await seedRuns(page);
+    await expect(boxOf(page)).toBeVisible();
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    const dialog = page.getByRole("dialog", {
+      name: "Objectif très ambitieux",
+    });
+    await expect(dialog).toBeVisible();
+    const status = page.locator("[data-hybrid-status]");
+    await expect(status).toContainText("Programme chargé");
+    await expect(status).not.toContainText("Ça devient trop dur");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(status).toContainText("Ça devient trop dur");
+  });
+
+  test("garder : footing facile et mobilité ne rouvrent pas l'encadré", async ({
+    page,
+  }) => {
+    await keepTargets(page);
+    await seedRuns(page, { from: 3, count: 1, item: EASY_RUN });
+    await seedRuns(page, { from: 4, count: 1, item: MOBILITY });
+    await expect(
+      page.locator("#hybrid-program-results .session-tracker.is-logged"),
+    ).toHaveCount(5);
+    await expect(boxOf(page)).toHaveCount(0);
+  });
+
+  test("garder : 2 séances réussies ne rouvrent pas l'encadré", async ({
+    page,
+  }) => {
+    await keepTargets(page);
+    await seedRuns(page, { from: 3, count: 2, speed: 12 });
+    await expect(
+      page.locator("#hybrid-program-results .session-tracker.is-logged"),
+    ).toHaveCount(5);
+    await expect(boxOf(page)).toHaveCount(0);
+  });
+
+  test("garder : 2 nouvelles séances ratées rouvrent l'encadré", async ({
+    page,
+  }) => {
+    await keepTargets(page);
+    await seedRuns(page, { from: 3, count: 2 });
+    await expect(boxOf(page)).toBeVisible();
+  });
+
+  test("adapter : les semaines passées ne changent pas", async ({ page }) => {
+    await start(page);
+    // Plan commencé il y a 3 semaines : la semaine en cours est la 4e.
+    const past = inDays(-21);
+    await page.evaluate(
+      ({ past, logKey }) => {
+        const goals = JSON.parse(localStorage.getItem("luxa-fit-goals-v1"));
+        goals.hybrid.start = past;
+        localStorage.setItem("luxa-fit-goals-v1", JSON.stringify(goals));
+        const log = JSON.parse(localStorage.getItem(logKey));
+        log.starts.hybrid = past;
+        log.programs.hybrid.since = past;
+        localStorage.setItem(logKey, JSON.stringify(log));
+        // Pop-up déjà vue pour ce plan (son identifiant change avec le départ).
+        const plan = `${past}_${goals.hybrid.date}`;
+        sessionStorage.setItem(`luxa-hybride-warning-${plan}`, "1");
+      },
+      { past, logKey: LOG_KEY },
+    );
+    await page.reload();
+    await seedRuns(page, { week: 2 });
+    const box = boxOf(page);
+    await expect(box).toBeVisible();
+    await expect(box).toContainText("à partir de la semaine 4");
+    // Semaines 1 à 3 : allures, charges et temps visés, au caractère près.
+    const cards = page.locator("#hybrid-program-results .sbd-week-card");
+    await expect(cards).toHaveCount(14);
+    const weekTexts = () => cards.allTextContents();
+    const before = await weekTexts();
+    const vmaBefore = await morningPaceOf(page, 2, 0);
+    await box.getByRole("button", { name: "Adapter le programme" }).click();
+    await expect(
+      page.getByRole("region", { name: /Programme adapté le/ }),
+    ).toBeVisible();
+    expect((await settingsOf(page)).adaptedFrom).toBe(3);
+    const after = await weekTexts();
+    expect(after.slice(0, 3)).toEqual(before.slice(0, 3));
+    expect(await morningPaceOf(page, 2, 0)).toBe(vmaBefore);
+    // Contrôle : la suite du plan, elle, a bien changé.
+    expect(after.slice(4)).not.toEqual(before.slice(4));
+  });
+
+  test("pas d'écart : 3 séances réussies, pas d'encadré", async ({ page }) => {
+    await start(page);
+    await seedRuns(page, { speed: 12 });
+    await expect(
+      page.locator("#hybrid-program-results .session-tracker.is-logged"),
+    ).toHaveCount(3);
+    await expect(boxOf(page)).toHaveCount(0);
   });
 });

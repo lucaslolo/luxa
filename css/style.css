@@ -489,8 +489,9 @@ h3 {
   border-color: var(--lime);
 }
 
-/* Tablette : les six liens restent sur une ligne dans l'en-tête de 78 px
-   (logo, écarts et bouton de compte plus compacts). */
+/* Tablette : les liens restent sur une ligne dans l'en-tête de 78 px, dans les
+   deux univers (six liens visiteur, sept liens membre) et avec le libellé
+   « Connexion » (logo, écarts et bouton de compte plus compacts). */
 @media (min-width: 761px) and (max-width: 960px) {
   .header {
     gap: 14px;
@@ -502,7 +503,7 @@ h3 {
   }
 
   .nav {
-    gap: clamp(10px, 1.6vw, 16px);
+    gap: clamp(8px, 1.2vw, 16px);
     font-size: 12px;
     letter-spacing: 0;
   }
@@ -1178,6 +1179,17 @@ h2,
 
 .detail-cta .btn {
   flex: 0 0 auto;
+}
+
+/* Gabarit des pages programmes : actions du bandeau final, texte sous les
+   cartes de « Ma méthode ». */
+.detail-cta .hero-actions {
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.lesson-grid + .detail-body {
+  margin-top: 35px;
 }
 
 .custom-session.is-recovery h5 {
@@ -5863,6 +5875,18 @@ td > .duration-picker .duration-picker-unit {
   color: #d9f37c;
 }
 
+.session-tracker.is-logged .session-tracker-state.is-reussie {
+  color: var(--lime);
+}
+
+.session-tracker.is-logged .session-tracker-state.is-partielle {
+  color: #d8dbd2;
+}
+
+.session-tracker.is-logged .session-tracker-state.is-ratee {
+  color: #ff9076;
+}
+
 .session-tracker-form {
   display: grid;
   gap: 12px;
@@ -5967,6 +5991,297 @@ td > .duration-picker .duration-picker-unit {
   color: var(--text-soft);
   font-size: 13px;
   line-height: 1.55;
+}
+
+/* Objectif très ambitieux (programme Hybride) : seul usage du rouge, pour
+   un avertissement. Encadré statique en tête du plan + pop-up animée. */
+.ambition-warning,
+.ambition-dialog {
+  --alert: #ff4d4d;
+  --alert-soft: #ff4d4d33;
+  --alert-bg: #160c0b;
+}
+
+.ambition-warning {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid #ff4d4d55;
+  border-left: 3px solid var(--alert);
+  border-radius: 4px;
+  background: var(--alert-bg);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ambition-warning p {
+  margin: 0 0 6px;
+}
+
+.ambition-warning p:last-child {
+  margin-bottom: 0;
+}
+
+.ambition-warning-title {
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+  letter-spacing: 0.3px;
+}
+
+.ambition-warning-icon,
+.ambition-dialog-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--alert);
+  color: #160c0b;
+  font: 800 20px / 1 var(--display);
+}
+
+.ambition-warning-icon {
+  width: 30px;
+  height: 30px;
+}
+
+/* Ça devient trop dur (programme Hybride) : choix adapter / garder, puis
+   bandeau du programme adapté. Statiques, sans animation. */
+.struggle-box,
+.adapted-banner {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin: 18px 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #f2b84b;
+  border-radius: 4px;
+  background: #15120b;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.adapted-banner {
+  border-left-color: var(--lime);
+  background: #0f120d;
+}
+
+.struggle-box p,
+.adapted-banner p {
+  margin: 0;
+}
+
+.struggle-box-title,
+.adapted-banner-title {
+  margin: 0;
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+  letter-spacing: 0.3px;
+}
+
+.struggle-box-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sbd-result-heading h3:focus {
+  outline: none;
+}
+
+.sbd-result-heading h3:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+
+.ambition-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 30px 28px 26px;
+  border: 1px solid #ff4d4d80;
+  border-radius: 6px;
+  background:
+    radial-gradient(120% 70% at 50% 0%, #ff4d4d1f, transparent 70%),
+    var(--alert-bg);
+  box-shadow:
+    0 0 0 1px #ff4d4d26,
+    0 24px 70px #ff4d4d2e,
+    0 12px 40px #000c;
+  color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* Ouverte : icône, titre et bouton fixes, seul le texte défile si l'écran
+   est trop petit (le bouton reste toujours visible). */
+.ambition-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: ambition-rise 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ambition-dialog::backdrop {
+  background: #050303c7;
+  backdrop-filter: blur(3px);
+}
+
+.ambition-dialog[open]::backdrop {
+  animation: ambition-fade 200ms ease-out both;
+}
+
+.ambition-dialog-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  font-size: 32px;
+  box-shadow: 0 0 0 6px var(--alert-soft);
+}
+
+/* Halo rouge : deux pulsations autour de l'icône à l'ouverture. */
+.ambition-dialog-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 var(--alert);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ambition-dialog[open] .ambition-dialog-icon::after {
+  animation: ambition-halo 900ms ease-out 260ms 2;
+}
+
+.ambition-dialog-title {
+  margin: 0 0 14px;
+  color: var(--white);
+  font: 800 clamp(28px, 6vw, 36px) / 1.05 var(--display);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.ambition-dialog-text {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ambition-dialog-text p {
+  margin: 0 0 12px;
+}
+
+.ambition-dialog-icon,
+.ambition-dialog-title,
+.ambition-dialog-button {
+  flex: none;
+}
+
+.ambition-dialog-button {
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 0;
+  background: var(--alert);
+  color: #160c0b;
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+
+.ambition-dialog-button:hover {
+  background: #ff6b6b;
+  box-shadow: 0 0 0 4px var(--alert-soft);
+}
+
+.ambition-dialog-button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
+
+@keyframes ambition-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ambition-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ambition-halo {
+  0% {
+    opacity: 0.9;
+    box-shadow: 0 0 0 0 var(--alert);
+  }
+
+  100% {
+    opacity: 0;
+    box-shadow: 0 0 0 22px var(--alert);
+  }
+}
+
+@media (max-width: 480px) {
+  .ambition-dialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 22px 18px 18px;
+    line-height: 1.5;
+  }
+
+  .ambition-dialog-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+    font-size: 26px;
+  }
+
+  .ambition-dialog-title {
+    margin-bottom: 10px;
+    font-size: 26px;
+  }
+
+  .ambition-dialog-text p {
+    margin-bottom: 10px;
+  }
+
+  .ambition-dialog-button {
+    align-self: stretch;
+    margin-top: 6px;
+  }
+
+  .ambition-warning {
+    gap: 10px;
+    padding: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambition-dialog[open],
+  .ambition-dialog[open]::backdrop,
+  .ambition-dialog[open] .ambition-dialog-icon,
+  .ambition-dialog[open] .ambition-dialog-icon::after {
+    animation: none;
+  }
 }
 
 .goal-verdict {
@@ -6541,9 +6856,25 @@ td > .duration-picker .duration-picker-unit {
    Espace membre : contenu réservé et vitrine d'inscription (account-gate.js)
    ========================================================================== */
 
-/* Masqué tant que le compte n'est pas confirmé : aucun flash de contenu privé. */
-[data-requires-account]:not([data-account-open]) {
+/* Masqué tant que le compte n'est pas confirmé : aucun flash de contenu privé.
+   Exception : les éléments d'interface membre (data-requires-account="menu" :
+   liens du menu, pied de page, encart des pages auteur), sans donnée
+   personnelle, s'affichent dès l'indice html.is-member pour éviter un menu vide
+   pendant la vérification de la session. */
+[data-requires-account]:not([data-requires-account="menu"]):not([data-account-open]),
+html:not(.is-member) [data-requires-account="menu"]:not([data-account-open]) {
   display: none !important;
+}
+
+/* Univers de l'auteur : masqué pour un membre (indice du <head>, puis état
+   confirmé par account-gate.js). Pas d'éclair de vitrine pendant la vérification. */
+html.is-member [data-visitor-only],
+html[data-account="member"] [data-visitor-only] {
+  display: none !important;
+}
+
+html.is-member .account-gate {
+  display: none;
 }
 
 .account-gate {
@@ -7182,6 +7513,136 @@ body[class] .text-panel h2 em {
   }
 }
 
+/* Accueil membre (index.html #mon-espace, js/member-home.js) : objectif, rangs
+   et programmes du membre, avec les styles du Dashboard. */
+.member-home-hero h1 {
+  font-size: clamp(44px, 8vw, 104px);
+  overflow-wrap: anywhere;
+}
+
+.member-home-body {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+}
+
+.member-home-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.member-home-status:empty {
+  display: none;
+}
+
+.member-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.member-program-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+
+.member-home .member-ranks {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.member-home .member-ranks-heading h2,
+.member-home-programs h2,
+.member-home-goal h2 {
+  margin: 0;
+  color: var(--white);
+  font: 700 28px / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.member-home .member-ranks-heading .text-link {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.member-home-programs {
+  display: grid;
+  gap: 18px;
+}
+
+.member-home-goal-body,
+.member-home-choose {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.member-home-goal-body p,
+.member-program p:not(.eyebrow),
+.member-home-choose p {
+  margin: 0;
+}
+
+.member-home-empty,
+.member-home-goal-name {
+  color: var(--white);
+  font: 700 20px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.member-home-goal-target,
+.member-program-count,
+.member-program-last,
+.member-home-verdict {
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.member-home-countdown,
+.member-program-week {
+  color: var(--lime);
+  font: 700 18px / 1 var(--display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.member-program-week {
+  color: var(--white);
+}
+
+.member-program-verdict.is-reussie {
+  color: var(--lime);
+}
+
+.member-program-verdict.is-partielle {
+  color: #d8dbd2;
+}
+
+.member-program-verdict.is-ratee {
+  color: #ff9076;
+}
+
+.program-grid.member-home-choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin-top: 0;
+  width: 100%;
+}
+
+.member-home-choices .program-card {
+  min-height: 0;
+}
+
+@media (max-width: 760px) {
+  .member-home-grid,
+  .program-grid.member-home-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member-home .member-ranks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rank-logo.is-leveling-up,
   .rank-levelup-chip {
@@ -7222,4 +7683,212 @@ body[class] .text-panel h2 em {
   color: #a3a99b;
   font-size: 15px;
   line-height: 1.6;
+}
+
+/* Accueil visiteur : « Au départ » / « Aujourd'hui », côte à côte puis
+   l'un sous l'autre en mobile. */
+.transformation-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+}
+
+.transformation-columns h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 15px / 1.2 var(--display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.transformation-columns .milestone-list {
+  margin-top: 18px;
+}
+
+@media (max-width: 760px) {
+  .transformation-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.nutrition-form {
+  margin-top: 24px;
+}
+
+.nutrition-form h3 {
+  margin: 0 0 4px;
+}
+
+/* Page Nutrition : questionnaire et cible du jour. */
+.nutrition-questionnaire[hidden],
+.nutrition-target[hidden] {
+  display: none;
+}
+
+.nutrition-questionnaire {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.nutrition-mode {
+  min-width: 0;
+  margin: 0;
+}
+
+.nutrition-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 10px;
+}
+
+.nutrition-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.nutrition-target {
+  margin-top: 24px;
+}
+
+.nutrition-target-title {
+  margin: 0 0 14px;
+  font: 700 26px / 1.1 var(--display);
+}
+
+.nutrition-target-grid .coach-stat dd {
+  overflow-wrap: anywhere;
+}
+
+/* Menu du jour (page Nutrition) */
+.nutrition-menu[hidden] {
+  display: none;
+}
+.nutrition-menu {
+  margin-top: 2rem;
+}
+.nutrition-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+.nutrition-day {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.nutrition-day[aria-pressed="true"] {
+  border-color: var(--lime, #c8ff2e);
+  color: var(--lime, #c8ff2e);
+}
+.meal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.meal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+.meal-card-title,
+.meal-card-dish {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.meal-photo {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.meal-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.meal-photo img[hidden],
+.meal-photo-placeholder[hidden] {
+  display: none;
+}
+.meal-photo-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.meal-ingredients {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.meal-macros,
+.meal-kcal {
+  margin: 0;
+}
+.meal-swap {
+  margin-top: auto;
+}
+.nutrition-menu-total {
+  margin: 1rem 0 0.25rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.nutrition-weigh[hidden] {
+  display: none;
+}
+
+.nutrition-weigh {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.nutrition-weigh-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.nutrition-weigh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.nutrition-chart-svg {
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+}
+
+.nutrition-chart-line {
+  stroke: var(--lime, #c6f432);
+  stroke-width: 2;
+}
+
+.nutrition-chart-target {
+  stroke: currentColor;
+  stroke-opacity: 0.6;
+  stroke-width: 1;
 }
