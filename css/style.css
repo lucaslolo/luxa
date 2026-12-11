@@ -5064,6 +5064,112 @@ td > .duration-picker .duration-picker-unit {
   line-height: 1.55;
 }
 
+/* Hybride : un jour = une séance du matin et une du soir, chacune dans son
+   propre bloc, avec l'écart conseillé entre les deux. */
+.hybrid-day-head,
+.hybrid-moment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.hybrid-day-tag {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hybrid-moment {
+  margin-top: 14px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #4a5140;
+  border-radius: 8px;
+  background: #ffffff05;
+}
+
+.hybrid-moment[data-moment="soir"] {
+  border-left-color: #7d8a62;
+}
+
+.hybrid-moment h6 {
+  margin: 0;
+  color: var(--white);
+  font: 700 16px / 1.25 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hybrid-load {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hybrid-load[data-load="intense"],
+.hybrid-load[data-load="course"] {
+  border-color: #c9ff0055;
+  color: var(--lime);
+}
+
+.hybrid-gap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.hybrid-gap::before,
+.hybrid-gap::after {
+  content: "";
+  flex: 1 1 24px;
+  min-width: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+/* Mobile : la carte de semaine et le carrousel occupent déjà la largeur ;
+   un cadre de plus écraserait les tableaux. Seul le filet gauche reste. */
+@media (max-width: 760px) {
+  .hybrid-moment {
+    padding: 2px 0 4px 10px;
+    border-width: 0 0 0 2px;
+    border-radius: 0;
+    background: none;
+  }
+}
+
+/* Très petit écran : toute la largeur pour le tableau, le repère passe sur le titre. */
+@media (max-width: 480px) {
+  .hybrid-moment {
+    padding: 0;
+    border-left: 0;
+  }
+
+  .hybrid-moment h6 {
+    padding-left: 8px;
+    border-left: 2px solid #4a5140;
+  }
+
+  .hybrid-moment[data-moment="soir"] h6 {
+    border-left-color: #7d8a62;
+  }
+}
+
 .custom-program-table td:first-child {
   white-space: normal;
 }

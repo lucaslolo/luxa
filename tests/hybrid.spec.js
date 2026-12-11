@@ -398,6 +398,36 @@ test.describe("Programme hybride : page", () => {
     await expect(monday.getByText("Valider ma séance")).toHaveCount(2);
   });
 
+  test("matin et soir : blocs distincts, intensité et écart conseillé", async ({
+    page,
+  }) => {
+    await page.goto("/hybride.html");
+    await validateHybrid(page, { days: 70 });
+    const days = page
+      .locator("#hybrid-program-results .sbd-week-card.is-current")
+      .locator("section.custom-session");
+    const monday = days.first();
+    await expect(monday.locator(".hybrid-day-tag")).toHaveText("Jour dur");
+    await expect(monday.locator("h6")).toHaveText([
+      "Matin · VMA",
+      "Soir · Force jambes",
+    ]);
+    await expect(monday.getByText("Intense", { exact: true })).toHaveCount(2);
+    await expect(monday.locator(".hybrid-gap")).toContainText(
+      "Au moins 6 h de récupération",
+    );
+    await expect(days.nth(1).locator(".hybrid-day-tag")).toHaveText(
+      "Jour facile",
+    );
+    // Vendredi : l'allure HYROX n'est courue qu'une fois, le soir.
+    const friday = days.nth(4);
+    await expect(friday.locator("h6")).toHaveText([
+      "Matin · Footing d'activation",
+      "Soir · Tours hybrides",
+    ]);
+    await expect(friday.getByText(/allure HYROX/)).toHaveCount(0);
+  });
+
   test("valider la séance du soir adapte la suite", async ({ page }) => {
     await page.goto("/hybride.html");
     await validateHybrid(page, { days: 70 });
@@ -608,14 +638,15 @@ test.describe("Programme hybride : page", () => {
     await validateHybrid(page, { days: 77, hyroxTime: "1:10:00" });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
     await expect(cards).toHaveCount(11);
-    const firstPace = async (weekIndex, dayIndex) =>
+    // `table` : 0 = séance du matin, 1 = séance du soir.
+    const firstPace = async (weekIndex, dayIndex, table = 0) =>
       paceOf(
         await cards
           .nth(weekIndex)
           .locator("section.custom-session")
           .nth(dayIndex)
           .locator("table")
-          .first()
+          .nth(table)
           .locator("tbody tr")
           .first()
           .locator("td")
@@ -625,12 +656,13 @@ test.describe("Programme hybride : page", () => {
     // Semaines de charge (0, 1, 2, 4, 5, 6, 8) : jamais plus rapide que le seuil.
     for (const weekIndex of [0, 1, 2, 4, 5, 6, 8]) {
       const threshold = await firstPace(weekIndex, 2);
-      const hyroxPace = await firstPace(weekIndex, 4);
+      // Allure HYROX : tours hybrides du vendredi soir.
+      const hyroxPace = await firstPace(weekIndex, 4, 1);
       expect(threshold).toBeGreaterThan(0);
       expect(hyroxPace).toBeGreaterThanOrEqual(threshold);
     }
     // Dernière semaine de charge : bornée exactement au seuil.
-    expect(await firstPace(8, 4)).toBe(await firstPace(8, 2));
+    expect(await firstPace(8, 4, 1)).toBe(await firstPace(8, 2));
   });
 
   test("questionnaire : une saisie en cours survit à une mise à jour des performances", async ({
@@ -1059,8 +1091,9 @@ const REALISTIC = { days: 70, hyroxTime: "1:24:00", runTime: "46:30" };
 const BUILD_WEEKS = [0, 1, 2, 4, 5, 6, 8];
 const LAST_LOAD = 8;
 
-// Allure de la première ligne de la séance du matin (jour `dayIndex`).
-const morningPaceOf = async (page, weekIndex, dayIndex) =>
+// Allure de la première ligne de la séance du matin (jour `dayIndex`), ou
+// du soir avec `table` = 1.
+const morningPaceOf = async (page, weekIndex, dayIndex, table = 0) =>
   paceOf(
     await page
       .locator("#hybrid-program-results .sbd-week-card")
@@ -1068,7 +1101,7 @@ const morningPaceOf = async (page, weekIndex, dayIndex) =>
       .locator("section.custom-session")
       .nth(dayIndex)
       .locator("table")
-      .first()
+      .nth(table)
       .locator("tbody tr")
       .first()
       .locator("td")
@@ -1179,12 +1212,13 @@ test.describe("Programme hybride : temps cibles", () => {
       runTime: "50:00",
     });
     const vma = await morningPaceOf(page, 0, 0);
-    const hyroxPace = await morningPaceOf(page, 0, 4);
+    // Allure HYROX : tours hybrides du vendredi soir.
+    const hyroxPace = await morningPaceOf(page, 0, 4, 1);
     const now = await intervalPace(page, 47 * 60 + 15);
     expect(Math.abs(vma - now)).toBeLessThanOrEqual(1);
     for (const weekIndex of BUILD_WEEKS) {
       expect(await morningPaceOf(page, weekIndex, 0)).toBe(vma);
-      expect(await morningPaceOf(page, weekIndex, 4)).toBe(hyroxPace);
+      expect(await morningPaceOf(page, weekIndex, 4, 1)).toBe(hyroxPace);
     }
   });
 

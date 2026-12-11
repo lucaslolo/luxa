@@ -267,6 +267,22 @@
 
   // ---------- Rendu ----------
   const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  const LOAD_LABELS = { intense: "Intense", modere: "Modéré", facile: "Facile", recup: "Récupération", course: "Course" };
+  // Nature du jour : lundi, mercredi et vendredi durs (allégés en semaine
+  // allégée ou d'affûtage), les autres faciles.
+  function dayTag(sessions, dayIndex, kind) {
+    if (sessions.some((session) => session.load === "course")) return "Jour de course";
+    if (sessions.some((session) => session.load === "intense")) return "Jour dur";
+    if ((kind === "deload" || kind === "taper") && dayIndex % 2 === 0) return "Jour allégé";
+    return "Jour facile";
+  }
+  // Écart conseillé entre le matin et le soir : une séance du soir intense
+  // demande de vraies heures de récupération et un repas entre les deux.
+  function gapAdvice(sessions) {
+    if (sessions[1]?.load === "intense") return "Au moins 6 h de récupération et un vrai repas avant le soir : arrive frais à la seconde séance.";
+    if (sessions[1]?.load === "recup") return "Mobilité l'après-midi ou le soir, une fois la sortie longue digérée.";
+    return "Au moins 4 h entre les deux séances.";
+  }
   const headings = ["Exercice", "Volume", "Intensité", "Récupération"];
   function sessionTable(label, rows) {
     const wrap = document.createElement("div");
@@ -783,8 +799,11 @@
       // Volume du jour : −40 % en semaine allégée, −50 % du lundi au jeudi en affûtage.
       const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" ? 0.6 : kind === "taper" ? 0.5 : 1)));
       const stationSets = volume(range(3, 5));
+      // Intensité d'une séance dure : « modéré » en semaine allégée ou d'affûtage.
+      const hard = light ? "modere" : "intense";
       const footing = (key, minutes, accelerations) => ({
         title: "Footing facile",
+        load: "facile",
         intro: "Aisance respiratoire : tu dois pouvoir parler.",
         rows: [
           {
@@ -804,6 +823,7 @@
           ? footing("hybrid-recovery-easy", 30, 6)
           : {
               title: kind === "taper" ? "VMA · rappel d'allure" : "VMA",
+              load: hard,
               intro: "Échauffement 15 min facile, retour au calme 10 min.",
               rows: [
                 { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions") },
@@ -811,6 +831,7 @@
             },
         {
           title: "Force jambes",
+          load: hard,
           intro: "Échauffement 10 min, puis garde 2 répétitions en réserve sur le squat.",
           rows: [
             liftRow("squat", light ? 3 : 4, light ? 3 : 4, percent(72.5, 85), weekIndex),
@@ -829,6 +850,7 @@
         footing("hybrid-tuesday-easy", volume(range(45, 65)), 6),
         {
           title: "Moteur",
+          load: "modere",
           intro: "Fractionné sur ergomètres, puis haut du corps.",
           rows: [
             stationRow("skiErg", stationSets, weekIndex),
@@ -845,6 +867,7 @@
       const wednesday = [
         {
           title: "Seuil",
+          load: hard,
           intro: "Échauffement 15 min facile, retour au calme 10 min.",
           rows: [
             { name: "Répétitions 2 km", dose: `${thresholdReps} × 2 km`, intensity: `allure seuil ${pace(p.threshold)}`, rest: "2 min", track: runTrack("hybrid-threshold", `Seuil · ${thresholdReps} × 2 km`, p.threshold, "Vitesse moyenne sur les 2 km") },
@@ -852,6 +875,7 @@
         },
         {
           title: "Chaîne postérieure",
+          load: hard,
           intro: "Échauffement 10 min, puis garde 2 répétitions en réserve sur le soulevé de terre.",
           rows: [
             liftRow("deadlift", light ? 3 : 4, light ? 3 : 4, percent(70, 82.5), weekIndex),
@@ -866,6 +890,7 @@
         footing("hybrid-recovery-easy", volume(range(40, 55)), 0),
         {
           title: "Lacunes",
+          load: "modere",
           intro: `Technique d'abord, puis le temps visé : ${gaps.keys.map((key) => STATIONS[key].name).join(" et ")}.`,
           rows: [
             ...gaps.keys.map((key) => stationRow(key, stationSets, weekIndex)),
@@ -874,28 +899,23 @@
         },
       ];
 
-      // Vendredi : allure HYROX le matin, tours hybrides le soir (dur).
+      // Vendredi : footing d'activation le matin, tours hybrides le soir (dur).
+      // L'allure HYROX se travaille une seule fois dans la journée, le soir,
+      // dans les tours hybrides : le matin ne fait que réveiller les jambes.
       let friday;
       if (kind === "taper") {
         friday = [footing("hybrid-recovery-easy", 20, 4)];
         friday[0].title = "Activation";
         friday[0].intro = "Veille de course : quelques accélérations pour garder du tonus, sans fatigue.";
       } else {
-        const paceReps = volume(range(5, 8));
-        const morning =
-          kind === "simulation"
-            ? footing("hybrid-recovery-easy", 30, 0)
-            : {
-                title: "Allure HYROX",
-                intro: "Répétitions à l'allure de course, avec des wall balls entre les répétitions.",
-                rows: [
-                  { name: "Répétitions 1 km", dose: `${paceReps} × 1 km`, intensity: `allure HYROX ${pace(p.hyrox)}`, rest: "15 wall balls", track: runTrack("hybrid-race-pace", `Allure HYROX · ${paceReps} × 1 km`, p.hyrox, "Vitesse moyenne sur les 1 km") },
-                ],
-              };
+        const morning = footing("hybrid-friday-easy", 30, kind === "simulation" ? 0 : 4);
+        morning.title = "Footing d'activation";
+        morning.intro = "Court et facile : garde les jambes fraîches pour la séance du soir.";
         let evening;
         if (kind === "simulation") {
           evening = {
             title: "Simulation",
+            load: "intense",
             intro: "Simulation complète dans l'ordre de course : roxzone rapide, note tes temps.",
             rows: [
               { name: "Simulation", dose: "8 × (1 km + station)", intensity: `objectif ${clock(weekHyrox)} · course à ${pace(p.hyrox)}`, rest: "Sans pause", track: { key: "hybrid-simulation", label: "Simulation · 8 tours", kind: "rounds", target: { rounds: 8 } } },
@@ -908,6 +928,7 @@
           const picks = [...new Set(Array.from({ length: rounds }, (_, index) => priority[index % priority.length]))];
           evening = {
             title: "Tours hybrides",
+            load: hard,
             intro: "Enchaîne sans pause, stations dans l'ordre de tes lacunes.",
             rows: [
               { name: "Tours hybrides", dose: `${rounds} × (1 km + station)`, intensity: `1 km à ${pace(p.hyrox)} + station`, rest: "Sans pause", track: { key: "hybrid-rounds", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
@@ -924,6 +945,7 @@
         saturday = [
           {
             title: raceOnSaturday ? "Jour de course" : `Jour de course · ${raceDate}`,
+            load: "course",
             intro: `Course HYROX le ${raceDate}. Pars à ton allure, roxzone rapide, et finis fort.`,
             rows: [
               {
@@ -942,6 +964,7 @@
         saturday = [
           {
             title: "Sortie longue",
+            load: "facile",
             intro: "Endurance fondamentale : tu dois pouvoir parler.",
             rows: [
               {
@@ -955,6 +978,7 @@
           },
           {
             title: "Mobilité",
+            load: "recup",
             intro: "Récupération active : hanches, chevilles, haut du dos.",
             rows: [
               { name: "Mobilité", dose: "30 min", intensity: "Amplitude confortable", rest: "—", track: { key: "hybrid-mobility", label: "Mobilité · 30 min + gainage", kind: "check", target: {} } },
@@ -1047,16 +1071,34 @@
       week.days.forEach((sessions, dayIndex) => {
         const block = document.createElement("section");
         const easyDay = dayIndex === 3 || dayIndex === 5;
-        block.className = `custom-session${easyDay && week.kind !== "taper" ? " is-recovery" : ""}`;
+        block.className = `custom-session hybrid-day${easyDay && week.kind !== "taper" ? " is-recovery" : ""}`;
         const raceDay = week.kind === "taper" && dayIndex === 5;
-        block.append(textElement("h5", "", `Jour ${dayIndex + 1} · ${raceDay && !raceOnSaturday ? "Course" : DAY_NAMES[dayIndex]}`));
+        const dayHead = document.createElement("div");
+        dayHead.className = "hybrid-day-head";
+        dayHead.append(
+          textElement("h5", "", `Jour ${dayIndex + 1} · ${raceDay && !raceOnSaturday ? "Course" : DAY_NAMES[dayIndex]}`),
+          textElement("p", "hybrid-day-tag", dayTag(sessions, dayIndex, week.kind)),
+        );
+        block.append(dayHead);
         sessions.forEach((session, part) => {
           // Une seule séance (affûtage : activation du vendredi, jour de
           // course) : ni « Matin » ni « Soir ».
           const moment = sessions.length === 1 ? "" : part === 0 ? "matin" : "soir";
           const label = moment ? `${moment === "matin" ? "Matin" : "Soir"} · ${session.title}` : session.title;
-          block.append(
-            textElement("h6", "", label),
+          if (moment === "soir") block.append(textElement("p", "hybrid-gap", gapAdvice(sessions)));
+          const slot = document.createElement("div");
+          slot.className = "hybrid-moment";
+          if (moment) slot.dataset.moment = moment;
+          const head = document.createElement("div");
+          head.className = "hybrid-moment-head";
+          head.append(textElement("h6", "", label));
+          if (session.load) {
+            const tag = textElement("span", "hybrid-load", LOAD_LABELS[session.load]);
+            tag.dataset.load = session.load;
+            head.append(tag);
+          }
+          slot.append(
+            head,
             textElement("p", "custom-session-warmup", session.intro),
             sessionTable(`Hybride semaine ${weekIndex + 1}, jour ${dayIndex + 1}${moment ? `, ${moment}` : ""}`, session.rows),
             Tracker.create({
@@ -1069,6 +1111,7 @@
               items: session.rows.filter((row) => row.track).map((row) => row.track),
             }),
           );
+          block.append(slot);
         });
         sessionGrid.append(block);
       });
