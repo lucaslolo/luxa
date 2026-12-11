@@ -82,22 +82,20 @@
       <a class="brand" href="#accueil" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
-        <a data-visitor-only href="#parcours">Mon parcours</a>
-        <a data-visitor-only href="#piliers">Ce qui m'a aidé</a>
-        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
-        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
-        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
-        <a href="hyrox.html">HYROX</a>
-        <a href="hybride.html">Hybride</a>
-        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
-        <a data-visitor-only href="training.html">Programmes</a>
-        <a href="dashboard.html">Dashboard</a>
+        <a href="index.html">Accueil</a>
+        <a href="training.html">Entraînement</a>
+        <a href="nutrition.html">Nutrition</a>
+        <a href="mentalite.html">Mentalité</a>
+        <a class="nav-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Mon Dashboard</a>
       </nav>
-      <a class="header-cta account-cta" href="compte.html" data-account-link
-        ><span class="account-dot" aria-hidden="true"></span
-        ><span data-account-label>Mon compte</span></a
-      ><button
+      <div class="header-account">
+        <a class="header-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
+        <a class="header-cta account-cta" href="compte.html" data-account-link
+          ><span class="account-dot" aria-hidden="true"></span
+          ><span data-account-label>Mon compte</span></a
+        >
+      </div>
+      <button
         class="menu-toggle"
         type="button"
         aria-label="Ouvrir le menu"
@@ -112,7 +110,7 @@
         <div class="detail-page-hero member-home-hero">
           <p class="eyebrow"><span class="dot"></span> Mon espace</p>
           <h1 id="member-home-title">Bonjour.</h1>
-          <p>Ton objectif, tes rangs et tes programmes en cours, au même endroit.</p>
+          <p>Ta semaine, ton objectif, tes rangs et tes programmes en cours, au même endroit.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="dashboard.html">Mon Dashboard <span aria-hidden="true">↗</span></a>
             <a class="text-link" href="compte.html">Mon compte <span aria-hidden="true">↗</span></a>
@@ -120,6 +118,10 @@
         </div>
         <div class="dashboard-section member-home-body">
           <p class="member-home-status" data-member-home-status role="status" aria-live="polite"></p>
+          <div class="member-week" data-member-week role="group" aria-labelledby="member-week-title" hidden>
+            <p class="eyebrow" id="member-week-title">Ma semaine</p>
+            <dl class="member-week-stats" data-member-week-stats></dl>
+          </div>
           <div class="member-home-grid">
             <article class="dashboard-form coach-card member-home-goal" aria-labelledby="member-goal-title">
               <p class="eyebrow">Objectif daté</p>
@@ -876,6 +878,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/nutrition-data.js"></script>
     <script src="js/nutrition-science.js"></script>
+    <script src="js/mindset-data.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>

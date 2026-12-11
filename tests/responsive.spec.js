@@ -78,7 +78,7 @@ test.describe("Responsive", () => {
     await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
   });
 
-  test("menu mobile membre : les 7 liens sont atteignables, sans débordement", async ({
+  test("menu mobile membre : les 5 liens sont atteignables, sans débordement", async ({
     page,
     isMobile,
   }) => {
@@ -90,12 +90,10 @@ test.describe("Responsive", () => {
     const nav = page.locator(".nav");
     for (const name of [
       "Accueil",
-      "Physique",
-      "Force",
-      "Course",
-      "HYROX",
-      "Hybride",
-      "Dashboard",
+      "Entraînement",
+      "Nutrition",
+      "Mentalité",
+      "Mon Dashboard",
     ]) {
       const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
       await link.scrollIntoViewIfNeeded();
@@ -107,7 +105,7 @@ test.describe("Responsive", () => {
     expect(fits).toBe(true);
   });
 
-  test("l'accueil : le lien Hybride tient dans l'en-tête", async ({
+  test("l'accueil : le lien Mentalité tient dans l'en-tête", async ({
     page,
     isMobile,
   }) => {
@@ -116,10 +114,10 @@ test.describe("Responsive", () => {
     const nav = page.locator(".header .nav");
     if (isMobile) {
       await page.locator(".menu-toggle").click();
-      await expect(nav.getByRole("link", { name: /Hybride$/ })).toBeVisible();
+      await expect(nav.getByRole("link", { name: /Mentalité$/ })).toBeVisible();
       return;
     }
-    await expect(nav.getByRole("link", { name: "Hybride" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Mentalité" })).toBeVisible();
     const fits = await page.evaluate(() => {
       const header = document.querySelector(".header");
       const nav = document.querySelector(".header .nav");
@@ -132,7 +130,7 @@ test.describe("Responsive", () => {
   });
 
   // Tablette (761 à 960 px) : la navigation complète reste sur une ligne,
-  // dans les deux univers (6 liens visiteur, 7 liens membre).
+  // dans les deux univers (4 rubriques, plus « Dashboard » pour un membre).
   for (const [universe, mode] of [
     ["membre", "member"],
     ["visiteur", "fake"],
@@ -164,9 +162,9 @@ test.describe("Responsive", () => {
               const header = document.querySelector(".header");
               const nav = header.querySelector(".nav");
               const links = [...nav.querySelectorAll("a")];
-              // « HYROX » ne peut pas passer à la ligne : hauteur d'une ligne.
+              // « Accueil » ne peut pas passer à la ligne : hauteur d'une ligne.
               const oneLine = links
-                .find((link) => link.textContent.trim() === "HYROX")
+                .find((link) => link.textContent.trim() === "Accueil")
                 .getBoundingClientRect().height;
               return {
                 header: header.getBoundingClientRect().height,
@@ -204,7 +202,7 @@ test.describe("Responsive", () => {
     await expect(
       page
         .getByRole("navigation", { name: "Navigation principale" })
-        .getByRole("link", { name: "Dashboard" }),
+        .getByRole("link", { name: "Entraînement" }),
     ).toBeVisible();
   });
 });

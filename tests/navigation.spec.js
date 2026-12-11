@@ -26,10 +26,11 @@ test.describe("Pages et navigation", () => {
     page,
     isMobile,
   }) => {
+    // Quatre rubriques, identiques pour le visiteur et le membre.
     const targets = [
-      { name: "HYROX", url: /hyrox\.html$/ },
-      { name: "Programmes", url: /training\.html$/ },
-      { name: "Dashboard", url: /dashboard\.html$/ },
+      { name: "Entraînement", url: /training\.html$/ },
+      { name: "Nutrition", url: /nutrition\.html$/ },
+      { name: "Mentalité", url: /mentalite\.html$/ },
     ];
     for (const { name, url } of targets) {
       await page.goto("/index.html");
@@ -50,6 +51,18 @@ test.describe("Pages et navigation", () => {
         }),
       ).toHaveAttribute("aria-current", "page");
     }
+  });
+
+  test("un programme d'entraînement est marqué dans la rubrique Entraînement", async ({
+    page,
+  }) => {
+    await page.goto("/physique.html");
+    await expect(
+      page.locator(".nav").getByRole("link", {
+        name: /Entraînement$/,
+        includeHidden: true,
+      }),
+    ).toHaveAttribute("aria-current", "true");
   });
 
   test("le lien « Mon compte » de l'en-tête ouvre la page Compte", async ({

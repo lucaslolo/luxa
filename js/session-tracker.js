@@ -185,8 +185,19 @@
   //   config.program, config.plan, config.week, config.day : identité de la séance
   //   config.title : nom affiché dans le journal
   //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel? }]
+  //   config.texts (facultatif) : libellés propres au programme (Mentalité :
+  //   « Valider ma semaine ») : { open, edit, submit, hint, saved, done }
   function create(config) {
     const { program, plan, week, day, title } = config;
+    const texts = {
+      open: "Valider ma séance",
+      edit: "Modifier ma séance",
+      submit: "Enregistrer la séance",
+      hint: "Coche chaque objectif atteint. Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
+      saved: "Les séances suivantes sont adaptées.",
+      done: "objectif atteint",
+      ...config.texts,
+    };
     const items = config.items.filter((item) => item && item.key && item.label);
     const saved = Log.get(program, plan, week, day);
     const id = `${program}|${plan}|${week}|${day}`;
@@ -200,7 +211,7 @@
       ? `${savedVerdict ? `${VERDICT_LABELS[savedVerdict]} · ` : ""}${summaryText(saved)}`
       : "Non validée";
     summary.append(
-      el("span", "session-tracker-title", saved ? "Modifier ma séance" : "Valider ma séance"),
+      el("span", "session-tracker-title", saved ? texts.edit : texts.open),
       el("span", `session-tracker-state${savedVerdict ? ` is-${savedVerdict}` : ""}`, stateText),
     );
     details.append(summary);
@@ -225,13 +236,7 @@
     function buildForm() {
       const form = el("form", "session-tracker-form");
       form.noValidate = true;
-      form.append(
-        el(
-          "p",
-          "field-hint",
-          "Coche chaque objectif atteint. Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
-        ),
-      );
+      form.append(el("p", "field-hint", texts.hint));
       const list = el("ul", "session-tracker-list");
       const rows = items.map((item, index) => {
         const previous = saved?.items.find((entry) => entry.key === item.key) || null;
@@ -244,7 +249,7 @@
         check.checked = previous ? previous.done : true;
         const checkLabel = el("label", "session-tracker-check");
         checkLabel.htmlFor = checkId;
-        checkLabel.append(check, el("span", "", item.label), el("small", "", "objectif atteint"));
+        checkLabel.append(check, el("span", "", item.label), el("small", "", texts.done));
         li.append(checkLabel);
         const actual = el("div", "session-tracker-actual");
         const fields = buildActualFields(item, previous);
@@ -263,7 +268,7 @@
       form.append(list);
 
       const actions = el("div", "session-tracker-actions");
-      const submit = el("button", "btn btn-primary", "Enregistrer la séance");
+      const submit = el("button", "btn btn-primary", texts.submit);
       submit.type = "submit";
       actions.append(submit);
       if (saved) {
@@ -367,7 +372,7 @@
           const done = results.filter((entry) => entry.done).length;
           const verdict = verdictOf({ items: results });
           announce(
-            `${verdict ? `${VERDICT_LABELS[verdict]} : ` : ""}${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. Les séances suivantes sont adaptées.`,
+            `${verdict ? `${VERDICT_LABELS[verdict]} : ` : ""}${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. ${texts.saved}`,
           );
         } catch (error) {
           pendingFocus = null;

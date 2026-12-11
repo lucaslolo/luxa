@@ -5,7 +5,7 @@
 // navigateur (localStorage), sans compte nécessaire.
 (() => {
   const STORAGE_KEY = "luxa-fit-training-log-v1";
-  const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition"];
+  const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
   const KINDS = ["strength", "run", "rounds", "time", "check"];
   const MAX_SESSIONS = 400;
 

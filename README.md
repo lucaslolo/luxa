@@ -23,10 +23,11 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - `nutrition.html` : approche personnelle de la nutrition pour un visiteur ; pour un membre, le programme Nutrition (cible du jour, menu de 4 repas, pesées)
 - `js/nutrition-data.js`, `nutrition-science.js`, `meal-library.js`, `nutrition-preferences.js`, `nutrition-program.js` : données, calculs, plats, préférences du Dashboard et page du programme Nutrition
 - `assets/plats/` : photos des plats (une par plat, voir « Photos des plats »)
-- `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation
+- `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation pour un visiteur ; pour un membre, le programme Mentalité (6 semaines, un thème par semaine)
+- `js/mindset-data.js`, `mindset-program.js` : contenu (leçons, actions, vidéos) et page du programme Mentalité
 - `hybride.html` : programme Hybride (course le matin, salle le soir)
 - `force.html` et `course.html` : parcours détaillés en force et en course
-- `training.html` : hub des programmes Physique, Force SBD, Course, HYROX et Hybride, avec des générateurs adaptés aux repères et un détail semaine par semaine
+- `training.html` : pour un visiteur, le hub Physique, Force SBD, Course, HYROX et Hybride, avec des générateurs adaptés aux repères et un détail semaine par semaine
 - `dashboard.html` : saisie des performances, suivi des rangs et des progressions
 - `css/style.css` : identité visuelle sombre / lime et responsive
 - `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil
@@ -123,6 +124,14 @@ Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800
 - `assets/plats/pates-jambon-brocoli.webp` : Pâtes, jambon et brocoli
 - `assets/plats/lentilles-mozzarella.webp` : Lentilles, mozzarella et tomates
 
+### Mentalité (js/mindset-data.js)
+
+Réservé aux membres. Le membre choisit sa priorité (tenir mes objectifs, mieux dormir, gérer le stress) sur `mentalite.html`, puis valide. Le programme dure **6 semaines à partir du jour de validation**, un thème par semaine : fixer ton cap, mieux dormir, construire tes habitudes, les jours sans, stress et récupération, tenir sur la durée. Le thème de la priorité passe en semaine 1, les autres suivent dans cet ordre, et « Tenir sur la durée » ferme toujours le programme.
+
+- **Chaque semaine** : une leçon courte, une vidéo facultative et 3 actions concrètes. « Valider ma semaine » enregistre les actions tenues dans le journal des séances (programme `mentalite`, même clé et même table que les autres programmes, sans migration). Ces validations ne comptent pas dans « Ma semaine » de l'accueil.
+- **Ajouter une vidéo** : déposer le fichier dans `assets/videos/` (MP4, court, compressé) et renseigner `video: "assets/videos/<nom>.mp4"` dans le thème concerné de `js/mindset-data.js`. Sans vidéo (`null`), rien n'est affiché. Les vidéos sont servies par le site, sans service tiers.
+- Au-delà de la 6e semaine, le programme est terminé : le membre garde ses semaines validées et l'abandonne pour en recommencer un.
+
 ### Rangs (js/performance.js)
 
 Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
@@ -136,7 +145,7 @@ Source unique pour toutes les pages et le programme HYROX. Une échelle pour tou
 
 Le Dashboard et les programmes sont réservés aux membres connectés ; les pages publiques affichent toujours les records de l'auteur. Sans configuration, l'espace membre reste fermé.
 
-Deux univers : le visiteur découvre celui de l'auteur (récit, records, pages Entraînement et Mentalité, et page Nutrition vue comme un visiteur), le membre ne voit que le sien. Les éléments propres à l'auteur portent `data-visitor-only` et disparaissent dès qu'une session est ouverte ; le menu et le pied de page changent aussi (menu membre : Accueil, Physique, Force, Course, HYROX, Hybride, Nutrition, Dashboard). Les pages Entraînement et Mentalité affichent à un membre un encart qui le renvoie vers son accueil et son Dashboard. Sur l'accueil, un membre voit son propre espace : salutation, objectif daté le plus proche et sa faisabilité, ses rangs, une carte par programme validé (semaine en cours, séances validées cette semaine, verdict de la dernière séance, lien vers la prochaine séance), ou le choix d'un programme (six, avec Nutrition) s'il n'en a validé aucun.
+Deux univers : le visiteur découvre celui de l'auteur (récit, records, pages Entraînement et Mentalité, et page Nutrition vue comme un visiteur), le membre ne voit que le sien. Les éléments propres à l'auteur portent `data-visitor-only` et disparaissent dès qu'une session est ouverte ; le pied de page change aussi. Le menu est le même pour tous : Accueil, Entraînement, Nutrition, Mentalité ; un membre a en plus « Dashboard » à côté de son compte (dans le menu sur mobile). Sur `training.html`, un membre voit ses 5 programmes d'entraînement ; sur `mentalite.html`, son programme Mentalité. Sur l'accueil, un membre voit son propre espace : salutation, objectif daté le plus proche et sa faisabilité, ses rangs, « Ma semaine » (séances validées cette semaine, semaines d'affilée avec au moins une séance, dernière séance ; masqué sans séance), une carte par programme validé (semaine en cours, avancement du plan s'il vise une date, séances validées cette semaine, verdict de la dernière séance, lien vers la prochaine séance), ou le choix d'un programme (sept, avec Nutrition et Mentalité) s'il n'en a validé aucun.
 
 Pour activer les comptes :
 

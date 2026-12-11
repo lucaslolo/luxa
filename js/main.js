@@ -69,12 +69,15 @@ document.addEventListener("click", (event) => {
 const currentPage = (
   window.location.pathname.split("/").pop() || "index.html"
 ).replace(/\.html$/, "");
-nav?.querySelectorAll("a").forEach((link) => {
+// Les cinq programmes d'entraînement font partie de la rubrique Entraînement.
+const TRAINING_PAGES = ["physique", "force", "course", "hyrox", "hybride"];
+header?.querySelectorAll(".nav a, .header-dashboard").forEach((link) => {
   if (link.hasAttribute("aria-current")) return;
   const href = link.getAttribute("href") || "";
   if (href.startsWith("#") || href.includes("#")) return;
   const page = href.split("/").pop().replace(/\.html$/, "") || "index";
   if (page === (currentPage || "index")) link.setAttribute("aria-current", "page");
+  else if (page === "training" && TRAINING_PAGES.includes(currentPage)) link.setAttribute("aria-current", "true");
 });
 
 // Section active sur la page d'accueil.

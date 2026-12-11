@@ -51,22 +51,20 @@
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
-        <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a>
-        <a data-visitor-only href="index.html#parcours">Mon parcours</a>
-        <a data-visitor-only href="index.html#piliers">Ce qui m'a aidé</a>
-        <a href="physique.html" data-requires-account="menu" data-no-teaser>Physique</a>
-        <a href="force.html" data-requires-account="menu" data-no-teaser>Force</a>
-        <a href="course.html" data-requires-account="menu" data-no-teaser>Course</a>
-        <a href="hyrox.html">HYROX</a>
-        <a href="hybride.html">Hybride</a>
-        <a href="nutrition.html" data-requires-account="menu" data-no-teaser>Nutrition</a>
-        <a data-visitor-only href="training.html">Programmes</a>
-        <a href="dashboard.html">Dashboard</a>
+        <a href="index.html">Accueil</a>
+        <a href="training.html">Entraînement</a>
+        <a href="nutrition.html">Nutrition</a>
+        <a href="mentalite.html">Mentalité</a>
+        <a class="nav-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Mon Dashboard</a>
       </nav>
-      <a class="header-cta account-cta" href="compte.html" data-account-link
-        ><span class="account-dot" aria-hidden="true"></span
-        ><span data-account-label>Mon compte</span></a
-      ><button
+      <div class="header-account">
+        <a class="header-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
+        <a class="header-cta account-cta" href="compte.html" data-account-link
+          ><span class="account-dot" aria-hidden="true"></span
+          ><span data-account-label>Mon compte</span></a
+        >
+      </div>
+      <button
         class="menu-toggle"
         type="button"
         aria-label="Ouvrir le menu"
@@ -76,17 +74,33 @@
       </button>
     </header>
     <main id="contenu">
-      <section class="detail-page-hero member-elsewhere" data-requires-account="menu" data-no-teaser aria-labelledby="member-elsewhere-title">
-        <p class="eyebrow"><span class="dot"></span> Ton espace</p>
-        <h1 id="member-elsewhere-title">Ton espace est ailleurs.</h1>
+      <section class="detail-page-hero" data-requires-account="mentalite" data-no-teaser>
+        <p class="eyebrow"><span class="dot"></span> Mentalité · ton espace</p>
+        <h1>Ton programme Mentalité.</h1>
         <p>
-          Cette page présente l'univers de l'auteur. Tes objectifs, tes rangs et
-          tes programmes t'attendent dans ton espace.
+          6 semaines pour tenir tes objectifs : ton cap, le sommeil, les
+          habitudes, les jours sans, le stress et la durée. Une leçon courte et
+          3 actions par semaine.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="index.html">Mon accueil <span>↗</span></a>
           <a class="text-link" href="dashboard.html">Mon Dashboard <span>↗</span></a>
         </div>
+      </section>
+      <section class="text-panel program-section" id="programme" data-requires-account="mentalite" data-no-teaser>
+        <p class="eyebrow">Ton programme</p>
+        <h2>Une semaine,<br /><em>un thème.</em></h2>
+        <p class="detail-body">
+          Choisis ta priorité : son thème ouvre le programme. Chaque semaine,
+          lis la leçon, applique les 3 actions, puis valide ta semaine.
+        </p>
+        <div class="nutrition-questionnaire" data-program-questionnaire></div>
+        <div data-program-lock hidden></div>
+        <p class="dashboard-status" data-mindset-status role="status" aria-live="polite"></p>
+        <div class="custom-program-results" data-mindset-plan hidden></div>
+        <p class="small-note sbd-program-note">
+          Ces repères ne remplacent pas l'avis d'un professionnel de santé. Si
+          tes troubles du sommeil ou ton stress durent, parles-en à un médecin.
+        </p>
       </section>
       <section data-visitor-only class="detail-page-hero">
         <p class="eyebrow"><span class="dot"></span> Mentalité · mes repères</p>
@@ -229,10 +243,16 @@
         <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
       </div>
     </footer>
+    <script src="js/training-log.js"></script>
+    <script src="js/mindset-data.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/program-week-picker.js"></script>
+    <script src="js/session-tracker.js"></script>
+    <script src="js/program-lock.js"></script>
+    <script src="js/mindset-program.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

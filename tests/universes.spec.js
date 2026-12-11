@@ -22,10 +22,16 @@ test.describe("Univers visiteur", () => {
     if (isMobile) {
       await page.getByRole("button", { name: "Ouvrir le menu" }).click();
     }
-    await expect(navLink(page, "Mon parcours")).toBeVisible();
-    await expect(navLink(page, "Ce qui m'a aidé")).toBeVisible();
-    await expect(navLink(page, "Accueil")).toBeHidden();
-    await expect(navLink(page, "Nutrition")).toBeHidden();
+    // Les quatre rubriques, comme pour un membre ; pas de Dashboard.
+    for (const name of ["Accueil", "Entraînement", "Nutrition", "Mentalité"]) {
+      await expect(navLink(page, name)).toBeVisible();
+    }
+    await expect(navLink(page, "Mon Dashboard")).toBeHidden();
+    await expect(
+      page
+        .getByRole("banner")
+        .getByRole("link", { name: "Dashboard", exact: true }),
+    ).toBeHidden();
     // Aucune vitrine sur l'accueil : rien n'y est réservé aux membres.
     await expect(page.locator("[data-account-gate]")).toHaveCount(0);
   });
@@ -119,57 +125,91 @@ test.describe("Univers membre", () => {
     await page.goto("/dashboard.html");
     await expect(page.locator(MEMBER)).toBeAttached();
     const nav = page.locator(".nav");
-    for (const name of [
-      "Accueil",
-      "Dashboard",
-      "Physique",
-      "Force",
-      "Course",
-      "HYROX",
-      "Hybride",
-      "Nutrition",
-    ]) {
-      await expect(nav.getByRole("link", { name, exact: true })).toBeVisible();
+    const expected = {
+      Accueil: "index.html",
+      Entraînement: "training.html",
+      Nutrition: "nutrition.html",
+      Mentalité: "mentalite.html",
+    };
+    for (const [name, href] of Object.entries(expected)) {
+      await expect(
+        nav.getByRole("link", { name, exact: true }),
+      ).toHaveAttribute("href", href);
     }
-    await expect(
-      nav.getByRole("link", { name: "Nutrition", exact: true }),
-    ).toHaveAttribute("href", "nutrition.html");
-    await expect(nav.getByRole("link", { name: "Accueil" })).toHaveAttribute(
-      "href",
-      "index.html",
-    );
-    await expect(nav).not.toContainText("Mon parcours", { useInnerText: true });
-    await expect(nav).not.toContainText("Mentalité", { useInnerText: true });
-    await expect(nav.getByRole("link", { name: "Mon parcours" })).toHaveCount(
-      0,
-    );
+    await expect(nav.getByRole("link")).toHaveCount(4);
+    // Le Dashboard est à côté du bouton de compte, marqué sur sa page.
+    const dashboard = page
+      .getByRole("banner")
+      .getByRole("link", { name: "Dashboard", exact: true });
+    await expect(dashboard).toBeVisible();
+    await expect(dashboard).toHaveAttribute("aria-current", "page");
   });
 
-  for (const path of ["/mentalite.html", "/training.html"]) {
-    test(`membre : page auteur remplacée par un encart (${path})`, async ({
-      page,
-    }) => {
-      await page.goto(path);
-      await expect(page.locator(MEMBER)).toBeAttached();
-      const main = page.getByRole("main");
-      await expect(
-        main.getByText("Cette page présente l'univers de l'auteur"),
-      ).toBeVisible();
-      await expect(
-        main.getByRole("heading", {
-          level: 1,
-          name: /Ton espace est ailleurs/,
-        }),
-      ).toBeVisible();
-      await expect(
-        main.getByRole("link", { name: /Mon accueil/ }),
-      ).toHaveAttribute("href", "index.html");
-      await expect(
-        main.getByRole("link", { name: /Mon Dashboard/ }),
-      ).toHaveAttribute("href", "dashboard.html");
-      await expect(page.locator("[data-account-gate]")).toHaveCount(0);
+  test("membre mobile : le Dashboard est dans le menu", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Menu mobile");
+    await page.goto("/index.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+    await page
+      .locator(".nav")
+      .getByRole("link", { name: /Mon Dashboard$/ })
+      .click();
+    await expect(page).toHaveURL(/dashboard\.html$/);
+  });
+
+  test("membre : Entraînement présente ses cinq programmes", async ({
+    page,
+  }) => {
+    await page.goto("/training.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", {
+        level: 1,
+        name: "Tes programmes d'entraînement.",
+      }),
+    ).toBeVisible();
+    const programs = main.getByRole("region", {
+      name: "Programmes d'entraînement",
     });
-  }
+    for (const [name, href] of [
+      ["Physique", "physique.html#programme"],
+      ["Force SBD", "force.html#programme"],
+      ["Course", "course.html#programme"],
+      ["HYROX", "hyrox.html#programme"],
+      ["Hybride", "hybride.html#programme"],
+    ]) {
+      await expect(
+        programs.getByRole("link", {
+          name: new RegExp(`^${name}\\b`),
+          includeHidden: true,
+        }),
+      ).toHaveAttribute("href", href);
+    }
+    for (const text of AUTHOR_TEXTS) {
+      await expect(main).not.toContainText(text, { useInnerText: true });
+    }
+    await expect(page.locator("[data-account-gate]")).toHaveCount(0);
+  });
+
+  test("membre : Mentalité présente son programme, sans le récit de l'auteur", async ({
+    page,
+  }) => {
+    await page.goto("/mentalite.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", { level: 1, name: "Ton programme Mentalité." }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("button", { name: /Valider mon programme Mentalité/ }),
+    ).toBeVisible();
+    await expect(main.getByText("Ton espace est ailleurs")).toHaveCount(0);
+    await expect(page.locator("[data-account-gate]")).toHaveCount(0);
+  });
 
   test("pied de page membre : son espace", async ({ page }) => {
     await page.goto("/index.html");

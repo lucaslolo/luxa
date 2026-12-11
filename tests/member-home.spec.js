@@ -80,10 +80,12 @@ test.describe("Accueil membre", () => {
 
   test("sans programme", async ({ page }) => {
     const home = await openHome(page);
+    // Aucune séance : la bande « Ma semaine » n'apparaît pas.
+    await expect(home.getByRole("group", { name: "Ma semaine" })).toBeHidden();
     const programs = home.locator("[data-member-programs]");
     await expect(programs.getByText("Choisis ton programme")).toBeVisible();
     const links = programs.getByRole("link");
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(7);
     for (const href of [
       "physique.html#programme",
       "force.html#programme",
@@ -91,6 +93,7 @@ test.describe("Accueil membre", () => {
       "hyrox.html#programme",
       "hybride.html#programme",
       "nutrition.html#programme",
+      "mentalite.html#programme",
     ]) {
       await expect(programs.locator(`a[href="${href}"]`)).toHaveCount(1);
     }
@@ -114,6 +117,27 @@ test.describe("Accueil membre", () => {
     await expect(home.getByText("Choisis ton programme")).toHaveCount(0);
   });
 
+  test("ma semaine : séances, régularité, dernière séance", async ({
+    page,
+  }) => {
+    const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
+    await seedStorage(page, {
+      [LOG_KEY]: log({ physique: { since: inDays(-20), settings: {} } }, [
+        session("physique", { date: ago(14), day: 0 }),
+        session("physique", { date: ago(7), day: 1 }),
+        session("physique", { date: new Date().toISOString(), day: 2 }),
+      ]),
+    });
+    const home = await openHome(page);
+    const week = home.getByRole("group", { name: "Ma semaine" });
+    await expect(week).toBeVisible();
+    const stat = (term) =>
+      week.locator(".member-week-stat", { hasText: term }).locator("dd");
+    await expect(stat("Cette semaine")).toHaveText("1 séance");
+    await expect(stat("Régularité")).toHaveText("3 semaines d'affilée");
+    await expect(stat("Dernière séance")).toHaveText("Aujourd'hui");
+  });
+
   test("objectif daté", async ({ page }) => {
     await seedStorage(page, {
       [GOALS_KEY]: {
@@ -134,6 +158,10 @@ test.describe("Accueil membre", () => {
     await expect(goal.locator(".goal-badge")).toHaveText("Déjà atteint");
     const course = home.getByRole("article", { name: "Course" });
     await expect(course).toContainText("J−30");
+    // 1 jour écoulé sur 31 : 3 % du plan.
+    await expect(
+      course.getByRole("progressbar", { name: "Avancement du plan" }),
+    ).toHaveAttribute("value", "3");
     await expect(
       course.getByRole("link", { name: /Voir ma prochaine séance/ }),
     ).toHaveAttribute("href", "course.html#programme");

@@ -489,6 +489,47 @@ h3 {
   border-color: var(--lime);
 }
 
+/* Zone du compte : « Dashboard » (membres) à côté du bouton de compte. Sur
+   mobile, le lien passe dans le menu (.nav-dashboard). */
+.header-account {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-dashboard {
+  position: relative;
+  padding: 12px 0;
+  color: #b2b6ad;
+  font-size: 13px;
+  letter-spacing: 0.15px;
+  transition: color 0.2s;
+}
+
+.header-dashboard:hover,
+.header-dashboard[aria-current="page"] {
+  color: var(--white);
+}
+
+.header-dashboard[aria-current="page"]::after {
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+  left: 0;
+  height: 2px;
+  background: var(--lime);
+  content: "";
+}
+
+.nav .nav-dashboard {
+  display: none;
+}
+
+.nav a[aria-current="true"] {
+  color: var(--white);
+}
+
 /* Tablette : les liens restent sur une ligne dans l'en-tête de 78 px, dans les
    deux univers (six liens visiteur, sept liens membre) et avec le libellé
    « Connexion » (logo, écarts et bouton de compte plus compacts). */
@@ -580,10 +621,21 @@ h3 {
     display: none;
   }
 
-  .header-cta {
+  .header-account {
     margin-left: auto;
+  }
+
+  .header-cta {
     padding: 9px 11px;
     font-size: 11px;
+  }
+
+  .header-dashboard {
+    display: none;
+  }
+
+  .nav .nav-dashboard {
+    display: flex;
   }
 
   .menu-toggle {
@@ -7695,6 +7747,73 @@ body[class] .text-panel h2 em {
   display: none;
 }
 
+/* Ma semaine : trois repères compacts. */
+.member-week {
+  display: grid;
+  gap: 12px;
+}
+
+.member-week[hidden] {
+  display: none;
+}
+
+.member-week .eyebrow {
+  margin: 0;
+}
+
+.member-week-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.member-week-stat {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  background: var(--panel);
+}
+
+.member-week-stat dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.member-week-stat dd {
+  margin: 0;
+  color: var(--lime);
+  font: 700 clamp(20px, 2.4vw, 26px) / 1.05 var(--display);
+  text-transform: uppercase;
+}
+
+/* Petit écran : une ligne « libellé / valeur » par repère. */
+@media (max-width: 480px) {
+  .member-week-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .member-week-stat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .member-week-stat dd {
+    font-size: 19px;
+    text-align: right;
+  }
+}
+
+.member-program-progress {
+  margin: 4px 0 2px;
+}
+
 .member-home-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
@@ -8051,4 +8170,43 @@ body[class] .text-panel h2 em {
   stroke: currentColor;
   stroke-opacity: 0.6;
   stroke-width: 1;
+}
+
+/* Programme Mentalité : leçon, vidéo facultative et actions de la semaine */
+.mindset-lesson {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.mindset-lesson p {
+  margin: 0;
+}
+
+.mindset-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 0 0 18px;
+  background: #000;
+}
+
+.mindset-actions h5 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: white;
+}
+
+.mindset-action-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
+
+.mindset-action-list li::marker {
+  color: var(--lime);
+  font-weight: 700;
 }

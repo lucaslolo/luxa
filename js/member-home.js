@@ -20,6 +20,7 @@
     { key: "hyrox", name: "HYROX", page: "hyrox.html", goal: "hyrox", text: "Course hybride" },
     { key: "hybrid", name: "Hybride", page: "hybride.html", goal: "hybrid", text: "Course le matin, salle le soir" },
     { key: "nutrition", name: "Nutrition", page: "nutrition.html", goal: null, text: "Plan alimentaire" },
+    { key: "mentalite", name: "Mentalité", page: "mentalite.html", goal: null, text: "Objectifs, sommeil, stress" },
   ];
   const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
   const VERDICT_LABELS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée" };
@@ -27,6 +28,7 @@
   const title = section.querySelector("#member-home-title");
   const goalBody = section.querySelector("[data-member-goal]");
   const programsBody = section.querySelector("[data-member-programs]");
+  const weekBody = section.querySelector("[data-member-week]");
   const status = section.querySelector("[data-member-home-status]");
 
   const el = (tag, className, text) => {
@@ -136,6 +138,69 @@
     goalBody.replaceChildren(...nodes);
   }
 
+  // ---- Ma semaine -------------------------------------------------------------------------
+  // Trois repères, sans détail : séances validées cette semaine (tous
+  // programmes), semaines d'affilée avec au moins une séance, dernière séance.
+  function weekOf(date) {
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return Math.floor(daysBetween(mondayOfThisWeek(), day) / 7);
+  }
+  function sinceLabel(days) {
+    if (days <= 0) return "Aujourd'hui";
+    if (days === 1) return "Hier";
+    return `Il y a ${days} jours`;
+  }
+  function renderWeek() {
+    if (!weekBody) return;
+    const dates = Log.list()
+      .filter((session) => session.program !== "nutrition" && session.program !== "mentalite")
+      .map((session) => new Date(session.date))
+      .filter((date) => !Number.isNaN(date.getTime()));
+    weekBody.hidden = !dates.length;
+    if (!dates.length) return;
+    const weeks = new Set(dates.map(weekOf));
+    const thisWeek = dates.filter((date) => weekOf(date) === 0).length;
+    // La semaine en cours compte dès qu'elle a une séance ; sinon, la série
+    // part de la semaine dernière (elle n'est pas rompue en milieu de semaine).
+    let streak = 0;
+    for (let week = weeks.has(0) ? 0 : -1; weeks.has(week); week -= 1) streak += 1;
+    const latest = dates.reduce((a, b) => (b > a ? b : a));
+    const lastDay = new Date(latest.getFullYear(), latest.getMonth(), latest.getDate());
+    const stats = [
+      ["Cette semaine", `${thisWeek} séance${thisWeek > 1 ? "s" : ""}`],
+      ["Régularité", streak ? `${streak} semaine${streak > 1 ? "s" : ""} d'affilée` : "—"],
+      ["Dernière séance", sinceLabel(daysBetween(lastDay, startOfToday()))],
+    ];
+    const list = weekBody.querySelector("[data-member-week-stats]");
+    list.replaceChildren(
+      ...stats.map(([term, value]) => {
+        const item = el("div", "member-week-stat");
+        item.append(el("dt", "", term), el("dd", "", value));
+        return item;
+      }),
+    );
+  }
+
+  let uid = 0;
+  // Avancement d'un plan daté : part du temps écoulée entre le départ et la date.
+  function planProgress(goal) {
+    const start = goal ? localDate(goal.start) : null;
+    const end = goal ? localDate(goal.date) : null;
+    if (!start || !end || end <= start) return null;
+    const ratio = Math.max(0, Math.min(1, daysBetween(start, startOfToday()) / daysBetween(start, end)));
+    const row = el("div", "coach-progress member-program-progress");
+    const label = el("span", "coach-progress-label", "Avancement du plan");
+    uid += 1;
+    label.id = `member-program-progress-${uid}`;
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = Math.round(ratio * 100);
+    bar.setAttribute("aria-labelledby", label.id);
+    bar.textContent = `${bar.value} %`;
+    row.append(label, bar, el("span", "coach-progress-detail", `${bar.value} %`));
+    return row;
+  }
+
   // ---- Nutrition ------------------------------------------------------------------------
   const fmtKg = (kg) => Number(kg).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   const isoDay = (date) =>
@@ -180,11 +245,24 @@
     return [kcalLine, weighLine];
   }
 
+  // Lignes propres au programme Mentalité : thème de la semaine et semaines validées.
+  function mindsetLines(active, week, sessions) {
+    const Mindset = window.LuxaMindset;
+    const order = Mindset ? Mindset.order(active.settings && active.settings.priority) : [];
+    const module = Mindset && week <= order.length ? Mindset.MODULES[order[week - 1]] : null;
+    const theme = el("p", "member-program-count", module ? `Cette semaine : ${module.title}` : "Programme terminé");
+    const done = new Set(sessions.map((session) => session.week)).size;
+    const total = Mindset ? Mindset.WEEKS : order.length;
+    const doneLine = el("p", "member-program-last", `${done} semaine${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${total}`);
+    return [theme, doneLine];
+  }
+
   // ---- Programmes validés ------------------------------------------------------------
   function programCard(program, active, goals) {
     const since = localDate(active.since) || startOfToday();
     const week = Math.max(0, Math.floor(daysBetween(since, startOfToday()) / 7)) + 1;
     const isNutrition = program.key === "nutrition";
+    const isMindset = program.key === "mentalite";
     const monday = mondayOfThisWeek();
     const sessions = Log.list(program.key)
       .filter((session) => new Date(session.date) >= since)
@@ -216,11 +294,13 @@
       lastLine.append("—");
     }
     const actions = el("div", "coach-actions");
-    const next = link("btn btn-primary", isNutrition ? "Voir mon menu du jour " : "Voir ma prochaine séance ", `${program.page}#programme`);
+    const next = link("btn btn-primary", isNutrition ? "Voir mon menu du jour " : isMindset ? "Voir ma semaine " : "Voir ma prochaine séance ", `${program.page}#programme`);
     next.append(el("span", "", "↗"));
     next.lastChild.setAttribute("aria-hidden", "true");
     actions.append(next);
-    const body = isNutrition ? nutritionLines(active) : [count, lastLine];
+    const body = isNutrition ? nutritionLines(active) : isMindset ? mindsetLines(active, week, sessions) : [count, lastLine];
+    const progress = program.goal ? planProgress(goals[program.goal]) : null;
+    if (progress) body.unshift(progress);
     card.append(el("p", "eyebrow", "Programme en cours"), heading, head, ...body, actions);
     return card;
   }
@@ -260,6 +340,7 @@
   // ---- Rendu -------------------------------------------------------------------------
   function render(announce) {
     renderGreeting();
+    renderWeek();
     renderGoal();
     renderPrograms();
     if (status && announce) status.textContent = "Ton espace est à jour.";
