@@ -76,6 +76,57 @@
   const isISODate = (value) =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T00:00:00`).getTime());
 
+  // ---- Calendrier des séances -------------------------------------------------
+  // Une semaine de programme commence le jour du départ (pas forcément un
+  // lundi). Ses séances sont réparties sur 7 jours, avec des jours de repos
+  // entre elles quand il y en a moins de 6.
+  const DAY_OFFSETS = Object.freeze({
+    1: [0],
+    2: [0, 3],
+    3: [0, 2, 4],
+    4: [0, 1, 3, 4],
+    5: [0, 1, 2, 4, 5],
+    6: [0, 1, 2, 3, 4, 5],
+    7: [0, 1, 2, 3, 4, 5, 6],
+  });
+  function dayOffsets(count) {
+    const total = Math.min(7, Math.max(1, Math.round(Number(count)) || 1));
+    return [...DAY_OFFSETS[total]];
+  }
+  function addDaysISO(value, days) {
+    const date = new Date(`${value}T12:00:00`);
+    date.setDate(date.getDate() + days);
+    return localISO(date);
+  }
+  const daysFrom = (from, to) => Math.round((new Date(`${to}T12:00:00`) - new Date(`${from}T12:00:00`)) / 86400000);
+
+  // Dates (ISO) des séances d'une semaine.
+  //   start : premier jour de la semaine 1 ; weekIndex : semaine (0 = première)
+  //   offsets : décalage de chaque séance dans sa semaine (dayOffsets)
+  //   final (plan daté) : { date, endOffset, weeks } ; la dernière semaine est
+  //   calée pour que le jour `endOffset` tombe le jour de la course (des jours
+  //   de repos s'ajoutent avant elle). Si le plan est trop court pour cela,
+  //   toutes les semaines reculent d'autant.
+  function weekDates({ start, weekIndex, offsets, final = null }) {
+    if (!isISODate(start)) return offsets.map(() => null);
+    if (!final || !isISODate(final.date)) return offsets.map((offset) => addDaysISO(start, 7 * weekIndex + offset));
+    const lastStart = 7 * (final.weeks - 1);
+    const raceAnchor = daysFrom(start, final.date) - final.endOffset;
+    if (weekIndex === final.weeks - 1) return offsets.map((offset) => addDaysISO(start, raceAnchor + offset));
+    const shift = Math.max(0, lastStart - raceAnchor);
+    return offsets.map((offset) => addDaysISO(start, 7 * weekIndex + offset - shift));
+  }
+
+  const today = () => localISO(new Date());
+  function formatSessionDate(value) {
+    if (!isISODate(value)) return "";
+    const date = new Date(`${value}T12:00:00`);
+    const label = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(date);
+    const delta = daysFrom(today(), value);
+    const relative = delta === 0 ? "Aujourd'hui · " : delta === 1 ? "Demain · " : "";
+    return `${relative}${relative ? label : label.charAt(0).toUpperCase() + label.slice(1)}`;
+  }
+
   // Réglages d'un programme validé : uniquement des valeurs simples
   // (texte court ou nombre), au plus 12. Chaque programme vérifie ensuite les
   // siennes.
@@ -148,7 +199,8 @@
     const elapsedDays = Math.round((new Date(`${todayISO}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000);
     const elapsedWeeks = Math.max(0, Math.floor(elapsedDays / 7));
     const index = Math.floor(elapsedWeeks / length);
-    return { plan: `bloc-${start}-${index}`, current: elapsedWeeks % length, index };
+    // `start` : premier jour du bloc en cours (pour dater ses séances).
+    return { plan: `bloc-${start}-${index}`, current: elapsedWeeks % length, index, start: addDaysISO(start, 7 * length * index) };
   }
 
   const hasCycle = (program) => Boolean(readState().starts[program]);
@@ -459,6 +511,9 @@
     recentOneRepMax,
     cycle,
     hasCycle,
+    dayOffsets,
+    weekDates,
+    formatSessionDate,
     activeProgram,
     activate,
     updateSettings,

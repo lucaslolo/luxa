@@ -177,14 +177,19 @@
 
   // ---- Calendrier du plan ---------------------------------------------------
   // Nombre de semaines du plan, semaine en cours et identifiant stable.
-  function schedule(goal, min = 3, max = 24) {
-    const total = Math.min(max, Math.max(min, Math.ceil(daysBetween(goal.start, goal.date) / 7)));
+  // Semaines d'un plan daté. `endOffset` : jour de la dernière semaine (0 = son
+  // premier jour) où tombe la date visée ; la dernière semaine y est calée
+  // (voir LuxaTrainingLog.weekDates). Par défaut 1, l'ancien découpage.
+  function schedule(goal, min = 3, max = 24, endOffset = 1) {
+    const total = Math.min(max, Math.max(min, Math.floor((daysBetween(goal.start, goal.date) - endOffset) / 7) + 1));
     const elapsed = Math.floor(daysBetween(goal.start, today()) / 7);
     return {
       weeks: total,
       current: Math.min(total - 1, Math.max(0, elapsed)),
       daysLeft: daysBetween(today(), goal.date),
       plan: `${goal.start}_${goal.date}`,
+      start: goal.start,
+      final: { date: goal.date, endOffset, weeks: total },
     };
   }
 

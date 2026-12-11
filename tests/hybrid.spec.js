@@ -391,7 +391,13 @@ test.describe("Programme hybride : page", () => {
     const days = week.locator("section.custom-session");
     await expect(days).toHaveCount(6);
     const monday = days.first();
-    await expect(monday.locator("h5")).toHaveText("Jour 1 · Lundi");
+    await expect(monday.locator("h5")).toHaveText("Jour 1");
+    // Semaine 1 : le jour 1 est aujourd'hui, avec sa date réelle.
+    await expect(monday.locator(".session-date time")).toHaveAttribute(
+      "datetime",
+      inDays(0),
+    );
+    await expect(monday.locator(".session-date")).toContainText("Aujourd'hui");
     await expect(monday).toContainText("Matin");
     await expect(monday).toContainText("Soir");
     await expect(monday.locator(".session-tracker")).toHaveCount(2);
@@ -564,6 +570,7 @@ test.describe("Programme hybride : page", () => {
       .nth(1);
     await session.getByText("Valider ma séance").click();
     await session.getByRole("checkbox").uncheck();
+    await session.getByRole("radio", { name: "km/h" }).check();
     await session.getByRole("spinbutton").fill("12");
     await session
       .getByRole("button", { name: "Enregistrer la séance" })
@@ -613,22 +620,36 @@ test.describe("Programme hybride : page", () => {
     await expect(cards.nth(2)).toContainText("Jour de course");
   });
 
-  test("course un mardi : la dernière séance porte la date réelle", async ({
-    page,
-  }) => {
-    const dow = new Date().getDay();
-    const days = 28 + ((2 - dow + 7) % 7);
-    await page.goto("/hybride.html");
-    await validateHybrid(page, { days });
-    const label = await page.evaluate(
-      (date) => window.LuxaGoals.formatDate(date),
-      inDays(days),
-    );
-    expect(label).toMatch(/^\d{1,2} \S+ \d{4}$/);
-    await expect(
-      page.locator("#hybrid-program-results .sbd-week-card").last(),
-    ).toContainText(`Jour de course · ${label}`);
-  });
+  // Quel que soit le jour de la course, la dernière séance tombe à sa date,
+  // la veille est l'activation, et les semaines ne se chevauchent pas.
+  for (const extra of [0, 1, 3, 5]) {
+    test(`course à J+${28 + extra} : jour de course à la date réelle`, async ({
+      page,
+    }) => {
+      const days = 28 + extra;
+      await page.goto("/hybride.html");
+      await validateHybrid(page, { days });
+      const last = page
+        .locator("#hybrid-program-results .sbd-week-card")
+        .last()
+        .locator("section.custom-session");
+      await expect(last.last().locator("h6")).toHaveText("Jour de course");
+      await expect(last.last().locator(".session-date time")).toHaveAttribute(
+        "datetime",
+        inDays(days),
+      );
+      await expect(last.nth(4).locator(".session-date time")).toHaveAttribute(
+        "datetime",
+        inDays(days - 1),
+      );
+      const dates = await page
+        .locator("#hybrid-program-results .session-date time")
+        .evaluateAll((nodes) => nodes.map((node) => node.dateTime));
+      expect(dates[0]).toBe(inDays(0));
+      expect([...dates].sort()).toEqual(dates);
+      expect(new Set(dates).size).toBe(dates.length);
+    });
+  }
 
   test("allure HYROX : jamais plus rapide que le seuil", async ({ page }) => {
     await page.goto("/hybride.html");
@@ -926,6 +947,7 @@ test.describe("Programme hybride : corrections", () => {
       .locator(".session-tracker")
       .first();
     await tracker.getByText("Valider ma séance").click();
+    await tracker.getByRole("radio", { name: "km/h" }).check();
     await tracker.getByLabel("Vitesse moyenne").fill("6");
     await tracker
       .getByRole("button", { name: "Enregistrer la séance" })

@@ -680,7 +680,9 @@
 
   function renderPlan(times, settings, goal, schedule) {
     results.replaceChildren();
-    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : { plan: "libre", current: 0 };
+    const cycle = schedule
+      ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
+      : { plan: "libre", current: 0 };
     lastRender = { settings, plan: cycle.plan };
     const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
 
@@ -823,11 +825,14 @@
       // son tableau, puis la validation (vitesse réelle).
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
+      const dates =
+        Log && cycle.start ? Log.weekDates({ start: cycle.start, weekIndex: week.index, offsets: Log.dayOffsets(workouts.length), final: cycle.final }) : [];
       workouts.forEach((workout, index) => {
         const block = document.createElement("section");
         block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
+        block.append(createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`));
+        if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
-          createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`),
           createTextElement("p", "custom-session-warmup", workout.description),
           createRunTable(week, index, workout),
         );
@@ -842,7 +847,7 @@
               items: [
                 {
                   key: `run-${workout.role}`,
-                  label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatSpeed(workout.keyPace)}`,
+                  label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatPace(workout.keyPace)}/km (${formatSpeed(workout.keyPace)})`,
                   kind: "run",
                   target: { speed: 3600 / workout.keyPace },
                   speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
@@ -965,7 +970,7 @@
     }
     Log.activate("running", {});
     lock.render();
-    const schedule = Goals.schedule(goal, 3, 24);
+    const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     setStatus(
       `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.`,
@@ -1009,6 +1014,12 @@
     lastRender = null;
   }
 
+  // Plan daté : la course (ou le test) est la dernière séance de la dernière
+  // semaine, calée sur la date de l'objectif.
+  function runSchedule(goal) {
+    return Goals.schedule(goal, 3, 24, Log.dayOffsets(goal.frequency).at(-1));
+  }
+
   // Affiche le plan validé, ouvert sur la semaine en cours.
   function showSavedPlan(message) {
     const goal = fillFromGoal();
@@ -1018,7 +1029,7 @@
     }
     const times = readTimes();
     if (!times) return false;
-    const schedule = Goals.schedule(goal, 3, 24);
+    const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     if (message) setStatus(message, "info");
     return true;

@@ -316,8 +316,14 @@
     // Objectif daté : durée du plan et faisabilité ; sinon bloc de 4 semaines.
     const goal = Goals ? Goals.load("sbd") : null;
     const assessment = goal ? Goals.assess("sbd", goal, maxes) : null;
-    const schedule = goal ? Goals.schedule(goal, 4, 24) : null;
-    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log ? Log.cycle("sbd", 4) : { plan: "bloc", current: 0 };
+    // Semaine de test : sa dernière séance tombe le jour de l'objectif.
+    const testCount = level.sessions.length >= 4 ? 3 : 2;
+    const schedule = goal ? Goals.schedule(goal, 4, 24, Log ? Log.dayOffsets(testCount).at(-1) : 1) : null;
+    const cycle = schedule
+      ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
+      : Log
+        ? Log.cycle("sbd", 4)
+        : { plan: "bloc", current: 0 };
     currentPlan = cycle.plan;
     const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal));
     const waves = Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
@@ -534,11 +540,14 @@
 
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
+      const dates =
+        Log && cycle.start ? Log.weekDates({ start: cycle.start, weekIndex, offsets: Log.dayOffsets(daySessions.length), final: cycle.final || null }) : [];
       daySessions.forEach((session, dayIndex) => {
         const block = document.createElement("section");
         block.className = "custom-session";
+        block.append(createTextElement("h5", "", `${session.day} · ${session.name}`));
+        if (Tracker && dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
         block.append(
-          createTextElement("h5", "", `${session.day} · ${session.name}`),
           createTextElement(
             "p",
             "custom-session-warmup",

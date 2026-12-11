@@ -498,12 +498,17 @@
     loadRanks(sex);
     const current = currentSplits(analysis, performance);
     const target = resolveTarget(current.total, { hyrox: clock(current.total), tenKm: clock(performance.tenKmSeconds) });
-    const schedule = target.goal ? Goals.schedule(target.goal, 3, 24) : null;
-    const cycle = schedule ? { plan: schedule.plan, current: schedule.current } : Log.cycle("hyrox", WEEKS.length);
-    currentPlan = cycle.plan;
     const strengthRank = rankTables.strength.find((rank) => rank.key === target.rank.key);
     const runningRank = rankTables.running.find((rank) => rank.key === target.rank.key);
     const level = LEVELS[target.rank.key];
+    // Séances par semaine : 4, plus lacunes (niveau 5) et allure de course (6).
+    const sessionCount = Math.min(6, Math.max(4, level.sessions));
+    // Plan daté : la course a lieu le lendemain de la dernière séance d'affûtage.
+    const schedule = target.goal ? Goals.schedule(target.goal, 3, 24, Log.dayOffsets(sessionCount).at(-1) + 1) : null;
+    const cycle = schedule
+      ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
+      : Log.cycle("hyrox", WEEKS.length);
+    currentPlan = cycle.plan;
     const targets = targetSplits(current, target.seconds);
     // Plus de 8 % à gagner : le bloc vise (−6 %) une étape intermédiaire réaliste,
     // les séances utilisent ces temps ; le tableau garde la cible du rang.
@@ -893,11 +898,13 @@
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
+      const dates = cycle.start ? Log.weekDates({ start: cycle.start, weekIndex: index, offsets: Log.dayOffsets(sessions.length), final: cycle.final || null }) : [];
       sessions.forEach((session, day) => {
         const block = document.createElement("section");
         block.className = `custom-session${session.focus === "Facile" ? " is-recovery" : ""}`;
+        block.append(textElement("h5", "", `Jour ${day + 1} · ${session.name} · ${session.focus}`));
+        if (Tracker && dates[day]) block.append(Tracker.dateLine(dates[day], block));
         block.append(
-          textElement("h5", "", `Jour ${day + 1} · ${session.name} · ${session.focus}`),
           textElement("p", "custom-session-warmup", session.intro),
           sessionTable(`HYROX semaine ${index + 1}, jour ${day + 1}`, session.rows),
         );

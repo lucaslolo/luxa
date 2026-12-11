@@ -49,6 +49,9 @@
   }
 
   let uid = 0;
+  // Unité de saisie de la course : allure (min/km) par défaut ; le dernier
+  // choix est repris dans les autres séances de la page.
+  let preferredUnit = "pace";
   function field(labelText, input, unit) {
     uid += 1;
     input.id = `session-tracker-field-${uid}`;
@@ -105,18 +108,53 @@
         ),
       );
     } else if (item.kind === "run") {
-      fields.push(
-        field(
-          item.speedLabel || "Vitesse moyenne réalisée",
-          numberInput("speed", {
-            min: 3,
-            max: 30,
-            step: 0.1,
-            value: actual.speed ? Number(actual.speed.toFixed(1)) : "",
-          }),
-          "km/h",
-        ),
+      // Allure (min/km, par défaut) ou vitesse (km/h) : au choix. Le journal
+      // garde toujours une vitesse en km/h.
+      const speedLabel = item.speedLabel || "Vitesse moyenne réalisée";
+      const paceLabel = speedLabel.replace(/^Vitesse/, "Allure");
+      const paceField = field(paceLabel, textInput("pace", "Ex. 5:30", actual.speed ? clock(3600 / actual.speed) : ""));
+      const speedField = field(
+        speedLabel,
+        numberInput("speed", {
+          min: 3,
+          max: 30,
+          step: 0.1,
+          value: actual.speed ? Number(actual.speed.toFixed(1)) : "",
+        }),
+        "km/h",
       );
+      const choice = el("fieldset", "session-tracker-unit");
+      choice.append(el("legend", "", "Saisir en"));
+      uid += 1;
+      const group = `session-tracker-unit-${uid}`;
+      const radios = [
+        ["pace", "min/km"],
+        ["speed", "km/h"],
+      ].map(([value, text]) => {
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = group;
+        radio.value = value;
+        radio.dataset.unit = "";
+        radio.checked = value === preferredUnit;
+        const label = el("label", "session-tracker-unit-option");
+        label.append(radio, document.createTextNode(` ${text}`));
+        choice.append(label);
+        return radio;
+      });
+      const sync = () => {
+        const unit = radios.find((radio) => radio.checked)?.value || "pace";
+        paceField.hidden = unit !== "pace";
+        speedField.hidden = unit !== "speed";
+      };
+      radios.forEach((radio) =>
+        radio.addEventListener("change", () => {
+          preferredUnit = radio.value;
+          sync();
+        }),
+      );
+      sync();
+      fields.push(choice, paceField, speedField);
     } else if (item.kind === "rounds") {
       fields.push(field("Tours réalisés", numberInput("rounds", { min: 0, max: 50, step: 1, value: actual.rounds ?? "" }), "tours"));
     } else if (item.kind === "time") {
@@ -265,21 +303,41 @@
             if (value("load") !== "" && Number.isFinite(load) && load > 0) entry.actual.load = load;
           }
           if (item.kind === "run") {
-            const raw = value("speed").replace(",", ".");
-            const speed = Number(raw);
-            if (raw !== "" && (!Number.isFinite(speed) || speed < 3 || speed > 30)) {
-              status.textContent = `${item.label} : la vitesse doit être comprise entre 3 et 30 km/h.`;
-              status.dataset.state = "error";
-              actual.querySelector('[name="speed"]')?.focus();
-              return;
+            const unit = actual.querySelector("input[data-unit]:checked")?.value || "pace";
+            if (unit === "pace") {
+              const raw = value("pace");
+              const seconds = raw === "" ? null : parseClock(raw);
+              // 3 à 30 km/h : allure de 2:00 à 20:00 par km.
+              if (raw !== "" && (!seconds || seconds < 120 || seconds > 1200)) {
+                status.textContent = `${item.label} : l'allure doit être comprise entre 2:00 et 20:00 par km.`;
+                status.dataset.state = "error";
+                actual.querySelector('[name="pace"]')?.focus();
+                return;
+              }
+              if (raw === "" && !check.checked) {
+                status.textContent = `${item.label} : indique ton allure moyenne réelle.`;
+                status.dataset.state = "error";
+                actual.querySelector('[name="pace"]')?.focus();
+                return;
+              }
+              if (seconds) entry.actual.speed = Math.round((3600 / seconds) * 100) / 100;
+            } else {
+              const raw = value("speed").replace(",", ".");
+              const speed = Number(raw);
+              if (raw !== "" && (!Number.isFinite(speed) || speed < 3 || speed > 30)) {
+                status.textContent = `${item.label} : la vitesse doit être comprise entre 3 et 30 km/h.`;
+                status.dataset.state = "error";
+                actual.querySelector('[name="speed"]')?.focus();
+                return;
+              }
+              if (raw === "" && !check.checked) {
+                status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
+                status.dataset.state = "error";
+                actual.querySelector('[name="speed"]')?.focus();
+                return;
+              }
+              if (raw !== "") entry.actual.speed = speed;
             }
-            if (raw === "" && !check.checked) {
-              status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
-              status.dataset.state = "error";
-              actual.querySelector('[name="speed"]')?.focus();
-              return;
-            }
-            if (raw !== "") entry.actual.speed = speed;
           }
           if (item.kind === "rounds" && !check.checked) {
             const rounds = Number(value("rounds"));
@@ -348,6 +406,23 @@
   // cochée que lorsqu'elles sont toutes validées. Le carrousel s'ouvre sur le
   // jour de la séance qui vient d'être enregistrée, sinon sur le premier à
   // faire. Sur ordinateur, la liste reste affichée normalement.
+  // Date d'une séance, sous son titre : « Aujourd'hui · jeudi 11 décembre ».
+  // Le jour (section) garde sa date dans data-session-date pour le carrousel.
+  function dateLine(iso, day) {
+    const line = el("p", "session-date");
+    if (!iso) return line;
+    const time = el("time", "", Log.formatSessionDate(iso));
+    time.dateTime = iso;
+    line.append(time);
+    if (iso === localToday()) line.classList.add("is-today");
+    if (day instanceof HTMLElement && !day.dataset.sessionDate) day.dataset.sessionDate = iso;
+    return line;
+  }
+  function localToday() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
   function carousel(sessionList) {
     const days = Array.from(sessionList.children).filter((child) => child instanceof HTMLElement);
     if (days.length < 2) return sessionList;
@@ -356,12 +431,17 @@
       const title = day.querySelector("h5");
       const trackers = Array.from(day.querySelectorAll(".session-tracker"));
       day.dataset.carouselShort = `J${index + 1}`;
-      day.dataset.carouselLabel = title ? title.textContent.trim() : `Jour ${index + 1}`;
+      const name = title ? title.textContent.trim() : `Jour ${index + 1}`;
+      // Nom de la pastille : titre du jour et sa date réelle.
+      day.dataset.carouselLabel = day.dataset.sessionDate ? `${name} · ${Log.formatSessionDate(day.dataset.sessionDate)}` : name;
       if (trackers.length && trackers.every((tracker) => tracker.classList.contains("is-logged"))) {
         day.dataset.carouselDone = "true";
       }
       if (trackers.some((tracker) => tracker.dataset.justSaved === "true")) start = index;
     });
+    // Sinon : la séance du jour (ou la prochaine), à défaut la première à faire.
+    const todayISO = localToday();
+    if (start === -1) start = days.findIndex((day) => day.dataset.sessionDate && day.dataset.sessionDate >= todayISO);
     if (start === -1) start = Math.max(0, days.findIndex((day) => day.dataset.carouselDone !== "true"));
     sessionList.dataset.mobileCarousel = "program-days";
     sessionList.dataset.mobileCarouselStart = String(start);
@@ -369,5 +449,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine });
 })();

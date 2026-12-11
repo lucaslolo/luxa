@@ -5,7 +5,9 @@
 // 2. Objectif (partagé avec le Dashboard) : date de course, temps HYROX visé,
 //    distance et chrono de course visés.
 // 3. « Jours durs durs, jours faciles faciles » : les séances dures du matin
-//    et du soir sont groupées le même jour (lundi, mercredi, vendredi).
+//    et du soir sont groupées le même jour (jours 1, 3 et 5).
+// 5. Semaine 1 = à partir du jour du départ ; la dernière semaine est calée
+//    pour que la course tombe le jour 6 (RACE_DAY).
 // 4. Chaque séance validée adapte la suite : allures, charges, temps de
 //    station et tours hybrides (journal js/training-log.js, programme "hybrid").
 (() => {
@@ -266,9 +268,11 @@
   }
 
   // ---------- Rendu ----------
-  const DAY_NAMES = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+  // Jour de la course dans la dernière semaine (0 = premier jour) : le samedi
+  // d'une semaine qui commencerait un lundi.
+  const RACE_DAY = 5;
   const LOAD_LABELS = { intense: "Intense", modere: "Modéré", facile: "Facile", recup: "Récupération", course: "Course" };
-  // Nature du jour : lundi, mercredi et vendredi durs (allégés en semaine
+  // Nature du jour : jours 1, 3 et 5 durs (allégés en semaine
   // allégée ou d'affûtage), les autres faciles.
   function dayTag(sessions, dayIndex, kind) {
     if (sessions.some((session) => session.load === "course")) return "Jour de course";
@@ -635,11 +639,10 @@
     }
     const settings = normalizeSettings(active.settings);
     const athlete = readProfile();
-    const schedule = Goals.schedule(goal, 3, 24);
+    const schedule = Goals.schedule(goal, 3, 24, RACE_DAY);
     currentPlan = schedule.plan;
     const adapted = (weekIndex) => weekIndex >= schedule.current;
     const raceDate = Goals.formatDate(goal.date);
-    const raceOnSaturday = new Date(`${goal.date}T12:00:00`).getDay() === 6;
 
     // ----- Cibles : montée linéaire du niveau actuel jusqu'aux temps visés -----
     const templates = planTemplates(schedule.weeks);
@@ -796,7 +799,7 @@
       const light = kind === "deload" || kind === "taper";
       // Surcharge des traîneaux : semaines de charge seulement, jamais avec un profil prudent.
       const sledOverload = kind === "build" && !athlete.conservative;
-      // Volume du jour : −40 % en semaine allégée, −50 % du lundi au jeudi en affûtage.
+      // Volume du jour : −40 % en semaine allégée, −50 % des jours 1 à 4 en affûtage.
       const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" ? 0.6 : kind === "taper" ? 0.5 : 1)));
       const stationSets = volume(range(3, 5));
       // Intensité d'une séance dure : « modéré » en semaine allégée ou d'affûtage.
@@ -816,7 +819,7 @@
         ],
       });
 
-      // Lundi : VMA le matin, force jambes le soir (dur).
+      // Jour 1 : VMA le matin, force jambes le soir (dur).
       const vmaReps = volume(range(5, 8));
       const monday = [
         kind === "deload"
@@ -845,7 +848,7 @@
         },
       ];
 
-      // Mardi : footing + accélérations le matin, moteur le soir (modéré).
+      // Jour 2 : footing + accélérations le matin, moteur le soir (modéré).
       const tuesday = [
         footing("hybrid-tuesday-easy", volume(range(45, 65)), 6),
         {
@@ -862,7 +865,7 @@
         },
       ];
 
-      // Mercredi : seuil le matin, chaîne postérieure le soir (dur).
+      // Jour 3 : seuil le matin, chaîne postérieure le soir (dur).
       const thresholdReps = volume(range(3, 5));
       const wednesday = [
         {
@@ -885,7 +888,7 @@
         },
       ];
 
-      // Jeudi : footing le matin, lacunes le soir (facile).
+      // Jour 4 : footing le matin, lacunes le soir (facile).
       const thursday = [
         footing("hybrid-recovery-easy", volume(range(40, 55)), 0),
         {
@@ -899,7 +902,7 @@
         },
       ];
 
-      // Vendredi : footing d'activation le matin, tours hybrides le soir (dur).
+      // Jour 5 : footing d'activation le matin, tours hybrides le soir (dur).
       // L'allure HYROX se travaille une seule fois dans la journée, le soir,
       // dans les tours hybrides : le matin ne fait que réveiller les jambes.
       let friday;
@@ -939,12 +942,12 @@
         friday = [morning, evening];
       }
 
-      // Samedi : sortie longue et mobilité (facile) ; jour de course en affûtage.
+      // Jour 6 : sortie longue et mobilité (facile) ; jour de course en affûtage.
       let saturday;
       if (kind === "taper") {
         saturday = [
           {
-            title: raceOnSaturday ? "Jour de course" : `Jour de course · ${raceDate}`,
+            title: "Jour de course",
             load: "course",
             intro: `Course HYROX le ${raceDate}. Pars à ton allure, roxzone rapide, et finis fort.`,
             rows: [
@@ -1063,11 +1066,12 @@
           "sbd-week-meta",
           week.kind === "taper"
             ? "Volume réduit de moitié, rappels d'allure courts, puis la course."
-            : `${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : "Lundi, mercredi et vendredi durs ; mardi, jeudi et samedi faciles"} · dimanche repos complet.`,
+            : `${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : "Jours 1, 3 et 5 durs ; jours 2, 4 et 6 faciles"} · jour 7 repos complet.`,
         ),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
+      const dates = Log.weekDates({ start: schedule.start, weekIndex, offsets: Log.dayOffsets(week.days.length), final: schedule.final });
       week.days.forEach((sessions, dayIndex) => {
         const block = document.createElement("section");
         const easyDay = dayIndex === 3 || dayIndex === 5;
@@ -1076,12 +1080,13 @@
         const dayHead = document.createElement("div");
         dayHead.className = "hybrid-day-head";
         dayHead.append(
-          textElement("h5", "", `Jour ${dayIndex + 1} · ${raceDay && !raceOnSaturday ? "Course" : DAY_NAMES[dayIndex]}`),
+          textElement("h5", "", `Jour ${dayIndex + 1}${raceDay ? " · Course" : ""}`),
           textElement("p", "hybrid-day-tag", dayTag(sessions, dayIndex, week.kind)),
         );
         block.append(dayHead);
+        if (dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
         sessions.forEach((session, part) => {
-          // Une seule séance (affûtage : activation du vendredi, jour de
+          // Une seule séance (affûtage : activation de la veille, jour de
           // course) : ni « Matin » ni « Soir ».
           const moment = sessions.length === 1 ? "" : part === 0 ? "matin" : "soir";
           const label = moment ? `${moment === "matin" ? "Matin" : "Soir"} · ${session.title}` : session.title;
@@ -1240,7 +1245,7 @@
     lock.render();
     if (!renderProgram()) return;
     setStatus(
-      `Programme Hybride validé et enregistré : ${Goals.schedule(goal, 3, 24).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
+      `Programme Hybride validé et enregistré : ${Goals.schedule(goal, 3, 24, RACE_DAY).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
       "success",
     );
     lock.reveal();

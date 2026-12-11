@@ -6051,8 +6051,62 @@ td > .duration-picker .duration-picker-unit {
   gap: 10px;
 }
 
-.session-tracker-actual[hidden] {
+.session-tracker-actual[hidden],
+.session-tracker-field[hidden] {
   display: none;
+}
+
+/* Course : allure (min/km) ou vitesse (km/h), au choix. */
+.session-tracker-unit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #a6ad9e;
+  font-size: 12px;
+}
+
+.session-tracker-unit ~ .session-tracker-field {
+  grid-column: 1 / -1;
+}
+
+.session-tracker-unit legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+}
+
+.session-tracker-unit-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  color: var(--white);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.session-tracker-unit-option input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
+/* Date réelle d'une séance, sous le titre du jour. */
+.session-date {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.session-date.is-today {
+  color: var(--lime);
 }
 
 .session-tracker-actions {

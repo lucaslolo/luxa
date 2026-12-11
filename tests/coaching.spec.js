@@ -254,7 +254,10 @@ test.describe("Suivi des séances", () => {
       .nth(1);
     await session.getByText("Valider ma séance").click();
     await session.getByRole("checkbox").uncheck();
-    await session.getByRole("spinbutton").fill("12");
+    // Allure en min/km par défaut : 5:00/km = 12 km/h.
+    await expect(session.getByRole("radio", { name: "min/km" })).toBeChecked();
+    await expect(session.getByRole("spinbutton")).toBeHidden();
+    await selectDuration(session, "Allure moyenne sur les fractions", "5:00");
     await session
       .getByRole("button", { name: "Enregistrer la séance" })
       .click();
@@ -264,6 +267,41 @@ test.describe("Suivi des séances", () => {
     );
     const log = await readStorage(page, LOG_KEY);
     expect(log.sessions[0].items[0].actual.speed).toBe(12);
+  });
+
+  test("Course : séances datées, du jour du départ au jour de la course", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-performance-v1": PERFORMANCE,
+      [GOALS_KEY]: {
+        sbd: null,
+        hyrox: null,
+        running: {
+          distance: 5,
+          time: 1290,
+          date: inDays(53),
+          start: inDays(0),
+          weeklyKm: 25,
+          longestKm: 8,
+          frequency: 3,
+        },
+      },
+      [LOG_KEY]: {
+        sessions: [],
+        starts: { running: inDays(0) },
+        programs: { running: { since: inDays(0), settings: {} } },
+      },
+    });
+    await page.goto("/course.html");
+    const dates = await page
+      .locator("#running-program-results .session-date time")
+      .evaluateAll((nodes) => nodes.map((node) => node.dateTime));
+    // 3 séances par semaine : jours 1, 3 et 5 ; le test final le jour visé.
+    expect(dates.slice(0, 3)).toEqual([inDays(0), inDays(2), inDays(4)]);
+    expect(dates.at(-1)).toBe(inDays(53));
+    expect([...dates].sort()).toEqual(dates);
+    expect(new Set(dates).size).toBe(dates.length);
   });
 
   test("HYROX : un objectif chronométré fixe la durée du programme", async ({

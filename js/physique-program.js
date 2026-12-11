@@ -481,11 +481,14 @@
         el("p", "sbd-week-meta", week.guidance),
       );
       const sessionGrid = el("div", "custom-session-list");
+      // Dates réelles : la semaine 1 commence le jour du départ du bloc.
+      const dates = cycle.start ? Log.weekDates({ start: cycle.start, weekIndex, offsets: Log.dayOffsets(sessions.length) }) : [];
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
         const rows = sessionRows(session, profile, flags, weekIndex);
+        block.append(el("h5", "", `Jour ${index + 1} · ${session.name}`));
+        if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
-          el("h5", "", `Jour ${index + 1} · ${session.name}`),
           el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : warmup(flags)),
           renderTable(session, rows, weekIndex),
         );
