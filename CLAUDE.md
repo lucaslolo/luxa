@@ -1,19 +1,210 @@
 # CLAUDE.md — LUXA FIT
 
-Site personnel de coaching sportif (musculation, force SBD, course, HYROX), en français, hébergé sur **Cloudflare Workers** (static assets) : `https://luxa.lucaslolo1312.workers.dev`. Ce fichier décrit l'architecture réelle et les règles à respecter pour travailler dessus.
+Site personnel de coaching sportif (musculation, force SBD, course, HYROX), en français, hébergé sur **Cloudflare Workers** (static assets) : `https://luxa.lucaslolo1312.workers.dev`.
+
+Ce fichier décrit l'architecture réelle, les règles de développement et la méthode de travail à respecter pour intervenir sur LUXA FIT.
+
+---
+
+# MÉTHODE DE TRAVAIL — RÈGLES PRIORITAIRES
+
+Ces règles s'appliquent à toutes les demandes de développement. Elles complètent les contraintes techniques détaillées dans ce fichier.
+
+## 1. Comprendre avant de coder
+
+**Ne pas supposer. Ne pas masquer les incertitudes. Identifier les risques avant d'agir.**
+
+Avant toute implémentation :
+
+- Reformuler brièvement le besoin et le résultat attendu.
+- Examiner le code existant avant de proposer une modification.
+- Identifier les fichiers, fonctions, événements et données concernés.
+- Vérifier les dépendances entre les modules et l'ordre de chargement des scripts.
+- Consulter les tests existants et les règles métier du `README.md` lorsqu'ils sont concernés.
+- Identifier les éventuels effets de bord sur les autres pages et programmes.
+- Signaler explicitement les hypothèses et les incertitudes.
+- Si plusieurs interprétations sont possibles et changent sensiblement le résultat, demander une clarification avant de coder (exemples : changer la durée d'un plan déjà validé, le contenu des séances d'un programme ou une règle de calcul décrite dans le `README.md`).
+- Si une solution plus simple existe, la privilégier et expliquer pourquoi.
+
+Ne jamais inventer une architecture, une fonction, une globale ou un comportement sans avoir vérifié leur existence.
+
+## 2. Simplicité avant tout
+
+**Écrire le minimum de code nécessaire pour répondre au besoin.**
+
+- Ne développer aucune fonctionnalité supplémentaire non demandée.
+- Ne pas créer d'abstraction pour un seul usage sans justification.
+- Ne pas ajouter de dépendance, framework ou outil sans accord.
+- Ne pas rendre artificiellement le code configurable ou générique.
+- Ne pas multiplier les fichiers, fonctions ou couches de logique inutilement.
+- Réutiliser les fonctions et modules déjà présents.
+- Respecter les conventions et le style du projet.
+
+Avant de terminer, se demander :
+
+« Un développeur senior considérerait-il cette solution comme inutilement complexe ? »
+
+Si oui, simplifier.
+
+## 3. Modifications chirurgicales
+
+**Modifier uniquement ce qui est nécessaire.**
+
+Lorsqu'un fichier existant doit être modifié :
+
+- Conserver son organisation et ses conventions.
+- Ne pas reformater intégralement un fichier pour une petite modification.
+- Ne pas refactoriser les parties qui fonctionnent déjà.
+- Ne pas modifier les commentaires, textes ou fonctionnalités sans rapport avec la demande.
+- Ne pas supprimer du code existant simplement parce qu'il semble inutilisé.
+- Supprimer uniquement les imports, variables et fonctions devenus inutiles à cause de la modification effectuée.
+- Ne pas écraser une fonctionnalité existante pour en développer une nouvelle.
+
+Chaque modification doit pouvoir être directement justifiée par la demande.
+
+En cas de découverte d'un problème indépendant, le signaler sans le corriger automatiquement.
+
+## 4. Travail guidé par des objectifs vérifiables
+
+**Chaque demande doit avoir des critères de réussite précis.**
+
+Avant une tâche comportant plusieurs modifications :
+
+1. Identifier le résultat attendu.
+2. Définir les fichiers concernés.
+3. Définir les critères permettant de vérifier le fonctionnement.
+4. Présenter un plan court, puis continuer sans attendre de réponse, sauf si le plan touche un point qui demande l'accord du propriétaire (§ 8).
+5. Implémenter les modifications.
+6. Exécuter les vérifications adaptées.
+7. Corriger les éventuelles régressions.
+8. Présenter un bilan précis.
+
+Exemples :
+
+- « Corriger un bug » : reproduire le problème, corriger et vérifier le comportement.
+- « Ajouter une fonctionnalité » : vérifier le nouveau comportement et les fonctionnalités existantes.
+- « Modifier le Dashboard » : vérifier les affichages membre, les données et le responsive.
+- « Modifier un programme » : vérifier la génération, les séances, la validation et l'adaptation.
+- « Modifier Supabase » : vérifier la migration, les droits et les politiques RLS sans toucher à la production sans autorisation.
+
+Ne jamais déclarer une fonctionnalité terminée sans avoir effectué les vérifications possibles.
+
+## 5. Protection de l'architecture LUXA FIT
+
+Les contraintes techniques décrites dans les sections suivantes de ce fichier sont prioritaires pour toute modification du projet.
+
+En particulier :
+
+- Site statique sans framework ni étape de build.
+- JavaScript navigateur en scripts classiques, sans modules ES.
+- Communication entre modules selon les globales et événements existants.
+- Une seule feuille CSS (`css/style.css`) : pas de nouvelle feuille sans raison forte.
+- Respect strict de l'ordre des scripts.
+- Données personnelles synchronisées selon l'architecture existante.
+- Respect des univers visiteur et membre.
+- Interface intégralement en français.
+- Respect du responsive, de l'accessibilité et des préférences de réduction des animations.
+
+Ne jamais contourner une contrainte technique pour obtenir un résultat plus rapidement.
+
+## 6. Sécurité et protection des données
+
+La sécurité et l'intégrité des données sont prioritaires sur la rapidité de développement.
+
+- Ne jamais exposer de clé secrète, de jeton ou de mot de passe.
+- Ne jamais désactiver ou assouplir les politiques RLS.
+- Ne jamais envoyer de données personnelles ou de santé à un service tiers.
+- Ne jamais effectuer de suppression, modification ou migration sur la base de production sans demande explicite.
+- Ne jamais modifier les migrations déjà appliquées.
+- Ne jamais modifier les permissions Supabase (rôles, `GRANT`, politiques) sans accord explicite du propriétaire, et après en avoir vérifié les conséquences.
+- Ne jamais utiliser de données utilisateur avec `innerHTML`.
+- Ne jamais supprimer des données locales ou distantes dans le cadre d'un nettoyage non demandé.
+
+Le MCP Supabase reste en lecture seule.
+
+Les tests ne doivent jamais contacter la véritable base Supabase.
+
+## 7. Tests et vérifications
+
+Après chaque modification, choisir les vérifications adaptées à son impact.
+
+Ordre de préférence :
+
+1. Test Playwright ciblé.
+2. Vérification des pages et comportements concernés.
+3. Vérification mobile et desktop si l'interface est touchée.
+4. `npm run lint` si du JavaScript est modifié.
+5. `npm run format:check` si le formatage est concerné.
+6. Vérification complète avant de proposer un commit (voir ci-dessous).
+
+Pendant le développement, ne pas lancer toute la suite de tests pour une modification triviale. En revanche, **tout commit**, même pour un changement trivial, exige la vérification complète : `npm run lint`, `npm run format:check`, puis les tests des 5 projets, **un projet à la fois** (`npx playwright test --project=<projet> --workers=2`). `npm run check` lance les 5 projets en même temps et peut saturer la mémoire de la machine de développement : il est équivalent mais à éviter ici.
+
+Si un test échoue :
+
+- Identifier si l'échec est lié à la modification.
+- Corriger les régressions introduites.
+- Ne pas modifier ou supprimer un test uniquement pour faire disparaître son échec.
+- Un test peut être mis à jour lorsque le comportement attendu change à la demande du propriétaire : le bilan le signale et explique pourquoi.
+- Signaler clairement tout problème préexistant ou toute vérification impossible.
+
+Ne jamais annoncer que tous les tests passent si certains n'ont pas été exécutés.
+
+## 8. Communication avec le propriétaire
+
+Travailler de manière autonome sur les étapes techniques clairement définies.
+
+Ne pas demander une validation à chaque petite décision sans conséquence.
+
+En revanche, demander l'accord avant :
+
+- Une modification importante de l'architecture.
+- L'ajout d'une dépendance d'exécution.
+- Une modification du schéma de données impliquant une décision métier (tables Supabase, mais aussi clés et formats du localStorage).
+- Une migration ou une intervention sur la production.
+- Une suppression de données.
+- Une modification des règles de sécurité.
+- Un déploiement.
+- Un commit ou un push Git.
+
+À la fin de chaque tâche, fournir un bilan comprenant :
+
+- Ce qui a été modifié.
+- Les fichiers concernés.
+- Les éventuels choix techniques importants.
+- Les tests réellement exécutés et leurs résultats.
+- Les problèmes restants.
+- Les actions qui nécessitent encore l'accord du propriétaire.
+
+## 9. Git et livraison
+
+- Ne jamais committer sans accord explicite.
+- Ne jamais pousser sur GitHub sans accord explicite.
+- Ne jamais déployer sur Cloudflare sans accord explicite.
+- Ne jamais écraser des modifications locales non liées à la demande.
+- Vérifier `git status` avant toute opération Git.
+- Travailler et committer sur la branche courante (`main`) ; ne pas créer ni changer de branche sans demande du propriétaire.
+- Ne pas effectuer de reset, rebase destructif ou suppression de fichiers sans autorisation.
+
+Le propriétaire garde le contrôle des livraisons.
+
+---
+
+# FIN DES RÈGLES GÉNÉRALES
+
+Les sections suivantes décrivent l'architecture, les commandes, les données, les migrations, les tests et les contraintes propres à LUXA FIT. Elles doivent être conservées et respectées.
 
 ## Commandes
 
-| Commande               | Rôle                                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run serve`        | Serveur statique local sur `http://localhost:4173` (`scripts/serve.mjs`, sans dépendance) |
-| `npm test`             | Tests Playwright (lance le serveur tout seul)                                             |
-| `npm run test:ui`      | Tests en mode interactif                                                                  |
-| `npm run lint`         | ESLint sur tout le JavaScript                                                             |
-| `npm run lint:fix`     | ESLint avec corrections automatiques sûres                                                |
-| `npm run format`       | Prettier : réécrit les fichiers formatables                                               |
-| `npm run format:check` | Prettier : vérifie sans rien modifier                                                     |
-| `npm run check`        | `lint` + `format:check` + `test` : à lancer avant de proposer un commit                   |
+| Commande               | Rôle                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run serve`        | Serveur statique local sur `http://localhost:4173` (`scripts/serve.mjs`, sans dépendance)               |
+| `npm test`             | Tests Playwright (lance le serveur tout seul)                                                           |
+| `npm run test:ui`      | Tests en mode interactif                                                                                |
+| `npm run lint`         | ESLint sur tout le JavaScript                                                                           |
+| `npm run lint:fix`     | ESLint avec corrections automatiques sûres                                                              |
+| `npm run format`       | Prettier : réécrit les fichiers formatables                                                             |
+| `npm run format:check` | Prettier : vérifie sans rien modifier                                                                   |
+| `npm run check`        | `lint` + `format:check` + `test` (5 projets en même temps ; voir § 7 pour la vérification avant commit) |
 
 Un test isolé : `npx playwright test tests/dashboard.spec.js --project=chromium`.
 
@@ -162,8 +353,8 @@ Règles :
 - Les fichiers Node (`*.config.js`, `scripts/`, `tests/`) sont en **ESM** (`"type": "module"` dans `package.json`).
 - Toute donnée d'entraînement vit dans localStorage et doit être synchronisée par `account.js` (nouvelle table = nouvelle migration) et effacée à la déconnexion (ajouter sa clé à `KEYS`). Une zone qui affiche des données personnelles porte `data-requires-account`.
 - Interface et textes en **français**, accessibles : labels, `aria-live` pour les statuts, navigation au clavier, respect de `prefers-reduced-motion`.
-- Responsive : vérifier mobile (≈ 375 px) et desktop. Les tests Playwright couvrent les deux.
-- Avant de proposer un commit : `npm run check` doit passer.
+- Responsive : vérifier mobile (320 px au minimum, iPhone SE) et desktop. Les tests Playwright couvrent les deux.
+- Avant de proposer un commit : la vérification complète doit passer (méthode, § 7).
 - **Ne jamais committer ni pousser** sans l'accord explicite du propriétaire.
 
 ### Tests
