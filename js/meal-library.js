@@ -57,8 +57,8 @@
     "semoule-cuite": food("Semoule cuite", "g", 3.5, 23, 0.5, ["gluten"]),
     "patate-douce": food("Patate douce cuite", "g", 1.6, 20, 0.1),
     "pomme-de-terre": food("Pommes de terre cuites", "g", 2, 17, 0.1),
-    "pain-complet": food("Pain complet (tranche)", "piece", 3.2, 15.8, 1.1, ["gluten"], null, 35),
-    wrap: food("Wrap de blé", "piece", 4.8, 29, 4.2, ["gluten"], null, 60),
+    "pain-complet": food("Pain complet (tranche)", "piece", 3.2, 15.8, 1.1, ["gluten", "soja", "sesame"], null, 35),
+    wrap: food("Wrap de blé", "piece", 4.8, 29, 4.2, ["gluten", "soja", "sesame"], null, 60),
     "galette-riz": food("Galettes de riz", "g", 8, 80, 2.5, ["sesame"]),
     // Légumineuses
     "lentilles-cuites": food("Lentilles cuites", "g", 9, 20, 0.5),

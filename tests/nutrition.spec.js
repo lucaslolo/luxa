@@ -256,6 +256,46 @@ test.describe("calculs nutrition", () => {
     expect(t.floored).toBe(true);
   });
 
+  test("un plancher au-dessus du pas de 10 kcal est arrondi vers le haut", async ({
+    page,
+  }) => {
+    const t = await page.evaluate(() => {
+      const weighIns = [];
+      for (let d = 0; d < 120; d += 7) {
+        const date = new Date(Date.UTC(2027, 0, 1 + d))
+          .toISOString()
+          .slice(0, 10);
+        weighIns.push({ date, kg: 70 });
+      }
+      const profile = {
+        sex: "homme",
+        age: 30,
+        weight: 70,
+        height: 175,
+        goal: "sante",
+        experience: "debutant",
+        days: 2,
+        duration: 60,
+        equipment: "salle",
+        priority: "aucun",
+        limitations: [],
+      };
+      const result = window.LuxaNutritionScience.targets({
+        profile,
+        weighIns,
+        settings: { mode: "seche", targetKg: 60 },
+        since: "2027-01-01",
+        today: "2027-04-30",
+      });
+      return { result, bmr: window.LuxaNutritionScience.bmr(profile, 70) };
+    });
+    expect(t.bmr).toBeCloseTo(1648.75, 2);
+    expect(t.result.floored).toBe(true);
+    expect(t.result.kcal % 10).toBe(0);
+    expect(t.result.kcal).toBeGreaterThanOrEqual(t.bmr);
+    expect(t.result.kcal).toBe(1650);
+  });
+
   test("bmr « autre » est la moyenne des deux formules", async ({ page }) => {
     const r = await page.evaluate(() => {
       const S = window.LuxaNutritionScience;
@@ -590,6 +630,40 @@ test.describe("bibliothèque de plats", () => {
       return out;
     });
     expect(clamped).toEqual([]);
+  });
+
+  test("le total du jour reste à ±10 % de la cible, 14 jours de suite", async ({
+    page,
+  }) => {
+    const out = await page.evaluate(() => {
+      const M = window.LuxaMeals;
+      const prefs = { allergens: [], diet: "aucun" };
+      const rows = {};
+      [1500, 1800, 2200, 2500, 3000].forEach((kcal) => {
+        const protein = Math.round(kcal * 0.075);
+        let min = Infinity;
+        let max = 0;
+        for (let d = 0; d < 14; d += 1) {
+          const date = "2027-01-" + String(1 + d).padStart(2, "0");
+          const menu = M.dayMenu({
+            date,
+            since: "2027-01-01",
+            prefs,
+            swaps: {},
+            targets: { kcal, protein },
+          });
+          const total = menu.reduce((sum, e) => sum + e.scaled.kcal, 0);
+          min = Math.min(min, total / kcal);
+          max = Math.max(max, total / kcal);
+        }
+        rows[kcal] = { min, max };
+      });
+      return rows;
+    });
+    for (const kcal of [1800, 2200, 2500, 3000]) {
+      expect(out[kcal].min, "min " + kcal).toBeGreaterThanOrEqual(0.9);
+      expect(out[kcal].max, "max " + kcal).toBeLessThanOrEqual(1.1);
+    }
   });
 
   test("dayMenu : déterministe, tourne chaque jour, respecte les échanges", async ({
@@ -1054,6 +1128,19 @@ test.describe("menu du jour", () => {
     expect(kcal).toBeLessThanOrEqual(2150 * 1.1);
   });
 
+  test("un repas sans plat compatible est signalé dans le total", async ({
+    page,
+  }) => {
+    // Aucune collation sans ces cinq allergènes.
+    await seed(page, ["lait", "fruits-a-coque", "sesame", "soja", "poisson"]);
+    await page.goto("/nutrition.html");
+    await validateProgram(page);
+    await expect(menu(page).locator("article")).toHaveCount(4);
+    await expect(menu(page)).toContainText(
+      /Total du jour : \d+ kcal.*\(1 repas sans plat compatible\)/,
+    );
+  });
+
   test("changer le déjeuner garde le nouveau plat après rechargement", async ({
     page,
   }) => {
@@ -1242,6 +1329,9 @@ test.describe("pesées", () => {
         .locator("[data-nutrition-target]")
         .getByText("2000", { exact: true }),
     ).toBeVisible();
+    await expect(page.locator("[data-nutrition-target]")).toContainText(
+      "Ajustée de \u2212150 kcal selon tes pesées.",
+    );
     await save(page, "75");
     await expect(status(page)).toHaveText("Pesée enregistrée.");
   });
@@ -1256,6 +1346,9 @@ test.describe("pesées", () => {
         .locator("[data-nutrition-target]")
         .getByText("2150", { exact: true }),
     ).toBeVisible();
+    await expect(page.locator("[data-nutrition-target]")).not.toContainText(
+      "Ajustée de",
+    );
     await save(page, "75");
     await expect(status(page)).toHaveText(
       "Tes calories passent à 2000 kcal : ta perte de poids a ralenti.",
@@ -1287,6 +1380,41 @@ test.describe("pesées", () => {
       "aria-label",
       "Évolution de ton poids : de 76 kg à 75 kg, cible 70 kg",
     );
+  });
+
+  test("sans poids cible numérique, la courbe n'a ni ligne ni mention de cible", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [LOG]: {
+        sessions: [],
+        starts: {},
+        programs: {
+          nutrition: {
+            since: inDays(-15),
+            settings: { mode: "maintien", targetKg: null },
+          },
+        },
+      },
+      [KEY]: {
+        allergens: [],
+        diet: "aucun",
+        allergiesConfirmed: inDays(0),
+        weighIns: [
+          { date: inDays(-8), kg: 76 },
+          { date: inDays(-1), kg: 75 },
+        ],
+        swaps: {},
+      },
+    });
+    await page.goto("/nutrition.html");
+    const curve = weigh(page).getByRole("img");
+    await expect(curve).toHaveAttribute(
+      "aria-label",
+      "Évolution de ton poids : de 76 kg à 75 kg",
+    );
+    await expect(weigh(page).locator(".nutrition-chart-target")).toHaveCount(0);
   });
 
   test("sous deux pesées, un message remplace la courbe", async ({ page }) => {

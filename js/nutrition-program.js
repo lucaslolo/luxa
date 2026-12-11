@@ -244,6 +244,11 @@
         ),
       );
     }
+    if (result.adjustment !== 0) {
+      const sign = result.adjustment > 0 ? "+" : "\u2212";
+      const amount = Math.abs(result.adjustment).toLocaleString("fr-FR");
+      targetEl.append(el("p", "field-hint", `Ajustée de ${sign}${amount} kcal selon tes pesées.`));
+    }
     if (result.floored) {
       targetEl.append(el("p", "field-hint", "Ta cible est limitée par un plancher de sécurité."));
     }
@@ -359,11 +364,13 @@
     menuEl.append(grid);
 
     const sum = (key) => menu.reduce((total, entry) => total + (entry.scaled ? entry.scaled[key] : 0), 0);
+    const missing = menu.filter((entry) => !entry.scaled).length;
+    const missingNote = missing > 0 ? ` (${missing} repas sans plat compatible)` : "";
     menuEl.append(
       el(
         "p",
         "nutrition-menu-total",
-        `Total du jour : ${sum("kcal")} kcal · P ${sum("protein")} g · G ${sum("carbs")} g · L ${sum("fat")} g`,
+        `Total du jour : ${sum("kcal")} kcal · P ${sum("protein")} g · G ${sum("carbs")} g · L ${sum("fat")} g${missingNote}`,
       ),
       el(
         "p",
@@ -371,6 +378,20 @@
         `Cible : ${targets.kcal} kcal · P ${targets.protein} g · G ${targets.carbs} g · L ${targets.fat} g`,
       ),
     );
+
+    const gap = sum("kcal") - targets.kcal;
+    if (missing === 0 && Math.abs(gap) > 0.1 * targets.kcal) {
+      const rounded = Math.round(Math.abs(gap) / 10) * 10;
+      menuEl.append(
+        el(
+          "p",
+          "field-hint nutrition-menu-gap",
+          gap > 0
+            ? `Ton menu dépasse ta cible de ${rounded} kcal.`
+            : `Ton menu est sous ta cible de ${rounded} kcal.`,
+        ),
+      );
+    }
 
     if (dayFocus !== null) {
       const again = days.children[dayFocus];
@@ -410,7 +431,7 @@
     }
     const first = weighIns[0];
     const last = weighIns[weighIns.length - 1];
-    const hasTarget = Number.isFinite(targetKg);
+    const hasTarget = Number.isFinite(targetKg) && targetKg > 0;
     const values = weighIns.map((entry) => entry.kg).concat(hasTarget ? [targetKg] : []);
     const low = Math.min(...values) - 1;
     const high = Math.max(...values) + 1;
@@ -525,7 +546,9 @@
       weighEl.append(weighForm, weighChart, weighList);
     }
     const all = Nutrition.load().weighIns;
-    const targetKg = active.settings.targetKg === undefined ? NaN : Number(active.settings.targetKg);
+    const rawTarget = active.settings.targetKg;
+    const targetKg =
+      rawTarget === undefined || rawTarget === null || rawTarget === "" ? NaN : Number(rawTarget);
     weighChart.replaceChildren(buildChart(all, targetKg));
     weighList.replaceChildren(
       ...all
