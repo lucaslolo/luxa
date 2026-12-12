@@ -113,6 +113,18 @@
     },
   };
 
+  // Volume selon le rang Force du membre, figé à la validation : séries en
+  // plus ou en moins (lourd, volume, renforcement), hors semaine de décharge.
+  // Un bloc validé sans rang (avant cette règle) garde le volume de base.
+  const RANK_VOLUME = {
+    bronze: { heavy: -1, volume: -1, accessory: -1 },
+    argent: { heavy: 0, volume: 0, accessory: -1 },
+    or: { heavy: 0, volume: 0, accessory: 0 },
+    elite: { heavy: 0, volume: 1, accessory: 0 },
+    champion: { heavy: 1, volume: 1, accessory: 0 },
+    chad: { heavy: 1, volume: 1, accessory: 1 },
+  };
+
   const PRIORITY_ACCESSORY = {
     pectoraux: "chest",
     dos: "vpull",
@@ -246,6 +258,7 @@
   // ---- Suivi intelligent et objectifs ----------------------------------------
   const Log = window.LuxaTrainingLog;
   const Tracker = window.LuxaSessionTracker;
+  const Coach = window.LuxaProgramCoach;
   const Goals = window.LuxaGoals;
   let viewedWeek = null;
   // Plan affiché (identifiant des séances validées).
@@ -282,6 +295,12 @@
 
   function renderProgram(level, maxes, profile, flags) {
     results.replaceChildren();
+    const active = Log.activeProgram("sbd");
+    // Chaque semaine porte son rang (il peut changer en cours de plan) et dit
+    // si le membre l'a allégée.
+    const extraSets = (week, kind) => (week.deload || !week.rank ? 0 : (RANK_VOLUME[week.rank][kind] ?? 0));
+    const lighten = (week, sets) => (week.light ? Coach.lighten(sets) : sets);
+    const accessorySets = (week) => lighten(week, Math.max(1, week.accessorySets + extraSets(week, "accessory")));
     const mainLifts = resolveLifts(profile, flags);
     const swaps = new Map();
     Object.values(mainLifts)
@@ -325,7 +344,15 @@
         ? Log.cycle("sbd", 4)
         : { plan: "bloc", current: 0 };
     currentPlan = cycle.plan;
-    const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal));
+    const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal)).map((week, index) => {
+      const weekRank = Log.rankAt(active, Log.addDaysISO(cycle.start, 7 * index));
+      return {
+        ...week,
+        rank: Object.prototype.hasOwnProperty.call(RANK_VOLUME, weekRank) ? weekRank : null,
+        light: !week.deload && Log.isLight(active, cycle.plan, index),
+      };
+    });
+    const rank = weeks[cycle.current].rank;
     const waves = Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
 
     // 1RM de travail de chaque semaine : il monte vague après vague vers la
@@ -358,6 +385,7 @@
           ? `${level.frequency} · mouvements de la barre remplacés par des variantes adaptées à ton profil, charge réglée au ressenti (RPE).`
           : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum pour ton profil" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
       ),
+      ...(rank ? [createTextElement("p", "", `Volume dosé pour ton rang Force ${window.luxaFitPerformance.getRankName(rank)}.`)] : []),
     );
     const adjustments = Object.entries(liftPlan)
       .filter(([, plan]) => plan.adjustment.samples && Math.round((plan.adjustment.factor - 1) * 100) !== 0)
@@ -405,7 +433,8 @@
 
     // Prescription d'un rôle pour la semaine, plafonnée pour les profils prudents.
     const prescriptionFor = (role, week) => {
-      const base = level.roles[role][week.template];
+      const planned = level.roles[role][week.template];
+      const base = { ...planned, sets: lighten(week, Math.max(2, planned.sets + extraSets(week, role))) };
       return capIntensity
         ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "" }
         : base;
@@ -465,6 +494,7 @@
       }));
     }
 
+    const planned = [];
     weeks.forEach((week, weekIndex) => {
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.deload ? " is-deload" : ""}${weekIndex === cycle.current ? " is-current" : ""}`;
@@ -478,7 +508,7 @@
             return `${ROLE_LABELS[role]} ${r.sets} × ${r.reps} à ${formatWeight(r.percentage)} %`;
           })
           .join(" · ");
-        meta = `${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${week.accessorySets} série${week.accessorySets > 1 ? "s" : ""} par exercice. ${week.guidance}`;
+        meta = `${week.light ? "Semaine allégée à ta demande : moins de séries, mêmes charges. " : ""}${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${accessorySets(week)} série${accessorySets(week) > 1 ? "s" : ""} par exercice. ${week.guidance}`;
       }
       card.append(
         createTextElement("p", "eyebrow", `Semaine ${weekIndex + 1}${weekIndex === cycle.current ? " · en cours" : ""}`),
@@ -522,7 +552,7 @@
             });
             session.accessories.forEach((accessory) => {
               const reps = /^\d+/.test(accessory.reps) && !/\bs\b/.test(accessory.reps) ? Number.parseInt(accessory.reps, 10) : null;
-              const sets = week.accessorySets + (accessory.priority ? 1 : 0);
+              const sets = accessorySets(week) + (accessory.priority ? 1 : 0);
               rows.push({
                 key: `acc-${slug(accessory.name)}`,
                 name: `${accessory.priority ? "Priorité" : "Renforcement"} · ${accessory.name}`,
@@ -545,6 +575,7 @@
       daySessions.forEach((session, dayIndex) => {
         const block = document.createElement("section");
         block.className = "custom-session";
+        planned.push({ week: weekIndex, day: dayIndex, date: dates[dayIndex] ?? null, title: session.name, hard: true });
         block.append(createTextElement("h5", "", `${session.day} · ${session.name}`));
         if (Tracker && dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
         block.append(
@@ -579,6 +610,24 @@
     });
 
     results.append(weekGrid);
+    const weekCount = (index) => planned.filter((session) => session.week === index).length;
+    heading.before(
+      Coach.render({
+        program: "sbd",
+        agenda: {
+          plan: cycle.plan,
+          start: cycle.start,
+          end: goal ? goal.date : null,
+          counts: weeks.map((_, index) => weekCount(index)),
+          fixed: weeks.flatMap((week, index) => (week.deload ? [index] : [])),
+        },
+        sessions: planned,
+        rank: {
+          member: memberRank(),
+          from: Coach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: weeks.length, end: goal ? goal.date : null }),
+        },
+      }),
+    );
     window.LuxaProgramWeekPicker.enhance(weekGrid, {
       initial: viewedWeek ?? cycle.current,
       onChange: (index) => {
@@ -591,11 +640,14 @@
   function applyProfileDefaults() {
     const { profile, saved } = Profile.load();
     if (notice) Profile.renderNotice(notice);
-    // Programme validé : son niveau est figé. Sinon, le profil propose un niveau.
+    // Programme validé : son niveau est figé. Sinon, le rang Force propose un
+    // niveau (3 séances jusqu'à Argent, 4 à partir d'Or), à défaut le profil.
     const active = Log ? Log.activeProgram("sbd") : null;
     if (active && Object.prototype.hasOwnProperty.call(levels, active.settings.level)) levelInput.value = active.settings.level;
+    else if (memberRank()) levelInput.value = ["bronze", "argent"].includes(memberRank()) ? "beginner" : "expert";
     else if (saved) levelInput.value = profile.experience === "debutant" ? "beginner" : "expert";
   }
+  const memberRank = () => window.luxaFitPerformance.getMemberRanks()?.strength ?? null;
 
   // ---- Objectif SBD (formulaire de la page, même stockage que le Dashboard) --
   const goalInputs = {
@@ -747,7 +799,7 @@
     if (!readMaxes()) return;
     if (!saveGoalFromForm()) return;
     // Questionnaire validé : le programme est enregistré et verrouillé.
-    Log.activate("sbd", { level: levelInput.value });
+    Log.activate("sbd", { level: levelInput.value, rank: memberRank() ?? "bronze" });
     lock.render();
     generate();
     lock.reveal();

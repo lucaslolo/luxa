@@ -128,9 +128,11 @@ test.describe("Semi-marathon et marathon", () => {
 
     const results = page.locator("#running-program-results");
     await expect(results).toBeVisible();
-    await expect(results.locator("h3").first()).toContainText(
-      "Plan marathon · objectif 4:00:00",
-    );
+    await expect(
+      results.getByRole("heading", {
+        name: "Plan marathon · objectif 4:00:00",
+      }),
+    ).toBeVisible();
     const weekSelect = page.getByLabel("Sélectionner une semaine");
     await expect(weekSelect.locator("option")).toHaveCount(16);
     await expect(results).toContainText("Sortie longue · allure course");

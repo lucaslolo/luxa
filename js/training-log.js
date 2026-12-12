@@ -7,7 +7,9 @@
   const STORAGE_KEY = "luxa-fit-training-log-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
   const KINDS = ["strength", "run", "rounds", "time", "check"];
-  const MAX_SESSIONS = 400;
+  const MAX_SESSIONS = 1000;
+  // Ressenti facultatif d'une séance, du plus facile au plus dur (1 à 4).
+  const FEELS = Object.freeze({ facile: 1, prevu: 2, dur: 3, "trop-dur": 4 });
 
   const isText = (value, max = 160) => typeof value === "string" && value.length > 0 && value.length <= max;
   const positive = (value, max) => {
@@ -64,6 +66,8 @@
       title: value.title,
       date: date.toISOString(),
       items,
+      ...(Object.hasOwn(FEELS, value.feel) ? { feel: value.feel } : {}),
+      ...(value.pain === true ? { pain: true } : {}),
     };
   }
 
@@ -128,13 +132,13 @@
   }
 
   // Réglages d'un programme validé : uniquement des valeurs simples
-  // (texte court ou nombre), au plus 12. Chaque programme vérifie ensuite les
+  // (texte court ou nombre), au plus 16. Chaque programme vérifie ensuite les
   // siennes.
   function normalizeSettings(value) {
     const out = {};
     if (!value || typeof value !== "object") return out;
     Object.entries(value)
-      .slice(0, 12)
+      .slice(0, 16)
       .forEach(([key, entry]) => {
         if (!/^[a-zA-Z]{1,24}$/.test(key)) return;
         if (typeof entry === "string" && entry.length <= 40) out[key] = entry;
@@ -143,10 +147,35 @@
     return out;
   }
 
-  // Programme validé : date de validation et réglages du questionnaire.
+  // Calendrier du plan, écrit par la page du programme et lu par l'accueil :
+  //   counts : nombre de séances de chaque semaine ; end : date visée (null
+  //   pour un bloc répété) ; fixed : semaines qu'on n'allège pas (déjà
+  //   légères, simulation, affûtage, test).
+  function normalizeAgenda(value) {
+    if (!value || typeof value !== "object" || !isText(value.plan, 80) || !isISODate(value.start)) return null;
+    const isWeek = (week) => Number.isInteger(week) && week >= 0 && week <= 60;
+    const counts = Array.isArray(value.counts) ? value.counts : [];
+    if (!counts.length || counts.length > 60 || !counts.every((count) => Number.isInteger(count) && count >= 0 && count <= 14)) return null;
+    return {
+      plan: value.plan,
+      start: value.start,
+      end: isISODate(value.end) ? value.end : null,
+      counts: [...counts],
+      fixed: Array.isArray(value.fixed) ? value.fixed.filter(isWeek) : [],
+    };
+  }
+
+  // Programme validé : date de validation, réglages du questionnaire et suivi
+  // (calendrier, semaines allégées et dernier bilan traité : « plan|semaine »).
   function normalizeActive(value) {
     if (!value || typeof value !== "object" || !isISODate(value.since)) return null;
-    return { since: value.since, settings: normalizeSettings(value.settings) };
+    const active = { since: value.since, settings: normalizeSettings(value.settings) };
+    const agenda = normalizeAgenda(value.agenda);
+    if (agenda) active.agenda = agenda;
+    const light = Array.isArray(value.light) ? value.light.filter((entry) => isText(entry, 90)).slice(-30) : [];
+    if (light.length) active.light = light;
+    if (isText(value.reviewed, 90)) active.reviewed = value.reviewed;
+    return active;
   }
 
   // État complet : séances validées, date de départ des blocs sans objectif
@@ -210,7 +239,7 @@
   // plus être recréé tant qu'il n'est pas abandonné.
   function activeProgram(program) {
     const active = readState().programs[program];
-    return active ? { since: active.since, settings: { ...active.settings } } : null;
+    return active ? { ...active, settings: { ...active.settings } } : null;
   }
 
   // Valide un programme : ses réglages sont figés et son bloc démarre aujourd'hui.
@@ -234,10 +263,62 @@
     const state = readState();
     const active = state.programs[program];
     if (!active) return null;
-    const updated = { since: active.since, settings: normalizeSettings({ ...active.settings, ...settings }) };
+    const updated = { ...active, settings: normalizeSettings({ ...active.settings, ...settings }) };
     writeState({ ...state, programs: { ...state.programs, [program]: updated } });
     emit({ program });
     return { since: updated.since, settings: { ...updated.settings } };
+  }
+
+  // Enregistre le calendrier du plan affiché. Sans événement, comme le départ
+  // d'un bloc : ce n'est pas une modification du membre, et la date de
+  // synchronisation ne doit pas changer à la simple ouverture d'une page.
+  function saveAgenda(program, agenda) {
+    const state = readState();
+    const active = state.programs[program];
+    const normalized = normalizeAgenda(agenda);
+    if (!active || !normalized || JSON.stringify(active.agenda) === JSON.stringify(normalized)) return;
+    try {
+      writeState({ ...state, programs: { ...state.programs, [program]: { ...active, agenda: normalized } } });
+    } catch (error) {
+      console.warn("Calendrier du programme non enregistré.", error);
+    }
+  }
+
+  // ---- Semaines allégées ------------------------------------------------------
+  const weekId = (plan, week) => `${plan}|${week}`;
+  // `active` : programme validé, lu une seule fois par rendu (activeProgram).
+  const isLight = (active, plan, week) => Boolean(active?.light?.includes(weekId(plan, week)));
+  const isReviewed = (active, plan, week) => active?.reviewed === weekId(plan, week);
+  // Réponse au bilan de la semaine `reviewed` : la semaine `light` est allégée
+  // (nombre) ou le programme est gardé tel quel (null).
+  function answerReview(program, plan, reviewed, light = null) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const weeks = new Set(active.light ?? []);
+    if (light !== null) weeks.add(weekId(plan, light));
+    const updated = normalizeActive({ ...active, light: [...weeks], reviewed: weekId(plan, reviewed) });
+    writeState({ ...state, programs: { ...state.programs, [program]: updated } });
+    emit({ program });
+    return true;
+  }
+  // Remet une semaine allégée à son volume normal.
+  function restoreWeek(program, plan, week) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const light = (active.light ?? []).filter((entry) => entry !== weekId(plan, week));
+    writeState({ ...state, programs: { ...state.programs, [program]: normalizeActive({ ...active, light }) } });
+    emit({ program });
+    return true;
+  }
+
+  // Rang qui dose le volume à une date : celui de la validation, ou le nouveau
+  // rang accepté (nextRank) à partir de rankFrom.
+  function rankAt(active, date) {
+    const settings = active?.settings;
+    if (!settings) return null;
+    return (settings.nextRank && isISODate(settings.rankFrom) && date >= settings.rankFrom ? settings.nextRank : settings.rank) ?? null;
   }
 
   // Abandonne le programme en cours. Les séances validées restent dans
@@ -303,7 +384,7 @@
     list(program, plan).forEach((session) => {
       session.items
         .filter((item) => item.key === key)
-        .forEach((item) => out.push({ ...item, week: session.week, day: session.day, date: session.date }));
+        .forEach((item) => out.push({ ...item, week: session.week, day: session.day, date: session.date, feel: session.feel, pain: session.pain }));
     });
     return out;
   }
@@ -319,12 +400,17 @@
 
   // Rapport réalisé / prévu d'un exercice de force : 1 si la séance est
   // réussie comme prévu, moins de 1 si des répétitions ou de la charge ont
-  // manqué. Une réussite pousse légèrement vers le haut (+1 %).
+  // manqué. Une réussite pousse légèrement vers le haut (+1 %), un peu plus si
+  // elle était facile ; jamais après une séance dure ou douloureuse.
+  const DONE_RATIOS = { facile: 1.02, prevu: 1.01, dur: 1, "trop-dur": 0.97 };
   function strengthRatio(item) {
     if (item.kind !== "strength") return null;
     const { target, actual } = item;
     if (!target.reps) return null;
-    if (item.done) return 1.01;
+    if (item.done) {
+      const ratio = DONE_RATIOS[item.feel] ?? 1.01;
+      return item.pain ? Math.min(1, ratio) : ratio;
+    }
     const load = actual.load || target.load;
     const reps = actual.reps;
     if (!reps) return null;
@@ -339,6 +425,16 @@
     if (item.kind !== "run" || !item.target.speed) return null;
     if (item.actual.speed) return item.actual.speed / item.target.speed;
     return item.done ? 1 : null;
+  }
+
+  // Même rapport, corrigé par le ressenti : courir plus vite que prévu ne
+  // fait pas monter les allures si la séance était dure ou douloureuse.
+  function feltSpeedRatio(item, session) {
+    const ratio = speedRatio(item);
+    if (ratio === null) return null;
+    if (session.feel === "trop-dur") return Math.min(1, ratio) * 0.98;
+    if (session.feel === "dur" || session.pain) return Math.min(1, ratio);
+    return session.feel === "facile" ? ratio * 1.01 : ratio;
   }
 
   const average = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
@@ -370,7 +466,7 @@
     list(program, plan).forEach((session) => {
       session.items.forEach((item) => {
         if (item.key.endsWith("-easy")) return;
-        const ratio = speedRatio(item);
+        const ratio = feltSpeedRatio(item, session);
         if (ratio !== null) ratios.push({ ratio, date: session.date });
       });
     });
@@ -383,7 +479,11 @@
   function timeAdjustment(program, key) {
     const ratios = itemHistory(program, key)
       .filter((item) => item.kind === "time" && item.target.seconds)
-      .map((item) => (item.actual.seconds ? item.actual.seconds / item.target.seconds : item.done ? 0.99 : null))
+      .map((item) => {
+        if (item.actual.seconds) return item.actual.seconds / item.target.seconds;
+        if (!item.done) return null;
+        return FEELS[item.feel] >= 3 || item.pain ? 1 : 0.99;
+      })
       .filter((value) => value !== null)
       .slice(-3);
     return { factor: ratios.length ? clamp(average(ratios), 0.95, 1.1) : 1, samples: ratios.length };
@@ -476,28 +576,32 @@
     };
   }
 
-  // Meilleur 1RM estimé récent (8 dernières semaines) sur un mouvement SBD,
+  // 1RM estimés d'un mouvement SBD, séance après séance ([{ date, value }]),
   // à partir des séances SBD, HYROX et Hybride validées.
+  function oneRepMaxHistory(liftKey) {
+    return ["sbd", "hyrox", "hybrid"]
+      .flatMap((program) => itemHistory(program, liftKey))
+      .map((item) => {
+        const load = item.done ? item.target.load : item.actual.load || item.target.load;
+        const reps = item.done ? item.target.reps : item.actual.reps;
+        const reserve = item.done ? item.target.rir || 0 : 0;
+        return { date: item.date, value: estimateOneRepMax(load, reps, reserve) };
+      })
+      .filter((entry) => entry.value)
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // Meilleur 1RM estimé récent (8 dernières semaines).
   function recentOneRepMax(liftKey, now = new Date()) {
     const since = now.getTime() - 56 * 86400000;
-    let best = null;
-    ["sbd", "hyrox", "hybrid"].forEach((program) => {
-      itemHistory(program, liftKey)
-        .filter((item) => new Date(item.date).getTime() >= since)
-        .forEach((item) => {
-          const load = item.done ? item.target.load : item.actual.load || item.target.load;
-          const reps = item.done ? item.target.reps : item.actual.reps;
-          const reserve = item.done ? item.target.rir || 0 : 0;
-          const estimate = estimateOneRepMax(load, reps, reserve);
-          if (estimate && (!best || estimate > best)) best = estimate;
-        });
-    });
-    return best;
+    const recent = oneRepMaxHistory(liftKey).filter((entry) => new Date(entry.date).getTime() >= since);
+    return recent.length ? Math.max(...recent.map((entry) => entry.value)) : null;
   }
 
   window.LuxaTrainingLog = Object.freeze({
     STORAGE_KEY,
     PROGRAMS,
+    FEELS,
     record,
     remove,
     get,
@@ -508,15 +612,24 @@
     speedAdjustment,
     timeAdjustment,
     roundsCap,
+    oneRepMaxHistory,
     recentOneRepMax,
     cycle,
     hasCycle,
+    addDaysISO,
+    daysFrom,
     dayOffsets,
     weekDates,
     formatSessionDate,
     activeProgram,
     activate,
     updateSettings,
+    saveAgenda,
+    isLight,
+    isReviewed,
+    answerReview,
+    restoreWeek,
+    rankAt,
     abandon,
     sessionVerdict,
     struggle,

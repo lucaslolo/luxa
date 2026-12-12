@@ -6108,6 +6108,30 @@ td > .duration-picker .duration-picker-unit {
   display: none;
 }
 
+/* Ressenti et douleur, sous les objectifs de la séance. */
+.session-tracker-feel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.session-tracker-feel legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  color: #a6ad9e;
+  font-size: 12px;
+}
+
+.session-tracker-pain {
+  flex-basis: 100%;
+}
+
 /* Course : allure (min/km) ou vitesse (km/h), au choix. */
 .session-tracker-unit {
   display: flex;
@@ -6300,6 +6324,198 @@ td > .duration-picker .duration-picker-unit {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+
+/* Bilan de la semaine, séances manquées et changement de rang
+   (js/program-coach.js), sur les programmes et l'accueil membre. */
+.coach-boxes {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.coach-boxes:empty {
+  display: none;
+}
+
+.coach-box {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lime);
+  border-radius: 4px;
+  background: #0f120d;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.coach-box.is-alleger,
+.coach-box.is-regularite {
+  border-left-color: #f2b84b;
+  background: #15120b;
+}
+
+.coach-box p,
+.coach-box-list {
+  margin: 0;
+}
+
+.coach-box-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+}
+
+.coach-box-list strong {
+  color: var(--white);
+}
+
+.coach-box .coach-box-title {
+  margin: 0;
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+
+.coach-box-title:focus {
+  outline: none;
+}
+
+.coach-box-title:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+
+.coach-box .coach-box-facts {
+  color: var(--white);
+  font-weight: 600;
+}
+
+/* Courbes de progression (js/training-charts.js). */
+.coach-charts {
+  margin-top: 24px;
+}
+
+.coach-charts-title {
+  margin: 0 0 14px;
+  color: var(--white);
+  font: 700 26px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.progress-chart-grid-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+
+.progress-chart {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.progress-chart-title {
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.progress-chart .progress-chart-readout {
+  min-height: 3em;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.progress-chart-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.progress-chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.progress-chart-line {
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.progress-chart-dot {
+  fill: var(--lime);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.progress-chart-bar {
+  fill: #66733a;
+}
+
+.progress-chart-bar.is-active {
+  fill: var(--lime);
+}
+
+.progress-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.progress-chart-values summary {
+  color: var(--text-soft);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.progress-chart-values table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.progress-chart-values th,
+.progress-chart-values td {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text-soft);
+  text-align: left;
+}
+
+.progress-chart-values th:last-child,
+.progress-chart-values td:last-child {
+  text-align: right;
+}
+
+/* Mobile : une courbe à la fois, en carrousel. */
+@media (max-width: 760px) {
+  .progress-chart-grid-box[data-mobile-carousel] {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .progress-chart-grid-box[data-mobile-carousel] > .progress-chart {
+    flex: 0 0 100%;
+    width: 100%;
+  }
 }
 
 .sbd-result-heading h3:focus {
@@ -7887,6 +8103,88 @@ body[class] .text-panel h2 em {
 
 .member-program-week {
   color: var(--white);
+}
+
+/* Programme d'entraînement : statistiques, bilan, prévision et courbes. */
+.member-program.is-training {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.member-program-stats dd {
+  font-size: 28px;
+}
+
+.member-program-stats dd small {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-soft);
+  font: 400 12px / 1.4 var(--font);
+}
+
+.member-program-block {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.member-program-block .field-hint {
+  color: var(--text-soft);
+}
+
+/* Quatre repères sur deux colonnes : le ressenti est un texte, pas un nombre. */
+@media (max-width: 760px) {
+  .coach-stat-grid.member-program-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.member-program-block h4 {
+  margin: 8px 0 0;
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+}
+
+.member-forecast {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+  list-style: none;
+}
+
+.member-forecast li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 12px 14px;
+  background: var(--panel);
+}
+
+.member-forecast-label {
+  flex: 1 1 130px;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.member-forecast-value {
+  flex: 1 1 150px;
+  color: var(--white);
+  font: 700 20px / 1.2 var(--display);
+}
+
+.member-forecast-goal {
+  flex: 1 1 190px;
+}
+
+.member-forecast-goal.is-reached {
+  color: var(--lime);
 }
 
 .member-program-verdict.is-reussie {

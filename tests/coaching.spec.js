@@ -253,7 +253,7 @@ test.describe("Suivi des séances", () => {
       .locator(".sbd-week-card:not([hidden]) .custom-session")
       .nth(1);
     await session.getByText("Valider ma séance").click();
-    await session.getByRole("checkbox").uncheck();
+    await session.getByRole("checkbox", { name: /objectif atteint/ }).uncheck();
     // Allure en min/km par défaut : 5:00/km = 12 km/h.
     await expect(session.getByRole("radio", { name: "min/km" })).toBeChecked();
     await expect(session.getByRole("spinbutton")).toBeHidden();
@@ -316,7 +316,9 @@ test.describe("Suivi des séances", () => {
       .click();
 
     const results = page.locator("#hyrox-program-results");
-    await expect(results.locator("h3")).toContainText("course le");
+    await expect(
+      results.getByRole("heading", { level: 3, name: /course le/ }),
+    ).toBeVisible();
     await expect(
       page.getByLabel("Sélectionner une semaine").locator("option"),
     ).toHaveCount(10);

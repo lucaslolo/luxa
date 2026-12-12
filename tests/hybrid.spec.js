@@ -408,7 +408,7 @@ test.describe("Programme hybride : page", () => {
     page,
   }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, { days: 70 });
+    await validateHybrid(page, { rank: "chad", days: 70 });
     const days = page
       .locator("#hybrid-program-results .sbd-week-card.is-current")
       .locator("section.custom-session");
@@ -495,13 +495,17 @@ test.describe("Programme hybride : page", () => {
     for (let t = 0; t < (await trackers.count()); t += 1) {
       const candidate = trackers.nth(t);
       await candidate.getByText("Valider ma séance").click();
-      if ((await candidate.getByRole("checkbox").count()) > 1) {
+      if (
+        (await candidate
+          .getByRole("checkbox", { name: /objectif atteint/ })
+          .count()) > 1
+      ) {
         evening = candidate;
         break;
       }
     }
     expect(evening).not.toBeNull();
-    const boxes = evening.getByRole("checkbox");
+    const boxes = evening.getByRole("checkbox", { name: /objectif atteint/ });
     const total = await boxes.count();
     const count = uncheck === null ? total : uncheck;
     for (let i = 0; i < count; i += 1) {
@@ -569,7 +573,7 @@ test.describe("Programme hybride : page", () => {
       )
       .nth(1);
     await session.getByText("Valider ma séance").click();
-    await session.getByRole("checkbox").uncheck();
+    await session.getByRole("checkbox", { name: /objectif atteint/ }).uncheck();
     await session.getByRole("radio", { name: "km/h" }).check();
     await session.getByRole("spinbutton").fill("12");
     await session
@@ -582,7 +586,7 @@ test.describe("Programme hybride : page", () => {
 
   test("allures : la VMA est plus rapide que le seuil", async ({ page }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, { days: 70 });
+    await validateHybrid(page, { rank: "chad", days: 70 });
     const days = page
       .locator("#hybrid-program-results .sbd-week-card")
       .first()
@@ -656,7 +660,11 @@ test.describe("Programme hybride : page", () => {
     // 1:10:00 visé : à la dernière semaine de charge, la demi-allure
     // (4200 × 0,5 / 8 ≈ 4:23/km) est plus rapide que le seuil du VDOT de
     // 45:00 : l'allure HYROX est alors bornée au seuil.
-    await validateHybrid(page, { days: 77, hyroxTime: "1:10:00" });
+    await validateHybrid(page, {
+      rank: "chad",
+      days: 77,
+      hyroxTime: "1:10:00",
+    });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
     await expect(cards).toHaveCount(11);
     // `table` : 0 = séance du matin, 1 = séance du soir.
@@ -1009,7 +1017,7 @@ test.describe("Programme hybride : corrections", () => {
     page,
   }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, { days: 26 });
+    await validateHybrid(page, { rank: "chad", days: 26 });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
     await expect(cards).toHaveCount(4);
     const week2 = cards.nth(1);
@@ -1163,7 +1171,7 @@ test.describe("Programme hybride : temps cibles", () => {
 
   test("simulation au temps visé", async ({ page }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, IRREALISTIC);
+    await validateHybrid(page, { ...IRREALISTIC, rank: "chad" });
     const results = page.locator("#hybrid-program-results");
     const simulation = results.locator(".sbd-week-card").nth(9);
     await expect(simulation).toContainText("Simulation");
@@ -1190,7 +1198,7 @@ test.describe("Programme hybride : temps cibles", () => {
 
   test("progression monotone", async ({ page }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, IRREALISTIC);
+    await validateHybrid(page, { ...IRREALISTIC, rank: "chad" });
     let previous = Infinity;
     for (const weekIndex of BUILD_WEEKS) {
       const current = await morningPaceOf(page, weekIndex, 0);
@@ -1210,7 +1218,7 @@ test.describe("Programme hybride : temps cibles", () => {
     // Gabarits 0,1,2,allégée,4,5,5,allégée,simulation,affûtage : la dernière
     // semaine de charge est l'index 6 (l'allégée qui suit n'en est pas une).
     await page.goto("/hybride.html");
-    await validateHybrid(page, { ...IRREALISTIC, days: 70 });
+    await validateHybrid(page, { rank: "chad", ...IRREALISTIC, days: 70 });
     await expect(
       page.locator("#hybrid-program-results .sbd-week-card"),
     ).toHaveCount(10);
@@ -1229,6 +1237,7 @@ test.describe("Programme hybride : temps cibles", () => {
   }) => {
     await page.goto("/hybride.html");
     await validateHybrid(page, {
+      rank: "chad",
       days: 77,
       hyroxTime: "1:30:00",
       runTime: "50:00",

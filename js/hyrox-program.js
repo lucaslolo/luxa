@@ -78,9 +78,22 @@
     return h ? `${h}h${String(m).padStart(2, "0")}` : `${m} min`;
   };
 
-  // ---------- Intensification selon le rang visé ----------
+  // ---------- Volume selon le rang du membre ----------
+  // Le rang HYROX actuel, figé à la validation, dose le volume ; le rang visé
+  // ne fixe que les temps cibles. Un programme validé sans rang (avant cette
+  // règle) garde le volume du rang visé.
   // Une valeur par semaine (S1 à S8). S4 et S8 sont allégées.
   const LEVELS = {
+    bronze: {
+      sessions: 4,
+      intervalReps: [3, 4, 4, 3, 4, 5, 3, 2],
+      hybridRounds: [1, 2, 2, 1, 2, 3, 0, 1],
+      longRun: [25, 30, 35, 25, 35, 40, 30, 25],
+      gapSets: [1, 2, 2, 1, 2, 2, 2, 1],
+      overload: 0,
+      simulation: { runs: 3, label: "simulation courte, sans chercher le chrono" },
+      rpe: "5–6",
+    },
     argent: {
       sessions: 4,
       intervalReps: [4, 5, 5, 3, 5, 6, 4, 3],
@@ -500,15 +513,26 @@
     const target = resolveTarget(current.total, { hyrox: clock(current.total), tenKm: clock(performance.tenKmSeconds) });
     const strengthRank = rankTables.strength.find((rank) => rank.key === target.rank.key);
     const runningRank = rankTables.running.find((rank) => rank.key === target.rank.key);
-    const level = LEVELS[target.rank.key];
+    const active = Log.activeProgram("hyrox");
+    const knownRank = (rank) => (Object.prototype.hasOwnProperty.call(LEVELS, rank) ? rank : null);
+    const savedRank = knownRank(active?.settings.rank);
+    const firstLevel = LEVELS[savedRank ?? target.rank.key];
     // Séances par semaine : 4, plus lacunes (niveau 5) et allure de course (6).
-    const sessionCount = Math.min(6, Math.max(4, level.sessions));
+    const sessionCount = Math.min(6, Math.max(4, firstLevel.sessions));
     // Plan daté : la course a lieu le lendemain de la dernière séance d'affûtage.
     const schedule = target.goal ? Goals.schedule(target.goal, 3, 24, Log.dayOffsets(sessionCount).at(-1) + 1) : null;
     const cycle = schedule
       ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
       : Log.cycle("hyrox", WEEKS.length);
     currentPlan = cycle.plan;
+    // Rang d'une semaine : il peut changer en cours de plan, sauf sur la
+    // dernière semaine d'un plan daté, calée sur la course.
+    const rankFor = (weekIndex) =>
+      schedule && weekIndex === schedule.weeks - 1 ? savedRank : knownRank(Log.rankAt(active, Log.addDaysISO(cycle.start, 7 * weekIndex)));
+    const levelFor = (weekIndex) => LEVELS[rankFor(weekIndex) ?? target.rank.key];
+    const memberRank = rankFor(cycle.current);
+    const level = levelFor(cycle.current);
+    const demand = memberRank ? `Volume dosé pour ton rang HYROX ${window.luxaFitPerformance.getRankName(memberRank)}` : `Niveau d'exigence ${target.rank.name}`;
     const targets = targetSplits(current, target.seconds);
     // Plus de 8 % à gagner : le bloc vise (−6 %) une étape intermédiaire réaliste,
     // les séances utilisent ces temps ; le tableau garde la cible du rang.
@@ -571,7 +595,7 @@
       textElement(
         "p",
         "",
-        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. Niveau d'exigence ${target.rank.name} : ${level.sessions} séances par semaine, intensité RPE ${level.rpe}.`,
+        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. ${demand} : ${level.sessions} séances par semaine, intensité RPE ${level.rpe}.`,
       ),
     );
     const diagnosis = [];
@@ -586,7 +610,7 @@
     if (roxGap && roxGap.percent >= 10) diagnosis.push(`Roxzone : ${clock(current.rox)} pour ${clock(targets.rox)} visé ; travaille les transitions.`);
     if (current.penalty > 0) diagnosis.push(`Pénalités : ${current.penalty} s à faire disparaître (amplitude des burpees, wall balls validés).`);
     if (block && target.goal) {
-      diagnosis.unshift(`Objectif jugé peu réaliste pour cette date : les séances visent ${clock(blockSeconds)} (colonne « Ce bloc »), le tableau garde ta cible. Niveau d'exigence ${target.rank.name}.`);
+      diagnosis.unshift(`Objectif jugé peu réaliste pour cette date : les séances visent ${clock(blockSeconds)} (colonne « Ce bloc »), le tableau garde ta cible.${memberRank ? "" : ` ${demand}.`}`);
     } else if (block) {
       diagnosis.unshift(`Écart de ${Math.round(((current.total - target.seconds) / current.total) * 100)} % : le rang ${target.rank.name} demande plusieurs blocs. Celui-ci vise ${clock(blockSeconds)} (−6 %) : les séances utilisent ces temps intermédiaires (colonne « Ce bloc »), refais le calcul après ta prochaine course.`);
     }
@@ -631,7 +655,12 @@
     }
 
     // ----- Calendrier : 8 semaines, ou jusqu'à la date de course -----
-    const weeks = planTemplates(schedule ? schedule.weeks : WEEKS.length).map((template) => ({ ...WEEKS[template], template }));
+    const weeks = planTemplates(schedule ? schedule.weeks : WEEKS.length).map((template, index) => {
+      const week = { ...WEEKS[template], template };
+      // Allégées à la demande du membre (jamais la simulation ni l'affûtage).
+      return { ...week, light: !week.deload && template !== 6 && Log.isLight(active, cycle.plan, index) };
+    });
+    const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
     const speed = Log ? Log.speedAdjustment("hyrox") : { factor: 1, samples: 0 };
     const liftAdjust = Object.fromEntries(Object.keys(LIFTS).map((key) => [key, Log ? Log.strengthAdjustment("hyrox", key) : { factor: 1, samples: 0 }]));
     const roundsCap = Log ? Log.roundsCap("hyrox", "hyrox-hybrid") : null;
@@ -664,9 +693,9 @@
     const paceLabel = (kind, weekIndex) =>
       kind === "target" ? `allure HYROX ${paceFor("target", weekIndex)}` : kind === "easy" ? `facile ${paceFor("easy", weekIndex)}` : kind === "fiveKm" ? `allure 5 km ${paceFor("fiveKm", weekIndex)}` : `allure 10 km ${paceFor("tenKm", weekIndex)}`;
     const weightFor = (key) => (raceWeights && raceWeights[key] ? raceWeights[key] : "poids de course");
-    const heavy = (key) => {
+    const heavy = (key, weekIndex) => {
       const base = weightFor(key);
-      const extra = level.overload + (squatLimiter ? 10 : 0);
+      const extra = levelFor(weekIndex).overload + (squatLimiter ? 10 : 0);
       return extra ? `${base} + ${extra} %` : base;
     };
     const runItem = (key, label, kind, weekIndex, speedLabel) => ({
@@ -713,14 +742,14 @@
         case "sledPush":
         case "sledPull":
           if (squatLimiter && !deload) {
-            rows.push({ name: `${st.name} lourd`, dose: `${n} × ${st.quarter}`, intensity: heavy(key), rest: "90 s" });
+            rows.push({ name: `${st.name} lourd`, dose: `${n} × ${st.quarter}`, intensity: heavy(key, weekIndex), rest: "90 s" });
             rows.push({ name: `${st.name} au poids de course`, dose: `2 × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}`, rest: "90 s", track });
           } else {
             rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}`, rest: "60 s", track });
           }
           break;
         case "sandbagLunges":
-          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${squatLimiter && !deload ? heavy(key) : weightFor(key)} · en ${split}`, rest: "60 s", track });
+          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${squatLimiter && !deload ? heavy(key, weekIndex) : weightFor(key)} · en ${split}`, rest: "60 s", track });
           break;
         case "farmersCarry":
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}, sans poser`, rest: "60 s", track });
@@ -742,7 +771,7 @@
     const priorityOrder = [...stationGaps.map((g) => g.key), ...STATION_KEYS.filter((k) => !stationGaps.some((g) => g.key === k))];
 
     function gapRows(weekIndex, week) {
-      const sets = level.gapSets[week.template];
+      const sets = lighten(week, levelFor(weekIndex).gapSets[week.template]);
       const keys = stationGaps.length ? stationGaps.map((g) => g.key) : priorityOrder.slice(0, 2);
       const rows = keys.flatMap((key) => stationRows(key, sets, week.deload, weekIndex));
       if (roxGap && roxGap.percent >= 10) rows.push({ name: "Transitions", dose: "6 × (sortie de station → 100 m → entrée)", intensity: "Rythme de course", rest: "60 s", track: { key: "hyrox-transitions", label: "Transitions · 6 répétitions", kind: "check", target: {} } });
@@ -752,14 +781,15 @@
 
     function strengthSession(weekIndex, week) {
       const [sets, reps, pct] = week.squat;
-      const squatSets = squatLimiter && !week.deload ? sets + 1 : sets;
+      const level = levelFor(weekIndex);
+      const squatSets = lighten(week, squatLimiter && !week.deload ? sets + 1 : sets);
       const squatPct = squatLimiter && !week.deload ? pct + 2.5 : pct;
-      const benchSets = benchLimiter && !week.deload ? 4 : 3;
+      const benchSets = lighten(week, benchLimiter && !week.deload ? 4 : 3);
       const benchReps = benchLimiter ? 6 : 5;
       const rows = [
         liftRow("squat", "Squat", squatSets, reps, performance.squatMax, squatPct, weekIndex),
         liftRow("bench", "Développé couché", benchSets, benchReps, performance.benchMax, week.bench + (benchLimiter ? 0 : 2.5), weekIndex),
-        liftRow("deadlift", "Soulevé de terre", 3, 5, performance.deadliftMax, week.bench, weekIndex),
+        liftRow("deadlift", "Soulevé de terre", lighten(week, 3), 5, performance.deadliftMax, week.bench, weekIndex),
       ];
       if (squatLimiter) rows.push({ name: "Fentes bulgares", dose: "3 × 8 / jambe", intensity: "RPE 7", rest: "90 s", track: { key: "bulgarian", label: "Fentes bulgares · 3 × 8", kind: "strength", target: { sets: 3, reps: 8 } } });
       else rows.push({ name: "Step-ups lestés", dose: "3 × 10 / jambe", intensity: "Rythme rapide", rest: "60 s", track: { key: "step-ups", label: "Step-ups lestés · 3 × 10", kind: "strength", target: { sets: 3, reps: 10 } } });
@@ -775,8 +805,10 @@
     }
 
     function runSession(weekIndex, week) {
+      const level = levelFor(weekIndex);
       let reps = level.intervalReps[week.template] + (runningLimiter && !week.deload ? 1 : 0);
       if (week.pace === "fiveKm") reps = Math.min(reps, level.sessions + 2);
+      reps = lighten(week, reps, 2);
       const rest = week.interval >= 1000 ? "2 min" : week.interval >= 800 ? "90 s" : "200 m trottinés";
       return {
         name: "Course",
@@ -789,6 +821,7 @@
     }
 
     function hybridSession(weekIndex, week) {
+      const level = levelFor(weekIndex);
       if (week.template === 6) {
         const n = level.simulation.runs;
         const order = STATION_KEYS.slice(0, n);
@@ -802,7 +835,7 @@
           ],
         };
       }
-      let rounds = level.hybridRounds[week.template];
+      let rounds = lighten(week, level.hybridRounds[week.template]);
       if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
       const picks = Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
       const runPace = week.deload ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
@@ -818,7 +851,7 @@
     }
 
     function longRun(weekIndex, week) {
-      const minutes = level.longRun[week.template] + (runningLimiter && !week.deload ? 10 : 0);
+      const minutes = lighten(week, levelFor(weekIndex).longRun[week.template] + (runningLimiter && !week.deload ? 10 : 0));
       return {
         name: "Endurance",
         focus: "Facile",
@@ -837,7 +870,7 @@
       if (week.deload) {
         return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: "30 min", intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", "Footing · 30 min", "easy", weekIndex, "Vitesse moyenne") }] };
       }
-      const n = 3 + Math.floor(week.template / 3);
+      const n = lighten(week, 3 + Math.floor(week.template / 3), 2);
       return {
         name: "Course",
         focus: "Allure HYROX",
@@ -885,7 +918,9 @@
     // ----- Semaines -----
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
+    const planned = [];
     weeks.forEach((week, index) => {
+      const level = levelFor(index);
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.deload ? " is-deload" : ""}${index === cycle.current ? " is-current" : ""}`;
       const sessions = [strengthSession(index, week), runSession(index, week), hybridSession(index, week), longRun(index, week)];
@@ -894,7 +929,7 @@
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
@@ -902,6 +937,7 @@
       sessions.forEach((session, day) => {
         const block = document.createElement("section");
         block.className = `custom-session${session.focus === "Facile" ? " is-recovery" : ""}`;
+        planned.push({ week: index, day, date: dates[day] ?? null, title: `${session.name} · ${session.focus}`, hard: session.focus !== "Facile" });
         block.append(textElement("h5", "", `Jour ${day + 1} · ${session.name} · ${session.focus}`));
         if (Tracker && dates[day]) block.append(Tracker.dateLine(dates[day], block));
         block.append(
@@ -927,6 +963,24 @@
       weekGrid.append(card);
     });
     results.append(weekGrid);
+    const end = target.goal ? target.goal.date : null;
+    heading.before(
+      window.LuxaProgramCoach.render({
+        program: "hyrox",
+        agenda: {
+          plan: cycle.plan,
+          start: cycle.start,
+          end,
+          counts: weeks.map((_, index) => planned.filter((session) => session.week === index).length),
+          fixed: weeks.flatMap((week, index) => (week.deload || week.template === 6 ? [index] : [])),
+        },
+        sessions: planned,
+        rank: {
+          member: window.luxaFitPerformance.getMemberRanks()?.hyrox ?? null,
+          from: window.LuxaProgramCoach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: weeks.length, end }),
+        },
+      }),
+    );
     window.LuxaProgramWeekPicker.enhance(weekGrid, {
       initial: viewedWeek ?? cycle.current,
       onChange: (weekIndex) => {
@@ -1091,7 +1145,7 @@
       return;
     }
     if (!saveGoalFromForm()) return;
-    Log.activate("hyrox", { target: targetSelect.value });
+    Log.activate("hyrox", { target: targetSelect.value, rank: window.luxaFitPerformance.getMemberRanks()?.hyrox ?? "bronze" });
     lock.render();
     renderProgram(currentPerformance);
     setStatus(

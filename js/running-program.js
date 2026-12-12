@@ -196,6 +196,32 @@
     return saved ? Profile.flags(profile) : {};
   }
 
+  // Volume selon le rang Course du membre, figé à la validation.
+  //   growth : plafond du volume, en multiple du volume de départ
+  //   reps : répétitions en plus ou en moins au départ et au maximum
+  //   tempo : deuxième séance rapide de la semaine (5 sorties)
+  const RANK_VOLUME = {
+    bronze: { growth: 1.3, reps: [-1, -3], tempo: false },
+    argent: { growth: 1.4, reps: [0, -2], tempo: false },
+    or: { growth: 1.5, reps: [0, 0], tempo: true },
+    elite: { growth: 1.6, reps: [1, 1], tempo: true },
+    champion: { growth: 1.7, reps: [1, 2], tempo: true },
+    chad: { growth: 1.8, reps: [2, 4], tempo: true },
+  };
+  // Programme validé sans rang (avant cette règle) : aucun plafond.
+  const DEFAULT_VOLUME = { growth: Infinity, reps: [0, 0], tempo: true };
+  // Volume toujours atteignable (km par semaine), pour préparer la distance.
+  const VOLUME_FLOOR = { 5: 20, 10: 28, 21: 40, 42: 55 };
+  // Programme validé et départ du plan, lus une fois par rendu. Le rang d'une
+  // semaine peut changer en cours de plan (LuxaTrainingLog.rankAt).
+  let activePlan = { active: null, plan: "", start: null };
+  const savedRank = (weekIndex) => {
+    const rank = activePlan.start ? Log.rankAt(activePlan.active, Log.addDaysISO(activePlan.start, 7 * weekIndex)) : activePlan.active?.settings.rank;
+    return Object.prototype.hasOwnProperty.call(RANK_VOLUME, rank) ? rank : null;
+  };
+  const volumeLevel = (weekIndex) => RANK_VOLUME[savedRank(weekIndex)] ?? DEFAULT_VOLUME;
+  const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
+
   function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance) {
     const flags = getProfileFlags();
     const deloadEvery = flags.senior ? 3 : 4;
@@ -227,9 +253,13 @@
       } else if (isDeload) {
         totalKm = peakVolume * 0.8;
       } else {
-        peakVolume *= growth;
+        const maxKm = Math.max(startKm * volumeLevel(index).growth, VOLUME_FLOOR[distance]);
+        peakVolume = Math.min(peakVolume * growth, maxKm);
         totalKm = peakVolume;
       }
+      // Semaine allégée à la demande du membre : la suivante repart du volume prévu.
+      const isLight = !isFinal && !isDeload && !isTaper && isLightWeek(index);
+      if (isLight) totalKm = Math.max(frequency * 2, totalKm * window.LuxaProgramCoach.LIGHT_VOLUME);
 
       volumes.push({
         index,
@@ -238,6 +268,7 @@
         isFinal,
         isDeload: isDeload || isTaper,
         isTaper,
+        isLight,
       });
     }
     return volumes;
@@ -282,6 +313,12 @@
       if (frequency >= 3) roles[frequency - 2].type = "tuneup";
       roles[frequency - 1].type = "test";
       return roles;
+    }
+
+    if (!volumeLevel(weekNumber - 1).tempo) {
+      roles.forEach((role) => {
+        if (role.type === "tempo") role.type = "easy";
+      });
     }
 
     if (isDeload) {
@@ -353,9 +390,10 @@
           : 0.6;
       const recoveryDistance = roundDistance(intervalDistance * (isLong(context.distance) ? 0.4 : 0.5));
       const availableKm = roundDistance(distance - warmupKm - cooldownKm);
+      const [startReps, maxReps] = volumeLevel(context.weekIndex).reps;
       const plannedReps = isLong(context.distance)
-        ? Math.min(6, 3 + Math.floor(context.weekIndex / 3))
-        : Math.min(8, 4 + Math.floor(context.weekIndex / 3));
+        ? Math.min(6 + maxReps, 3 + startReps + Math.floor(context.weekIndex / 3))
+        : Math.min(8 + maxReps, 4 + startReps + Math.floor(context.weekIndex / 3));
       const reps = Math.min(
         plannedReps,
         Math.floor(
@@ -543,7 +581,9 @@
         );
         const targetLongRun = week.isDeload
           ? progressiveLongRun * (week.isTaper ? 0.6 : 0.85)
-          : progressiveLongRun;
+          : week.isLight
+            ? progressiveLongRun * window.LuxaProgramCoach.LIGHT_VOLUME
+            : progressiveLongRun;
         const maximumLongRun = Math.min(
           week.totalKm - 2 * (roles.length - 1),
           isLong(context.distance) ? week.totalKm * 0.55 : Infinity,
@@ -684,6 +724,7 @@
       ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
       : { plan: "libre", current: 0 };
     lastRender = { settings, plan: cycle.plan };
+    activePlan = { active: Log.activeProgram("running"), plan: cycle.plan, start: cycle.start ?? null };
     const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
 
     const known = currentTimeFor(times, settings.distance);
@@ -718,7 +759,7 @@
           totalPlanKm,
         )} environ sur le bloc. Sortie longue récente : ${formatKm(
           settings.longestRunKm,
-        )}. ${known.estimated ? "Niveau actuel estimé" : "Chrono actuel"} : ${formatDuration(
+        )}.${savedRank(cycle.current) ? ` Volume dosé pour ton rang Course ${window.luxaFitPerformance.getRankName(savedRank(cycle.current))}.` : ""} ${known.estimated ? "Niveau actuel estimé" : "Chrono actuel"} : ${formatDuration(
           currentTime,
         )} (${formatPace(currentPace)}/km, ${formatSpeed(
           currentPace,
@@ -774,6 +815,7 @@
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
 
+    const planned = [];
     weeks.forEach((week) => {
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}${week.index === cycle.current ? " is-current" : ""}`;
@@ -817,7 +859,7 @@
           "sbd-week-meta",
           `${settings.frequency} séances · ${formatKm(
             actualWeekKm,
-          )} au total${week.isDeload ? " · volume réduit" : ""}${week.isFinal ? (isLong(settings.distance) ? " · course incluse" : " · test inclus") : ""}`,
+          )} au total${week.isLight ? " · semaine allégée à ta demande" : week.isDeload ? " · volume réduit" : ""}${week.isFinal ? (isLong(settings.distance) ? " · course incluse" : " · test inclus") : ""}`,
         ),
       );
 
@@ -830,6 +872,7 @@
       workouts.forEach((workout, index) => {
         const block = document.createElement("section");
         block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
+        planned.push({ week: week.index, day: index, date: dates[index] ?? null, title: workout.type, hard: workout.role !== "easy" });
         block.append(createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
@@ -863,6 +906,25 @@
     });
 
     results.append(weekGrid);
+    if (schedule) {
+      heading.before(
+        window.LuxaProgramCoach.render({
+          program: "running",
+          agenda: {
+            plan: cycle.plan,
+            start: cycle.start,
+            end: schedule.final.date,
+            counts: weeks.map(() => settings.frequency),
+            fixed: weeks.filter((week) => week.isDeload || week.isFinal).map((week) => week.index),
+          },
+          sessions: planned,
+          rank: {
+            member: window.luxaFitPerformance?.getMemberRanks()?.running ?? null,
+            from: window.LuxaProgramCoach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: weeks.length, end: schedule.final.date }),
+          },
+        }),
+      );
+    }
     window.LuxaProgramWeekPicker.enhance(weekGrid, {
       initial: viewedWeek ?? cycle.current,
       onChange: (index) => {
@@ -968,7 +1030,7 @@
       dateInput.focus();
       return;
     }
-    Log.activate("running", {});
+    Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze" });
     lock.render();
     const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);

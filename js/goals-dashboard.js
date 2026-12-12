@@ -53,6 +53,17 @@
     container.replaceChildren(list, el("p", "field-hint coach-stat-note", split ? `${last} Répartition : ${split}.` : last));
   }
 
+  // ---- Courbes de progression ----------------------------------------------
+  function renderCharts() {
+    const container = section.querySelector("[data-coach-charts]");
+    if (!container) return;
+    const charts = window.LuxaTrainingCharts?.grid();
+    container.replaceChildren(
+      el("h3", "coach-charts-title", "Ma progression"),
+      charts ?? el("p", "field-hint", "Valide tes séances : tes courbes de force, d'allure et de régularité s'afficheront ici."),
+    );
+  }
+
   // ---- Barre de progression accessible -------------------------------------
   function progressRow(label, ratio, detail) {
     const row = el("div", "coach-progress");
@@ -278,6 +289,7 @@
 
   function renderAll() {
     renderStats();
+    renderCharts();
     KINDS.forEach(renderLock);
     KINDS.forEach(renderReport);
     renderPhysique();

@@ -364,7 +364,13 @@ export async function durationOf(scope, name) {
  */
 export async function validateHybrid(
   page,
-  { days = 70, hyroxTime = "1:20:00", distance = "10", runTime = "45:00" } = {},
+  {
+    days = 70,
+    hyroxTime = "1:20:00",
+    distance = "10",
+    runTime = "45:00",
+    rank,
+  } = {},
 ) {
   const form = page.locator("[data-program-questionnaire]");
   await selectDuration(form, "Temps HYROX visé", hyroxTime);
@@ -374,4 +380,10 @@ export async function validateHybrid(
   await form
     .getByRole("button", { name: /Valider mon programme Hybride/ })
     .click();
+  // Rang imposé (sinon celui des records) : "chad" donne la semaine complète.
+  if (rank)
+    await page.evaluate(
+      (key) => window.LuxaTrainingLog.updateSettings("hybrid", { rank: key }),
+      rank,
+    );
 }

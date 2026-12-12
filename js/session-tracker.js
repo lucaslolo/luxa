@@ -168,6 +168,40 @@
     return fields;
   }
 
+  // Ressenti de la séance (facultatif) : il règle la progression des charges
+  // et des allures, et nourrit le bilan de la semaine (js/program-coach.js).
+  const FEEL_LABELS = Object.freeze({
+    facile: "Facile",
+    prevu: "Comme prévu",
+    dur: "Dur",
+    "trop-dur": "Trop dur",
+  });
+  function buildFeel(saved) {
+    const box = el("fieldset", "session-tracker-feel");
+    box.append(el("legend", "", "Ton ressenti (facultatif)"));
+    uid += 1;
+    const group = `session-tracker-feel-${uid}`;
+    Object.entries(FEEL_LABELS).forEach(([value, text]) => {
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = group;
+      radio.value = value;
+      radio.dataset.feel = "";
+      radio.checked = saved?.feel === value;
+      const label = el("label", "session-tracker-unit-option");
+      label.append(radio, document.createTextNode(` ${text}`));
+      box.append(label);
+    });
+    const pain = document.createElement("input");
+    pain.type = "checkbox";
+    pain.dataset.pain = "";
+    pain.checked = saved?.pain === true;
+    const painLabel = el("label", "session-tracker-unit-option session-tracker-pain");
+    painLabel.append(pain, document.createTextNode(" J'ai eu une douleur"));
+    box.append(painLabel);
+    return box;
+  }
+
   const VERDICT_LABELS = Object.freeze({
     reussie: "Séance réussie",
     partielle: "Séance partielle",
@@ -178,13 +212,15 @@
     const total = saved.items.length;
     const done = saved.items.filter((item) => item.done).length;
     const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(saved.date));
-    return `Validée le ${date} · ${done}/${total} objectif${total > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""}`;
+    const feel = `${saved.feel ? ` · ressenti : ${FEEL_LABELS[saved.feel].toLowerCase()}` : ""}${saved.pain ? " · douleur signalée" : ""}`;
+    return `Validée le ${date} · ${done}/${total} objectif${total > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""}${feel}`;
   }
 
   // Crée le bloc de validation d'une séance.
   //   config.program, config.plan, config.week, config.day : identité de la séance
   //   config.title : nom affiché dans le journal
   //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel? }]
+  //   config.feel : false pour ne pas demander le ressenti (Mentalité)
   //   config.texts (facultatif) : libellés propres au programme (Mentalité :
   //   « Valider ma semaine ») : { open, edit, submit, hint, saved, done }
   function create(config) {
@@ -266,6 +302,8 @@
         return { item, check, actual, index };
       });
       form.append(list);
+      const feelBox = config.feel === false ? null : buildFeel(saved);
+      if (feelBox) form.append(feelBox);
 
       const actions = el("div", "session-tracker-actions");
       const submit = el("button", "btn btn-primary", texts.submit);
@@ -368,7 +406,16 @@
         }
         try {
           pendingFocus = id;
-          Log.record({ program, plan, week, day, title, items: results });
+          Log.record({
+            program,
+            plan,
+            week,
+            day,
+            title,
+            items: results,
+            feel: feelBox?.querySelector("[data-feel]:checked")?.value,
+            pain: feelBox?.querySelector("[data-pain]")?.checked === true,
+          });
           const done = results.filter((entry) => entry.done).length;
           const verdict = verdictOf({ items: results });
           announce(
@@ -400,6 +447,8 @@
     if (!adjustment || !adjustment.last) return "";
     const { last, failStreak } = adjustment;
     if (failStreak >= 2) return "Objectif manqué 2 fois de suite : charge réduite pour repartir sur une base solide.";
+    if (last.done && last.pain) return "Douleur signalée à la dernière séance : charge maintenue.";
+    if (last.done && Log.FEELS[last.feel] === 4) return "Dernière séance trop dure : charge légèrement réduite.";
     if (!last.done && last.actual.reps !== undefined)
       return `Dernière séance : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}${last.actual.load ? ` à ${decimal(last.actual.load)} kg` : ""}. Objectif ajusté.`;
     return "Dernière séance réussie : on continue la progression.";
@@ -454,5 +503,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine, FEEL_LABELS });
 })();

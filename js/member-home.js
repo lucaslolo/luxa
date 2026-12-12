@@ -2,6 +2,9 @@
 // connecté, sans rien de l'auteur. Salutation, objectif daté le plus proche,
 // rangs (rendus par performance.js dans [data-member-ranks]) et programmes
 // validés avec l'accès à la prochaine séance.
+// Chaque programme d'entraînement affiche ses statistiques, le bilan de la
+// semaine (js/program-coach.js), une prévision et ses courbes
+// (js/training-charts.js).
 // Aucune donnée propre : tout vient de LuxaAccount, LuxaGoals, LuxaTrainingLog
 // et luxaFitPerformance, les mêmes sources que le Dashboard et les programmes.
 (() => {
@@ -9,7 +12,8 @@
   if (!section) return;
   const Goals = window.LuxaGoals;
   const Log = window.LuxaTrainingLog;
-  if (!Goals || !Log) throw new Error("L'accueil membre nécessite js/training-goals.js et js/training-log.js.");
+  const Coach = window.LuxaProgramCoach;
+  if (!Goals || !Log || !Coach) throw new Error("L'accueil membre nécessite js/training-goals.js, js/training-log.js et js/program-coach.js.");
 
   const DAY = 86400000;
   // Programme -> nom, page et type d'objectif daté associé.
@@ -257,6 +261,135 @@
     return [theme, doneLine];
   }
 
+  // ---- Statistiques et prévision d'un programme d'entraînement ------------------------
+  const percent = (value) => `${Math.round(value * 100)} %`;
+  const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
+
+  // Chiffres du plan en cours. Régularité : séances validées sur séances
+  // prévues, semaines terminées seulement (null pendant la première).
+  function planFigures(program, place) {
+    const sessions = Log.list(program, place.plan);
+    const past = sessions.filter((session) => session.week < place.current);
+    const plannedPast = place.counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
+    const total = place.counts.reduce((sum, count) => sum + count, 0);
+    const adherence = plannedPast ? Math.min(1, past.length / plannedPast) : null;
+    return {
+      ...Coach.summarize(sessions, total),
+      week: sessions.filter((session) => session.week === place.current).length,
+      adherence,
+      // Séances en fin de plan si la régularité reste la même.
+      expected: adherence === null ? null : Math.round(past.length + (total - plannedPast) * adherence),
+    };
+  }
+
+  function statTiles(figures, place) {
+    const list = el("dl", "coach-stat-grid member-program-stats");
+    [
+      ["Semaine en cours", `${figures.week} / ${place.counts[place.current]}`, "séances"],
+      ["Régularité", figures.adherence === null ? "—" : percent(figures.adherence), figures.adherence === null ? "dès la semaine 2" : "des séances prévues"],
+      ["Objectifs atteints", figures.success === null ? "—" : percent(figures.success), "sur ce plan"],
+      ["Ressenti moyen", figures.feel === null ? "—" : Coach.feelName(figures.feel), figures.felt ? `sur ${plural(figures.felt, "séance")}` : "à noter après la séance"],
+    ].forEach(([term, value, note]) => {
+      const tile = el("div", "coach-stat");
+      const data = el("dd", "", value);
+      data.append(el("small", "", note));
+      tile.append(el("dt", "", term), data);
+      list.append(tile);
+    });
+    return list;
+  }
+
+  // Prévision à la date visée : la projection de LuxaGoals.assess, dont le gain
+  // est réduit si des séances prévues manquent.
+  function forecastRows(kind, goal, adherence) {
+    let assessment = null;
+    try {
+      assessment = Goals.assess(kind, goal, records());
+    } catch (error) {
+      console.warn("Prévision impossible.", error);
+    }
+    if (!assessment) return null;
+    const share = adherence ?? 1;
+    const at = (part) => part.current + (part.projected - part.current) * share;
+    const kilos = (value) => `${fmtKg(Math.round(value * 2) / 2)} kg`;
+    const runName = (distance) => Goals.RUN_DISTANCES[distance].name.replace(/^./, (letter) => letter.toUpperCase());
+    const timed = (label, part) => ({
+      label,
+      now: Goals.formatClock(part.current),
+      then: Goals.formatClock(at(part)),
+      goal: Goals.formatClock(part.target),
+      reached: at(part) <= part.target,
+    });
+    if (kind === "sbd") {
+      return assessment.lifts.map((lift) => ({ label: lift.label, now: kilos(lift.current), then: kilos(at(lift)), goal: kilos(lift.target), reached: at(lift) >= lift.target }));
+    }
+    if (kind === "hybrid") return [timed("HYROX", assessment.hyrox), timed(runName(goal.distance), assessment.running)];
+    return [timed(kind === "running" ? runName(goal.distance) : "HYROX", assessment)];
+  }
+
+  function forecast(program, place, figures, goals) {
+    const box = el("section", "member-program-block");
+    const heading = el("h4", "", "Prévision");
+    heading.id = `member-forecast-${program.key}`;
+    box.setAttribute("aria-labelledby", heading.id);
+    box.append(heading);
+    const goal = place.end && program.goal ? goals[program.goal] : null;
+    const rows = goal ? forecastRows(program.goal, goal, figures.adherence) : null;
+    if (rows) {
+      const list = el("ul", "member-forecast");
+      rows.forEach((row) => {
+        const item = el("li");
+        item.append(
+          el("span", "member-forecast-label", row.label),
+          el("span", "member-forecast-value", `${row.now} → ${row.then}`),
+          el("span", `member-forecast-goal${row.reached ? " is-reached" : ""}`, `Objectif ${row.goal}${row.reached ? " : en bonne voie" : " : encore un écart"}`),
+        );
+        list.append(item);
+      });
+      box.append(el("p", "field-hint", `Ton niveau aujourd'hui → ton niveau estimé le ${Goals.formatDate(goal.date)}.`), list);
+    } else if (goal) {
+      const missing = el("p", "field-hint", "Il manque des performances pour estimer ton niveau à la date visée. ");
+      missing.append(link("text-link", "Compléter mes performances", "dashboard.html#saisie"));
+      box.append(missing);
+    }
+    const unit = place.end ? "plan" : "bloc";
+    box.append(
+      el(
+        "p",
+        "",
+        figures.expected === null
+          ? `${plural(figures.planned, "séance")} prévues sur ce ${unit}. La prévision tient compte de ta régularité à partir de la semaine 2.`
+          : `À ton rythme actuel, tu auras fait environ ${figures.expected} séances sur ${figures.planned} à la fin du ${unit}.`,
+      ),
+    );
+    if (rows) box.append(el("p", "field-hint", "C'est une estimation, pas une garantie : elle dépend de ton niveau, du temps restant et de ta régularité."));
+    return box;
+  }
+
+  // Statistiques, bilan, prévision et courbes. Le calendrier du plan est écrit
+  // par la page du programme : sans lui (programme jamais ouvert sur cet
+  // appareil), on invite à l'ouvrir.
+  function trainingBlocks(program, goals) {
+    const place = Coach.position(program.key);
+    if (!place) return [el("p", "field-hint", "Ouvre ton programme une fois sur cet appareil : tes statistiques, ta prévision et le bilan de la semaine s'afficheront ici.")];
+    const figures = planFigures(program.key, place);
+    const nodes = [statTiles(figures, place)];
+    const feedback = Coach.feedback(program.key, "h4");
+    if (feedback) nodes.push(feedback);
+    if (place.finished) nodes.push(el("p", "", "Ton plan est terminé. Enregistre ton résultat dans le Dashboard, puis crée ton prochain programme."));
+    else nodes.push(forecast(program, place, figures, goals));
+    const charts = window.LuxaTrainingCharts?.grid(program.key);
+    if (charts) {
+      const box = el("section", "member-program-block");
+      const heading = el("h4", "", "Ma progression");
+      heading.id = `member-charts-${program.key}`;
+      box.setAttribute("aria-labelledby", heading.id);
+      box.append(heading, charts);
+      nodes.push(box);
+    }
+    return nodes;
+  }
+
   // ---- Programmes validés ------------------------------------------------------------
   function programCard(program, active, goals) {
     const since = localDate(active.since) || startOfToday();
@@ -276,7 +409,10 @@
     heading.id = `member-program-${program.key}`;
     card.setAttribute("aria-labelledby", heading.id);
     const head = el("div", "coach-report-head");
-    head.append(el("span", "member-program-week", `Semaine ${week}`));
+    const isTraining = !isNutrition && !isMindset;
+    const place = isTraining ? Coach.position(program.key) : null;
+    if (isTraining) card.classList.add("is-training");
+    head.append(el("span", "member-program-week", place ? `Semaine ${place.current + 1} sur ${place.weeks}` : `Semaine ${week}`));
     const days = program.goal ? upcoming(goals[program.goal]) : null;
     if (days !== null) head.append(el("span", "member-home-countdown", countdown(days)));
 
@@ -298,9 +434,10 @@
     next.append(el("span", "", "↗"));
     next.lastChild.setAttribute("aria-hidden", "true");
     actions.append(next);
-    const body = isNutrition ? nutritionLines(active) : isMindset ? mindsetLines(active, week, sessions) : [count, lastLine];
+    const body = isNutrition ? nutritionLines(active) : isMindset ? mindsetLines(active, week, sessions) : place ? [lastLine] : [count, lastLine];
     const progress = program.goal ? planProgress(goals[program.goal]) : null;
     if (progress) body.unshift(progress);
+    if (isTraining) body.push(...trainingBlocks(program, goals));
     card.append(el("p", "eyebrow", "Programme en cours"), heading, head, ...body, actions);
     return card;
   }

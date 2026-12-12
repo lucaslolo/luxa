@@ -814,5 +814,14 @@
     getPerformance: () => ({ ...activeData }),
     hasPerformance: () => loadPerformance().saved,
     getRankTables: (sex) => rankTables(sex),
+    // Rang du membre (clé) par système, celui de « Mes rangs » : sous le premier
+    // seuil, on part de Bronze. null sans performances enregistrées. Les
+    // programmes le figent à la validation pour doser leur volume.
+    getMemberRanks: () => {
+      if (!loadPerformance().saved) return null;
+      const ranks = getRanks(activeData, rankTables());
+      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, rank ? rank.key : "bronze"]));
+    },
+    getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();

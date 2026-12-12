@@ -11,12 +11,15 @@
   // Suivi des séances (facultatif : le programme reste affiché sans lui).
   const Log = window.LuxaTrainingLog;
   const Tracker = window.LuxaSessionTracker;
+  const Coach = window.LuxaProgramCoach;
   let cycle = { plan: "bloc", current: 0 };
+  // Programme validé, lu une fois par rendu.
+  let active = null;
   let viewedWeek = null;
 
-  if (!Profile || !Exercises || !weekPicker || !container || !Log || !(validateButton instanceof HTMLButtonElement) || !status) {
+  if (!Profile || !Exercises || !weekPicker || !container || !Log || !Coach || !(validateButton instanceof HTMLButtonElement) || !status) {
     throw new Error(
-      "Le programme Physique nécessite le profil, le journal, la bibliothèque d'exercices, le sélecteur de semaine et son bouton de validation.",
+      "Le programme Physique nécessite le profil, le journal, le bilan de la semaine, la bibliothèque d'exercices, le sélecteur de semaine et son bouton de validation.",
     );
   }
 
@@ -115,15 +118,40 @@
     mollets: { patterns: ["calf"], focus: "lower" },
   };
 
+  // Volume selon le rang Force du membre, figé à la validation : séries en plus
+  // ou en moins (mouvements de base, isolation) et répétitions en réserve.
+  // Sans records enregistrés (aucun rang), l'expérience du profil suffit.
+  const RANK_VOLUME = {
+    bronze: { compound: -1, isolation: -1, rir: 1 },
+    argent: { compound: 0, isolation: -1, rir: 1 },
+    or: { compound: 0, isolation: 0, rir: 0 },
+    elite: { compound: 1, isolation: 0, rir: 0 },
+    champion: { compound: 1, isolation: 1, rir: 0 },
+    chad: { compound: 1, isolation: 1, rir: -1 },
+  };
+  const weekStart = (weekIndex) => (cycle.start ? Log.addDaysISO(cycle.start, 7 * weekIndex) : "");
+  const savedRank = (weekIndex) => {
+    const rank = Log.rankAt(active, weekStart(weekIndex));
+    return Object.prototype.hasOwnProperty.call(RANK_VOLUME, rank) ? rank : null;
+  };
+
   const EXERCISES_BY_DURATION = { 30: 4, 45: 5, 60: 6, 75: 7, 90: 8 };
 
-  function prescription(exercise, profile, flags) {
+  function prescription(exercise, profile, flags, weekIndex) {
     const goal = GOALS[profile.goal];
     const base = exercise.type === "compound" ? goal.compound : goal.isolation;
     let sets = base.sets;
     let [low, high] = base.reps;
     let rir = goal.rir;
 
+    const rank = savedRank(weekIndex);
+    if (rank) {
+      const volume = RANK_VOLUME[rank];
+      const extra = volume[exercise.type];
+      // Séries ajoutées seulement si la durée choisie le permet (60 min et plus).
+      if (extra < 0 || profile.duration >= 60) sets = Math.max(2, Math.min(5, sets + extra));
+      rir += volume.rir;
+    }
     if (profile.experience === "debutant") {
       sets = Math.min(sets, 3);
       if (profile.goal === "force") [low, high] = [5, 8];
@@ -271,9 +299,14 @@
   ];
 
   function weekValues(base, weekIndex, isPriority) {
-    const { low, high, rir } = base;
-    let { sets } = base;
+    const { low, high } = base;
+    let { sets, rir } = base;
     if (isPriority) sets += 1;
+    // Semaine allégée à la demande du membre : moins de séries, plus de marge.
+    if (!WEEKS[weekIndex].deload && Log.isLight(active, cycle.plan, weekIndex)) {
+      sets = Coach.lighten(sets);
+      rir += 1;
+    }
     if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
     if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };
     if (weekIndex === 2) return { sets, reps: high, rir };
@@ -316,6 +349,8 @@
         note: `Dernière fois : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}. Même charge, vise ${reps}.`,
       };
     }
+    if (last.done && last.pain) return { values, note: "Douleur signalée la dernière fois : garde ou baisse la charge, et change d'exercice si elle revient." };
+    if (last.done && Log.FEELS[last.feel] >= 3) return { values, note: "Dernière séance dure : garde la même charge." };
     if (last.done && last.target.reps >= base.high) {
       return { values, note: "Haut de fourchette réussi : ajoute 2,5 kg (1 à 2 kg en isolation)." };
     }
@@ -327,7 +362,7 @@
   function sessionRows(session, profile, flags, weekIndex) {
     return session.items.map(({ exercise, priority }) => {
       if (["compound", "isolation"].includes(exercise.type)) {
-        const base = prescription(exercise, profile, flags);
+        const base = prescription(exercise, profile, flags, weekIndex);
         const adapted = adapt(exercise, base, weekValues(base, weekIndex, priority), weekIndex);
         return { exercise, priority, base, values: adapted.values, note: adapted.note };
       }
@@ -423,6 +458,7 @@
     const { profile, saved } = programProfile();
     const flags = Profile.flags(profile);
     cycle = Log.cycle("physique", WEEKS.length);
+    active = Log.activeProgram("physique");
 
     const { sessions, replacements } = buildSessions(profile, flags);
     const goal = GOALS[profile.goal];
@@ -434,7 +470,7 @@
       el(
         "p",
         "",
-        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
+        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${savedRank(cycle.current) ? ` Volume dosé pour ton rang Force ${window.luxaFitPerformance.getRankName(savedRank(cycle.current))}.` : ""}${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
       ),
     );
     container.append(heading);
@@ -473,12 +509,14 @@
 
     container.append(infoStrip(infos));
     const weekGrid = el("div", "sbd-week-grid");
+    // Toutes les séances du bloc, pour le bilan et les séances manquées.
+    const planned = [];
     WEEKS.forEach((week, weekIndex) => {
       const card = el("article", `sbd-week-card${week.deload ? " is-deload" : ""}`);
       card.append(
         el("p", "eyebrow", `Semaine ${weekIndex + 1}`),
         el("h4", "", week.phase),
-        el("p", "sbd-week-meta", week.guidance),
+        el("p", "sbd-week-meta", `${Log.isLight(active, cycle.plan, weekIndex) ? "Semaine allégée à ta demande : moins de séries, une répétition en réserve de plus. " : ""}${week.guidance}`),
       );
       const sessionGrid = el("div", "custom-session-list");
       // Dates réelles : la semaine 1 commence le jour du départ du bloc.
@@ -486,6 +524,7 @@
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
         const rows = sessionRows(session, profile, flags, weekIndex);
+        planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery" });
         block.append(el("h5", "", `Jour ${index + 1} · ${session.name}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
@@ -510,6 +549,23 @@
       weekGrid.append(card);
     });
     container.append(weekGrid);
+    heading.before(
+      Coach.render({
+        program: "physique",
+        agenda: {
+          plan: cycle.plan,
+          start: cycle.start,
+          end: null,
+          counts: WEEKS.map(() => sessions.length),
+          fixed: WEEKS.flatMap((week, index) => (week.deload ? [index] : [])),
+        },
+        sessions: planned,
+        rank: {
+          member: window.luxaFitPerformance?.getMemberRanks()?.strength ?? null,
+          from: Coach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: WEEKS.length, end: null }),
+        },
+      }),
+    );
     weekPicker.enhance(weekGrid, {
       initial: viewedWeek ?? cycle.current,
       onChange: (index) => {
@@ -545,7 +601,8 @@
       setStatus("Renseigne ton profil dans le Dashboard avant de valider ton programme : il sert de questionnaire.", "error");
       return;
     }
-    Log.activate("physique", Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])));
+    const rank = window.luxaFitPerformance?.getMemberRanks()?.strength;
+    Log.activate("physique", { ...Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])), ...(rank ? { rank } : {}) });
     lock.render();
     render();
     setStatus("Programme Physique validé et enregistré : modifier ton profil ne le change plus.", "success");

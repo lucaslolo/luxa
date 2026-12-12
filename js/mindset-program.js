@@ -127,6 +127,7 @@
         day: 0,
         title: `Mentalité · semaine ${weekIndex + 1}`,
         items: module.actions.map((action, index) => ({ key: `mind-${key}-${index + 1}`, label: action, kind: "check", target: {} })),
+        feel: false,
         texts: {
           open: "Valider ma semaine",
           edit: "Modifier ma semaine",
