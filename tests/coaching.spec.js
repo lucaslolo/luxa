@@ -316,6 +316,8 @@ test.describe("Suivi des séances", () => {
       .click();
 
     const results = page.locator("#hyrox-program-results");
+    // Les explications du programme sont repliées.
+    await results.getByText("Comprendre mon programme").click();
     await expect(
       results.getByRole("heading", { level: 3, name: /course le/ }),
     ).toBeVisible();

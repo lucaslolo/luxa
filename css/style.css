@@ -530,6 +530,81 @@ h3 {
   color: var(--white);
 }
 
+/* « Entraînement » : liste déroulante des programmes (js/main.js). */
+.nav-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.nav-group-toggle {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nav-group-toggle::before {
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.nav-group.is-open .nav-group-toggle::before {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.nav-group-toggle:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+@media (min-width: 761px) {
+  .nav-programs {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: -18px;
+    min-width: 200px;
+    padding: 8px 0;
+    border: 1px solid #ffffff24;
+    background: var(--panel);
+    box-shadow: 0 18px 40px #00000080;
+  }
+
+  .nav-group.is-open .nav-programs {
+    display: grid;
+  }
+
+  .nav .nav-programs a {
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+
+  .nav .nav-programs a::after {
+    display: none;
+  }
+
+  .nav .nav-programs a:hover,
+  .nav .nav-programs a:focus-visible {
+    background: #ffffff0d;
+  }
+
+  .nav .nav-programs a[aria-current] {
+    color: var(--lime);
+  }
+}
+
 /* Tablette : les liens restent sur une ligne dans l'en-tête de 78 px, dans les
    deux univers (six liens visiteur, sept liens membre) et avec le libellé
    « Connexion » (logo, écarts et bouton de compte plus compacts). */
@@ -661,6 +736,39 @@ h3 {
   .nav a:hover,
   .nav a[aria-current] {
     background: none;
+    color: var(--lime);
+  }
+
+  /* Les programmes sont affichés sous « Entraînement », sur deux colonnes. */
+  .nav-group {
+    display: block;
+  }
+
+  .nav-group-toggle {
+    display: none;
+  }
+
+  .nav-programs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav .nav-programs a {
+    min-height: 44px;
+    border: 0;
+    color: #c4c8be;
+    font: 500 16px/1.2 var(--font);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .nav .nav-programs a::before {
+    content: none;
+  }
+
+  .nav .nav-programs a[aria-current] {
     color: var(--lime);
   }
 
@@ -6666,6 +6774,125 @@ html:has(.session-mode[open]) {
 .coach-box .coach-box-facts {
   color: var(--white);
   font-weight: 600;
+}
+
+/* Programme validé (js/program-focus.js) : prochaine séance en tête,
+   explications repliées. Le titre de section ne sert plus qu'aux lecteurs
+   d'écran : le bandeau de la page nomme déjà le programme. */
+@media screen {
+  .detail-page-hero:has(~ .is-program-active) {
+    padding-top: clamp(28px, 4vw, 48px);
+    padding-bottom: clamp(24px, 3vw, 36px);
+  }
+
+  .detail-page-hero:has(~ .is-program-active) h1 {
+    margin: 12px 0;
+    font-size: clamp(36px, 5vw, 64px);
+  }
+
+  .detail-page-hero:has(~ .is-program-active) > p:not(.eyebrow) {
+    display: none;
+  }
+
+  .program-section.is-program-active {
+    padding-top: clamp(20px, 3vw, 36px);
+  }
+
+  .is-program-active > .eyebrow {
+    display: none;
+  }
+
+  .is-program-active > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.program-today {
+  margin-bottom: 18px;
+  padding: 20px;
+  scroll-margin-top: 96px;
+}
+
+.program-today:focus {
+  outline: none;
+}
+
+.program-today .eyebrow {
+  margin: 0;
+}
+
+.program-today .coach-box-title {
+  font-size: clamp(26px, 4vw, 36px);
+}
+
+.program-today-session {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.program-today-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.custom-session,
+.hybrid-moment {
+  scroll-margin-top: 96px;
+}
+
+.custom-session:focus,
+.hybrid-moment:focus {
+  outline: none;
+}
+
+.program-more {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.program-more[open] {
+  padding: 0 18px 22px;
+}
+
+.program-more[open] > :not(summary) + * {
+  margin-top: 18px;
+}
+
+.program-more-summary {
+  padding: 16px 18px;
+  color: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.program-more[open] > .program-more-summary {
+  margin: 0 -18px 12px;
+}
+
+.program-more-summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+@media (max-width: 480px) {
+  .program-today-actions .btn {
+    width: 100%;
+  }
+}
+
+@media print {
+  .program-today {
+    display: none !important;
+  }
 }
 
 /* Courbes de progression (js/training-charts.js). */

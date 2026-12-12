@@ -84,6 +84,12 @@
       rir: 2,
       summary: "Force : séries courtes et lourdes sur les mouvements de base.",
     },
+    performance: {
+      compound: { sets: 4, reps: [5, 8], rest: "2 min 30" },
+      isolation: { sets: 2, reps: [10, 12], rest: "75 s" },
+      rir: 2,
+      summary: "Performance : du lourd sur les mouvements de base, peu d'isolation, pour rester frais en force, en course et en HYROX.",
+    },
     "perte-gras": {
       compound: { sets: 3, reps: [10, 12], rest: "90 s" },
       isolation: { sets: 2, reps: [12, 15], rest: "45 à 60 s" },
@@ -632,6 +638,7 @@
         viewedWeek = index;
       },
     });
+    window.LuxaProgramFocus.arrange(container, weekGrid);
   }
 
   // Questionnaire validé : le programme est verrouillé jusqu'à son abandon.

@@ -52,6 +52,15 @@ function installFakeSupabase({ member = false } = {}) {
           },
         };
       if (action === "upsert") {
+        // Base sans la migration 20261212000000_goal_performance.sql.
+        if (window.__fakeSupabaseOldGoals && payload.goal === "performance")
+          return {
+            data: null,
+            error: {
+              code: "23514",
+              message: 'violates check constraint "profiles_goal_check"',
+            },
+          };
         const key = "id" in payload ? "id" : "user_id";
         const existing = rows.find((row) => row[key] === payload[key]);
         if (existing) Object.assign(existing, payload, { updated_at: now });

@@ -383,7 +383,7 @@ test.describe("Avant de créer un programme", () => {
 
     await page.getByRole("button", { name: /Valider mon bloc SBD/ }).click();
     await expect(checklist).toBeHidden();
-    // Le bandeau du programme validé est amené à l'écran.
-    await expect(page.locator("[data-program-lock]")).toBeInViewport();
+    // La première séance du programme validé est amenée à l'écran.
+    await expect(page.locator("[data-program-today]")).toBeInViewport();
   });
 });

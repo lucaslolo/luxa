@@ -65,6 +65,59 @@ test.describe("Pages et navigation", () => {
     ).toHaveAttribute("aria-current", "true");
   });
 
+  const PROGRAMS = {
+    Physique: /physique\.html$/,
+    "Force SBD": /force\.html$/,
+    HYROX: /hyrox\.html$/,
+    "Course à pied": /course\.html$/,
+    Hybride: /hybride\.html$/,
+  };
+
+  test("la liste « Entraînement » mène aux cinq programmes", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/index.html");
+    const list = page.locator(".nav-programs");
+    for (const [name, url] of Object.entries(PROGRAMS)) {
+      if (isMobile)
+        await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+      else {
+        await page.mouse.move(0, 400);
+        await expect(list).toBeHidden();
+        await page
+          .locator(".nav")
+          .getByRole("link", { name: "Entraînement" })
+          .hover();
+      }
+      await list.getByRole("link", { name }).click();
+      await expect(page).toHaveURL(url);
+      await expect(
+        list.getByRole("link", { name, includeHidden: true }),
+      ).toHaveAttribute("aria-current", "page");
+    }
+  });
+
+  test("la liste « Entraînement » s'utilise au clavier", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Les programmes sont toujours visibles en mobile.");
+    await page.goto("/index.html");
+    const toggle = page.getByRole("button", {
+      name: "Programmes d'entraînement",
+    });
+    const list = page.locator(".nav-programs");
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await list.getByRole("link", { name: "Physique" }).focus();
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("le lien « Mon compte » de l'en-tête ouvre la page Compte", async ({
     page,
   }) => {

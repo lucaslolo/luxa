@@ -23,6 +23,7 @@ const luxaGlobals = {
   LuxaProgramWeekPicker: "readonly",
   LuxaRankLevelUp: "readonly",
   LuxaSessionMode: "readonly",
+  LuxaProgramFocus: "readonly",
   LuxaSessionTracker: "readonly",
   LuxaTrainingCharts: "readonly",
   LuxaTrainingLog: "readonly",

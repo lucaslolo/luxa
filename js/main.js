@@ -65,6 +65,44 @@ document.addEventListener("click", (event) => {
     setMenu(false);
 });
 
+// « Entraînement » : liste déroulante des programmes. Elle s'ouvre au survol de
+// la souris, ou avec son bouton (clavier, écran tactile). Dans le menu mobile,
+// les programmes sont toujours visibles.
+const navGroup = document.querySelector(".nav-group");
+const navGroupToggle = navGroup?.querySelector(".nav-group-toggle");
+if (navGroup && navGroupToggle) {
+  const setGroup = (open) => {
+    navGroup.classList.toggle("is-open", open);
+    navGroupToggle.setAttribute("aria-expanded", String(open));
+  };
+  let hovered = false;
+  navGroup.addEventListener("pointerenter", (event) => {
+    if (event.pointerType !== "mouse") return;
+    hovered = true;
+    setGroup(true);
+  });
+  navGroup.addEventListener("pointerleave", () => {
+    if (!hovered) return;
+    hovered = false;
+    setGroup(false);
+  });
+  // Déjà ouverte par le survol : un clic ne la referme pas.
+  navGroupToggle.addEventListener("click", () =>
+    setGroup(hovered || !navGroup.classList.contains("is-open")),
+  );
+  navGroup.addEventListener("focusout", (event) => {
+    if (!hovered && !navGroup.contains(event.relatedTarget)) setGroup(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (!navGroup.contains(event.target)) setGroup(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !navGroup.classList.contains("is-open")) return;
+    if (navGroup.contains(document.activeElement)) navGroupToggle.focus();
+    setGroup(false);
+  });
+}
+
 // Page courante dans la navigation.
 const currentPage = (
   window.location.pathname.split("/").pop() || "index.html"

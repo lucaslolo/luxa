@@ -128,6 +128,8 @@ test.describe("Semi-marathon et marathon", () => {
 
     const results = page.locator("#running-program-results");
     await expect(results).toBeVisible();
+    // Les explications du programme sont repliées.
+    await results.getByText("Comprendre mon programme").click();
     await expect(
       results.getByRole("heading", {
         name: "Plan marathon · objectif 4:00:00",

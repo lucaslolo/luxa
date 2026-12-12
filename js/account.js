@@ -313,7 +313,14 @@
 
   async function pushProfile(profile) {
     // upsert : crée la ligne si le déclencheur d'inscription ne l'a pas fait.
-    await check(client.from("profiles").upsert({ id: state.user.id, ...profileToRow(profile) }));
+    try {
+      await check(client.from("profiles").upsert({ id: state.user.id, ...profileToRow(profile) }));
+    } catch (error) {
+      // Objectif « Augmenter mes performances » pas encore accepté par la base :
+      // le profil reste sur l'appareil, sans bloquer le reste.
+      if (profile.goal !== "performance" || !/23514|profiles_goal_check/.test(`${error?.code} ${error?.message}`)) throw error;
+      console.warn("Profil non synchronisé : exécute supabase/migrations/20261212000000_goal_performance.sql dans Supabase.");
+    }
   }
   async function pushPerformance(data) {
     const row = performanceToRow(data);

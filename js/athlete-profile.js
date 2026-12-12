@@ -9,6 +9,7 @@
       muscle: "Prendre du muscle",
       "perte-gras": "Perdre du gras",
       force: "Gagner en force",
+      performance: "Augmenter mes performances",
       forme: "Remise en forme",
       sante: "Santé et mobilité",
     },

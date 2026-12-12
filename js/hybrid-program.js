@@ -1205,6 +1205,7 @@
         viewedWeek = weekIndex;
       },
     });
+    window.LuxaProgramFocus.arrange(results, weekGrid);
     results.hidden = false;
     return true;
   }

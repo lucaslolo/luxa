@@ -88,6 +88,8 @@
       questionnaire.forEach((element) => {
         element.hidden = Boolean(active);
       });
+      // Page d'un programme d'entraînement : l'essentiel d'abord.
+      window.LuxaProgramFocus?.layout(Boolean(active));
       bar.hidden = !active;
       bar.replaceChildren();
       if (!active) return;
@@ -155,14 +157,16 @@
     ["luxafit:profilechange", "luxafit:performancechange"].forEach((name) =>
       window.addEventListener(name, () => renderChecklist(Log.activeProgram(program))),
     );
-    // Après la validation : on amène le bandeau à l'écran (le programme est
-    // juste en dessous) et on y place le focus pour les lecteurs d'écran.
+    // Après la validation : on amène la prochaine séance à l'écran (à défaut,
+    // le bandeau) et on y place le focus pour les lecteurs d'écran.
     function reveal() {
       if (bar.hidden) return;
-      bar.tabIndex = -1;
-      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      bar.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
-      bar.focus({ preventScroll: true });
+      const target = document.querySelector("[data-program-today]") ?? bar;
+      target.tabIndex = -1;
+      // Sans animation : la page vient d'être réorganisée, et Safari
+      // interrompt alors un défilement progressif.
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+      target.focus({ preventScroll: true });
     }
 
     return Object.freeze({ isActive, render, reveal });

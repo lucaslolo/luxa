@@ -52,7 +52,17 @@
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
-        <a href="training.html">Entraînement</a>
+        <div class="nav-group">
+          <a href="training.html">Entraînement</a>
+          <button class="nav-group-toggle" type="button" aria-label="Programmes d'entraînement" aria-expanded="false" aria-controls="menu-programmes"></button>
+          <div class="nav-programs" id="menu-programmes">
+            <a href="physique.html">Physique</a>
+            <a href="force.html">Force SBD</a>
+            <a href="hyrox.html">HYROX</a>
+            <a href="course.html">Course à pied</a>
+            <a href="hybride.html">Hybride</a>
+          </div>
+        </div>
         <a href="nutrition.html">Nutrition</a>
         <a href="mentalite.html">Mentalité</a>
         <a class="nav-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Mon Dashboard</a>

@@ -989,6 +989,7 @@
         viewedWeek = weekIndex;
       },
     });
+    window.LuxaProgramFocus.arrange(results, weekGrid);
   }
 
   // ---------- Données de performance ----------
