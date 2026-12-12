@@ -37,6 +37,8 @@
       deadlift: "Soulevé de terre tempo (3 s à la descente)",
     },
   };
+  const WARMUP =
+    "Échauffement 8 à 10 min : cardio léger, mobilité, puis montée en charge sur le premier mouvement (50 %, 70 %, 85 % de la charge de travail).";
   const ROLE_LABELS = { heavy: "Lourd", volume: "Volume", technique: "Technique" };
 
   const levels = {
@@ -582,11 +584,17 @@
           createTextElement(
             "p",
             "custom-session-warmup",
-            "Échauffement 8 à 10 min : cardio léger, mobilité, puis montée en charge sur le premier mouvement (50 %, 70 %, 85 % de la charge de travail).",
+            WARMUP,
           ),
           sessionTable(`SBD semaine ${weekIndex + 1}, ${session.day}`, session.rows),
         );
         if (Tracker) {
+          const items = session.rows.map((row) => ({
+            key: row.key,
+            label: `${row.name.replace(/^(Renforcement|Priorité) · /, "")} · ${row.dose.startsWith("Montée") ? row.load : row.dose}${row.target.load && !row.dose.startsWith("Montée") ? ` à ${formatWeight(row.target.load)} kg` : ""}`,
+            kind: row.kind || "strength",
+            target: row.target,
+          }));
           block.append(
             Tracker.create({
               program: "sbd",
@@ -594,12 +602,18 @@
               week: weekIndex,
               day: dayIndex,
               title: `SBD · semaine ${weekIndex + 1} · ${session.day.toLowerCase()}`,
-              items: session.rows.map((row) => ({
-                key: row.key,
-                label: `${row.name.replace(/^(Renforcement|Priorité) · /, "")} · ${row.dose.startsWith("Montée") ? row.load : row.dose}${row.target.load && !row.dose.startsWith("Montée") ? ` à ${formatWeight(row.target.load)} kg` : ""}`,
-                kind: row.kind || "strength",
-                target: row.target,
+              items,
+              // Repos du mode séance : 3 min sur les mouvements principaux,
+              // 90 s en renforcement.
+              steps: session.rows.map((row, index) => ({
+                name: row.name,
+                dose: row.dose,
+                detail: `${row.load} · ${row.effort}`,
+                rest: row.className?.includes("accessory") ? "90 s" : "3 min",
+                note: row.note,
+                item: items[index],
               })),
+              intro: WARMUP,
             }),
           );
         }

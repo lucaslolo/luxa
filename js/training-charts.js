@@ -61,6 +61,31 @@
       .filter((point) => Number.isFinite(point.value));
   }
 
+  // Physique : charge utilisée, pour les 4 exercices les plus souvent notés.
+  function loadSeries() {
+    const byExercise = new Map();
+    Log.list("physique").forEach(({ date, items }) =>
+      items.forEach((item) => {
+        if (item.kind !== "strength" || !item.actual.load) return;
+        const entry = byExercise.get(item.key) ?? { points: [] };
+        entry.name = item.label.split(" · ")[0];
+        entry.points.push({ date, value: item.actual.load });
+        byExercise.set(item.key, entry);
+      }),
+    );
+    return [...byExercise.entries()]
+      .sort(([, a], [, b]) => b.points.length - a.points.length)
+      .slice(0, 4)
+      .map(([key, { name, points }]) => ({
+        key: `load-${key}`,
+        title: `${name} · charge utilisée`,
+        unit: "Charge",
+        format: kg,
+        lowerIsBetter: false,
+        points: daily(points, (a, b) => a > b),
+      }));
+  }
+
   // Séries qui ont au moins deux points. `program` : seulement celles que ce
   // programme alimente (toutes sinon).
   function series(program = null) {
@@ -73,6 +98,7 @@
     RUNS.filter(({ items }) => !program || items.some(([source]) => source === program)).forEach(({ key, title, items }) =>
       list.push({ key, title, format: pace, lowerIsBetter: true, points: daily(runPoints(items), (a, b) => a < b) }),
     );
+    if (!program || program === "physique") list.push(...loadSeries());
     return list.filter((entry) => entry.points.length >= 2);
   }
 
@@ -148,7 +174,7 @@
     return figure;
   }
 
-  function lineChart({ title, points, format, lowerIsBetter }) {
+  function lineChart({ title, points, format, lowerIsBetter, unit }) {
     const values = points.map((point) => point.value);
     const low = Math.min(...values);
     const high = Math.max(...values);
@@ -175,7 +201,7 @@
       title,
       points,
       format,
-      headings: ["Date", lowerIsBetter ? "Allure" : "1RM estimé"],
+      headings: ["Date", unit ?? (lowerIsBetter ? "Allure" : "1RM estimé")],
       dateLabel: (point) => shortDate(point.date),
       resting: `${format(last.value)} · ${change} depuis le ${shortDate(first.date)}`,
       description: `de ${format(first.value)} le ${shortDate(first.date)} à ${format(last.value)} le ${shortDate(last.date)}${lowerIsBetter ? ". Vers le haut : plus rapide" : ""}.`,

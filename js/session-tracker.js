@@ -219,7 +219,10 @@
   // Crée le bloc de validation d'une séance.
   //   config.program, config.plan, config.week, config.day : identité de la séance
   //   config.title : nom affiché dans le journal
-  //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel? }]
+  //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel?, logLoad? }]
+  //     logLoad : la charge est demandée même si l'objectif est atteint (Physique)
+  //   config.steps, config.intro (facultatifs) : déroulé du mode séance
+  //     (js/session-mode.js), [{ name, dose, detail, rest, note, item }]
   //   config.feel : false pour ne pas demander le ressenti (Mentalité)
   //   config.texts (facultatif) : libellés propres au programme (Mentalité :
   //   « Valider ma semaine ») : { open, edit, submit, hint, saved, done }
@@ -269,13 +272,32 @@
       if (details.open) ensureForm();
     });
 
-    function buildForm() {
+    // Mode séance : proposé tant que la séance n'est pas validée. Le bouton
+    // précède le bloc de validation.
+    const Mode = window.LuxaSessionMode;
+    const steps = config.steps ?? [];
+    const launch = !saved && Mode?.isUseful(steps) ? el("button", "btn btn-outline session-tracker-launch") : null;
+    if (launch) {
+      const label = () => {
+        launch.textContent = Mode.hasDraft(id) ? "Reprendre ma séance" : "Lancer ma séance";
+      };
+      launch.type = "button";
+      label();
+      launch.addEventListener("click", () =>
+        Mode.open({ id, title, intro: config.intro, steps, buildForm: (results, onSaved) => buildForm({ results, onSaved }), onClose: label }),
+      );
+    }
+
+    // `draft` : résultats du mode séance ({ results, onSaved }), absent quand
+    // le formulaire est ouvert directement.
+    function buildForm(draft = null) {
       const form = el("form", "session-tracker-form");
       form.noValidate = true;
       form.append(el("p", "field-hint", texts.hint));
       const list = el("ul", "session-tracker-list");
       const rows = items.map((item, index) => {
-        const previous = saved?.items.find((entry) => entry.key === item.key) || null;
+        const played = draft?.results.get(item.key) ?? null;
+        const previous = played ?? saved?.items.find((entry) => entry.key === item.key) ?? null;
         const li = el("li", "session-tracker-item");
         uid += 1;
         const checkId = `session-tracker-check-${uid}`;
@@ -294,12 +316,14 @@
         // La vitesse de course reste visible ; les autres champs n'apparaissent
         // qu'en cas d'objectif manqué.
         const sync = () => {
-          actual.hidden = !fields.length || (item.kind !== "run" && check.checked);
+          actual.hidden = !fields.length || (item.kind !== "run" && !item.logLoad && check.checked);
+          // Objectif atteint : seule la charge reste à noter.
+          if (item.logLoad) fields[0].hidden = check.checked;
         };
         check.addEventListener("change", sync);
         sync();
         list.append(li);
-        return { item, check, actual, index };
+        return { item, check, actual, index, skipped: played?.skipped === true };
       });
       form.append(list);
       const feelBox = config.feel === false ? null : buildFeel(saved);
@@ -327,13 +351,15 @@
       form.addEventListener("submit", (event) => {
         event.preventDefault();
         const results = [];
-        for (const { item, check, actual } of rows) {
+        for (const { item, check, actual, skipped } of rows) {
           const value = (name) => {
             const input = actual.querySelector(`[name="${name}"]`);
             return input instanceof HTMLInputElement ? input.value.trim() : "";
           };
           const entry = { key: item.key, label: item.label, kind: item.kind, done: check.checked, target: item.target, actual: {} };
-          if (item.kind === "strength" && !check.checked) {
+          // Exercice passé pendant le mode séance : rien à indiquer.
+          const empty = skipped && !check.checked;
+          if (item.kind === "strength" && !check.checked && !(empty && value("reps") === "")) {
             const reps = Number(value("reps"));
             if (value("reps") === "" || !Number.isInteger(reps) || reps < 0 || reps > 200) {
               status.textContent = `${item.label} : indique le nombre de répétitions réussies par série.`;
@@ -342,8 +368,19 @@
               return;
             }
             entry.actual.reps = reps;
+          }
+          if (item.kind === "strength") {
             const load = Number(value("load"));
-            if (value("load") !== "" && Number.isFinite(load) && load > 0) entry.actual.load = load;
+            if (item.logLoad && !(load >= 0 && load <= 1000)) {
+              status.textContent = `${item.label} : la charge doit être comprise entre 0,5 et 1000 kg.`;
+              status.dataset.state = "error";
+              actual.querySelector('[name="load"]')?.focus();
+              return;
+            }
+            // Objectif atteint : la charge n'est notée que si elle est demandée
+            // ou plus lourde que prévu (mode séance). Rien pour un exercice passé.
+            const useful = item.logLoad || !check.checked || load > item.target.load;
+            if (useful && load > 0 && !(empty && value("reps") === "")) entry.actual.load = load;
           }
           if (item.kind === "run") {
             const unit = actual.querySelector("input[data-unit]:checked")?.value || "pace";
@@ -357,7 +394,7 @@
                 actual.querySelector('[name="pace"]')?.focus();
                 return;
               }
-              if (raw === "" && !check.checked) {
+              if (raw === "" && !check.checked && !empty) {
                 status.textContent = `${item.label} : indique ton allure moyenne réelle.`;
                 status.dataset.state = "error";
                 actual.querySelector('[name="pace"]')?.focus();
@@ -373,7 +410,7 @@
                 actual.querySelector('[name="speed"]')?.focus();
                 return;
               }
-              if (raw === "" && !check.checked) {
+              if (raw === "" && !check.checked && !empty) {
                 status.textContent = `${item.label} : indique ta vitesse moyenne réelle.`;
                 status.dataset.state = "error";
                 actual.querySelector('[name="speed"]')?.focus();
@@ -394,13 +431,13 @@
           }
           if (item.kind === "time" && !check.checked) {
             const seconds = parseClock(value("seconds"));
-            if (!seconds) {
+            if (!seconds && !empty) {
               status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
               status.dataset.state = "error";
               actual.querySelector('[name="seconds"]')?.focus();
               return;
             }
-            entry.actual.seconds = seconds;
+            if (seconds) entry.actual.seconds = seconds;
           }
           results.push(entry);
         }
@@ -416,6 +453,8 @@
             feel: feelBox?.querySelector("[data-feel]:checked")?.value,
             pain: feelBox?.querySelector("[data-pain]")?.checked === true,
           });
+          Mode?.discard(id);
+          draft?.onSaved();
           const done = results.filter((entry) => entry.done).length;
           const verdict = verdictOf({ items: results });
           announce(
@@ -438,6 +477,11 @@
       pendingFocus = null;
       details.dataset.justSaved = "true";
       window.requestAnimationFrame(() => summary.focus());
+    }
+    if (launch) {
+      const block = document.createDocumentFragment();
+      block.append(launch, details);
+      return block;
     }
     return details;
   }

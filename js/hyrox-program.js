@@ -954,6 +954,8 @@
               day,
               title: `HYROX · semaine ${index + 1} · jour ${day + 1}`,
               items: items.length ? items : [{ key: `hyrox-${session.name.toLowerCase()}`, label: `${session.name} · séance complète`, kind: "check", target: {} }],
+              steps: session.rows.map((row) => ({ name: row.name, dose: row.dose, detail: row.intensity, rest: row.rest, note: row.note, item: row.track })),
+              intro: session.intro,
             }),
           );
         }

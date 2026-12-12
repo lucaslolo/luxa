@@ -327,6 +327,33 @@
     return node;
   };
 
+  // ---- Charges ---------------------------------------------------------------
+  // Sans charge à noter : entraînement à la maison, élastiques, poids du corps.
+  const UNLOADED = ["chair-stand", "single-leg-bridge"];
+  const hasLoad = (exercise, profile) => profile.equipment !== "maison" && !exercise.id.startsWith("band-") && !UNLOADED.includes(exercise.id);
+  const formatKg = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
+  const roundLoad = (value) => Math.max(0.5, Math.round(value * 2) / 2);
+
+  // Charge conseillée d'après les dernières séances : { last, load }, null tant
+  // qu'aucune charge n'est notée. Elle monte quand le haut de la fourchette a
+  // été réussi à cette charge sans séance dure ni douleur depuis (jamais en
+  // semaine allégée), et baisse de 7,5 % après 2 échecs de suite.
+  function suggestLoad(exercise, base, light, failStreak) {
+    const history = Log.itemHistory("physique", exercise.id).filter((entry) => entry.done || entry.actual.reps !== undefined);
+    const last = history.findLast((entry) => entry.actual.load)?.actual.load;
+    if (!last) return null;
+    if (failStreak >= 2) return { last, load: roundLoad(last * 0.925) };
+    let earned = false;
+    for (const entry of [...history].reverse()) {
+      if (!entry.done || entry.pain || Log.FEELS[entry.feel] >= 3 || (entry.actual.load && entry.actual.load !== last)) break;
+      if (entry.actual.load && entry.target.reps >= base.high) {
+        earned = true;
+        break;
+      }
+    }
+    return { last, load: earned && !light ? roundLoad(last + (exercise.type === "compound" ? 2.5 : 1)) : last };
+  }
+
   // Adapte la prescription d'un exercice aux séances déjà validées : objectif
   // manqué → on vise une répétition de plus que la dernière fois ; manqué deux
   // fois → série retirée et charge à baisser ; haut de fourchette atteint →
@@ -336,21 +363,30 @@
     const adjustment = Log.strengthAdjustment("physique", exercise.id);
     const { last, failStreak } = adjustment;
     if (!last) return { values, note: "" };
+    const suggestion = suggestLoad(exercise, base, WEEKS[weekIndex].deload || Log.isLight(active, cycle.plan, weekIndex), failStreak);
+    if (suggestion) values = { ...values, load: suggestion.load };
+    const at = suggestion ? ` à ${formatKg(suggestion.last)}` : "";
     if (failStreak >= 2) {
       return {
         values: { ...values, sets: Math.max(1, values.sets - 1), reps: base.low },
-        note: "Manqué 2 fois de suite : baisse la charge de 5 à 10 % et une série en moins.",
+        note: suggestion
+          ? `Manqué 2 fois de suite${at} : charge baissée à ${formatKg(suggestion.load)} et une série en moins.`
+          : "Manqué 2 fois de suite : baisse la charge de 5 à 10 % et une série en moins.",
       };
     }
     if (!last.done && last.actual.reps !== undefined) {
       const reps = Math.max(base.low, Math.min(values.reps, last.actual.reps + 1));
       return {
         values: { ...values, reps },
-        note: `Dernière fois : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}. Même charge, vise ${reps}.`,
+        note: `Dernière fois : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}${at}. Même charge, vise ${reps}.`,
       };
     }
     if (last.done && last.pain) return { values, note: "Douleur signalée la dernière fois : garde ou baisse la charge, et change d'exercice si elle revient." };
     if (last.done && Log.FEELS[last.feel] >= 3) return { values, note: "Dernière séance dure : garde la même charge." };
+    if (suggestion) {
+      const { last: known, load } = suggestion;
+      return { values, note: load > known ? `Haut de fourchette réussi${at} : passe à ${formatKg(load)}.` : `Dernière charge : ${formatKg(known)}.` };
+    }
     if (last.done && last.target.reps >= base.high) {
       return { values, note: "Haut de fourchette réussi : ajoute 2,5 kg (1 à 2 kg en isolation)." };
     }
@@ -364,24 +400,38 @@
       if (["compound", "isolation"].includes(exercise.type)) {
         const base = prescription(exercise, profile, flags, weekIndex);
         const adapted = adapt(exercise, base, weekValues(base, weekIndex, priority), weekIndex);
-        return { exercise, priority, base, values: adapted.values, note: adapted.note };
+        return { exercise, priority, base, values: adapted.values, note: adapted.note, logLoad: hasLoad(exercise, profile) };
       }
       return { exercise, priority, timed: timedPrescription(exercise, profile, flags), note: "" };
     });
   }
+
+  const dose = ({ sets, reps, load }) => `${sets} × ${reps}${load ? ` à ${formatKg(load)}` : ""}`;
 
   function trackerItems(rows) {
     return rows.map((row) =>
       row.values
         ? {
             key: row.exercise.id,
-            label: `${row.exercise.name} · ${row.values.sets} × ${row.values.reps}`,
+            label: `${row.exercise.name} · ${dose(row.values)}`,
             kind: "strength",
-            target: { sets: row.values.sets, reps: row.values.reps, rir: row.values.rir },
+            logLoad: row.logLoad,
+            target: { sets: row.values.sets, reps: row.values.reps, rir: row.values.rir, ...(row.values.load ? { load: row.values.load } : {}) },
           }
         : { key: row.exercise.id, label: `${row.exercise.name} · ${row.timed.text}`, kind: "check", target: {} },
     );
   }
+
+  // Déroulé du mode séance, dans l'ordre du tableau.
+  const modeSteps = (rows, items) =>
+    rows.map(({ exercise, base, values, timed, note }, index) => ({
+      name: exercise.name,
+      dose: values ? dose(values) : timed.text,
+      detail: values ? `${values.rir} reps en réserve` : timed.effort,
+      rest: values ? base.rest : timed.rest,
+      note,
+      item: items[index],
+    }));
 
   function renderTable(session, rows, weekIndex) {
     const wrap = el("div", "sbd-table-wrap");
@@ -410,7 +460,7 @@
 
       if (values) {
         cells.push(
-          [`${values.sets} × ${values.reps}`, headings[1]],
+          [dose(values), headings[1]],
           [base.rest, headings[2]],
           [`${values.rir} reps en réserve`, headings[3]],
         );
@@ -484,7 +534,7 @@
       "Tempo : descente contrôlée en 2–3 secondes, pas de rebond, montée franche. Une répétition « trichée » ne compte pas.",
       "Répétitions en réserve (RIR) : arrête la série quand il t'en reste le nombre indiqué en vrai, pas par fatigue mentale.",
       "Repos : respecte celui indiqué pour chaque exercice ; plus long sur les mouvements de base, plus court sur l'isolation.",
-      "Note tes charges et tes répétitions à chaque séance : c'est la base pour décider quand augmenter.",
+      "Note ta charge à chaque séance : le programme te rappelle la dernière et te propose la suivante.",
     ].forEach((text) => rules.append(el("li", "", text)));
     method.append(rules);
     const infos = [method];
@@ -532,6 +582,7 @@
           renderTable(session, rows, weekIndex),
         );
         if (Tracker) {
+          const items = trackerItems(rows);
           block.append(
             Tracker.create({
               program: "physique",
@@ -539,7 +590,16 @@
               week: weekIndex,
               day: index,
               title: `Physique · semaine ${weekIndex + 1} · jour ${index + 1}`,
-              items: trackerItems(rows),
+              items,
+              steps: modeSteps(rows, items),
+              intro: warmup(flags),
+              ...(rows.some((row) => row.logLoad)
+                ? {
+                    texts: {
+                      hint: "Coche chaque objectif atteint et note ta charge, toujours de la même façon (par haltère ou au total). Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
+                    },
+                  }
+                : {}),
             }),
           );
         }

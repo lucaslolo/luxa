@@ -408,7 +408,9 @@
     const { target, actual } = item;
     if (!target.reps) return null;
     if (item.done) {
-      const ratio = DONE_RATIOS[item.feel] ?? 1.01;
+      // Réussi plus lourd que prévu (mode séance) : la charge suit.
+      const heavier = actual.load && target.load ? Math.max(1, actual.load / target.load) : 1;
+      const ratio = (DONE_RATIOS[item.feel] ?? 1.01) * heavier;
       return item.pain ? Math.min(1, ratio) : ratio;
     }
     const load = actual.load || target.load;
@@ -443,7 +445,8 @@
   // Ajustement des charges d'un exercice à partir des 3 dernières séances.
   // Renvoie { factor, samples, lastFailed, failStreak, last }.
   function strengthAdjustment(program, key, plan) {
-    const history = itemHistory(program, key, plan).filter((item) => item.kind === "strength");
+    // Un exercice passé (mode séance) n'est ni réussi ni manqué.
+    const history = itemHistory(program, key, plan).filter((item) => item.kind === "strength" && (item.done || item.actual.reps !== undefined));
     const ratios = history.map(strengthRatio).filter((value) => value !== null);
     const recent = ratios.slice(-3);
     let failStreak = 0;
@@ -582,7 +585,7 @@
     return ["sbd", "hyrox", "hybrid"]
       .flatMap((program) => itemHistory(program, liftKey))
       .map((item) => {
-        const load = item.done ? item.target.load : item.actual.load || item.target.load;
+        const load = item.actual.load || item.target.load;
         const reps = item.done ? item.target.reps : item.actual.reps;
         const reserve = item.done ? item.target.rir || 0 : 0;
         return { date: item.date, value: estimateOneRepMax(load, reps, reserve) };

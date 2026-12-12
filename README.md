@@ -88,8 +88,25 @@ Le site conseille, le membre décide : rien n'est allégé ni augmenté sans un 
 - **Régularité** : moins de 70 % des séances prévues. Conseil : ne pas rattraper, reprendre le plan là où il en est.
 - **Séances manquées** (3 derniers jours) : une séance dure se rattrape au plus 2 jours après, un jour sans séance, et jamais la veille d'une séance dure. Une séance facile ne se rattrape pas.
 - **Accueil membre** : semaine en cours, régularité (séances validées sur séances prévues, semaines terminées), objectifs atteints, ressenti moyen, bilan, prévision et courbes. La **prévision** est la projection de l'analyse de faisabilité, dont le gain est multiplié par la régularité : ce n'est pas une garantie.
-- **Courbes** (accueil et Dashboard, `js/training-charts.js`) : séances par semaine, 1RM estimé par mouvement, allures VMA, seuil et intervalles HYROX. Une courbe ne mélange jamais deux types de séance.
+- **Courbes** (accueil et Dashboard, `js/training-charts.js`) : séances par semaine, 1RM estimé par mouvement, allures VMA, seuil et intervalles HYROX, charge utilisée en Physique (4 exercices les plus notés). Une courbe ne mélange jamais deux types de séance.
 - **Données** : tout est dans le journal (`luxa-fit-training-log-v1`), sans migration. La douleur est une donnée de santé : elle reste sur l'appareil et dans le compte.
+
+### Charges dans Physique (js/physique-program.js)
+
+La charge utilisée se note à la validation, même quand l'objectif est atteint (sans obligation ; jamais demandée à la maison, aux élastiques ou au poids du corps). La séance suivante affiche la charge conseillée :
+
+- **Haut de la fourchette réussi** : +2,5 kg sur un mouvement de base, +1 kg en isolation. Jamais en semaine allégée : la hausse est reportée à la semaine suivante.
+- **Réussi avant le haut de la fourchette, séance dure, douleur ou objectif manqué une fois** : même charge.
+- **Manqué 2 fois de suite** : −7,5 % et une série en moins.
+
+### Mode séance (js/session-mode.js)
+
+« Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.
+
+- À la fin, le formulaire de validation est rempli d'avance et reste modifiable. Un objectif est atteint si toutes les séries sont validées avec les répétitions prévues, sans baisser la charge calculée par le programme. Sinon, les répétitions retenues sont la moyenne sur les séries prévues.
+- Un exercice passé est enregistré comme non atteint, sans répétitions : il ne fait pas baisser les charges.
+- En Force, HYROX et Hybride, une séance réussie plus lourd que prévu fait monter les charges suivantes.
+- La séance en cours est gardée dans l'onglet (`sessionStorage`) jusqu'à l'enregistrement ou la déconnexion.
 
 ### Nutrition (js/nutrition-science.js, js/meal-library.js)
 

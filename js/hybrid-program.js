@@ -1170,6 +1170,8 @@
               day: 2 * dayIndex + part,
               title: `Hybride · semaine ${weekIndex + 1} · jour ${dayIndex + 1}${moment ? ` · ${moment}` : ""}`,
               items: session.rows.filter((row) => row.track).map((row) => row.track),
+              steps: session.rows.map((row) => ({ name: row.name, dose: row.dose, detail: row.intensity, rest: row.rest, note: row.note, item: row.track })),
+              intro: session.intro,
             }),
           );
           block.append(slot);
