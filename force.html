@@ -125,9 +125,9 @@
             <b>Pour qui</b>
             <p>
               Tu veux faire monter ton squat, ton développé couché et ton
-              soulevé de terre : 3 séances par semaine si tu débutes, 4 si tu
-              es intermédiaire ou avancé, avec un nombre de séries dosé selon
-              ton rang Force.
+              soulevé de terre, de 2 à 5 séances par semaine. Tu choisis ton
+              rythme et tes jours de repos ; « En douceur » se suit même sans
+              connaître tes 1RM.
             </p>
           </article>
           <article class="lesson-card">
@@ -206,6 +206,7 @@
             >
           </div>
           <div class="dashboard-form sbd-program-form" data-program-questionnaire>
+            <div data-program-rhythm></div>
             <fieldset class="performance-fieldset">
               <legend>Niveau <span>FORMAT DU BLOC</span></legend>
               <label class="performance-field" for="sbd-level">
@@ -216,12 +217,12 @@
                   name="level"
                   required
                 >
-                  <option value="beginner">Débutant · 3 séances par semaine</option>
-                  <option value="expert">Intermédiaire et avancé · 4 séances par semaine</option>
+                  <option value="beginner">Débutant</option>
+                  <option value="expert">Intermédiaire et avancé</option>
                 </select>
               </label>
             </fieldset>
-            <fieldset class="performance-fieldset">
+            <fieldset class="performance-fieldset" data-sbd-goal-fields>
               <legend>Mon objectif <span>FACULTATIF · BARRE VISÉE</span></legend>
               <div class="performance-input-grid">
                 <label class="performance-field" for="sbd-goal-squat">
@@ -260,7 +261,8 @@
               <p>
                 Les records peuvent uniquement être modifiés dans le Dashboard.
                 Une fois validé, le bloc est enregistré : pour en créer un
-                autre, il faudra d&#39;abord l&#39;abandonner.
+                autre, il faudra d&#39;abord l&#39;abandonner. Tes jours de
+                repos restent modifiables.
               </p>
               <button
                 class="btn btn-primary"
@@ -614,6 +616,7 @@
     <script src="js/session-tracker.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-focus.js"></script>
+    <script src="js/program-rhythm.js"></script>
     <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>

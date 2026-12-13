@@ -266,5 +266,12 @@ test("HYROX : un Bronze qui vise Chad garde un volume de Bronze", async ({
   await expect(results).toContainText(
     "Volume dosé pour ton rang HYROX Bronze : 4 séances par semaine",
   );
-  await byRank(page, "hyrox", () => trackers(firstWeek(page)).count());
+  // Le rang dose les séances ; leur nombre reste celui du questionnaire.
+  await byRank(page, "hyrox", async () => {
+    const interval = await firstWeek(page)
+      .locator("tr", { hasText: "Intervalles" })
+      .textContent();
+    return Number(interval.match(/(\d+) × /)[1]);
+  });
+  await expect(trackers(firstWeek(page))).toHaveCount(4);
 });

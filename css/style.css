@@ -9008,3 +9008,180 @@ body[class] .text-panel h2 em {
   color: var(--lime);
   font-weight: 700;
 }
+
+/* Rythme, séances et jours de repos (js/program-rhythm.js) : questionnaire des
+   cinq programmes d'entraînement et bandeau du programme validé. */
+.program-questionnaire,
+.program-rhythm {
+  display: grid;
+  gap: 0;
+  margin-top: 24px;
+}
+
+.sbd-program-form > .program-rhythm {
+  margin-top: 0;
+}
+
+/* Questionnaires larges : même largeur que les autres blocs. */
+.program-questionnaire > .program-rhythm,
+.hyrox-program-questionnaire > :is(.program-rhythm, .performance-fieldset) {
+  max-width: 760px;
+}
+
+/* Le filet d'un bloc ne touche pas le titre du suivant. */
+.program-rhythm .performance-fieldset + .performance-fieldset,
+.program-rhythm + .performance-fieldset {
+  margin-top: 22px;
+  padding-top: 0;
+}
+
+.performance-fieldset[hidden],
+.rest-editor-panel[hidden],
+.rest-editor .btn[hidden] {
+  display: none;
+}
+
+.rhythm-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.rhythm-option {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid #343a2b;
+  background: #090b08;
+  cursor: pointer;
+}
+
+.rhythm-option:hover {
+  border-color: #5b654a;
+}
+
+.rhythm-option:has(input:checked) {
+  border-color: var(--lime);
+  background: #c9ff000b;
+}
+
+.rhythm-option:has(input:focus-visible),
+.rest-day:has(input:focus-visible) {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.rhythm-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--lime);
+  outline: none;
+}
+
+.rhythm-option-text {
+  display: grid;
+  gap: 4px;
+}
+
+.rhythm-option-text strong {
+  color: var(--white);
+  font-size: 15px;
+}
+
+.rhythm-option-text small {
+  color: #a3a99b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.rest-days {
+  margin-top: 18px;
+}
+
+.rest-days-title {
+  margin: 0 0 8px;
+  color: #a6ad9e;
+  font-size: 12px;
+}
+
+.rest-days-list {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 560px;
+}
+
+.rest-day {
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid #343a2b;
+  background: #090b08;
+  color: #b9c0ae;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rest-day span::first-letter {
+  text-transform: uppercase;
+}
+
+.rest-day span {
+  display: inline-block;
+}
+
+.rest-day:hover {
+  border-color: #5b654a;
+}
+
+.rest-day:has(input:checked) {
+  border-color: var(--lime);
+  background: var(--lime);
+  color: #090a06;
+}
+
+/* La case garde toute la surface du jour : facile à toucher. */
+.rest-day input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rest-days .field-hint {
+  color: #a3a99b;
+  font-size: 12px;
+}
+
+.rest-days-summary {
+  margin: 10px 0 0;
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rest-days-summary[data-state="error"] {
+  color: #ff9076;
+}
+
+.rest-editor,
+.rest-editor-panel {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  width: 100%;
+}
+
+.rest-editor .rest-days {
+  width: 100%;
+  margin-top: 0;
+}

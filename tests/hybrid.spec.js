@@ -1017,7 +1017,8 @@ test.describe("Programme hybride : corrections", () => {
     page,
   }) => {
     await page.goto("/hybride.html");
-    await validateHybrid(page, { rank: "chad", days: 26 });
+    // La course tombe le dernier jour de la dernière semaine : 3 × 7 + 6 jours.
+    await validateHybrid(page, { rank: "chad", days: 27 });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
     await expect(cards).toHaveCount(4);
     const week2 = cards.nth(1);

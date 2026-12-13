@@ -125,8 +125,8 @@
             <b>Pour qui</b>
             <p>
               Tu as une course HYROX datée et un chrono de course à pied à
-              battre, et tu peux t&#39;entraîner six jours par semaine : de 7 à
-              12 séances selon ton rang.
+              battre. Tu t&#39;entraînes de trois à six jours par semaine, une ou
+              deux fois par jour, au rythme que tu choisis.
             </p>
           </article>
           <article class="lesson-card">
@@ -152,10 +152,10 @@
         <h2>Course et salle,<br /><em>jusqu'à ta course.</em></h2>
         <p class="detail-body">
           Ce programme combine la course et la salle, de maintenant jusqu'à ta
-          course HYROX. Ton rang (le plus bas entre Course et HYROX) fixe le
-          volume : de 7 séances par semaine pour un Bronze à 12 pour un
-          Champion. Les jours à deux séances, cours le matin et va en salle le
-          soir. Il part
+          course HYROX. Tu choisis ton rythme, tes jours d'entraînement (3 à 6),
+          tes jours de repos, et une ou deux séances par jour. Ton rang (le plus
+          bas entre Course et HYROX) dose le volume. Les jours à deux séances,
+          cours le matin et va en salle le soir. Il part
           de ton temps HYROX visé, de la distance et du chrono de course que tu
           veux atteindre, puis il s'adapte à chaque séance validée. Les charges
           et les allures s'appuient sur tes repères du Dashboard.
@@ -163,6 +163,17 @@
         <div data-profile-notice data-profile-context="hybride"></div>
         <div data-program-checklist hidden></div>
         <div class="hyrox-program-questionnaire" data-program-questionnaire>
+          <div data-program-rhythm></div>
+          <fieldset class="performance-fieldset">
+            <legend>Mes journées</legend>
+            <label class="performance-field" for="hybrid-per-day">
+              Séances par jour
+              <select class="sbd-level-select" id="hybrid-per-day" data-hybrid-per-day>
+                <option value="2">Jusqu'à deux : course le matin, salle le soir</option>
+                <option value="1">Une seule</option>
+              </select>
+            </label>
+          </fieldset>
           <fieldset class="hyrox-profile-controls hyrox-program-profile">
             <legend>Ma course HYROX</legend>
             <div class="hyrox-profile-grid">
@@ -229,7 +240,8 @@
           <div class="dashboard-form-footer hyrox-validate-footer">
             <p>
               Une fois validé, le programme est enregistré : pour en créer un
-              autre, il faudra d&#39;abord l&#39;abandonner.
+              autre, il faudra d&#39;abord l&#39;abandonner. Tes jours de repos
+              restent modifiables.
             </p>
             <button class="btn btn-primary" type="button" data-hybrid-validate>
               Valider mon programme Hybride <span>↗</span>
@@ -249,8 +261,8 @@
           aria-live="polite"
         ></div>
         <p class="small-note sbd-program-note">
-          Ce programme demande un volume très élevé : deux séances par jour,
-          presque tous les jours. Le sommeil et l'alimentation passent avant tout.
+          Au rythme « Performance », ce programme demande un volume très élevé :
+          deux séances par jour, presque tous les jours. Le sommeil et l'alimentation passent avant tout.
           Allège la séance, ou prends un jour de repos, en cas de fatigue qui
           dure ou de douleur, et ne cherche pas à tout rattraper.
         </p>
@@ -404,6 +416,7 @@
     <script src="js/session-tracker.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-focus.js"></script>
+    <script src="js/program-rhythm.js"></script>
     <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>

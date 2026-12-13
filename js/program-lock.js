@@ -143,7 +143,9 @@
         first?.focus();
       });
 
-      bar.append(text, abandon, confirm);
+      // Jours de repos modifiables sans abandonner (js/program-rhythm.js).
+      const restEditor = window.LuxaProgramRhythm?.editor(program);
+      bar.append(text, ...(restEditor ? [restEditor] : []), abandon, confirm);
     }
 
     render();

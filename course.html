@@ -124,8 +124,9 @@
           <article class="lesson-card">
             <b>Pour qui</b>
             <p>
-              Tu vises un chrono à une date, du 5 km au marathon, que tu
-              cours deux fois ou cinq fois par semaine.
+              Tu débutes ou tu reprends : marche et course en alternance, sans
+              chrono. Ou tu vises un chrono à une date, du 5 km au marathon, de
+              deux à six sorties par semaine.
             </p>
           </article>
           <article class="lesson-card">
@@ -150,9 +151,10 @@
         <p class="eyebrow">Ton programme</p>
         <h2>Un plan pour<br /><em>passer un cap.</em></h2>
         <p class="detail-body">
-          Choisis ta distance (5 km, 10 km, semi-marathon ou marathon), ton
-          chrono cible et ta date, puis indique ton volume actuel et tes
-          sorties hebdomadaires. Le plan détaille chaque séance jour par jour,
+          Choisis ton rythme, tes séances et tes jours de repos, puis ta
+          distance (5 km, 10 km, semi-marathon ou marathon), ton chrono cible et
+          ta date. Tu débutes ou tu reprends ? « En douceur » alterne marche et
+          course, sans chrono ni temps visé. Le plan détaille chaque séance jour par jour,
           jusqu&#39;au test ou à la course. Après chaque séance,
           indique ta vitesse réelle : les allures suivantes s&#39;adaptent.
         </p>
@@ -211,7 +213,23 @@
             data-running-form
             data-program-questionnaire
           >
-            <fieldset class="performance-fieldset">
+            <div data-program-rhythm></div>
+            <fieldset class="performance-fieldset" data-running-easy-fields hidden disabled>
+              <legend>Mon point de départ</legend>
+              <label class="performance-field" for="running-start">
+                Aujourd&#39;hui, je peux courir sans m&#39;arrêter
+                <select class="sbd-level-select" id="running-start" name="start" data-running-start>
+                  <option value="0">Moins de 5 minutes, ou je ne sais pas</option>
+                  <option value="4">Environ 5 minutes</option>
+                  <option value="8">Environ 10 minutes ou plus</option>
+                </select>
+              </label>
+              <p class="field-hint">
+                Ni chrono ni temps visé : tu alternes marche et course lente,
+                jusqu&#39;à courir 30 minutes sans t&#39;arrêter.
+              </p>
+            </fieldset>
+            <fieldset class="performance-fieldset" data-running-goal-fields>
               <legend>Mon objectif <span>DISTANCE ET CHRONO</span></legend>
               <div class="performance-input-grid">
                 <label class="performance-field" for="running-distance">
@@ -244,11 +262,11 @@
                 </label>
               </div>
               <p class="field-hint" id="running-goal-hint">
-                Choisis les heures, les minutes puis les secondes. Le chrono actuel vient du Dashboard ; sans record sur
+                Choisis les heures, les minutes puis les secondes. Les allures partent de ton chrono actuel : il vient du Dashboard ; sans record sur
                 la distance, il est estimé depuis tes autres chronos.
               </p>
             </fieldset>
-            <fieldset class="performance-fieldset">
+            <fieldset class="performance-fieldset" data-running-goal-fields>
               <legend>Ma préparation <span>VOLUME ET CALENDRIER</span></legend>
               <div class="performance-input-grid">
                 <label class="performance-field" for="running-weekly-km">
@@ -285,20 +303,6 @@
                     /><span>km</span>
                   </span>
                 </label>
-                <label class="performance-field" for="running-frequency">
-                  Entraînements par semaine
-                  <select
-                    class="sbd-level-select"
-                    id="running-frequency"
-                    name="frequency"
-                    data-running-frequency
-                  >
-                    <option value="2">2 séances</option>
-                    <option value="3" selected>3 séances</option>
-                    <option value="4">4 séances</option>
-                    <option value="5">5 séances</option>
-                  </select>
-                </label>
                 <label class="performance-field" for="running-date">
                   Date du test ou de la course
                   <span class="performance-input-wrap">
@@ -322,10 +326,9 @@
             </fieldset>
             <div class="dashboard-form-footer">
               <p>
-                Les allures sont calculées depuis ton chrono actuel sur la
-                distance choisie ; le plan se termine par le test ou la course.
-                Une fois validé, il est enregistré : pour en créer un autre, il
-                faudra d&#39;abord l&#39;abandonner.
+                Une fois validé, le plan est enregistré : pour en créer un autre,
+                il faudra d&#39;abord l&#39;abandonner. Tes jours de repos
+                restent modifiables.
               </p>
               <button
                 class="btn btn-primary"
@@ -596,6 +599,7 @@
     <script src="js/session-tracker.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-focus.js"></script>
+    <script src="js/program-rhythm.js"></script>
     <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/training-science.js"></script>

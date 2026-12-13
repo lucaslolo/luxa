@@ -25,6 +25,8 @@
   const Goals = window.LuxaGoals;
   const Science = window.LuxaTrainingScience;
   const raceData = window.luxaHyroxRaceData;
+  const Rhythm = window.LuxaProgramRhythm;
+  const perDayInput = document.querySelector("[data-hybrid-per-day]");
   const PERFORMANCE_KEY = "luxa-fit-performance-v1";
   let viewedWeek = null;
   // Vrai pendant l'enregistrement du questionnaire (voir validateButton).
@@ -41,13 +43,14 @@
     !(distanceInput instanceof HTMLSelectElement) ||
     !(runTimeInput instanceof HTMLInputElement) ||
     !(dateInput instanceof HTMLInputElement) ||
+    !(perDayInput instanceof HTMLSelectElement) ||
     !(validateButton instanceof HTMLButtonElement)
   ) {
     throw new Error("Le programme Hybride nécessite son questionnaire, son statut et sa zone de résultats.");
   }
-  if (!Log || !Tracker || !Goals || !Science || !raceData || !window.LuxaProgramLock) {
+  if (!Log || !Tracker || !Goals || !Science || !raceData || !Rhythm || !window.LuxaProgramLock) {
     throw new Error(
-      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures et les splits HYROX.",
+      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures, le rythme et les splits HYROX.",
     );
   }
 
@@ -295,6 +298,12 @@
   // Jour de la course dans la dernière semaine (0 = premier jour) : le samedi
   // d'une semaine qui commencerait un lundi.
   const RACE_DAY = 5;
+  // Jours gardés (index des six jours types) selon le nombre de jours choisi :
+  // les jours durs d'abord, puis la sortie longue, le moteur et le footing.
+  // La dernière semaine garde toujours la veille et le jour de la course.
+  const KEPT_DAYS = { 3: [0, 2, 4], 4: [0, 2, 4, 5], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+  const KEPT_TAPER_DAYS = { ...KEPT_DAYS, 3: [0, 4, 5] };
+  const scheduleFor = (goal, active) => Rhythm.schedule(goal, 3, 24, Rhythm.read(active), RACE_DAY);
   const LOAD_LABELS = { intense: "Intense", modere: "Modéré", facile: "Facile", recup: "Récupération", course: "Course" };
   // Nature du jour : jours 1, 3 et 5 durs (allégés en semaine
   // allégée ou d'affûtage), les autres faciles.
@@ -664,7 +673,10 @@
     const settings = normalizeSettings(active.settings);
     const Coach = window.LuxaProgramCoach;
     const athlete = readProfile();
-    const schedule = Goals.schedule(goal, 3, 24, RACE_DAY);
+    const choice = Rhythm.read(active);
+    const dayCount = choice.sessions ?? 6;
+    const onePerDay = choice.chosen && active.settings.perDay === 1;
+    const schedule = scheduleFor(goal, active);
     currentPlan = schedule.plan;
     // Rang d'une semaine : il peut changer en cours de plan.
     const rankFor = (weekIndex) => {
@@ -675,13 +687,20 @@
     const raceDate = Goals.formatDate(goal.date);
 
     // ----- Cibles : montée linéaire du niveau actuel jusqu'aux temps visés -----
+    // Projection de l'analyse : jamais plus ambitieuse que les temps visés. Elle
+    // sert au mode adapté, et de cible au rythme « En douceur ».
+    const projection = {
+      finalHyrox: Math.round(Math.max(goal.hyroxTime, assessment.hyrox.projected)),
+      finalVdot: Math.round(Math.min(Science.vdot(info.meters, goal.runTime), Science.vdot(info.meters, assessment.running.projected)) * 100) / 100,
+    };
+    const easy = choice.easy;
     const templates = planTemplates(schedule.weeks);
     const progress = planProgress(templates);
     const targetPlan = {
       startHyrox: Goals.parseClock(records.hyrox),
       startVdot: Science.vdot(info.meters, known.seconds),
-      finalHyrox: goal.hyroxTime,
-      finalVdot: Science.vdot(info.meters, goal.runTime),
+      finalHyrox: easy ? projection.finalHyrox : goal.hyroxTime,
+      finalVdot: easy ? projection.finalVdot : Science.vdot(info.meters, goal.runTime),
       // Mode adapté (choix « Adapter le programme ») : { fromWeek, finalHyrox, finalVdot }.
       adapted: settings.adapted
         ? { ...settings.adapted, fromWeek: Math.min(settings.adapted.fromWeek, templates.length - 1) }
@@ -691,18 +710,14 @@
     const vdotGoal = targetPlan.finalVdot;
     const targetsFor = (weekIndex) => weekTargets(weekIndex, progress, targetPlan);
     // Temps visé le jour de course : l'objectif, ou la projection en mode adapté.
-    const raceTarget = targetPlan.adapted ? targetPlan.adapted.finalHyrox : goal.hyroxTime;
+    const raceTarget = targetPlan.adapted ? targetPlan.adapted.finalHyrox : targetPlan.finalHyrox;
 
     // Ça devient trop dur : en mode « cible », l'encadré propose de viser la
     // projection de l'analyse (jamais plus ambitieuse que les temps visés)
     // si les dernières séances s'écartent trop du prévu, et si l'adaptation
     // change vraiment quelque chose.
-    const projection = {
-      finalHyrox: Math.round(Math.max(goal.hyroxTime, assessment.hyrox.projected)),
-      finalVdot: Math.round(Math.min(vdotGoal, Science.vdot(info.meters, assessment.running.projected)) * 100) / 100,
-    };
     const struggle = Log.struggle("hybrid", schedule.plan, settings.keptAt);
-    const canAdapt = projection.finalHyrox > goal.hyroxTime || projection.finalVdot < vdotGoal - 0.01;
+    const canAdapt = !easy && (projection.finalHyrox > goal.hyroxTime || projection.finalVdot < vdotGoal - 0.01);
     currentStruggle =
       !targetPlan.adapted && struggle.tooHard && canAdapt
         ? { plan: schedule.plan, total: struggle.total, from: schedule.current, projection, percent: struggle.ratio !== null && struggle.ratio < 0.95 ? Math.round(struggle.ratio * 100) : null, failed: struggle.failed, considered: struggle.considered }
@@ -711,7 +726,7 @@
     // Avertissement si un des temps visés est « Peu réaliste » : marche par
     // semaine (allure 10 km, chrono HYROX) et date réaliste la plus tardive.
     // Pas en mode adapté : le plan vise alors la projection de l'analyse.
-    if (!targetPlan.adapted && (assessment.hyrox.verdict === "irrealiste" || assessment.running.verdict === "irrealiste")) {
+    if (!targetPlan.adapted && !easy && (assessment.hyrox.verdict === "irrealiste" || assessment.running.verdict === "irrealiste")) {
       const steps = Math.max(1, progress.lastLoad);
       const tenKmPace = (vdot) => Science.predict(vdot, 10000) / 10;
       const dates = [assessment.hyrox.suggestedDate, assessment.running.suggestedDate].filter(Boolean).sort();
@@ -759,7 +774,7 @@
       const label = LIFT_LABELS[key];
       const adjustment = liftAdjust[key];
       const factor = adapted(weekIndex) ? adjustment.factor : 1;
-      const pct = athlete.conservative ? Math.min(percentage, 70) : percentage;
+      const pct = athlete.conservative || easy ? Math.min(percentage, 70) : percentage;
       const oneRepMax = Number(savedRecords()[key]);
       const kg = roundTo((oneRepMax * factor * pct) / 100, 2.5);
       return {
@@ -821,7 +836,7 @@
 
     function weekSessions(weekIndex) {
       const kind = weekKind(templates[weekIndex]);
-      const volumeLevel = RANK_VOLUME[rankFor(weekIndex) ?? "chad"];
+      const volumeLevel = RANK_VOLUME[choice.chosen ? Rhythm.rankFor(choice, rankFor(weekIndex)) : (rankFor(weekIndex) ?? "chad")];
       const eased = isLightWeek(weekIndex);
       const buildIndex = templates.slice(0, weekIndex).filter((template) => weekKind(template) === "build").length;
       // Les plans courts (moins de 5 semaines de charge) s'arrêtent sous le pic.
@@ -841,7 +856,8 @@
       const liftSets = eased ? Coach.lighten(rankSets) : rankSets;
       const heavySets = eased ? 3 : 4;
       // Rangs Bronze à Or : VMA et seuil alternent d'une semaine de charge à l'autre.
-      const thresholdWeek = volumeLevel.alternate && kind === "build" && buildIndex % 2 === 1;
+      // En douceur : jamais de VMA, le seuil suffit.
+      const thresholdWeek = easy || (volumeLevel.alternate && kind === "build" && buildIndex % 2 === 1);
       // Intensité d'une séance dure : « modéré » en semaine allégée ou d'affûtage.
       const hard = light ? "modere" : "intense";
       const footing = (key, minutes, accelerations) => ({
@@ -1035,7 +1051,16 @@
           }] : []),
         ];
       }
-      return { kind, days: [monday, tuesday, wednesday, thursday, friday, saturday] };
+      let days = [monday, tuesday, wednesday, thursday, friday, saturday];
+      if (onePerDay) {
+        // Une séance par jour : course, moteur, force (jambes et chaîne
+        // postérieure en alternance), footing, tours hybrides, sortie longue.
+        const strength = weekIndex % 2 ? wednesday.at(-1) : monday.at(-1);
+        days = [[monday[0]], [tuesday.at(-1)], [strength], [thursday[0]], [friday.at(-1)], [saturday[0]]];
+      }
+      // `types` : jour type de chaque jour gardé (durs : 0, 2 et 4).
+      const types = (kind === "taper" ? KEPT_TAPER_DAYS : KEPT_DAYS)[dayCount] ?? KEPT_DAYS[6];
+      return { kind, days: types.map((type) => days[type]), types };
     }
 
     // ----- En-tête -----
@@ -1057,7 +1082,7 @@
       textElement(
         "p",
         "",
-        `${weekSessions(rankWeek).days.flat().length} séances par semaine, six jours sur sept${rankFor(rankWeek) ? `, dosées pour ton rang ${window.luxaFitPerformance.getRankName(rankFor(rankWeek))} (le plus bas de tes rangs Course et HYROX)` : ""}. Les jours à deux séances : course le matin, salle le soir. VDOT ${known.estimated ? "estimé" : "actuel"} ${decimal(vdotNow)}, VDOT de l'objectif ${decimal(vdotGoal)} : montée régulière de ton niveau actuel jusqu'à ${targetPlan.adapted ? `la projection de l'analyse (programme adapté à partir de la semaine ${targetPlan.adapted.fromWeek + 1}), atteinte` : "tes temps visés, atteints"} à la dernière semaine de charge. Allures de départ : VMA ${pace(startPaces.interval)}, seuil ${pace(startPaces.threshold)}, allure HYROX ${pace(startPaces.hyrox)}, ${easyLabel(startPaces)}.`,
+        `${weekSessions(rankWeek).days.flat().length} séances par semaine, ${["", "", "", "trois", "quatre", "cinq", "six"][dayCount]} jours sur sept${easy ? ", rythme « En douceur » : volume réduit, pas de VMA, charges plafonnées à 70 % et temps atteignables d'après l'analyse" : rankFor(rankWeek) ? `, dosées ${choice.rhythm === "equilibre" && rankFor(rankWeek) !== "bronze" ? "un cran sous" : "pour"} ton rang ${window.luxaFitPerformance.getRankName(rankFor(rankWeek))} (le plus bas de tes rangs Course et HYROX)` : ""}.${onePerDay ? "" : " Les jours à deux séances : course le matin, salle le soir."} VDOT ${known.estimated ? "estimé" : "actuel"} ${decimal(vdotNow)}, VDOT de l'objectif ${decimal(vdotGoal)} : montée régulière de ton niveau actuel jusqu'à ${targetPlan.adapted ? `la projection de l'analyse (programme adapté à partir de la semaine ${targetPlan.adapted.fromWeek + 1}), atteinte` : "tes temps visés, atteints"} à la dernière semaine de charge. Allures de départ : VMA ${pace(startPaces.interval)}, seuil ${pace(startPaces.threshold)}, allure HYROX ${pace(startPaces.hyrox)}, ${easyLabel(startPaces)}.`,
       ),
     );
     const notes = [
@@ -1095,9 +1120,20 @@
       );
     }
     if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
-    results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) }));
+    results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) || easy }));
 
     // ----- Semaines -----
+    // « Jours 1, 3 et 5 durs ; jours 2, 4 et 6 faciles », selon les jours gardés.
+    const dayLine = (types) => {
+      const named = (wanted, word) => {
+        const numbers = types.flatMap((type, index) => ((type % 2 === 0) === wanted ? [index + 1] : []));
+        if (!numbers.length) return "";
+        const many = numbers.length > 1;
+        return `jour${many ? "s" : ""} ${many ? `${numbers.slice(0, -1).join(", ")} et ${numbers.at(-1)}` : numbers[0]} ${word}${many ? "s" : ""}`;
+      };
+      const line = [named(true, "dur"), named(false, "facile")].filter(Boolean).join(" ; ");
+      return line[0].toUpperCase() + line.slice(1);
+    };
     const PHASES = { deload: "Semaine allégée", simulation: "Simulation", taper: "Affûtage · course" };
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
@@ -1115,22 +1151,27 @@
           "sbd-week-meta",
           week.kind === "taper"
             ? "Volume réduit de moitié, rappels d'allure courts, puis la course."
-            : `${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : "Jours 1, 3 et 5 durs ; jours 2, 4 et 6 faciles"} · jour 7 repos complet.`,
+            : `${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : dayLine(week.types)}${dayCount === 6 ? " · jour 7 repos complet" : ` · ${7 - dayCount} jours de repos`}.`,
         ),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
-      const dates = Log.weekDates({ start: schedule.start, weekIndex, offsets: Log.dayOffsets(week.days.length), final: schedule.final });
+      const dates = Rhythm.dates({ choice, start: schedule.start, weekIndex, count: week.days.length, final: schedule.final });
       week.days.forEach((sessions, dayIndex) => {
         const block = document.createElement("section");
-        const easyDay = dayIndex === 3 || dayIndex === 5;
+        const type = week.types[dayIndex];
+        const easyDay = type === 3 || type === 5;
         block.className = `custom-session hybrid-day${easyDay && week.kind !== "taper" ? " is-recovery" : ""}`;
-        const raceDay = week.kind === "taper" && dayIndex === 5;
+        const raceDay = week.kind === "taper" && type === 5;
+        // Activation avancée d'un jour ou plus si la veille est un jour de repos.
+        if (week.kind === "taper" && type === 4 && dates[dayIndex + 1] !== Log.addDaysISO(dates[dayIndex], 1)) {
+          sessions[0].intro = sessions[0].intro.replace("Veille de course", "Dernière séance avant la course");
+        }
         const dayHead = document.createElement("div");
         dayHead.className = "hybrid-day-head";
         dayHead.append(
           textElement("h5", "", `Jour ${dayIndex + 1}${raceDay ? " · Course" : ""}`),
-          textElement("p", "hybrid-day-tag", dayTag(sessions, dayIndex, week.kind)),
+          textElement("p", "hybrid-day-tag", dayTag(sessions, type, week.kind)),
         );
         block.append(dayHead);
         if (dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
@@ -1194,7 +1235,7 @@
         },
         sessions: planned,
         rank: {
-          member: window.luxaFitPerformance.getMemberRanks?.() ? memberRank() : null,
+          member: !easy && window.luxaFitPerformance.getMemberRanks?.() ? memberRank() : null,
           from: Coach.nextWeekStart({ start: schedule.start, current: schedule.current, weeks: templates.length, end: goal.date }),
         },
       }),
@@ -1258,7 +1299,7 @@
       { label: "Ton chrono HYROX", done: () => hasHyrox(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mon chrono HYROX" },
       { label: "Ton profil (âge, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
-    lastStep: "Choisis ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
+    lastStep: "Choisis ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
@@ -1266,8 +1307,23 @@
       // L'objectif faisait partie du programme abandonné.
       if (Goals.load("hybrid")) Goals.clear("hybrid");
       hidePlan();
+      questions.reset();
       fillForm();
       setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau programme.", "info");
+    },
+  });
+
+  // Proposition selon le rythme ; « Une seule » séance par jour en douceur.
+  let lastRhythm = null;
+  const questions = Rhythm.form({
+    counts: [3, 4, 5, 6],
+    suggest: (rhythm) => ({ douceur: 4, equilibre: 5, performance: 6 })[rhythm],
+    countLabel: "Jours d'entraînement par semaine",
+    countWord: "jour",
+    onChange: (rhythm) => {
+      if (rhythm === lastRhythm) return;
+      lastRhythm = rhythm;
+      perDayInput.value = rhythm === "douceur" ? "1" : "2";
     },
   });
 
@@ -1303,7 +1359,9 @@
     // luxafit:goalchange et luxafit:trainingchange, ignorés pendant la
     // validation (le questionnaire n'est pas rempli à nouveau depuis le profil
     // et le plan n'est calculé qu'une fois, ci-dessous).
-    const settings = { division: divisionInput.value, gender: genderInput.value, rank: memberRank() };
+    const answers = questions.values();
+    if (!answers) return;
+    const settings = { division: divisionInput.value, gender: genderInput.value, rank: memberRank(), perDay: Number(perDayInput.value), ...answers };
     let goal;
     validating = true;
     try {
@@ -1321,7 +1379,7 @@
     lock.render();
     if (!renderProgram()) return;
     setStatus(
-      `Programme Hybride validé et enregistré : ${Goals.schedule(goal, 3, 24, RACE_DAY).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
+      `Programme Hybride validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
       "success",
     );
     lock.reveal();

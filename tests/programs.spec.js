@@ -101,7 +101,7 @@ test.describe("Générateurs de programmes", () => {
     await selectDuration(form, "Temps visé", "20:00");
     await form.getByLabel("Kilomètres actuels par semaine").fill("30");
     await form.getByLabel("Sortie la plus longue récente").fill("10");
-    await form.getByLabel("Entraînements par semaine").selectOption("3");
+    await form.getByLabel("Séances par semaine").selectOption("3");
     await form.getByLabel("Date du test ou de la course").fill(inDays(56));
     await form.getByRole("button", { name: /Valider mon plan/ }).click();
 

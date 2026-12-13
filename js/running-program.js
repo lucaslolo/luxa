@@ -7,11 +7,14 @@
   const goalTimeInput = document.querySelector("[data-running-goal-time]");
   const weeklyKmInput = document.querySelector("[data-running-weekly-km]");
   const longestRunInput = document.querySelector("[data-running-longest-km]");
-  const frequencyInput = document.querySelector("[data-running-frequency]");
+  const startInput = document.querySelector("[data-running-start]");
+  const goalFields = [...document.querySelectorAll("[data-running-goal-fields]")];
+  const easyFields = document.querySelector("[data-running-easy-fields]");
   const dateInput = document.querySelector("[data-running-date]");
   const Log = window.LuxaTrainingLog;
   const Tracker = window.LuxaSessionTracker;
   const Goals = window.LuxaGoals;
+  const Rhythm = window.LuxaProgramRhythm;
   let viewedWeek = null;
   let lastRender = null;
 
@@ -23,7 +26,10 @@
     !(goalTimeInput instanceof HTMLInputElement) ||
     !(weeklyKmInput instanceof HTMLInputElement) ||
     !(longestRunInput instanceof HTMLInputElement) ||
-    !(frequencyInput instanceof HTMLSelectElement) ||
+    !(startInput instanceof HTMLSelectElement) ||
+    !(easyFields instanceof HTMLFieldSetElement) ||
+    !goalFields.length ||
+    !Rhythm ||
     !(dateInput instanceof HTMLInputElement)
   ) {
     throw new Error(
@@ -166,7 +172,8 @@
       }
     });
 
-    if (!results.hidden) {
+    // Le plan « En douceur » n'utilise aucun chrono.
+    if (!results.hidden && !Rhythm.read(Log.activeProgram("running")).easy) {
       results.hidden = true;
       setStatus(
         "Tes chronos ont changé. Génère à nouveau le plan pour actualiser les allures.",
@@ -219,7 +226,11 @@
     const rank = activePlan.start ? Log.rankAt(activePlan.active, Log.addDaysISO(activePlan.start, 7 * weekIndex)) : activePlan.active?.settings.rank;
     return Object.prototype.hasOwnProperty.call(RANK_VOLUME, rank) ? rank : null;
   };
-  const volumeLevel = (weekIndex) => RANK_VOLUME[savedRank(weekIndex)] ?? DEFAULT_VOLUME;
+  const volumeLevel = (weekIndex) => {
+    const choice = Rhythm.read(activePlan.active);
+    const rank = savedRank(weekIndex);
+    return RANK_VOLUME[choice.chosen ? Rhythm.rankFor(choice, rank) : rank] ?? DEFAULT_VOLUME;
+  };
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance) {
@@ -302,6 +313,14 @@
         { type: "easy", weight: 0.16 },
         { type: "tempo", weight: 0.2 },
         { type: "long", weight: 0.28 },
+      ],
+      6: [
+        { type: "easy", weight: 0.13 },
+        { type: "quality", weight: 0.18 },
+        { type: "easy", weight: 0.13 },
+        { type: "tempo", weight: 0.18 },
+        { type: "easy", weight: 0.13 },
+        { type: "long", weight: 0.25 },
       ],
     };
     const roles = rolesByFrequency[frequency].map((role) => ({ ...role }));
@@ -741,6 +760,8 @@
     const recordText = RECORD_KEYS.filter((key) => times[key])
       .map((key) => `${RECORD_NAMES[key]} ${formatDuration(times[key])}`)
       .join(", ");
+    const choice = Rhythm.read(activePlan.active);
+    const volume = Rhythm.volumeText(choice, savedRank(cycle.current), "Course");
     const totalPlanKm = weeks.reduce((sum, week) => sum + week.totalKm, 0);
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
@@ -759,7 +780,7 @@
           totalPlanKm,
         )} environ sur le bloc. Sortie longue récente : ${formatKm(
           settings.longestRunKm,
-        )}.${savedRank(cycle.current) ? ` Volume dosé pour ton rang Course ${window.luxaFitPerformance.getRankName(savedRank(cycle.current))}.` : ""} ${known.estimated ? "Niveau actuel estimé" : "Chrono actuel"} : ${formatDuration(
+        )}.${volume ? ` ${volume}.` : ""} ${known.estimated ? "Niveau actuel estimé" : "Chrono actuel"} : ${formatDuration(
           currentTime,
         )} (${formatPace(currentPace)}/km, ${formatSpeed(
           currentPace,
@@ -868,7 +889,7 @@
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
       const dates =
-        Log && cycle.start ? Log.weekDates({ start: cycle.start, weekIndex: week.index, offsets: Log.dayOffsets(workouts.length), final: cycle.final }) : [];
+        Log && cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex: week.index, count: workouts.length, final: cycle.final }) : [];
       workouts.forEach((workout, index) => {
         const block = document.createElement("section");
         block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
@@ -935,6 +956,153 @@
     results.hidden = false;
   }
 
+  // ---------- « En douceur » : marche et course, sans chrono ni temps visé ----------
+  // Une ligne par semaine : [minutes de course, minutes de marche, répétitions].
+  // Le point de départ choisi (0, 4 ou 8) donne la première ligne ; la
+  // quatrième de chaque groupe est plus légère.
+  const EASY_WEEKS = [
+    [1, 2, 8], [2, 2, 6], [3, 2, 5], [2, 2, 5],
+    [4, 2, 4], [5, 2, 4], [8, 2, 3], [5, 2, 3],
+    [10, 2, 2], [15, 2, 2], [25, 0, 1], [30, 0, 1],
+  ];
+  // Ensuite, les 30 minutes sont entretenues (minutes de course continue).
+  const EASY_STEADY = [30, 35, 40, 25];
+  // Séances d'une semaine : trois courses au plus, le reste en marche active.
+  const EASY_SESSIONS = {
+    2: ["run", "run"],
+    3: ["run", "run", "run"],
+    4: ["run", "walk", "run", "run"],
+    5: ["run", "walk", "run", "walk", "run"],
+    6: ["run", "walk", "run", "walk", "run", "walk"],
+  };
+
+  function easyTable(label, cells) {
+    const wrap = createTextElement("div", "sbd-table-wrap", "");
+    const table = createTextElement("table", "sbd-program-table custom-program-table", "");
+    table.setAttribute("aria-label", label);
+    const headRow = document.createElement("tr");
+    const row = document.createElement("tr");
+    Object.entries(cells).forEach(([heading, text]) => {
+      const th = createTextElement("th", "", heading);
+      th.scope = "col";
+      headRow.append(th);
+      const td = createTextElement("td", "", text);
+      td.dataset.label = heading;
+      row.append(td);
+    });
+    const head = document.createElement("thead");
+    head.append(headRow);
+    const body = document.createElement("tbody");
+    body.append(row);
+    table.append(head, body);
+    wrap.append(table);
+    return wrap;
+  }
+
+  function easyWorkout(kind, [run, walk, reps], light) {
+    const { lighten, LIGHT_VOLUME } = window.LuxaProgramCoach;
+    if (kind === "walk") {
+      const minutes = light ? 25 : 35;
+      return {
+        type: "Marche active",
+        content: `${minutes} min de marche`,
+        minutes,
+        description: `Marche ${minutes} min d'un bon pas, dehors ou sur tapis. Le vélo ou la natation conviennent aussi.`,
+      };
+    }
+    const times = light && reps > 1 ? lighten(reps) : reps;
+    const effort = light && reps === 1 ? Math.round(run * LIGHT_VOLUME) : run;
+    const content = walk ? `${times} × (${effort} min de course + ${walk} min de marche)` : `${effort} min de course lente`;
+    return {
+      type: walk ? "Marche et course" : "Course continue",
+      content,
+      minutes: 10 + times * (effort + walk),
+      description: `Commence par 5 min de marche. Puis ${content}${walk ? "" : ", sans t'arrêter ; si tu en as besoin, marche 1 min et repars"}. Termine par 5 min de marche. Tu dois pouvoir parler en courant : sinon, ralentis.`,
+    };
+  }
+
+  function renderEasyPlan(active) {
+    results.replaceChildren();
+    const choice = Rhythm.read(active);
+    const firstStep = [0, 4, 8].includes(active.settings.startStep) ? active.settings.startStep : 0;
+    const steps = EASY_WEEKS.slice(firstStep);
+    const cycle = Log.cycle("running", steps.length);
+    lastRender = { plan: cycle.plan };
+    // Premier bloc : jusqu'aux 30 minutes ; blocs suivants : entretien.
+    const steady = cycle.index > 0;
+    const weeks = steps.map((step, index) => (steady ? [EASY_STEADY[index % 4], 0, 1] : step));
+    const isDeload = (index) => index % 4 === 3 && (steady || index < weeks.length - 1);
+    const kinds = EASY_SESSIONS[choice.sessions] ?? EASY_SESSIONS[3];
+
+    const heading = createTextElement("div", "sbd-result-heading", "");
+    heading.append(
+      createTextElement("h3", "", steady ? "Course en douceur · garder les 30 minutes" : `Course en douceur · ${weeks.length} semaines pour courir 30 minutes`),
+      createTextElement(
+        "p",
+        "",
+        `${kinds.length} séances par semaine, sans chrono ni temps visé.${kinds.includes("walk") ? " Trois courses au plus par semaine, les autres séances sont de la marche." : ""} ${
+          steady ? "Tu sais courir 30 minutes : garde ce rythme, ou abandonne ce programme pour en créer un avec un objectif." : "Chaque semaine, tu cours un peu plus et tu marches un peu moins."
+        }`,
+      ),
+      createTextElement("p", "", "Une semaine te paraît dure ? Dis-le en validant tes séances : le bilan te propose d'alléger la suivante. Si courir te fait mal, garde la marche et demande l'avis d'un médecin."),
+    );
+    results.append(heading);
+
+    const weekGrid = createTextElement("div", "sbd-week-grid", "");
+    const planned = [];
+    weeks.forEach((step, weekIndex) => {
+      const light = Log.isLight(active, cycle.plan, weekIndex);
+      const card = createTextElement("article", `sbd-week-card${isDeload(weekIndex) ? " is-deload" : ""}${weekIndex === cycle.current ? " is-current" : ""}`, "");
+      const phase = isDeload(weekIndex) ? "Semaine allégée" : step[1] ? "Marche et course" : !steady && weekIndex === weeks.length - 1 ? "30 minutes sans t'arrêter" : "Course continue";
+      card.append(
+        createTextElement("p", "eyebrow", `Semaine ${weekIndex + 1}${weekIndex === cycle.current ? " · en cours" : ""}`),
+        createTextElement("h4", "", phase),
+        createTextElement("p", "sbd-week-meta", `${kinds.length} séances${light ? " · semaine allégée à ta demande" : isDeload(weekIndex) ? " · un peu plus courtes, pour récupérer" : " · effort facile"}`),
+      );
+      const sessionGrid = createTextElement("div", "custom-session-list", "");
+      const dates = Rhythm.dates({ choice, start: cycle.start, weekIndex, count: kinds.length });
+      kinds.forEach((kind, day) => {
+        const workout = easyWorkout(kind, step, light);
+        const block = createTextElement("section", `custom-session${kind === "walk" ? " is-recovery" : ""}`, "");
+        planned.push({ week: weekIndex, day, date: dates[day], title: workout.type, hard: false });
+        block.append(
+          createTextElement("h5", "", `Jour ${day + 1} · ${workout.type}`),
+          Tracker.dateLine(dates[day], block),
+          createTextElement("p", "custom-session-warmup", workout.description),
+          easyTable(`Course semaine ${weekIndex + 1}, jour ${day + 1}`, { Séance: workout.type, Contenu: workout.content, "Durée totale": `${workout.minutes} min`, Effort: "Facile" }),
+          Tracker.create({
+            program: "running",
+            plan: cycle.plan,
+            week: weekIndex,
+            day,
+            title: `Course · semaine ${weekIndex + 1} · jour ${day + 1}`,
+            items: [{ key: kind === "walk" ? "easy-walk" : "easy-run", label: `${workout.type} · ${workout.content}`, kind: "check", target: {} }],
+          }),
+        );
+        sessionGrid.append(block);
+      });
+      card.append(Tracker.carousel(sessionGrid));
+      weekGrid.append(card);
+    });
+    results.append(weekGrid);
+    heading.before(
+      window.LuxaProgramCoach.render({
+        program: "running",
+        agenda: { plan: cycle.plan, start: cycle.start, end: null, counts: weeks.map(() => kinds.length), fixed: weeks.flatMap((_, index) => (isDeload(index) ? [index] : [])) },
+        sessions: planned,
+        rank: { member: null, from: null },
+      }),
+    );
+    window.LuxaProgramWeekPicker.enhance(weekGrid, {
+      initial: viewedWeek ?? cycle.current,
+      onChange: (index) => {
+        viewedWeek = index;
+      },
+    });
+    window.LuxaProgramFocus.arrange(results, weekGrid);
+    results.hidden = false;
+  }
+
   function refreshFromStorage(value) {
     try {
       updateTimes(JSON.parse(value));
@@ -953,6 +1121,18 @@
       setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
       return;
     }
+    const answers = questions.values();
+    if (!answers) return;
+    if (answers.rhythm === "douceur") {
+      // Aucun objectif daté : un ancien objectif de course est retiré.
+      if (Goals.load("running")) Goals.clear("running");
+      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", startStep: Number(startInput.value), ...answers });
+      lock.render();
+      showSavedPlan();
+      setStatus(`Plan « En douceur » validé et enregistré : ${answers.sessions} séances par semaine, sans chrono.`, "success");
+      lock.reveal();
+      return;
+    }
     goalTimeInput.value = goalTimeInput.value.trim();
     if (!form.reportValidity()) {
       setStatus("Vérifie les champs signalés avant de valider le plan.", "error");
@@ -960,14 +1140,13 @@
     }
 
     const distanceKm = Number(distanceInput.value);
-    const frequency = Number(frequencyInput.value);
+    const frequency = answers.sessions;
     const weeklyKm = Number(weeklyKmInput.value);
     const longestRunKm = Number(longestRunInput.value);
     const goalTimeSeconds = parseTime(goalTimeInput.value);
     const info = distanceInfo(distanceKm);
     if (
       !info ||
-      ![2, 3, 4, 5].includes(frequency) ||
       !Number.isFinite(weeklyKm) ||
       weeklyKm < 6 ||
       weeklyKm > 180 ||
@@ -1031,7 +1210,7 @@
       dateInput.focus();
       return;
     }
-    Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze" });
+    Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers });
     lock.render();
     const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
@@ -1067,7 +1246,6 @@
     dateInput.value = goal.date;
     if (goal.weeklyKm) weeklyKmInput.value = String(goal.weeklyKm);
     if (goal.longestKm) longestRunInput.value = String(goal.longestKm);
-    if (goal.frequency) frequencyInput.value = String(goal.frequency);
     return goal;
   }
 
@@ -1080,11 +1258,17 @@
   // Plan daté : la course (ou le test) est la dernière séance de la dernière
   // semaine, calée sur la date de l'objectif.
   function runSchedule(goal) {
-    return Goals.schedule(goal, 3, 24, Log.dayOffsets(goal.frequency).at(-1));
+    return Rhythm.schedule(goal, 3, 24, Rhythm.read(Log.activeProgram("running")), Log.dayOffsets(goal.frequency).at(-1));
   }
 
   // Affiche le plan validé, ouvert sur la semaine en cours.
   function showSavedPlan(message) {
+    const active = Log.activeProgram("running");
+    if (Rhythm.read(active).easy) {
+      renderEasyPlan(active);
+      if (message) setStatus("Plan chargé : il s'ouvre sur ta semaine en cours.", "info");
+      return true;
+    }
     const goal = fillFromGoal();
     if (!lock.isActive() || !goal || !goal.weeklyKm || !goal.longestKm || !goal.frequency) {
       hidePlan();
@@ -1103,14 +1287,25 @@
   const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
   const hasRunTimes = () => Boolean(savedRecords().fiveKm && savedRecords().tenKm);
   const hasProfile = () => Boolean(window.LuxaAthleteProfile?.load().saved);
+  let questions = null;
+  let rhythmChoice = null;
   const lock = window.LuxaProgramLock.bind({
     program: "running",
     checklist: [
       { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
-      { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
+      {
+        label: "Tes chronos 5 km et 10 km",
+        done: hasRunTimes,
+        href: "dashboard.html#saisie",
+        action: "Enregistrer mes chronos",
+        // « En douceur » se court sans chrono.
+        get optional() {
+          return rhythmChoice === "douceur";
+        },
+      },
       { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
-    lastStep: "Choisis ta distance, ton chrono visé, ton volume et ta date, puis valide ton plan.",
+    lastStep: "Choisis ton rythme et tes jours de repos, réponds aux questions, puis valide ton plan.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [form],
     plan: () => lastRender?.plan ?? null,
@@ -1118,8 +1313,26 @@
       // L'objectif faisait partie du programme abandonné.
       if (Goals.load("running")) Goals.clear("running");
       hidePlan();
+      questions.reset();
       fillFromGoal();
       setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau plan.", "info");
+    },
+  });
+
+  questions = Rhythm.form({
+    counts: [2, 3, 4, 5, 6],
+    suggest: () => Goals.load("running")?.frequency ?? 3,
+    onChange: (rhythm) => {
+      rhythmChoice = rhythm;
+      // Champs masqués : désactivés aussi, pour ne pas bloquer la validation.
+      const easy = rhythm === "douceur";
+      goalFields.forEach((fieldset) => {
+        fieldset.hidden = easy;
+        fieldset.disabled = easy;
+      });
+      easyFields.hidden = !easy;
+      easyFields.disabled = !easy;
+      lock.render();
     },
   });
 

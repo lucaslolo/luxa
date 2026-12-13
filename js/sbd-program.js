@@ -7,17 +7,21 @@
   const levelInput = document.getElementById("sbd-level");
   const generateButton = document.querySelector("[data-generate-sbd]");
   const notice = document.querySelector("[data-profile-notice]");
+  const goalFields = document.querySelector("[data-sbd-goal-fields]");
+  const Rhythm = window.LuxaProgramRhythm;
 
   if (
     !Profile ||
     !Exercises ||
+    !Rhythm ||
+    !(goalFields instanceof HTMLFieldSetElement) ||
     !results ||
     !status ||
     !(levelInput instanceof HTMLSelectElement) ||
     !(generateButton instanceof HTMLButtonElement)
   ) {
     throw new Error(
-      "Le générateur SBD nécessite le profil, la bibliothèque d'exercices, son niveau, son statut et sa zone de résultats.",
+      "Le générateur SBD nécessite le profil, le rythme, la bibliothèque d'exercices, son objectif, son niveau, son statut et sa zone de résultats.",
     );
   }
 
@@ -115,6 +119,22 @@
     },
   };
 
+  // Répartition des séances selon le nombre choisi, commune aux deux niveaux
+  // (qui gardent leurs charges, séries et répétitions).
+  const SPLITS = {
+    2: [
+      { day: "Jour 1", exercises: [{ lift: "squat", role: "heavy" }, { lift: "bench", role: "volume" }], accessories: [{ id: "cable-row", reps: "8–12" }, { id: "plank", reps: "30–45 s" }] },
+      { day: "Jour 2", exercises: [{ lift: "deadlift", role: "heavy" }, { lift: "bench", role: "heavy" }, { lift: "squat", role: "technique" }], accessories: [{ id: "lat-pulldown", reps: "8–12" }] },
+    ],
+    3: levels.beginner.sessions,
+    4: levels.expert.sessions,
+    5: [
+      ...levels.expert.sessions.slice(0, 3),
+      { day: "Jour 4", exercises: [{ lift: "deadlift", role: "volume" }, { lift: "squat", role: "volume" }], accessories: [{ id: "lat-pulldown", reps: "8–12" }, { id: "hip-thrust", reps: "8–12" }] },
+      { day: "Jour 5", exercises: [{ lift: "bench", role: "volume" }, { lift: "deadlift", role: "technique" }], accessories: [{ id: "rope-pushdown", reps: "10–15" }, { id: "face-pull", reps: "12–15" }] },
+    ],
+  };
+
   // Volume selon le rang Force du membre, figé à la validation : séries en
   // plus ou en moins (lourd, volume, renforcement), hors semaine de décharge.
   // Un bloc validé sans rang (avant cette règle) garde le volume de base.
@@ -138,7 +158,8 @@
     mollets: "calf",
   };
 
-  // Variante adaptée quand un mouvement principal est remplacé : pas de % du 1RM.
+  // Variante adaptée quand un mouvement principal est remplacé, ou 1RM inconnus
+  // (« En douceur ») : pas de % du 1RM.
   const SUBSTITUTE_WEEKS = [
     { reps: 10, effort: "RPE 7 · charge libre" },
     { reps: 10, effort: "RPE 7 · charge libre" },
@@ -298,9 +319,13 @@
   function renderProgram(level, maxes, profile, flags) {
     results.replaceChildren();
     const active = Log.activeProgram("sbd");
+    const choice = Rhythm.read(active);
+    // Sans 1RM (« En douceur ») : charges libres, réglées au ressenti.
+    const free = !maxes;
     // Chaque semaine porte son rang (il peut changer en cours de plan) et dit
     // si le membre l'a allégée.
-    const extraSets = (week, kind) => (week.deload || !week.rank ? 0 : (RANK_VOLUME[week.rank][kind] ?? 0));
+    const volumeRank = (week) => (choice.chosen ? Rhythm.rankFor(choice, week.rank) : week.rank);
+    const extraSets = (week, kind) => (week.deload || !volumeRank(week) ? 0 : (RANK_VOLUME[volumeRank(week)][kind] ?? 0));
     const lighten = (week, sets) => (week.light ? Coach.lighten(sets) : sets);
     const accessorySets = (week) => lighten(week, Math.max(1, week.accessorySets + extraSets(week, "accessory")));
     const mainLifts = resolveLifts(profile, flags);
@@ -336,10 +361,10 @@
 
     // Objectif daté : durée du plan et faisabilité ; sinon bloc de 4 semaines.
     const goal = Goals ? Goals.load("sbd") : null;
-    const assessment = goal ? Goals.assess("sbd", goal, maxes) : null;
+    const assessment = goal && !free ? Goals.assess("sbd", goal, maxes) : null;
     // Semaine de test : sa dernière séance tombe le jour de l'objectif.
     const testCount = level.sessions.length >= 4 ? 3 : 2;
-    const schedule = goal ? Goals.schedule(goal, 4, 24, Log ? Log.dayOffsets(testCount).at(-1) : 1) : null;
+    const schedule = goal ? Rhythm.schedule(goal, 4, 24, choice, Log.dayOffsets(testCount).at(-1)) : null;
     const cycle = schedule
       ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
       : Log
@@ -362,7 +387,7 @@
     const liftPlan = {};
     Object.keys(lifts).forEach((key) => {
       const assessed = assessment?.lifts.find((lift) => lift.key === key);
-      const start = assessed ? assessed.current : maxes[key];
+      const start = assessed ? assessed.current : free ? 0 : maxes[key];
       const end = assessed ? Math.max(start, assessed.planTarget) : start;
       const adjustment = Log ? Log.strengthAdjustment("sbd", key) : { factor: 1, samples: 0 };
       liftPlan[key] = { start, end, adjustment, attempt: assessed ? assessed.planTarget : null };
@@ -374,8 +399,9 @@
       return weekIndex >= cycle.current ? base * adjustment.factor : base;
     };
 
-    const capIntensity = flags.conservative;
+    const capIntensity = flags.conservative || choice.easy;
     const allSubstituted = Object.values(mainLifts).every((lift) => lift.substitute);
+    const volume = Rhythm.volumeText(choice, rank, "Force");
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
     heading.append(
@@ -383,11 +409,13 @@
       createTextElement(
         "p",
         "",
-        allSubstituted
+        free
+          ? `${level.frequency} · sans 1RM enregistrés, choisis une charge que tu maîtrises : il doit te rester 3 à 4 répétitions à la fin de chaque série. Enregistre tes 1RM dans le Dashboard le jour où tu les connais, et le programme calcule tes charges.`
+          : allSubstituted
           ? `${level.frequency} · mouvements de la barre remplacés par des variantes adaptées à ton profil, charge réglée au ressenti (RPE).`
-          : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum pour ton profil" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
+          : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
       ),
-      ...(rank ? [createTextElement("p", "", `Volume dosé pour ton rang Force ${window.luxaFitPerformance.getRankName(rank)}.`)] : []),
+      ...(volume ? [createTextElement("p", "", `${volume}.`)] : []),
     );
     const adjustments = Object.entries(liftPlan)
       .filter(([, plan]) => plan.adjustment.samples && Math.round((plan.adjustment.factor - 1) * 100) !== 0)
@@ -438,7 +466,7 @@
       const planned = level.roles[role][week.template];
       const base = { ...planned, sets: lighten(week, Math.max(2, planned.sets + extraSets(week, role))) };
       return capIntensity
-        ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "" }
+        ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "", ...(choice.easy ? { rpe: "6" } : {}) }
         : base;
     };
     const headings = ["Exercice", "Séries × reps", "Charge", "Effort"];
@@ -481,7 +509,7 @@
         rows: keys.map((key) => {
           const lift = mainLifts[key];
           const attempt = Math.round((liftPlan[key].attempt || oneRepMaxFor(key, { test: true }, weeks.length - 1)) / 2.5) * 2.5;
-          if (lift.substitute) {
+          if (lift.substitute || free) {
             return { key: `${key}-variante`, name: `${lift.name} · test de 5 répétitions`, dose: "1 × 5", load: "Charge libre", effort: "RPE 8–9", target: { sets: 1, reps: 5 } };
           }
           return {
@@ -510,7 +538,7 @@
             return `${ROLE_LABELS[role]} ${r.sets} × ${r.reps} à ${formatWeight(r.percentage)} %`;
           })
           .join(" · ");
-        meta = `${week.light ? "Semaine allégée à ta demande : moins de séries, mêmes charges. " : ""}${allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${accessorySets(week)} série${accessorySets(week) > 1 ? "s" : ""} par exercice. ${week.guidance}`;
+        meta = `${week.light ? "Semaine allégée à ta demande : moins de séries, mêmes charges. " : ""}${free ? `Charge libre · ${sub.reps} répétitions · ${sub.effort}` : allSubstituted ? `Variantes adaptées · ${sub.reps} répétitions · ${sub.effort}` : roleSummary} · renforcement : ${accessorySets(week)} série${accessorySets(week) > 1 ? "s" : ""} par exercice. ${week.guidance}`;
       }
       card.append(
         createTextElement("p", "eyebrow", `Semaine ${weekIndex + 1}${weekIndex === cycle.current ? " · en cours" : ""}`),
@@ -527,15 +555,17 @@
               const r = prescriptionFor(role, week);
               const adjustment = liftPlan[liftKey].adjustment;
               const note = weekIndex >= cycle.current && Tracker && adjustment.lastFailed ? Tracker.strengthNote(adjustment) : "";
-              if (lift.substitute) {
+              if (lift.substitute || free) {
                 return {
-                  key: `${liftKey}-variante`,
+                  key: lift.substitute ? `${liftKey}-variante` : liftKey,
                   name: `${lift.name} · ${ROLE_LABELS[role].toLowerCase()}`,
                   dose: `${r.sets} × ${sub.reps}`,
                   load: "Charge libre",
                   effort: sub.effort,
                   className: `sbd-role-${role}`,
                   target: { sets: r.sets, reps: sub.reps },
+                  // Sans 1RM, la charge notée sert de repère et d'estimation.
+                  logLoad: free && !lift.substitute,
                 };
               }
               const name = (VARIANTS[role] && VARIANTS[role][liftKey]) || lift.name;
@@ -573,7 +603,7 @@
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
       const dates =
-        Log && cycle.start ? Log.weekDates({ start: cycle.start, weekIndex, offsets: Log.dayOffsets(daySessions.length), final: cycle.final || null }) : [];
+        Log && cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex, count: daySessions.length, final: cycle.final || null }) : [];
       daySessions.forEach((session, dayIndex) => {
         const block = document.createElement("section");
         block.className = "custom-session";
@@ -594,6 +624,7 @@
             label: `${row.name.replace(/^(Renforcement|Priorité) · /, "")} · ${row.dose.startsWith("Montée") ? row.load : row.dose}${row.target.load && !row.dose.startsWith("Montée") ? ` à ${formatWeight(row.target.load)} kg` : ""}`,
             kind: row.kind || "strength",
             target: row.target,
+            ...(row.logLoad ? { logLoad: true } : {}),
           }));
           block.append(
             Tracker.create({
@@ -637,7 +668,7 @@
         },
         sessions: planned,
         rank: {
-          member: memberRank(),
+          member: choice.easy ? null : memberRank(),
           from: Coach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: weeks.length, end: goal ? goal.date : null }),
         },
       }),
@@ -731,20 +762,21 @@
       setStatus("Choisis un niveau valide pour générer le bloc.", "error");
       return false;
     }
-    const maxes = readMaxes();
-    if (!maxes) {
+    const choice = Rhythm.read(Log.activeProgram("sbd"));
+    const maxes = choice.easy && !hasLifts() ? null : readMaxes();
+    if (!maxes && !(choice.easy && !hasLifts())) {
       results.hidden = true;
       return false;
     }
 
     const { profile, saved } = Profile.load();
     const flags = Profile.flags(profile);
-    const level = levels[levelKey];
+    const level = choice.sessions ? { ...levels[levelKey], sessions: SPLITS[choice.sessions] ?? levels[levelKey].sessions, frequency: `${choice.sessions} séances par semaine` } : levels[levelKey];
     renderProgram(level, maxes, profile, flags);
     if (!announce) return true;
     setStatus(
       saved
-        ? `Bloc ${level.label.toLowerCase()} validé et enregistré : il est calculé à partir de tes records et adapté à ton profil.`
+        ? `Bloc ${level.label.toLowerCase()} validé et enregistré : il est ${maxes ? "calculé à partir de tes records et " : ""}adapté à ton profil.`
         : `Bloc ${level.label.toLowerCase()} validé et enregistré. Renseigne ton profil dans le Dashboard pour l'adapter à ton âge et à tes douleurs.`,
       "success",
     );
@@ -767,13 +799,24 @@
   const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
   const hasLifts = () => ["squat", "bench", "deadlift"].every((key) => Number(savedRecords()[key]) > 0);
   const hasProfile = () => Boolean(window.LuxaAthleteProfile?.load().saved);
+  let questions = null;
+  let rhythmChoice = null;
   const lock = window.LuxaProgramLock.bind({
     program: "sbd",
     checklist: [
-      { label: "Tes 1RM : squat, développé couché, soulevé de terre", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM" },
+      {
+        label: "Tes 1RM : squat, développé couché, soulevé de terre",
+        done: hasLifts,
+        href: "dashboard.html#saisie",
+        action: "Enregistrer mes 1RM",
+        // « En douceur » : les charges se règlent au ressenti.
+        get optional() {
+          return rhythmChoice === "douceur";
+        },
+      },
       { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
-    lastStep: "Choisis ton niveau et, si tu veux, une barre visée avec une date, puis valide ton bloc.",
+    lastStep: "Choisis ton rythme, tes jours de repos, ton niveau et, si tu veux, une barre visée avec une date, puis valide ton bloc.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
@@ -781,6 +824,7 @@
       // L'objectif faisait partie du programme abandonné.
       if (Goals && Goals.load("sbd")) Goals.clear("sbd");
       applyProfileDefaults();
+      questions.reset();
       fillGoalForm();
       showActive();
       setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau bloc.", "info");
@@ -811,10 +855,16 @@
       setStatus("Choisis un niveau valide pour générer le bloc.", "error");
       return;
     }
-    if (!readMaxes()) return;
-    if (!saveGoalFromForm()) return;
+    const answers = questions.values();
+    if (!answers) return;
+    const easy = answers.rhythm === "douceur";
+    if (!(easy && !hasLifts()) && !readMaxes()) return;
+    // En douceur : pas de barre visée, donc pas de semaine de test.
+    if (easy) {
+      if (Goals.load("sbd")) Goals.clear("sbd");
+    } else if (!saveGoalFromForm()) return;
     // Questionnaire validé : le programme est enregistré et verrouillé.
-    Log.activate("sbd", { level: levelInput.value, rank: memberRank() ?? "bronze" });
+    Log.activate("sbd", { level: levelInput.value, rank: memberRank() ?? "bronze", ...answers });
     lock.render();
     generate();
     lock.reveal();
@@ -822,6 +872,17 @@
 
   applyProfileDefaults();
   fillGoalForm();
+  // Séances proposées : 3 pour un débutant ou en douceur, 4 sinon.
+  questions = Rhythm.form({
+    counts: [2, 3, 4, 5],
+    suggest: (rhythm) => (rhythm === "douceur" || levelInput.value === "beginner" ? 3 : 4),
+    onChange: (rhythm) => {
+      rhythmChoice = rhythm;
+      goalFields.hidden = rhythm === "douceur";
+      lock.render();
+    },
+  });
+  levelInput.addEventListener("change", () => questions.refresh());
   // Un programme validé s'affiche directement, ouvert sur la semaine en cours.
   showActive("Programme chargé : il s'ouvre sur ta semaine en cours.");
 })();

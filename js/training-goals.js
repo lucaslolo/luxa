@@ -94,7 +94,7 @@
       const frequency = Number(value.frequency);
       if (Number.isFinite(weeklyKm) && weeklyKm >= 6 && weeklyKm <= 180) goal.weeklyKm = weeklyKm;
       if (Number.isFinite(longestKm) && longestKm >= 2 && longestKm <= 60) goal.longestKm = longestKm;
-      if ([2, 3, 4, 5].includes(frequency)) goal.frequency = frequency;
+      if ([2, 3, 4, 5, 6].includes(frequency)) goal.frequency = frequency;
       return goal;
     }
     if (kind === "hyrox") {

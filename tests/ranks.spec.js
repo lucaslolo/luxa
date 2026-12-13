@@ -122,7 +122,7 @@ test.describe("Semi-marathon et marathon", () => {
     await selectDuration(form, "Temps visé", "4:00:00");
     await form.getByLabel("Kilomètres actuels par semaine").fill("35");
     await form.getByLabel("Sortie la plus longue récente").fill("16");
-    await form.getByLabel("Entraînements par semaine").selectOption("4");
+    await form.getByLabel("Séances par semaine").selectOption("4");
     await form.getByLabel("Date du test ou de la course").fill(inDays(112));
     await form.getByRole("button", { name: /Valider mon plan/ }).click();
 

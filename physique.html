@@ -128,7 +128,8 @@
             <p>
               Tu veux construire du muscle, que tu débutes ou que tu
               t&#39;entraînes déjà : le programme part de ton objectif, de ton
-              niveau, de ton matériel et du temps dont tu disposes.
+              niveau, de ton matériel et du temps dont tu disposes. Tu choisis
+              ton rythme, tes séances et tes jours de repos.
             </p>
           </article>
           <article class="lesson-card">
@@ -167,15 +168,19 @@
         </p>
         <div data-profile-notice></div>
         <div data-program-checklist hidden></div>
-        <div class="dashboard-form-footer physique-validate" data-program-questionnaire>
-          <p>
-            Ton profil du Dashboard sert de questionnaire. Une fois validé, le
-            programme est enregistré : modifier ton profil ne le change plus,
-            et pour en créer un autre il faudra d&#39;abord l&#39;abandonner.
-          </p>
-          <button class="btn btn-primary" type="button" data-physique-validate>
-            Valider mon programme Physique <span>↗</span>
-          </button>
+        <div class="program-questionnaire" data-program-questionnaire>
+          <div data-program-rhythm></div>
+          <div class="dashboard-form-footer physique-validate">
+            <p>
+              Le reste vient de ton profil du Dashboard. Une fois validé, le
+              programme est enregistré : modifier ton profil ne le change plus,
+              et pour en créer un autre il faudra d&#39;abord l&#39;abandonner.
+              Tes jours de repos restent modifiables.
+            </p>
+            <button class="btn btn-primary" type="button" data-physique-validate>
+              Valider mon programme Physique <span>↗</span>
+            </button>
+          </div>
         </div>
         <div data-program-lock hidden></div>
         <p
@@ -352,6 +357,7 @@
     <script src="js/session-tracker.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-focus.js"></script>
+    <script src="js/program-rhythm.js"></script>
     <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
     <script src="js/exercise-library.js"></script>
