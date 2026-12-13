@@ -23,6 +23,10 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
  * `window.__fakeSupabaseFail = { training_log: "message" }` fait échouer toute
  * requête sur une table (réseau coupé, par exemple).
+ * `window.__fakeSupabaseOldPerformances = true` simule une base sans la
+ * migration 20261213000000 : une performance incomplète est refusée (23502).
+ * `window.__fakeSupabaseMissingColumns = ["run_test_meters"]` refuse ces
+ * colonnes (PGRST204), comme une base sans leur migration.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -63,6 +67,31 @@ function installFakeSupabase({ member = false } = {}) {
             error: {
               code: "23514",
               message: 'violates check constraint "profiles_goal_check"',
+            },
+          };
+        const unknown = (window.__fakeSupabaseMissingColumns || []).find(
+          (column) => column in payload,
+        );
+        if (unknown)
+          return {
+            data: null,
+            error: {
+              code: "PGRST204",
+              message: `Could not find the '${unknown}' column of '${table}' in the schema cache`,
+            },
+          };
+        if (
+          window.__fakeSupabaseOldPerformances &&
+          table === "performances" &&
+          ["bench_kg", "five_km_seconds", "hyrox_seconds"].some(
+            (column) => payload[column] === null,
+          )
+        )
+          return {
+            data: null,
+            error: {
+              code: "23502",
+              message: "null value violates not-null constraint",
             },
           };
         const key = "id" in payload ? "id" : "user_id";

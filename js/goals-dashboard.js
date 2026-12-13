@@ -294,7 +294,23 @@
     );
   }
 
+  // Test de 12 minutes : niveau estimé, mis à jour pendant la saisie.
+  const testForm = document.querySelector("[data-performance-form]");
+  const testInput = testForm?.elements.namedItem("runTest");
+  function renderRunTest() {
+    const result = document.querySelector("[data-run-test-result]");
+    if (!testInput || !result) return;
+    const test = { runTest: testInput.value && testInput.checkValidity() ? Number(testInput.value) : "" };
+    // Ordre de grandeur : arrondi, pour ne pas laisser croire à un vrai chrono.
+    const about = (time, step) => Goals.formatClock(Math.round(time.seconds / step) * step);
+    result.textContent = test.runTest
+      ? `Ton niveau estimé : 5 km en ${about(Goals.currentRunTime(5, test), 30)}, 10 km en ${about(Goals.currentRunTime(10, test), 60)}, HYROX en ${about(Goals.currentHyroxTime(test), 300)} environ. Un vrai chrono le remplacera.`
+      : "";
+  }
+  testInput?.addEventListener("input", renderRunTest);
+
   function renderAll() {
+    renderRunTest();
     renderStats();
     renderCharts();
     KINDS.forEach(renderLock);

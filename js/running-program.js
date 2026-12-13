@@ -67,7 +67,6 @@
   };
   const isLong = (distance) => distance === 21 || distance === 42;
   const RECORD_KEYS = ["fiveKm", "tenKm", "halfMarathon", "marathon"];
-  const OPTIONAL_KEYS = ["halfMarathon", "marathon"];
   const RECORD_NAMES = { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "semi", marathon: "marathon" };
 
   function formatPace(secondsPerKilometer) {
@@ -112,6 +111,8 @@
     return element;
   }
 
+  // Chronos enregistrés et test de 12 minutes : un seul suffit, les autres
+  // niveaux sont estimés (LuxaGoals.currentRunTime).
   function readTimes() {
     const times = {};
     for (const key of RECORD_KEYS) {
@@ -122,41 +123,20 @@
 
       const value = element.dataset.runningValue || element.textContent.trim();
       const seconds = parseTime(value);
-      if (!seconds && OPTIONAL_KEYS.includes(key)) continue;
-      if (!seconds) {
-        // Aucun chrono enregistré : on n'invente pas de valeur de départ.
-        if (!value || value === "—") {
-          setStatus("Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton plan.", "info");
-          return null;
-        }
-        setStatus(
-          `Le chrono ${key === "fiveKm" ? "5 km" : "10 km"} chargé depuis le Dashboard est invalide.`,
-          "error",
-        );
-        return null;
-      }
-      times[key] = seconds;
+      if (seconds) times[key] = seconds;
+    }
+    const { runTest } = savedRecords();
+    if (runTest) times.runTest = runTest;
+    if (!Object.keys(times).length) {
+      // Rien d'enregistré : on n'invente pas de valeur de départ.
+      setStatus("Enregistre un chrono de course ou fais le test de 12 minutes dans le Dashboard pour générer ton plan.", "info");
+      return null;
     }
     return times;
   }
 
   function updateTimes(data) {
-    const values = {};
-    for (const key of RECORD_KEYS) {
-      const seconds = parseTime(data?.[key]);
-      if (!seconds && OPTIONAL_KEYS.includes(key)) {
-        values[key] = "";
-        continue;
-      }
-      if (!seconds) {
-        setStatus(
-          `Le chrono ${key === "fiveKm" ? "5 km" : "10 km"} reçu depuis le Dashboard est invalide.`,
-          "error",
-        );
-        return false;
-      }
-      values[key] = data[key].trim();
-    }
+    const values = Object.fromEntries(RECORD_KEYS.map((key) => [key, parseTime(data?.[key]) ? data[key].trim() : ""]));
 
     Object.entries(values).forEach(([key, value]) => {
       const element = document.querySelector(`[data-running-time="${key}"]`);
@@ -173,10 +153,8 @@
     });
 
     // Le plan validé suit tes nouveaux chronos. « En douceur » n'en utilise aucun.
-    if (!results.hidden && !Rhythm.read(Log.activeProgram("running")).easy) {
-      showSavedPlan("Plan actualisé avec tes nouveaux chronos.");
-    }
-    return true;
+    const active = Log.activeProgram("running");
+    if (active && !Rhythm.read(active).easy) showSavedPlan("Plan actualisé avec tes nouveaux chronos.");
   }
 
   function splitDistance(totalKm, weights) {
@@ -677,7 +655,7 @@
     const records = Object.fromEntries(
       RECORD_KEYS.filter((key) => times[key]).map((key) => [key, formatDuration(times[key])]),
     );
-    return Goals.currentRunTime(distance, records);
+    return Goals.currentRunTime(distance, { ...records, runTest: times.runTest });
   }
 
   function getVdots(times, distance, goalTimeSeconds) {
@@ -755,7 +733,7 @@
     ).map((week) => ({ ...week, isSpecific: week.weekNumber > settings.weeks * 0.65 }));
     const recordText = RECORD_KEYS.filter((key) => times[key])
       .map((key) => `${RECORD_NAMES[key]} ${formatDuration(times[key])}`)
-      .join(", ");
+      .join(", ") || `aucun, niveau tiré de ton test de 12 minutes (${times.runTest} m)`;
     const choice = Rhythm.read(activePlan.active);
     const volume = Rhythm.volumeText(choice, savedRank(cycle.current), "Course");
     const totalPlanKm = weeks.reduce((sum, week) => sum + week.totalKm, 0);
@@ -1272,7 +1250,10 @@
       return false;
     }
     const times = readTimes();
-    if (!times) return false;
+    if (!times) {
+      hidePlan();
+      return false;
+    }
     const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     if (message) setStatus(message, "info");
@@ -1282,7 +1263,7 @@
   if (!Goals || !Log) throw new Error("Le plan de course nécessite js/training-goals.js et js/training-log.js.");
   // Étapes « avant de créer ton programme » (js/program-lock.js).
   const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
-  const hasRunTimes = () => Boolean(savedRecords().fiveKm && savedRecords().tenKm);
+  const hasRunTimes = () => Boolean(Goals.currentRunTime(5, savedRecords()));
   const hasProfile = () => Boolean(window.LuxaAthleteProfile?.load().saved);
   let questions = null;
   let rhythmChoice = null;
@@ -1291,10 +1272,10 @@
     checklist: [
       { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
       {
-        label: "Tes chronos 5 km et 10 km",
+        label: "Un chrono de course, ou le test de 12 minutes",
         done: hasRunTimes,
         href: "dashboard.html#saisie",
-        action: "Enregistrer mes chronos",
+        action: "Enregistrer un chrono ou faire le test",
         // « En douceur » se court sans chrono.
         get optional() {
           return rhythmChoice === "douceur";

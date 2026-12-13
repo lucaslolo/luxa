@@ -279,31 +279,50 @@
       ten_km_seconds: toSeconds(data.tenKm),
       hyrox_seconds: toSeconds(data.hyrox),
     };
-    return Object.values(row).every((value) => Number.isFinite(value) && value > 0) ? row : null;
+    // Pas encore renseignée : null.
+    return Object.fromEntries(Object.entries(row).map(([column, value]) => [column, value > 0 ? value : null]));
   };
-  // Semi et marathon : colonnes facultatives (migration
-  // 20261207010000_half_marathon_marathon.sql). Absentes du serveur, les
-  // valeurs de l'appareil sont conservées.
-  const LONG_RUNS = [
-    ["halfMarathon", "half_marathon_seconds"],
-    ["marathon", "marathon_seconds"],
+  // Colonnes ajoutées par une migration. Absentes du serveur, les valeurs de
+  // l'appareil sont conservées.
+  const ADDED_COLUMNS = [
+    {
+      label: "Semi et marathon non synchronisés",
+      file: "20261207010000_half_marathon_marathon.sql",
+      columns: [
+        ["halfMarathon", "half_marathon_seconds"],
+        ["marathon", "marathon_seconds"],
+      ],
+      toRow: toSeconds,
+      toLocal: toHyroxTime,
+      available: true,
+    },
+    {
+      label: "Test de 12 minutes non synchronisé",
+      file: "20261213010000_run_test.sql",
+      columns: [["runTest", "run_test_meters"]],
+      toRow: Number,
+      toLocal: Number,
+      available: true,
+    },
   ];
-  let longRunColumns = true;
   const rowToPerformance = (row, local) => {
     if (!row) return null;
+    const read = (value, convert) => (value ? convert(value) : "");
     const data = {
-      bench: Number(row.bench_kg),
-      squat: Number(row.squat_kg),
-      deadlift: Number(row.deadlift_kg),
-      fiveKm: toRunTime(row.five_km_seconds),
-      tenKm: toRunTime(row.ten_km_seconds),
-      hyrox: toHyroxTime(row.hyrox_seconds),
+      bench: read(row.bench_kg, Number),
+      squat: read(row.squat_kg, Number),
+      deadlift: read(row.deadlift_kg, Number),
+      fiveKm: read(row.five_km_seconds, toRunTime),
+      tenKm: read(row.ten_km_seconds, toRunTime),
+      hyrox: read(row.hyrox_seconds, toHyroxTime),
     };
-    LONG_RUNS.forEach(([key, column]) => {
-      if (column in row) data[key] = row[column] ? toHyroxTime(row[column]) : "";
-      else data[key] = (local && local[key]) || "";
-    });
-    return data;
+    ADDED_COLUMNS.forEach(({ columns, toLocal }) =>
+      columns.forEach(([key, column]) => {
+        if (column in row) data[key] = read(row[column], toLocal);
+        else data[key] = (local && local[key]) || "";
+      }),
+    );
+    return Object.values(data).some(Boolean) ? data : null;
   };
 
   // ---- Client Supabase -----------------------------------------------------
@@ -429,29 +448,39 @@
     }
   }
   async function pushPerformance(data) {
-    const row = performanceToRow(data);
-    if (!row) return null;
-    const extra = {};
-    LONG_RUNS.forEach(([key, column]) => {
-      const seconds = toSeconds(data[key]);
-      extra[column] = seconds && seconds > 0 ? seconds : null;
-    });
-    if (longRunColumns) {
-      try {
-        return (await upsert("performance", { user_id: state.user.id, ...row, ...extra }))?.updated_at;
-      } catch (error) {
-        const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
-        if (!/PGRST204|42703|half_marathon_seconds|marathon_seconds/i.test(text)) throw error;
-        // Colonnes pas encore créées : on envoie le reste, semi et marathon
-        // restent sur l'appareil.
-        longRunColumns = false;
-        console.warn(
-          "Semi et marathon non synchronisés : exécute supabase/migrations/20261207010000_half_marathon_marathon.sql dans Supabase.",
-        );
-      }
+    try {
+      return await sendPerformance(data);
+    } catch (error) {
+      // Performances incomplètes pas encore acceptées par la base : elles
+      // restent sur l'appareil, sans bloquer le reste.
+      if (error?.code !== "23502") throw error;
+      console.warn("Performances non synchronisées : exécute supabase/migrations/20261213000000_optional_performances.sql dans Supabase.");
+      return null;
     }
-    const saved = await upsert("performance", { user_id: state.user.id, ...row });
-    return Object.values(extra).some(Boolean) ? null : saved?.updated_at;
+  }
+  async function sendPerformance(data) {
+    const row = { user_id: state.user.id, ...performanceToRow(data) };
+    let complete = true;
+    ADDED_COLUMNS.forEach(({ columns, toRow, available }) =>
+      columns.forEach(([key, column]) => {
+        const value = toRow(data[key]) || null;
+        if (available) row[column] = value;
+        else if (value) complete = false;
+      }),
+    );
+    try {
+      const saved = await upsert("performance", row);
+      return complete ? saved?.updated_at : null;
+    } catch (error) {
+      const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
+      const group = /PGRST204|42703/.test(text) && ADDED_COLUMNS.find(({ available, columns }) => available && columns.some(([, column]) => text.includes(column)));
+      if (!group) throw error;
+      // Colonnes pas encore créées : on envoie le reste, ces valeurs restent
+      // sur l'appareil.
+      group.available = false;
+      console.warn(`${group.label} : exécute supabase/migrations/${group.file} dans Supabase.`);
+      return sendPerformance(data);
+    }
   }
 
   // Synchronise des types de données, chacun à part : l'échec de l'un ne bloque

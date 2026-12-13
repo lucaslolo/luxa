@@ -499,12 +499,12 @@
       return;
     }
     // Sans chronos enregistrés, aucune allure ni cible ne peut être calculée.
-    if (!performance?.hyroxSeconds) {
+    if (!performance) {
       results.append(
         textElement(
           "p",
           "field-hint",
-          "Enregistre tes chronos 5 km, 10 km et HYROX dans le Dashboard : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
+          "Enregistre un chrono de course ou fais le test de 12 minutes dans le Dashboard : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
         ),
       );
       return;
@@ -515,7 +515,10 @@
     const sex = raceProfile.gender === "women" ? "femme" : raceProfile.gender === "men" ? "homme" : athlete.sex === "femme" ? "femme" : "homme";
     loadRanks(sex);
     const current = currentSplits(analysis, performance);
-    const target = resolveTarget(current.total, { hyrox: clock(current.total), tenKm: clock(performance.tenKmSeconds) });
+    // Sans chrono HYROX ni splits complets, l'analyse part des mêmes
+    // estimations (LuxaGoals.currentHyroxTime).
+    const guessed = performance.hyroxEstimated && !current.fromSplits;
+    const target = resolveTarget(current.total, guessed ? performance.records : { hyrox: clock(current.total), tenKm: clock(performance.tenKmSeconds) });
     const strengthRank = rankTables.strength.find((rank) => rank.key === target.rank.key);
     const runningRank = rankTables.running.find((rank) => rank.key === target.rank.key);
     const active = Log.activeProgram("hyrox");
@@ -596,7 +599,7 @@
     // ----- En-tête : diagnostic -----
     const heading = document.createElement("div");
     heading.className = "sbd-result-heading";
-    const reachedLabel = target.reached ? `rang actuel ${target.reached.name}` : "rang actuel Bronze (finisher)";
+    const reachedLabel = guessed ? "pas encore de rang" : target.reached ? `rang actuel ${target.reached.name}` : "rang actuel Bronze (finisher)";
     heading.append(
       textElement(
         "h3",
@@ -608,7 +611,7 @@
       textElement(
         "p",
         "",
-        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. ${demand} : ${level.count} séances par semaine, intensité RPE ${level.rpe}.`,
+        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : guessed ? `estimé à partir de ton ${performance.hyroxFrom}, à confirmer en course` : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. ${demand} : ${level.count} séances par semaine, intensité RPE ${level.rpe}.`,
       ),
     );
     const diagnosis = [];
@@ -631,8 +634,8 @@
 
     const runRef = `Repère course ${target.rank.name} : 5 km ≤ ${runningRank.fiveKm}, 10 km ≤ ${runningRank.tenKm}.`;
     const engine = runningLimiter
-      ? `Ton 10 km (${clock(performance.tenKmSeconds)}, soit ${pace(tenKmPace)}) ne suffit pas pour l'allure HYROX visée (${pace(targetRunPace)}) : vise environ ${clock(neededTenKm)} sur 10 km. ${runRef} Le volume de course est augmenté.`
-      : `Ton 10 km (${clock(performance.tenKmSeconds)}) laisse une marge suffisante sur l'allure HYROX visée (${pace(targetRunPace)}). ${runRef} La course sert surtout à tenir l'allure sous fatigue.`;
+      ? `Ton 10 km ${performance.tenKmEstimated ? "estimé " : ""}(${clock(performance.tenKmSeconds)}, soit ${pace(tenKmPace)}) ne suffit pas pour l'allure HYROX visée (${pace(targetRunPace)}) : vise environ ${clock(neededTenKm)} sur 10 km. ${runRef} Le volume de course est augmenté.`
+      : `Ton 10 km ${performance.tenKmEstimated ? "estimé " : ""}(${clock(performance.tenKmSeconds)}) laisse une marge suffisante sur l'allure HYROX visée (${pace(targetRunPace)}). ${runRef} La course sert surtout à tenir l'allure sous fatigue.`;
     const strength = !hasSbd
       ? "Enregistre squat, développé couché et soulevé de terre dans le Dashboard pour adapter les charges."
       : !bodyweight
@@ -651,7 +654,7 @@
       "Les segments déjà plus rapides que la référence gardent ton temps ; le gain est demandé là où l'écart est le plus grand.",
     ];
     const estimatedNames = [...(current.runsEstimated ? ["course à pied"] : []), ...current.estimated.map((k) => STATIONS[k].name), ...(current.roxEstimated ? ["roxzone"] : [])];
-    if (estimatedNames.length) notes.push(`* Temps estimé d'après ton chrono : saisis ${estimatedNames.join(", ")} dans « Analyse de mes temps » pour des cibles exactes.`);
+    if (estimatedNames.length) notes.push(`* Temps estimé d'après ton chrono${guessed ? " de départ, lui-même estimé" : ""} : saisis ${estimatedNames.join(", ")} dans « Analyse de mes temps » pour des cibles exactes.`);
     if (raceWeights) notes.push(`Poids de course ${raceProfile.division === "pro" ? "Pro" : "Open"} ${weightsKey.endsWith("women") ? "Femme" : "Homme"} : traîneau poussé ${raceWeights.sledPush}, tiré ${raceWeights.sledPull}, farmers ${raceWeights.farmersCarry}, sac ${raceWeights.sandbagLunges}, wall ball ${raceWeights.wallBalls} (vérifie le règlement de ton épreuve).`);
     targetsBlock.append(textElement("p", "field-hint", notes.join(" ")));
     results.append(targetsBlock);
@@ -1014,6 +1017,7 @@
   // ---------- Données de performance ----------
   // Visiteur sans données : aucun chiffre par défaut.
   const NO_PERFORMANCE = { fiveKm: "", tenKm: "", hyrox: "", bench: "", squat: "", deadlift: "", hasSavedSbd: false };
+  const MISSING_TIMES = "Enregistre un chrono de course ou fais le test de 12 minutes dans le Dashboard pour générer ton programme HYROX.";
   function readPerformanceData(serialized) {
     const stored = serialized === undefined ? window.localStorage.getItem(STORAGE_KEY) : serialized;
     if (stored === null) return { ...NO_PERFORMANCE };
@@ -1021,35 +1025,41 @@
   }
 
   function updatePerformance(data, saved = data.hasSavedSbd === true) {
-    const fiveKmSeconds = parseClock(data.fiveKm);
-    const tenKmSeconds = parseClock(data.tenKm);
-    if (!fiveKmSeconds || !tenKmSeconds) {
-      [fiveKmElement, tenKmElement, benchElement, squatMaxElement, deadliftElement].forEach((element) => {
-        element.textContent = "—";
-      });
-      currentPerformance = null;
-      renderProgram(null);
-      const missing = !data.fiveKm && !data.tenKm;
-      setStatus(
-        missing
-          ? "Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton programme HYROX."
-          : "Les chronos 5 km et 10 km du Dashboard doivent être valides pour calculer les allures.",
-        missing ? "info" : "error",
-      );
-      return false;
-    }
+    // Chrono absent : estimé d'après les autres, à défaut d'après le test de
+    // 12 minutes, et précédé de « ≈ ».
+    const fiveKm = Goals.currentRunTime(5, data);
+    const tenKm = Goals.currentRunTime(10, data);
+    const hyrox = Goals.currentHyroxTime(data);
+    const shown = (time) => (time ? `${time.estimated ? "≈ " : ""}${clock(time.seconds)}` : "—");
     const sbd = { benchMax: Number(data.bench), squatMax: Number(data.squat), deadliftMax: Number(data.deadlift) };
     const hasSavedSbd = saved && Object.values(sbd).every((value) => Number.isFinite(value) && value >= 0.5 && value <= 1000);
-    fiveKmElement.textContent = data.fiveKm;
-    tenKmElement.textContent = data.tenKm;
-    benchElement.textContent = hasSavedSbd ? formatWeight(sbd.benchMax) : "—";
-    squatMaxElement.textContent = hasSavedSbd ? formatWeight(sbd.squatMax) : "—";
-    deadliftElement.textContent = hasSavedSbd ? formatWeight(sbd.deadliftMax) : "—";
+    // Chaque repère est facultatif : « — » tant qu'il n'est pas renseigné.
+    fiveKmElement.textContent = shown(fiveKm);
+    tenKmElement.textContent = shown(tenKm);
+    benchElement.textContent = saved && sbd.benchMax > 0 ? formatWeight(sbd.benchMax) : "—";
+    squatMaxElement.textContent = saved && sbd.squatMax > 0 ? formatWeight(sbd.squatMax) : "—";
+    deadliftElement.textContent = saved && sbd.deadliftMax > 0 ? formatWeight(sbd.deadliftMax) : "—";
     sbdStatus.textContent = hasSavedSbd
       ? "Repères SBD enregistrés : les charges et les priorités de force s’adaptent à ton squat et à ton développé couché."
-      : "Enregistre tes repères SBD dans le Dashboard pour calculer les charges; le programme utilise des variantes à RPE en attendant.";
-    currentPerformance = { fiveKmSeconds, tenKmSeconds, hyroxSeconds: parseClock(data.hyrox), hasSavedSbd, ...sbd };
+      : "Enregistre tes trois repères SBD dans le Dashboard pour calculer les charges; le programme utilise des variantes à RPE en attendant.";
+    currentPerformance = tenKm && hyrox
+      ? {
+          fiveKmSeconds: fiveKm.seconds,
+          tenKmSeconds: tenKm.seconds,
+          tenKmEstimated: tenKm.estimated,
+          hyroxSeconds: hyrox.seconds,
+          hyroxEstimated: hyrox.estimated,
+          hyroxFrom: hyrox.from,
+          records: data,
+          hasSavedSbd,
+          ...sbd,
+        }
+      : null;
     renderProgram(currentPerformance);
+    if (!currentPerformance) {
+      setStatus(MISSING_TIMES, "info");
+      return false;
+    }
     return true;
   }
 
@@ -1066,12 +1076,13 @@
   // Étapes « avant de créer ton programme » (js/program-lock.js).
   const savedRecords = () => window.luxaFitPerformance?.getPerformance?.() ?? {};
   const hasLifts = () => ["squat", "bench", "deadlift"].every((key) => Number(savedRecords()[key]) > 0);
-  const hasRunTimes = () => Boolean(savedRecords().fiveKm && savedRecords().tenKm);
+  const hasRunTimes = () => Boolean(Goals.currentRunTime(5, savedRecords()));
   const lock = window.LuxaProgramLock.bind({
     program: "hyrox",
     checklist: [
       { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
-      { label: "Tes chronos 5 km et 10 km", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
+      { label: "Un chrono de course, ou le test de 12 minutes", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono ou faire le test" },
+      { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
     ],
     lastStep: "Choisis ton rythme, tes jours de repos, ton format et ton rang visé (l'objectif chronométré est facultatif), puis valide ton programme.",
@@ -1171,7 +1182,7 @@
       return;
     }
     if (!currentPerformance) {
-      setStatus("Enregistre tes chronos 5 km et 10 km dans le Dashboard pour générer ton programme HYROX.", "info");
+      setStatus(MISSING_TIMES, "info");
       return;
     }
     const answers = questions.values();

@@ -114,19 +114,14 @@ test.describe("Dashboard : performances", () => {
     );
   });
 
-  test("exige un chrono 5 km (listes restées à zéro)", async ({ page }) => {
+  test("refuse un formulaire entièrement vide", async ({ page }) => {
     const form = page.locator("[data-performance-form]");
-    await form.getByLabel("Développé couché").fill("100");
-    await form.getByLabel("Squat").fill("140");
-    await form.getByLabel("Soulevé de terre").fill("180");
-    await selectDuration(form, "10 km", "47:15");
-    await selectDuration(form, "Meilleur chrono", "1:25:00");
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
 
     await expect(form.locator("[data-performance-status]")).toHaveText(
-      "Vérifie les champs signalés avant d'enregistrer.",
+      "Renseigne au moins une performance avant d'enregistrer.",
     );
     expect(await readStorage(page, PERFORMANCE_KEY)).toBeNull();
   });

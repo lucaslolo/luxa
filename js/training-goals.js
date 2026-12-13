@@ -18,6 +18,13 @@
     42: Object.freeze({ key: "marathon", meters: 42195, label: "42,2 km", name: "marathon" }),
   });
 
+  // Test de 12 minutes (records.runTest, en mètres) : sert à estimer un niveau
+  // quand aucun chrono n'est enregistré.
+  const RUN_TEST = Object.freeze({ seconds: 720, name: "test de 12 minutes" });
+  // Chrono HYROX estimé : environ 1,85 fois le chrono sur 10 km, le rapport des
+  // seuils de rangs du site (performance.js), borné à 4 h.
+  const HYROX_PER_TEN_KM = 1.85;
+
   // ---- Dates (jour local, format AAAA-MM-JJ) --------------------------------
   function toISODate(date) {
     const pad = (value) => String(value).padStart(2, "0");
@@ -240,10 +247,14 @@
     const bodyweight = saved ? profile.weight : null;
     const Log = window.LuxaTrainingLog;
     const lifts = [];
+    const undeclared = [];
     Object.entries(LIFTS).forEach(([key, label]) => {
       if (!goal[key]) return;
       const declared = Number(maxes?.[key]);
-      if (!(declared > 0)) return;
+      if (!(declared > 0)) {
+        undeclared.push(label);
+        return;
+      }
       const recent = Log ? Log.recentOneRepMax(key) : null;
       const current = recent && recent > declared ? recent : declared;
       let rate = baseRate * ageFactor(saved ? profile : null);
@@ -286,12 +297,14 @@
       if (lift.notes.length) text += ` ${lift.notes.join(" ")}`;
       return text;
     });
+    undeclared.forEach((label) => messages.push(`${label} : enregistre ton 1RM actuel pour analyser cet objectif.`));
     if (!saved) messages.push("Renseigne ton profil (niveau, âge, poids) pour une analyse plus précise.");
     return { kind: "sbd", verdict, label: VERDICTS[verdict].label, lifts, messages };
   }
 
   // Chrono actuel sur une distance : le record s'il existe, sinon une
-  // estimation à partir du meilleur niveau (VDOT) des autres records.
+  // estimation à partir du meilleur niveau (VDOT) des autres records, à défaut
+  // du test de 12 minutes.
   function currentRunTime(distance, records) {
     const science = window.LuxaTrainingScience;
     const info = RUN_DISTANCES[distance];
@@ -306,12 +319,24 @@
       const value = science.vdot(other.meters, seconds);
       if (!best || value > best.vdot) best = { vdot: value, from: other };
     });
+    const tested = Number(records?.runTest);
+    if (!best && tested > 0) best = { vdot: science.vdot(tested, RUN_TEST.seconds), from: { meters: tested, name: RUN_TEST.name } };
     if (!best) return null;
     // Sur plus long, l'endurance manque souvent : estimation prudente
     // (+3 % au-delà du double de la distance connue, +6 % au-delà du quadruple).
     const ratio = info.meters / best.from.meters;
     const factor = ratio > 4 ? 1.06 : ratio > 2 ? 1.03 : 1;
     return { seconds: Math.round(science.predict(best.vdot, info.meters) * factor), estimated: true, from: best.from.name };
+  }
+
+  // Chrono HYROX actuel : le record, sinon une estimation d'après le 10 km (lui-
+  // même estimé au besoin).
+  function currentHyroxTime(records) {
+    const own = parseClock(records?.hyrox);
+    if (own) return { seconds: own, estimated: false };
+    const run = currentRunTime(10, records);
+    if (!run) return null;
+    return { seconds: Math.min(4 * 3600, Math.round(run.seconds * HYROX_PER_TEN_KM)), estimated: true, from: run.from ?? RUN_DISTANCES[10].name };
   }
 
   // Course : progression du VDOT (Jack Daniels), plus rapide quand le niveau
@@ -376,18 +401,22 @@
 
   // HYROX : gain réaliste par bloc de 4 semaines selon le chrono actuel.
   function assessHyrox(goal, records) {
-    const current = parseClock(records?.hyrox);
-    if (!current) return null;
+    const known = currentHyroxTime(records);
+    if (!known) return null;
+    const current = known.seconds;
     const { profile, saved } = athlete();
     const weeks = Math.max(0, daysBetween(today(), goal.date) / 7);
     const rate = (current > 6300 ? 0.045 : current > 4800 ? 0.03 : current > 4080 ? 0.018 : 0.01) * ageFactor(saved ? profile : null);
     const projected = Math.max(current * 0.75, current * (1 - rate) ** (weeks / 4));
     let verdict = verdictFor(current - goal.time, current - projected);
     if (weeks < 3 && verdict !== "atteint") verdict = "irrealiste";
+    // Un niveau estimé ne prouve rien : l'objectif reste à valider en course.
+    if (known.estimated && verdict === "atteint") verdict = "realiste";
     const percent = ((1 - goal.time / current) * 100).toFixed(1).replace(".", ",");
     const messages = [
-      verdict === "atteint"
-        ? `Ton chrono actuel (${formatClock(current)}) est déjà sous ${formatClock(goal.time)}.`
+      ...(known.estimated ? [`Pas encore de chrono HYROX : ton niveau actuel est estimé à ${formatClock(current)} à partir de ton ${known.from}. Les stations ne sont pas mesurées : c'est un ordre de grandeur.`] : []),
+      current <= goal.time
+        ? `Ton ${known.estimated ? "niveau estimé" : "chrono actuel"} (${formatClock(current)}) est déjà sous ${formatClock(goal.time)}${known.estimated ? " : il reste à le confirmer en course." : "."}`
         : `De ${formatClock(current)} à ${formatClock(goal.time)}, soit −${percent} %. À ton niveau, on gagne environ ${(rate * 100).toFixed(1).replace(".", ",")} % par bloc de 4 semaines : projection ${formatClock(projected)} le jour de la course.`,
     ];
     let suggestedDate = null;
@@ -400,13 +429,13 @@
     }
     const science = window.LuxaTrainingScience;
     const tenKm = parseClock(records?.tenKm);
-    if (science && tenKm && verdict !== "atteint") {
+    if (science && tenKm && verdict !== "atteint" && current > goal.time) {
       // Les 8 km de course représentent environ la moitié du chrono HYROX.
       const runPace = (goal.time * 0.5) / 8;
       if (tenKm / 10 > runPace - 15) messages.push(`Ton 10 km (${formatClock(tenKm)}) est juste pour courir à ${formatClock(runPace)}/km en HYROX : la course sera un axe prioritaire.`);
     }
     if (!saved) messages.push("Renseigne ton profil pour tenir compte de ton âge.");
-    return { kind: "hyrox", verdict, label: VERDICTS[verdict].label, current, projected, target: goal.time, planTarget: verdict === "irrealiste" ? Math.round(projected) : goal.time, suggestedDate, messages };
+    return { kind: "hyrox", verdict, label: VERDICTS[verdict].label, current, estimated: known.estimated, projected, target: goal.time, planTarget: verdict === "irrealiste" ? Math.round(projected) : goal.time, suggestedDate, messages };
   }
 
   // Hybride : HYROX et course à pied sont analysés séparément ; le verdict
@@ -414,7 +443,8 @@
   function assessHybrid(goal, records) {
     const hyrox = assessHyrox({ date: goal.date, start: goal.start, time: goal.hyroxTime }, records);
     const running = assessRunning({ date: goal.date, start: goal.start, distance: goal.distance, time: goal.runTime }, records);
-    if (!hyrox || !running) return null;
+    // Hybride part d'un vrai chrono HYROX, jamais d'une estimation.
+    if (!hyrox || hyrox.estimated || !running) return null;
     const verdict = worst([hyrox.verdict, running.verdict]);
     return { kind: "hybrid", verdict, label: VERDICTS[verdict].label, hyrox, running, messages: [...hyrox.messages, ...running.messages] };
   }
@@ -434,6 +464,7 @@
     LIFTS,
     RUN_DISTANCES,
     currentRunTime,
+    currentHyroxTime,
     VERDICTS,
     load,
     loadAll,

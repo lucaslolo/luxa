@@ -115,7 +115,7 @@
   };
   function memberRank() {
     const ranks = window.luxaFitPerformance?.getMemberRanks?.();
-    if (!ranks) return "bronze";
+    if (!ranks?.running || !ranks.hyrox) return "bronze";
     return RANK_KEYS[Math.min(RANK_KEYS.indexOf(ranks.running), RANK_KEYS.indexOf(ranks.hyrox))];
   }
 

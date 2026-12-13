@@ -291,8 +291,8 @@
             <h2>Mes repères<br /><em>actuels.</em></h2>
           </div>
           <p class="section-intro">
-            Renseigne tes repères SBD, tes chronos de course et ton temps HYROX.
-            Les temps de stations restent facultatifs.
+            Renseigne ce que tu connais : chaque performance est facultative.
+            Chaque programme indique celles dont il a besoin.
           </p>
         </div>
         <div class="dashboard-grid">
@@ -317,7 +317,6 @@
                       min="0.5"
                       max="1000"
                       step="0.5"
-                      required
                       inputmode="decimal"
                     /><span>kg</span></span
                   >
@@ -331,7 +330,6 @@
                       min="0.5"
                       max="1000"
                       step="0.5"
-                      required
                       inputmode="decimal"
                     /><span>kg</span></span
                   >
@@ -345,7 +343,6 @@
                       min="0.5"
                       max="1000"
                       step="0.5"
-                      required
                       inputmode="decimal"
                     /><span>kg</span></span
                   >
@@ -353,7 +350,7 @@
               </div>
             </fieldset>
             <fieldset class="performance-fieldset" id="course-a-pied">
-              <legend>Course à pied <span>5 ET 10 KM REQUIS</span></legend>
+              <legend>Course à pied <span>MEILLEURS CHRONOS</span></legend>
               <div class="performance-input-grid">
                 <label class="performance-field"
                   >5 km
@@ -361,7 +358,6 @@
                     ><input
                       name="fiveKm"
                       type="text"
-                      required
                       data-duration="ms"
                       aria-describedby="running-format"
                     /></span
@@ -373,7 +369,6 @@
                     ><input
                       name="tenKm"
                       type="text"
-                      required
                       data-duration="ms"
                       aria-describedby="running-format"
                     /></span
@@ -406,9 +401,35 @@
                 </label>
               </div>
               <p class="field-hint" id="running-long-format">
-                Facultatif : laisse 0 h 00 min 00 s si tu n'as pas encore couru
-                la distance.
+                Laisse un chrono à zéro si tu n'as pas encore couru la
+                distance.
               </p>
+            </fieldset>
+            <fieldset class="performance-fieldset" id="test-12-minutes">
+              <legend>Aucun chrono ? <span>TEST DE 12 MINUTES</span></legend>
+              <p class="field-hint" id="run-test-help">
+                Échauffe-toi 10 minutes, puis parcours la plus grande distance
+                possible en 12 minutes, sur du plat. Marcher est permis. Note la
+                distance : elle sert à estimer ton niveau, sans te donner de
+                rang. Arrête-toi en cas de douleur, de vertige ou de gêne dans
+                la poitrine. En cas de problème cardiaque, de grossesse ou de
+                longue pause, demande d'abord l'avis de ton médecin.
+              </p>
+              <label class="performance-field"
+                >Distance parcourue en 12 minutes
+                <span class="performance-input-wrap"
+                  ><input
+                    name="runTest"
+                    type="number"
+                    min="1000"
+                    max="4800"
+                    step="1"
+                    inputmode="numeric"
+                    aria-describedby="run-test-help"
+                  /><span>m</span></span
+                >
+              </label>
+              <p class="field-hint" data-run-test-result role="status"></p>
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance">
               <legend>HYROX <span>HEURES · MINUTES · SECONDES</span></legend>
@@ -418,7 +439,6 @@
                   ><input
                     name="hyrox"
                     type="text"
-                    required
                     data-duration="hms"
                     aria-describedby="hyrox-format"
                   /></span

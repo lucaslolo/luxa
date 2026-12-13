@@ -73,7 +73,10 @@
   };
   // Visiteur sans performances enregistrées : aucun chiffre inventé.
   // Semi-marathon et marathon restent facultatifs.
-  const EMPTY = { bench: "", squat: "", deadlift: "", fiveKm: "", tenKm: "", halfMarathon: "", marathon: "", hyrox: "" };
+  const EMPTY = { bench: "", squat: "", deadlift: "", fiveKm: "", tenKm: "", halfMarathon: "", marathon: "", hyrox: "", runTest: "" };
+  // Test de 12 minutes : distance en mètres. Il sert à estimer un niveau
+  // (training-goals.js), jamais à donner un rang.
+  const RUN_TEST_METERS = [1000, 4800];
   // Sans profil enregistré, les seuils sont calculés pour 70 kg (homme),
   // le gabarit de l'auteur ; les rangs du récit utilisent toujours ce gabarit.
   const DEFAULT_ATHLETE = { sex: "homme", weight: 70, saved: false };
@@ -190,53 +193,38 @@
     return weightFormatter.format(value);
   }
 
+  // Chaque performance est facultative ("" tant qu'elle n'est pas renseignée).
+  // Une valeur saisie mais impossible, ou aucune valeur : null.
+  const isBlank = (raw) => raw === undefined || raw === null || String(raw).trim() === "";
   function normalizePerformance(value) {
     if (!value || typeof value !== "object") return null;
-    const weights = ["bench", "squat", "deadlift"];
-    if (
-      weights.some(
-        (key) =>
-          !Number.isFinite(Number(value[key])) ||
-          Number(value[key]) <= 0 ||
-          Number(value[key]) > 1000,
-      )
-    )
-      return null;
-
-    const fiveKm = parseDuration(value.fiveKm);
-    const tenKm = parseDuration(value.tenKm);
-    const hyrox = parseDuration(value.hyrox);
-    if (
-      ![fiveKm, tenKm, hyrox].every(
-        (seconds) =>
-          Number.isInteger(seconds) && seconds > 0 && seconds <= 86400,
-      )
-    )
-      return null;
-
-    // Semi-marathon et marathon : facultatifs, au format h:mm:ss, avec une
-    // allure plausible (2:30 à 15:00 min/km).
-    const optional = {};
-    for (const [key, km] of [["halfMarathon", 21.0975], ["marathon", 42.195]]) {
-      const raw = value[key];
-      if (raw === undefined || raw === null || String(raw).trim() === "") {
-        optional[key] = "";
-        continue;
-      }
-      const seconds = parseDuration(String(raw));
-      if (!Number.isInteger(seconds) || seconds / km < 150 || seconds / km > 900) return null;
-      optional[key] = canonicalHyroxTime(seconds);
+    const data = { ...EMPTY };
+    for (const key of ["bench", "squat", "deadlift"]) {
+      if (isBlank(value[key])) continue;
+      const weight = Number(value[key]);
+      if (!Number.isFinite(weight) || weight <= 0 || weight > 1000) return null;
+      data[key] = weight;
     }
-
-    return {
-      bench: Number(value.bench),
-      squat: Number(value.squat),
-      deadlift: Number(value.deadlift),
-      fiveKm: formatRunTime(fiveKm),
-      tenKm: formatRunTime(tenKm),
-      ...optional,
-      hyrox: canonicalHyroxTime(hyrox),
-    };
+    for (const [key, format] of [["fiveKm", formatRunTime], ["tenKm", formatRunTime], ["hyrox", canonicalHyroxTime]]) {
+      if (isBlank(value[key])) continue;
+      const seconds = parseDuration(value[key]);
+      if (!Number.isInteger(seconds) || seconds <= 0 || seconds > 86400) return null;
+      data[key] = format(seconds);
+    }
+    // Semi-marathon et marathon : au format h:mm:ss, avec une allure plausible
+    // (2:30 à 15:00 min/km).
+    for (const [key, km] of [["halfMarathon", 21.0975], ["marathon", 42.195]]) {
+      if (isBlank(value[key])) continue;
+      const seconds = parseDuration(String(value[key]));
+      if (!Number.isInteger(seconds) || seconds / km < 150 || seconds / km > 900) return null;
+      data[key] = canonicalHyroxTime(seconds);
+    }
+    if (!isBlank(value.runTest)) {
+      const meters = Number(value.runTest);
+      if (!Number.isInteger(meters) || meters < RUN_TEST_METERS[0] || meters > RUN_TEST_METERS[1]) return null;
+      data.runTest = meters;
+    }
+    return Object.values(data).some((entry) => entry !== "") ? data : null;
   }
 
   function loadPerformance() {
@@ -716,6 +704,7 @@
       "halfMarathon",
       "marathon",
       "hyrox",
+      "runTest",
     ].filter(
       (name) => form.elements.namedItem(name) instanceof HTMLInputElement,
     );
@@ -741,15 +730,12 @@
 
       const candidate = { ...activeData };
       inputNames.forEach((name) => {
-        const input = form.elements.namedItem(name);
-        candidate[name] =
-          input instanceof HTMLInputElement &&
-          ["bench", "squat", "deadlift"].includes(name)
-            ? Number(input.value)
-            : input instanceof HTMLInputElement
-              ? input.value.trim()
-              : "";
+        candidate[name] = form.elements.namedItem(name).value.trim();
       });
+      if (inputNames.every((name) => candidate[name] === "")) {
+        setStatus("Renseigne au moins une performance avant d'enregistrer.", "error");
+        return;
+      }
       const normalized = normalizePerformance(candidate);
       if (!normalized) {
         setStatus(
@@ -787,7 +773,7 @@
     const reloaded = loadPerformance();
     activeData = reloaded.data;
     document.querySelectorAll("[data-performance-form]").forEach((form) => {
-      ["bench", "squat", "deadlift", "fiveKm", "tenKm", "halfMarathon", "marathon", "hyrox"].forEach(
+      ["bench", "squat", "deadlift", "fiveKm", "tenKm", "halfMarathon", "marathon", "hyrox", "runTest"].forEach(
         (name) => {
           const input = form.elements.namedItem(name);
           if (input instanceof HTMLInputElement) input.value = activeData[name];
@@ -815,12 +801,13 @@
     hasPerformance: () => loadPerformance().saved,
     getRankTables: (sex) => rankTables(sex),
     // Rang du membre (clé) par système, celui de « Mes rangs » : sous le premier
-    // seuil, on part de Bronze. null sans performances enregistrées. Les
-    // programmes le figent à la validation pour doser leur volume.
+    // seuil, on part de Bronze. null sans performances enregistrées, en tout
+    // ou pour ce système. Les programmes le figent à la validation pour doser
+    // leur volume.
     getMemberRanks: () => {
       if (!loadPerformance().saved) return null;
       const ranks = getRanks(activeData, rankTables());
-      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, rank ? rank.key : "bronze"]));
+      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, activeData) ? (rank?.key ?? "bronze") : null]));
     },
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });

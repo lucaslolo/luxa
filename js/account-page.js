@@ -145,17 +145,19 @@
       });
       head.append(headRow);
       const body = document.createElement("tbody");
+      // Performance pas encore renseignée à cette date : « — ».
+      const shown = (value, format) => (value ? format(value) : "—");
       const kg = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
       rows.forEach((row) => {
         const tr = document.createElement("tr");
         [
           formatDate(row.recorded_at),
-          kg(row.bench_kg),
-          kg(row.squat_kg),
-          kg(row.deadlift_kg),
-          account.formatRunTime(row.five_km_seconds),
-          account.formatRunTime(row.ten_km_seconds),
-          account.formatHyroxTime(row.hyrox_seconds),
+          shown(row.bench_kg, kg),
+          shown(row.squat_kg, kg),
+          shown(row.deadlift_kg, kg),
+          shown(row.five_km_seconds, account.formatRunTime),
+          shown(row.ten_km_seconds, account.formatRunTime),
+          shown(row.hyrox_seconds, account.formatHyroxTime),
         ].forEach((value, index) => {
           const td = document.createElement("td");
           td.textContent = value;

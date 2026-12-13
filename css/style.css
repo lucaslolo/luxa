@@ -1278,6 +1278,13 @@ h2 em {
   font-size: 11px;
 }
 
+/* Consignes du test de 12 minutes : à lire avant l'effort. */
+#run-test-help {
+  margin: 0 0 14px;
+  color: #a6ad9e;
+  font-size: 12px;
+}
+
 /* Titres : même traitement (capitales condensées) sur tout le site. */
 h2,
 .detail-cta h2 {
