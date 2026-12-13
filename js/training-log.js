@@ -26,7 +26,7 @@
   function normalizeValues(value) {
     if (!value || typeof value !== "object") return {};
     const out = {};
-    const bounds = { sets: 50, reps: 200, load: 1000, tm: 1000, rir: 10, speed: 40, seconds: 86400, rounds: 50 };
+    const bounds = { sets: 50, reps: 200, load: 1000, tm: 1000, rir: 10, speed: 40, seconds: 86400, rounds: 50, factor: 2 };
     Object.entries(bounds).forEach(([key, max]) => {
       const number = key === "rir" ? nonNegative(value[key], max) : positive(value[key], max);
       if (number !== null) out[key] = number;
@@ -398,6 +398,12 @@
     return total <= 1 ? load : load * (1 + total / 30);
   }
 
+  // L'objectif d'une séance tient déjà compte de l'ajustement du moment
+  // (target.factor, absent s'il vaut 1). Le rapport réalisé / prévu est ramené
+  // au programme d'origine : sans cela, tenir une allure ralentie de 5 % la
+  // ferait aussitôt remonter, et la correction resterait deux fois trop faible.
+  const appliedFactor = (item) => item.target.factor ?? 1;
+
   // Rapport réalisé / prévu d'un exercice de force : 1 si la séance est
   // réussie comme prévu, moins de 1 si des répétitions ou de la charge ont
   // manqué. Une réussite pousse légèrement vers le haut (+1 %), un peu plus si
@@ -447,7 +453,11 @@
   function strengthAdjustment(program, key, plan) {
     // Un exercice passé (mode séance) n'est ni réussi ni manqué.
     const history = itemHistory(program, key, plan).filter((item) => item.kind === "strength" && (item.done || item.actual.reps !== undefined));
-    const ratios = history.map(strengthRatio).filter((value) => value !== null);
+    // Seule une baisse se reporte : les hausses repartent du programme, qui
+    // prévoit déjà sa propre progression.
+    const ratios = history
+      .map((item) => [strengthRatio(item), Math.min(1, appliedFactor(item))])
+      .flatMap(([ratio, applied]) => (ratio === null ? [] : [ratio * applied]));
     const recent = ratios.slice(-3);
     let failStreak = 0;
     for (let index = history.length - 1; index >= 0 && !history[index].done; index -= 1) failStreak += 1;
@@ -470,7 +480,7 @@
       session.items.forEach((item) => {
         if (item.key.endsWith("-easy")) return;
         const ratio = feltSpeedRatio(item, session);
-        if (ratio !== null) ratios.push({ ratio, date: session.date });
+        if (ratio !== null) ratios.push({ ratio: ratio * appliedFactor(item), date: session.date });
       });
     });
     ratios.sort((a, b) => a.date.localeCompare(b.date));
@@ -483,9 +493,11 @@
     const ratios = itemHistory(program, key)
       .filter((item) => item.kind === "time" && item.target.seconds)
       .map((item) => {
-        if (item.actual.seconds) return item.actual.seconds / item.target.seconds;
+        // Comme pour les charges, seul un temps allongé se reporte.
+        const applied = Math.max(1, appliedFactor(item));
+        if (item.actual.seconds) return (item.actual.seconds / item.target.seconds) * applied;
         if (!item.done) return null;
-        return FEELS[item.feel] >= 3 || item.pain ? 1 : 0.99;
+        return (FEELS[item.feel] >= 3 || item.pain ? 1 : 0.99) * applied;
       })
       .filter((value) => value !== null)
       .slice(-3);
@@ -601,6 +613,10 @@
     return recent.length ? Math.max(...recent.map((entry) => entry.value)) : null;
   }
 
+  // À joindre à l'objectif d'une séance dont la charge, l'allure ou le temps a
+  // été ajusté : { ...appliedTarget(facteur) }.
+  const appliedTarget = (factor) => (factor && factor !== 1 ? { factor } : {});
+
   window.LuxaTrainingLog = Object.freeze({
     STORAGE_KEY,
     PROGRAMS,
@@ -614,6 +630,7 @@
     strengthAdjustment,
     speedAdjustment,
     timeAdjustment,
+    appliedTarget,
     roundsCap,
     oneRepMaxHistory,
     recentOneRepMax,

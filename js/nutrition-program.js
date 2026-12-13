@@ -320,7 +320,12 @@
     button.addEventListener("click", () => {
       if (!next) return;
       menuFocus = entry.meal.key;
-      Nutrition.setSwap(date, entry.meal.key, next.id);
+      try {
+        Nutrition.setSwap(date, entry.meal.key, next.id);
+      } catch (error) {
+        setStatus(error.message, "error");
+        return;
+      }
       setStatus(`Plat changé : ${next.name}.`, "success");
     });
     article.append(button);
@@ -478,7 +483,13 @@
     const before = profile ? compute(profile, active.settings, active.since) : null;
     const raw = String(weighInput.value).trim().replace(",", ".");
     const kg = Number(raw);
-    const saved = raw && Number.isFinite(kg) ? Nutrition.addWeighIn(todayISO(), kg) : null;
+    let saved;
+    try {
+      saved = raw && Number.isFinite(kg) ? Nutrition.addWeighIn(todayISO(), kg) : null;
+    } catch (error) {
+      setStatus(error.message, "error");
+      return;
+    }
     if (!saved) {
       setStatus(`Indique un poids entre ${MIN_KG} et ${MAX_KG} kg.`, "error");
       weighInput.focus();

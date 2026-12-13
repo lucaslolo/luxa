@@ -81,6 +81,13 @@
 
   // Séances validées dans le plan en cours.
   function planSummary(program, plan, weeks, current) {
+    // Programme validé : semaines du calendrier écrit par sa page, qui tient
+    // compte des jours de repos et du jour de course.
+    const agenda = Log.activeProgram(program)?.agenda;
+    if (agenda?.plan === plan) {
+      weeks = agenda.counts.length;
+      current = Math.min(weeks - 1, Math.max(0, Math.floor(Log.daysFrom(agenda.start, Goals.today()) / 7)));
+    }
     const sessions = Log.list(program, plan);
     const items = sessions.flatMap((session) => session.items);
     const done = items.filter((item) => item.done).length;

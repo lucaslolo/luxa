@@ -109,10 +109,14 @@
       confirm.hidden = true;
       confirm.setAttribute("role", "group");
       confirm.setAttribute("aria-label", "Confirmer l'abandon du programme");
+      // Validé aujourd'hui : ses séances sont retirées (LuxaTrainingLog.abandon).
+      const sameDay = active.since === new Intl.DateTimeFormat("fr-CA").format(new Date());
       const question = el(
         "p",
         "",
-        "Abandonner ce programme ? Les séances déjà validées restent dans ton historique, et tu pourras refaire le questionnaire.",
+        sameDay
+          ? "Abandonner ce programme ? Il date d'aujourd'hui : les séances que tu y as validées seront retirées. Tu pourras refaire le questionnaire."
+          : "Abandonner ce programme ? Les séances déjà validées restent dans ton historique, et tu pourras refaire le questionnaire.",
       );
       const yes = el("button", "btn btn-primary", "Oui, abandonner");
       yes.type = "button";

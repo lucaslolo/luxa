@@ -579,7 +579,7 @@
                 effort: `RPE ${r.rpe}${r.note ? ` · ${r.note}` : ""}`,
                 className: `sbd-role-${role}`,
                 note,
-                target: { sets: r.sets, reps: r.reps, load, rir: reserveFromRpe(r.rpe), tm: oneRepMax },
+                target: { sets: r.sets, reps: r.reps, load, rir: reserveFromRpe(r.rpe), tm: oneRepMax, ...(weekIndex >= cycle.current ? Log.appliedTarget(liftPlan[liftKey].adjustment.factor) : {}) },
               };
             });
             session.accessories.forEach((accessory) => {

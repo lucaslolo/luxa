@@ -367,17 +367,21 @@
   }
 
   function currentSplits(analysis, performance) {
-    const runs = analysis.runs.reduce((sum, run) => sum + run.seconds, 0);
-    const rox = analysis.roxzoneSeconds;
     const penalty = analysis.penaltySeconds;
     const entered = Object.fromEntries(analysis.stations.map((s) => [s.key, s.seconds]));
     const enteredSum = Object.values(entered).reduce((a, b) => a + b, 0);
-    const complete = analysis.stationTimesComplete;
-    const total = complete ? runs + rox + penalty + enteredSum : performance.hyroxSeconds || runs + rox + penalty + enteredSum;
+    const enteredRuns = analysis.runTimesComplete ? analysis.runSplitTotal : analysis.runTotalSeconds;
+    const enteredRox = analysis.roxzoneSeconds;
+    const complete = analysis.stationTimesComplete && enteredRuns !== null && enteredRox !== null;
+    const total = complete ? enteredRuns + enteredRox + penalty + enteredSum : performance.hyroxSeconds;
+    // Course ou roxzone non saisies : part habituelle de ton chrono total.
+    const typical = stationShare(total);
+    const runs = enteredRuns ?? Math.round(total * typical.runShare);
+    const rox = enteredRox ?? Math.round(total * typical.roxShare);
     const stations = {};
     const estimated = [];
     const missing = STATION_KEYS.filter((key) => !Number.isInteger(entered[key]));
-    const share = stationShare(total).stations;
+    const share = typical.stations;
     let missingTotal = total - runs - rox - penalty - enteredSum;
     const missingShare = missing.reduce((sum, key) => sum + share[key], 0);
     if (missing.length && missingTotal < missing.length * 45) missingTotal = total * 0.42 * missingShare;
@@ -388,7 +392,7 @@
         estimated.push(key);
       }
     });
-    return { runs, rox, penalty, stations, estimated, total, fromSplits: complete };
+    return { runs, rox, penalty, stations, estimated, runsEstimated: enteredRuns === null, roxEstimated: enteredRox === null, total, fromSplits: complete };
   }
 
   // ---------- Répartition du temps cible ----------
@@ -461,9 +465,9 @@
     };
     const laps = analysis.runs.length;
     const runNote = `${pace(current.runs / laps)} → ${showBlock ? `${pace(block.runs / laps)} puis ` : ""}${pace(targets.runs / laps)}`;
-    addRow("runs", "Course · 8 × 1 km", current.runs, runNote);
+    addRow("runs", "Course · 8 × 1 km", current.runs, runNote, current.runsEstimated);
     STATION_KEYS.forEach((key) => addRow(key, STATIONS[key].name, current.stations[key], "", current.estimated.includes(key)));
-    addRow("rox", "Roxzone (transitions)", current.rox, "");
+    addRow("rox", "Roxzone (transitions)", current.rox, "", current.roxEstimated);
     if (current.penalty > 0) addRow("penalty", "Pénalités", current.penalty, "");
     const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0);
     const foot = document.createElement("tfoot");
@@ -495,12 +499,12 @@
       return;
     }
     // Sans chronos enregistrés, aucune allure ni cible ne peut être calculée.
-    if (!performance) {
+    if (!performance?.hyroxSeconds) {
       results.append(
         textElement(
           "p",
           "field-hint",
-          "Enregistre tes chronos 5 km et 10 km dans le Dashboard : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
+          "Enregistre tes chronos 5 km, 10 km et HYROX dans le Dashboard : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
         ),
       );
       return;
@@ -562,8 +566,8 @@
       .sort((a, b) => b.percent - a.percent);
     // Un temps estimé ne suffit pas à désigner une lacune.
     const stationGaps = gaps.filter((gap) => STATIONS[gap.key] && !current.estimated.includes(gap.key)).slice(0, 3);
-    const runGap = gaps.find((gap) => gap.key === "runs");
-    const roxGap = gaps.find((gap) => gap.key === "rox");
+    const runGap = gaps.find((gap) => gap.key === "runs" && !current.runsEstimated);
+    const roxGap = gaps.find((gap) => gap.key === "rox" && !current.roxEstimated);
     current.gapKeys = [...stationGaps.map((g) => g.key), ...(runGap && runGap.percent >= 5 ? ["runs"] : []), ...(roxGap && roxGap.percent >= 10 ? ["rox"] : [])];
 
     // Course : allure HYROX visée et lien avec les chronos 5 km / 10 km.
@@ -646,7 +650,8 @@
     const notes = [
       "Les segments déjà plus rapides que la référence gardent ton temps ; le gain est demandé là où l'écart est le plus grand.",
     ];
-    if (current.estimated.length) notes.push(`* Temps estimé : saisis ${current.estimated.map((k) => STATIONS[k].name).join(", ")} dans « Analyse de mes temps » pour des cibles exactes.`);
+    const estimatedNames = [...(current.runsEstimated ? ["course à pied"] : []), ...current.estimated.map((k) => STATIONS[k].name), ...(current.roxEstimated ? ["roxzone"] : [])];
+    if (estimatedNames.length) notes.push(`* Temps estimé d'après ton chrono : saisis ${estimatedNames.join(", ")} dans « Analyse de mes temps » pour des cibles exactes.`);
     if (raceWeights) notes.push(`Poids de course ${raceProfile.division === "pro" ? "Pro" : "Open"} ${weightsKey.endsWith("women") ? "Femme" : "Homme"} : traîneau poussé ${raceWeights.sledPush}, tiré ${raceWeights.sledPull}, farmers ${raceWeights.farmersCarry}, sac ${raceWeights.sandbagLunges}, wall ball ${raceWeights.wallBalls} (vérifie le règlement de ton épreuve).`);
     targetsBlock.append(textElement("p", "field-hint", notes.join(" ")));
     results.append(targetsBlock);
@@ -711,7 +716,7 @@
       key,
       label,
       kind: "run",
-      target: { speed: 3600 / paceSeconds(kind, weekIndex) },
+      target: { speed: 3600 / paceSeconds(kind, weekIndex), ...(adapted(weekIndex) ? Log.appliedTarget(speed.factor) : {}) },
       speedLabel,
     });
 
@@ -733,7 +738,7 @@
         intensity: `${formatWeight(cap(percentage))} % · ≈ ${formatWeight(kg)} kg`,
         rest: "2 à 3 min",
         note: adapted(weekIndex) && adjustment.lastFailed && Tracker ? Tracker.strengthNote(adjustment) : "",
-        track: { key, label: `${label} · ${sets} × ${reps} à ${formatWeight(kg)} kg`, kind: "strength", target: { sets, reps, load: kg, rir: 2, tm: max } },
+        track: { key, label: `${label} · ${sets} × ${reps} à ${formatWeight(kg)} kg`, kind: "strength", target: { sets, reps, load: kg, rir: 2, tm: max, ...(adapted(weekIndex) ? Log.appliedTarget(adjustment.factor) : {}) } },
       };
     }
 
@@ -745,7 +750,7 @@
       const splitSeconds = (plan[key] / 4) * 0.95 * timeFactor;
       const split = clock(splitSeconds);
       const n = deload ? Math.max(1, Math.ceil(sets / 2)) : sets;
-      const track = { key: `station-${key}`, label: `${st.name} · ${n} × ${st.quarter} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds) }, timeLabel: "Temps moyen par répétition" };
+      const track = { key: `station-${key}`, label: `${st.name} · ${n} × ${st.quarter} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
       const rows = [];
       switch (key) {
         case "sledPush":

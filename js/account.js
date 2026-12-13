@@ -7,7 +7,8 @@
 //     (puis prévient les pages via un événement « storage ») ;
 //   - envoie chaque modification locale vers Supabase.
 // À la déconnexion, toutes les données d'entraînement sont effacées de
-// l'appareil : elles restent dans le compte.
+// l'appareil : elles restent dans le compte. Ce qui n'a pas encore été envoyé
+// est d'abord synchronisé (bouton) ou gardé pour ce compte (session expirée).
 (() => {
   // Tolère une URL collée sans « https:// » ou avec une barre finale.
   const RAW_CONFIG = window.LUXA_SUPABASE_CONFIG || {};
@@ -16,7 +17,10 @@
     url: rawUrl && !/^https?:\/\//i.test(rawUrl) ? `https://${rawUrl}` : rawUrl,
     anonKey: String(RAW_CONFIG.anonKey || "").trim(),
   };
-  const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  // Version figée et vérifiée par le navigateur. Pour la changer : mettre à jour
+  // l'URL et l'empreinte (openssl dgst -sha384 -binary supabase.js | openssl base64 -A).
+  const SDK_URL = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+  const SDK_INTEGRITY = "sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV";
   const KEYS = {
     profile: "luxa-fit-profile-v1",
     performance: "luxa-fit-performance-v1",
@@ -36,6 +40,16 @@
     nutrition: ["Nutrition non synchronisée", "20261209000000_nutrition.sql"],
   };
   const warnedMigrations = new Set();
+  // Types synchronisés et leur nom dans les messages.
+  const KIND_LABELS = {
+    profile: "profil",
+    performance: "performances",
+    hyrox: "temps HYROX",
+    goals: "objectifs",
+    log: "séances et programmes",
+    nutrition: "nutrition",
+  };
+  const KINDS = Object.keys(KIND_LABELS);
   const configured = Boolean(CONFIG.url && CONFIG.anonKey);
 
   const state = {
@@ -48,6 +62,8 @@
     error: "",
     recovery: false,
     completeness: null,
+    // Noms des données de l'appareil pas encore enregistrées dans le compte.
+    unsynced: [],
   };
   let client = null;
   let clientPromise = null;
@@ -70,25 +86,63 @@
   function writeLocal(key, value) {
     const serialized = JSON.stringify(value);
     const previous = localStorage.getItem(key);
-    if (previous === serialized) return;
+    // La base ne garde pas l'ordre des clés : même contenu = rien à prévenir.
+    if (same(readJson(key), value)) return;
     localStorage.setItem(key, serialized);
     window.dispatchEvent(
       new StorageEvent("storage", { key, oldValue: previous, newValue: serialized, storageArea: localStorage }),
     );
   }
 
-  // Horodatage des modifications locales, pour savoir qui est le plus récent.
-  function touchMeta(kind) {
+  // Texte identique pour deux valeurs égales, quel que soit l'ordre des clés.
+  const stable = (value) =>
+    JSON.stringify(value, (_, entry) =>
+      isPlain(entry) ? Object.fromEntries(Object.keys(entry).sort().map((key) => [key, entry[key]])) : entry,
+    );
+  const isPlain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  const same = (a, b) => stable(a) === stable(b);
+
+  // Suivi de la synchronisation, par type :
+  //   meta[kind]        date de la dernière modification locale
+  //   meta.dirty[kind]  modification locale pas encore enregistrée dans le compte
+  //   meta.synced[kind] updated_at du serveur à la dernière synchronisation
+  //   meta.base[kind]   contenu à ce moment-là, pour fusionner deux appareils
+  function updateMeta(change) {
     const meta = readJson(KEYS.meta) || {};
-    meta[kind] = new Date().toISOString();
+    ["dirty", "synced", "base"].forEach((part) => {
+      if (!isPlain(meta[part])) meta[part] = {};
+    });
+    change(meta);
     localStorage.setItem(KEYS.meta, JSON.stringify(meta));
   }
+  function touchMeta(kind) {
+    updateMeta((meta) => {
+      meta[kind] = new Date().toISOString();
+      meta.dirty[kind] = true;
+    });
+  }
+  const isDirty = (kind) => readJson(KEYS.meta)?.dirty?.[kind] === true;
+  // Le compte contient maintenant `data`. Une modification faite pendant
+  // l'envoi reste à envoyer.
+  function markSynced(kind, updatedAt, data) {
+    updateMeta((meta) => {
+      if (same(readJson(KEYS[kind]), data)) delete meta.dirty[kind];
+      meta.synced[kind] = updatedAt;
+      if (EXTRA_TABLES[kind]) meta.base[kind] = kind === "log" ? logBase(data) : data;
+    });
+  }
+  const unsyncedKinds = () => KINDS.filter((kind) => isDirty(kind) && localStorage.getItem(KEYS[kind]) !== null);
+
   // Efface toutes les données d'entraînement de l'appareil, puis prévient les
   // pages (clé null : « tout a changé », comme localStorage.clear()).
-  function wipeLocal() {
+  // keepUnsynced : session perdue sans l'avoir demandé ; ce qui n'est pas dans le
+  // compte reste sur l'appareil, pour ce compte seulement (claimDevice).
+  function wipeLocal({ keepUnsynced = false } = {}) {
     pending.forEach((timer) => clearTimeout(timer));
     pending.clear();
-    Object.values(KEYS).forEach((key) => {
+    const kept = keepUnsynced ? unsyncedKinds().map((kind) => KEYS[kind]) : [];
+    if (kept.length) kept.push(KEYS.meta);
+    Object.values(KEYS).filter((key) => !kept.includes(key)).forEach((key) => {
       try {
         localStorage.removeItem(key);
       } catch {
@@ -112,6 +166,63 @@
     const meta = readJson(KEYS.meta) || {};
     return Boolean(meta[kind] && remoteUpdatedAt && new Date(meta[kind]) > new Date(remoteUpdatedAt));
   }
+
+  // ---- Fusion de deux appareils ----------------------------------------------
+  // Chaque valeur est comparée à la dernière version synchronisée (base) : seul
+  // le côté qui a changé compte. Les deux ont changé : l'appareil utilisé gagne.
+  const pick = (base, local, remote) => (same(local, base) ? remote : local);
+  function mergeKeys(base, local, remote) {
+    const [b, l, r] = [base, local, remote].map((value) => (isPlain(value) ? value : {}));
+    const merged = [...new Set([...Object.keys(l), ...Object.keys(r)])].map((key) => [key, pick(b[key], l[key], r[key])]);
+    // undefined : supprimé par le côté qui a changé.
+    return Object.fromEntries(merged.filter(([, value]) => value !== undefined));
+  }
+  const byKey = (list, key) =>
+    Object.fromEntries((Array.isArray(list) ? list : []).filter((entry) => typeof entry?.[key] === "string").map((entry) => [entry[key], entry]));
+  const byDate = (entries) => entries.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  // Le calendrier (agenda) est recalculé par chaque page : il ne compte pas
+  // comme une modification du programme.
+  const withoutAgenda = (programs) =>
+    Object.fromEntries(Object.entries(isPlain(programs) ? programs : {}).map(([name, program]) => [name, { ...program, agenda: undefined }]));
+  // Du journal, la base ne garde que la date de chaque séance (place limitée).
+  const logBase = (data) => ({
+    sessions: Object.fromEntries(Object.entries(byKey(data?.sessions, "id")).map(([id, session]) => [id, session.date])),
+    starts: data?.starts || {},
+    programs: withoutAgenda(data?.programs),
+  });
+  function mergeLog(base, local, remote) {
+    const before = base?.sessions || {};
+    const mine = byKey(local.sessions, "id");
+    const theirs = byKey(remote.sessions, "id");
+    const sessions = Object.keys({ ...theirs, ...mine }).flatMap((id) => {
+      const [a, b] = [mine[id], theirs[id]];
+      // Des deux côtés : la dernière validée. D'un seul côté : nouvelle (ou
+      // revalidée) ; sinon elle a été annulée sur l'autre appareil.
+      if (a && b) return [a.date >= b.date ? a : b];
+      return (a || b).date === before[id] ? [] : [a || b];
+    });
+    const programs = mergeKeys(base?.programs, withoutAgenda(local.programs), withoutAgenda(remote.programs));
+    return {
+      sessions: byDate(sessions),
+      starts: mergeKeys(base?.starts, local.starts, remote.starts),
+      programs: Object.fromEntries(
+        Object.entries(programs).map(([name, program]) => [name, { ...program, agenda: (local.programs?.[name] ?? remote.programs?.[name])?.agenda }]),
+      ),
+    };
+  }
+  function mergeNutrition(base, local, remote) {
+    const weighIns = (data) => byKey(data?.weighIns, "date");
+    const merged = {
+      ...mergeKeys(base, local, remote),
+      swaps: mergeKeys(base?.swaps, local.swaps, remote.swaps),
+      weighIns: byDate(Object.values(mergeKeys(weighIns(base), weighIns(local), weighIns(remote)))),
+    };
+    // Allergies changées des deux côtés : par prudence, on garde les deux listes.
+    const [before, mine, theirs] = [base, local, remote].map((data) => data?.allergens || []);
+    if (!same(mine, before) && !same(theirs, before)) merged.allergens = [...new Set([...mine, ...theirs])];
+    return merged;
+  }
+  const MERGES = { goals: mergeKeys, log: mergeLog, nutrition: mergeNutrition };
 
   function toSeconds(value) {
     if (typeof value !== "string") return null;
@@ -201,6 +312,8 @@
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = SDK_URL;
+      script.integrity = SDK_INTEGRITY;
+      script.crossOrigin = "anonymous";
       script.async = true;
       script.onload = () => resolve();
       script.onerror = () => reject(new Error("Impossible de charger Supabase. Vérifie ta connexion."));
@@ -217,6 +330,8 @@
         });
         return client;
       });
+      // SDK non chargé (hors ligne) : un nouvel essai reste possible.
+      clientPromise.catch(() => (clientPromise = null));
     }
     return clientPromise;
   }
@@ -228,45 +343,53 @@
   }
 
   // ---- Synchronisation -----------------------------------------------------
-  async function pull() {
-    if (!state.user) return;
+  const TABLES = { profile: "profiles", performance: "performances", hyrox: "hyrox_race_data", ...EXTRA_TABLES };
+  const upsert = (kind, row) => check(client.from(TABLES[kind]).upsert(row).select("updated_at").maybeSingle());
+  // Envoi d'un type : renvoie updated_at, ou null si le compte n'a pas tout reçu.
+  const PUSHES = {
+    profile: pushProfile,
+    performance: pushPerformance,
+    hyrox: async (data) => (await upsert("hyrox", { user_id: state.user.id, data }))?.updated_at,
+  };
+  Object.keys(EXTRA_TABLES).forEach((kind) => {
+    PUSHES[kind] = async (data) => (await upsert(kind, { user_id: state.user.id, data }))?.updated_at;
+  });
+
+  // Synchronise un type de données : lit le compte, garde le plus récent (ou
+  // fusionne objectifs, journal et nutrition modifiés sur deux appareils), puis
+  // envoie ce qui manque au compte.
+  async function syncKind(kind) {
     const id = state.user.id;
-    const [profileRow, performanceRow, hyroxRow] = await Promise.all([
-      check(client.from("profiles").select("*").eq("id", id).maybeSingle()),
-      check(client.from("performances").select("*").eq("user_id", id).maybeSingle()),
-      check(client.from("hyrox_race_data").select("*").eq("user_id", id).maybeSingle()),
-    ]);
-
-    state.displayName = (profileRow && profileRow.display_name) || "";
-
-    // Profil
-    const remoteProfile = rowToProfile(profileRow);
-    const localProfile = readJson(KEYS.profile);
-    if (remoteProfile && !(localProfile && localIsNewer("profile", profileRow.updated_at))) {
-      writeLocal(KEYS.profile, remoteProfile);
-    } else if (localProfile) {
-      await pushProfile(localProfile);
+    const row = await check(
+      client.from(TABLES[kind]).select("*").eq(kind === "profile" ? "id" : "user_id", id).maybeSingle(),
+    );
+    // Déconnexion ou changement de compte pendant la requête.
+    if (state.user?.id !== id) return;
+    if (kind === "profile") state.displayName = row?.display_name || "";
+    const local = readJson(KEYS[kind]);
+    const remote =
+      kind === "profile" ? rowToProfile(row) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
+    const meta = readJson(KEYS.meta) || {};
+    const known = meta.synced?.[kind];
+    let data = local;
+    if (remote) {
+      const unchanged = known === row.updated_at;
+      const localWins = local && (isDirty(kind) && unchanged ? true : known && !isDirty(kind) ? false : localIsNewer(kind, row.updated_at));
+      if (local && isDirty(kind) && !unchanged && MERGES[kind]) {
+        // Modifié ici et ailleurs. Sans base (ancien appareil), tout est gardé.
+        data = MERGES[kind](meta.base?.[kind], local, remote);
+        writeLocal(KEYS[kind], data);
+      } else if (!localWins) {
+        if (!local || !unchanged) writeLocal(KEYS[kind], remote);
+        markSynced(kind, row.updated_at, remote);
+        return;
+      }
     }
-
-    // Performances
-    const localPerformance = readJson(KEYS.performance);
-    const remotePerformance = rowToPerformance(performanceRow, localPerformance);
-    if (remotePerformance && !(localPerformance && localIsNewer("performance", performanceRow.updated_at))) {
-      writeLocal(KEYS.performance, remotePerformance);
-    } else if (localPerformance) {
-      await pushPerformance(localPerformance);
-    }
-
-    // Temps HYROX
-    const localHyrox = readJson(KEYS.hyrox);
-    if (hyroxRow && !(localHyrox && localIsNewer("hyrox", hyroxRow.updated_at))) {
-      writeLocal(KEYS.hyrox, hyroxRow.data);
-    } else if (localHyrox) {
-      await pushHyrox();
-    }
-
-    // Objectifs et journal des séances
-    for (const kind of Object.keys(EXTRA_TABLES)) await pullExtra(kind);
+    if (!isPlain(data)) return;
+    // Données jamais envoyées : elles restent signalées tant que l'envoi échoue.
+    if (!isDirty(kind)) updateMeta((entry) => (entry.dirty[kind] = true));
+    const updatedAt = await PUSHES[kind](data);
+    if (updatedAt && state.user?.id === id) markSynced(kind, updatedAt, data);
   }
 
   // Tant que la migration des objectifs n'est pas exécutée, ces tables
@@ -284,130 +407,139 @@
     } catch (error) {
       if (!isMissingTable(error)) throw error;
       unavailableExtras.add(kind);
+      // Absentes du compte : signalées, et jamais effacées sans prévenir.
+      updateMeta((meta) => (meta.dirty[kind] = true));
       const [label, file] = EXTRA_MIGRATIONS[kind];
       if (warnedMigrations.has(file)) return;
       warnedMigrations.add(file);
       console.warn(`${label} : exécute supabase/migrations/${file} dans Supabase.`);
     }
   }
-  function pullExtra(kind) {
-    return guardExtra(kind, async () => {
-      const row = await check(
-        client.from(EXTRA_TABLES[kind]).select("data, updated_at").eq("user_id", state.user.id).maybeSingle(),
-      );
-      const local = readJson(KEYS[kind]);
-      if (row && !(local && localIsNewer(kind, row.updated_at))) {
-        writeLocal(KEYS[kind], row.data);
-      } else if (local) {
-        await pushExtra(kind);
-      }
-    });
-  }
-  function pushExtra(kind) {
-    return guardExtra(kind, async () => {
-      const data = readJson(KEYS[kind]);
-      if (!data || typeof data !== "object") return;
-      await check(client.from(EXTRA_TABLES[kind]).upsert({ user_id: state.user.id, data }));
-    });
-  }
 
   async function pushProfile(profile) {
     // upsert : crée la ligne si le déclencheur d'inscription ne l'a pas fait.
     try {
-      await check(client.from("profiles").upsert({ id: state.user.id, ...profileToRow(profile) }));
+      return (await upsert("profile", { id: state.user.id, ...profileToRow(profile) }))?.updated_at;
     } catch (error) {
       // Objectif « Augmenter mes performances » pas encore accepté par la base :
       // le profil reste sur l'appareil, sans bloquer le reste.
       if (profile.goal !== "performance" || !/23514|profiles_goal_check/.test(`${error?.code} ${error?.message}`)) throw error;
       console.warn("Profil non synchronisé : exécute supabase/migrations/20261212000000_goal_performance.sql dans Supabase.");
+      return null;
     }
   }
   async function pushPerformance(data) {
     const row = performanceToRow(data);
-    if (!row) return;
+    if (!row) return null;
     const extra = {};
+    LONG_RUNS.forEach(([key, column]) => {
+      const seconds = toSeconds(data[key]);
+      extra[column] = seconds && seconds > 0 ? seconds : null;
+    });
     if (longRunColumns) {
-      LONG_RUNS.forEach(([key, column]) => {
-        const seconds = toSeconds(data[key]);
-        extra[column] = seconds && seconds > 0 ? seconds : null;
-      });
+      try {
+        return (await upsert("performance", { user_id: state.user.id, ...row, ...extra }))?.updated_at;
+      } catch (error) {
+        const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
+        if (!/PGRST204|42703|half_marathon_seconds|marathon_seconds/i.test(text)) throw error;
+        // Colonnes pas encore créées : on envoie le reste, semi et marathon
+        // restent sur l'appareil.
+        longRunColumns = false;
+        console.warn(
+          "Semi et marathon non synchronisés : exécute supabase/migrations/20261207010000_half_marathon_marathon.sql dans Supabase.",
+        );
+      }
     }
-    try {
-      await check(client.from("performances").upsert({ user_id: state.user.id, ...row, ...extra }));
-    } catch (error) {
-      const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
-      if (!longRunColumns || !/PGRST204|42703|half_marathon_seconds|marathon_seconds/i.test(text)) throw error;
-      // Colonnes pas encore créées : on envoie le reste, semi et marathon
-      // restent sur l'appareil.
-      longRunColumns = false;
-      console.warn(
-        "Semi et marathon non synchronisés : exécute supabase/migrations/20261207010000_half_marathon_marathon.sql dans Supabase.",
-      );
-      await check(client.from("performances").upsert({ user_id: state.user.id, ...row }));
-    }
-  }
-  async function pushHyrox() {
-    const data = readJson(KEYS.hyrox);
-    if (!data) return;
-    await check(client.from("hyrox_race_data").upsert({ user_id: state.user.id, data }));
+    const saved = await upsert("performance", { user_id: state.user.id, ...row });
+    return Object.values(extra).some(Boolean) ? null : saved?.updated_at;
   }
 
-  async function runSync(task) {
+  // Synchronise des types de données, chacun à part : l'échec de l'un ne bloque
+  // pas les autres. Les synchronisations s'enchaînent, jamais deux à la fois.
+  let queue = Promise.resolve();
+  function runSync(kinds = KINDS) {
+    queue = queue.then(() => syncAll(kinds));
+    return queue;
+  }
+  async function syncAll(kinds) {
     if (!state.user) return;
     state.syncing = true;
-    state.error = "";
     emit();
-    try {
-      await task();
-      state.lastSync = new Date();
-    } catch (error) {
-      console.error("Synchronisation LUXA FIT impossible.", error);
-      const message = (error && error.message) || "";
-      state.error = /permission denied|42501/i.test(message + (error && error.code))
-        ? "Le serveur refuse l'enregistrement : exécute le fichier supabase/migrations/20261206000000_grant_authenticated.sql dans le SQL Editor de Supabase."
-        : `La synchronisation a échoué (${message || "erreur inconnue"}). Tes données restent enregistrées sur cet appareil.`;
-    } finally {
+    const failures = [];
+    await Promise.all(
+      kinds.map(async (kind) => {
+        try {
+          if (EXTRA_TABLES[kind]) await guardExtra(kind, () => syncKind(kind));
+          else await syncKind(kind);
+        } catch (error) {
+          failures.push(error);
+        }
+      }),
+    );
+    state.syncing = false;
+    if (state.user) {
+      state.unsynced = unsyncedKinds().map((kind) => KIND_LABELS[kind]);
+      if (failures.length) {
+        console.error("Synchronisation LUXA FIT impossible.", failures[0]);
+        const message = failures[0]?.message || "";
+        state.error = /permission denied|42501/i.test(message + failures[0]?.code)
+          ? "Le serveur refuse l'enregistrement : exécute le fichier supabase/migrations/20261206000000_grant_authenticated.sql dans le SQL Editor de Supabase."
+          : `La synchronisation a échoué (${message || "erreur inconnue"}). Tes données restent enregistrées sur cet appareil.`;
+      } else if (kinds === KINDS || !state.unsynced.length) {
+        // Un envoi réussi n'efface pas l'échec d'un autre type.
+        state.error = "";
+      }
+      if (!failures.length && !state.unsynced.length) state.lastSync = new Date();
       state.completeness = {
         profile: Boolean(readJson(KEYS.profile)),
         performance: Boolean(readJson(KEYS.performance)),
         hyrox: Boolean(readJson(KEYS.hyrox)),
       };
-      state.syncing = false;
-      emit();
     }
+    emit();
   }
 
   // Les envois rapprochés (saisie des temps HYROX) sont regroupés.
   const pending = new Map();
-  function schedule(kind, task) {
+  function schedule(kind) {
     touchMeta(kind);
     if (!state.user) return;
     clearTimeout(pending.get(kind));
-    pending.set(kind, setTimeout(() => runSync(task), 800));
+    pending.set(
+      kind,
+      setTimeout(() => {
+        pending.delete(kind);
+        runSync([kind]);
+      }, 800),
+    );
   }
 
-  window.addEventListener("luxafit:profilechange", (event) =>
-    schedule("profile", () => pushProfile(event.detail)),
-  );
-  window.addEventListener("luxafit:performancechange", (event) =>
-    schedule("performance", () => pushPerformance(event.detail)),
-  );
-  window.addEventListener("luxafit:hyroxchange", () => schedule("hyrox", pushHyrox));
-  window.addEventListener("luxafit:goalchange", () => schedule("goals", () => pushExtra("goals")));
-  window.addEventListener("luxafit:trainingchange", () => schedule("log", () => pushExtra("log")));
-  window.addEventListener("luxafit:nutritionchange", () => schedule("nutrition", () => pushExtra("nutrition")));
+  window.addEventListener("luxafit:profilechange", () => schedule("profile"));
+  window.addEventListener("luxafit:performancechange", () => schedule("performance"));
+  window.addEventListener("luxafit:hyroxchange", () => schedule("hyrox"));
+  window.addEventListener("luxafit:goalchange", () => schedule("goals"));
+  window.addEventListener("luxafit:trainingchange", () => schedule("log"));
+  window.addEventListener("luxafit:nutritionchange", () => schedule("nutrition"));
+  // Réseau revenu : on envoie ce qui attendait.
+  window.addEventListener("online", () => {
+    if (configured && !client) init();
+    else if (state.user && (state.error || unsyncedKinds().length)) runSync();
+  });
 
   // ---- Session -------------------------------------------------------------
+  // Vrai pendant une déconnexion demandée par le membre.
+  let leaving = false;
   async function setUser(user) {
     const changed = (user && user.id) !== (state.user && state.user.id);
-    // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
-    if (!user && state.user) wipeLocal();
-    if (user && changed) claimDevice(user.id);
+    const left = !user && state.user;
     state.user = user || null;
-    if (!user) state.displayName = "";
+    // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
+    if (left) wipeLocal({ keepUnsynced: !leaving });
+    if (user && changed) claimDevice(user.id);
+    if (!user) Object.assign(state, { displayName: "", error: "", unsynced: [] });
     state.ready = true;
     emit();
-    if (user && changed) await runSync(pull);
+    if (user && changed) await runSync();
   }
 
   async function init() {
@@ -452,10 +584,28 @@
       const supabase = await getClient();
       await check(supabase.auth.signInWithPassword({ email, password }));
     },
-    async signOut() {
+    // Envoie d'abord ce qui attend. S'il reste des données absentes du compte,
+    // la déconnexion est refusée (erreur `unsynced`) sauf avec `force` : elles
+    // seraient perdues, l'appareil étant vidé.
+    async signOut({ force = false } = {}) {
       const supabase = await getClient();
-      await check(supabase.auth.signOut());
-      await setUser(null);
+      if (!force) {
+        pending.forEach((timer) => clearTimeout(timer));
+        pending.clear();
+        if (unsyncedKinds().length) await runSync();
+        else await queue;
+        const unsynced = unsyncedKinds().map((kind) => KIND_LABELS[kind]);
+        if (unsynced.length) {
+          throw Object.assign(new Error(`Pas encore enregistré dans ton compte : ${unsynced.join(", ")}.`), { unsynced });
+        }
+      }
+      leaving = true;
+      try {
+        await check(supabase.auth.signOut());
+        await setUser(null);
+      } finally {
+        leaving = false;
+      }
     },
     async resetPassword(email) {
       const supabase = await getClient();
@@ -472,7 +622,7 @@
       state.displayName = displayName;
       emit();
     },
-    syncNow: () => runSync(pull),
+    syncNow: () => runSync(),
     async fetchHistory(limit = 10) {
       if (!state.user) return [];
       return check(
@@ -487,6 +637,9 @@
     // Efface les données d'entraînement en ligne ; le compte reste actif.
     async deleteRemoteData() {
       const id = state.user.id;
+      pending.forEach((timer) => clearTimeout(timer));
+      pending.clear();
+      await queue;
       await Promise.all([
         check(client.from("performances").delete().eq("user_id", id)),
         check(client.from("performance_history").delete().eq("user_id", id)),
@@ -505,6 +658,9 @@
             .eq("id", id),
         ),
       ]);
+      // Rien ne doit repartir de cet appareil vers le compte vidé.
+      wipeLocal();
+      claimDevice(id);
     },
     formatRunTime: toRunTime,
     formatHyroxTime: toHyroxTime,

@@ -73,7 +73,10 @@
       text.textContent = "Tes données sont en cours d'envoi et de récupération.";
     } else if (state.error) {
       title.textContent = "Synchronisation interrompue";
-      text.textContent = state.error;
+      text.textContent = state.unsynced.length ? `${state.error} À envoyer : ${state.unsynced.join(", ")}.` : state.error;
+    } else if (state.unsynced.length) {
+      title.textContent = "Synchronisation incomplète";
+      text.textContent = `Pas encore enregistré dans ton compte : ${state.unsynced.join(", ")}. Ces données restent sur cet appareil.`;
     } else {
       title.textContent = "Données synchronisées";
       text.textContent = state.lastSync
@@ -308,10 +311,26 @@
 
   document.querySelector("[data-sync-now]").addEventListener("click", () => account.syncNow());
   document.querySelector("[data-sign-out]").addEventListener("click", async () => {
+    const status = document.querySelector("[data-sign-out-status]");
+    setStatus(status, "", "info");
     try {
       await account.signOut();
     } catch (error) {
-      console.error(error);
+      // Des données manquent au compte : la déconnexion les effacerait.
+      const lost = error.unsynced;
+      if (!lost) {
+        setStatus(status, explain(error), "error");
+        return;
+      }
+      if (!window.confirm(`Pas encore enregistré dans ton compte : ${lost.join(", ")}. Si tu te déconnectes maintenant, ces modifications seront perdues. Te déconnecter quand même ?`)) {
+        setStatus(status, "Déconnexion annulée : vérifie ta connexion, puis synchronise.", "info");
+        return;
+      }
+      try {
+        await account.signOut({ force: true });
+      } catch (failure) {
+        setStatus(status, explain(failure), "error");
+      }
     }
   });
   document.querySelector("[data-delete-data]").addEventListener("click", async (event) => {

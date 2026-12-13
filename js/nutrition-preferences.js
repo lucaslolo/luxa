@@ -33,9 +33,9 @@
     select.value = state.diet;
   };
 
-  const say = (message) => {
+  const say = (message, state = "success") => {
     status.textContent = message;
-    status.dataset.state = message ? "success" : "";
+    status.dataset.state = message ? state : "";
   };
 
   form.addEventListener("submit", (event) => {
@@ -43,7 +43,12 @@
     const allergens = [...checks.querySelectorAll("input:checked")].map(
       (input) => input.value,
     );
-    nutrition.savePreferences({ allergens, diet: select.value });
+    try {
+      nutrition.savePreferences({ allergens, diet: select.value });
+    } catch (error) {
+      say(error.message, "error");
+      return;
+    }
     say("Préférences alimentaires enregistrées.");
   });
 

@@ -762,7 +762,7 @@
 
       activeData = normalized;
       render(activeData, { celebrate: true });
-      setStatus("Performances enregistrées et synchronisées avec ton compte.", "success");
+      setStatus("Performances enregistrées. Tes programmes sont à jour.", "success");
       window.dispatchEvent(
         new CustomEvent("luxafit:performancechange", {
           detail: { ...activeData },

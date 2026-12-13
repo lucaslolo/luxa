@@ -21,6 +21,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * La déconnexion est mémorisée dans sessionStorage pour la suite du test.
  * `window.__fakeSupabaseMissing = ["nutrition"]` (à poser dans un init script)
  * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
+ * `window.__fakeSupabaseFail = { training_log: "message" }` fait échouer toute
+ * requête sur une table (réseau coupé, par exemple).
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -43,6 +45,8 @@ function installFakeSupabase({ member = false } = {}) {
       filters.every(([column, value]) => row[column] === value);
     const run = () => {
       const now = new Date().toISOString();
+      const failure = window.__fakeSupabaseFail?.[table];
+      if (failure) return { data: null, error: { message: failure } };
       if ((window.__fakeSupabaseMissing || []).includes(table))
         return {
           data: null,
@@ -65,7 +69,7 @@ function installFakeSupabase({ member = false } = {}) {
         const existing = rows.find((row) => row[key] === payload[key]);
         if (existing) Object.assign(existing, payload, { updated_at: now });
         else rows.push({ ...payload, updated_at: now });
-        return { data: null, error: null };
+        return { data: [{ updated_at: now }], error: null };
       }
       if (action === "update") {
         rows

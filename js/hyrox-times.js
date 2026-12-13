@@ -95,7 +95,7 @@
         segment.seconds,
         "hyroxTimeId",
         segment.id,
-        segment.kind === "station",
+        true,
       ),
     );
     [
@@ -104,7 +104,7 @@
       ["Meilleur tour de course", "bestRunSeconds"],
     ].forEach(([label, key]) => {
       rows.push(
-        createTimeRow(label, snapshot[key], "hyroxSummary", key),
+        createTimeRow(label, snapshot[key], "hyroxSummary", key, true),
       );
     });
     tableBody.replaceChildren(...rows);
@@ -113,11 +113,12 @@
 
   function handleTimeChange(event) {
     const input = event.currentTarget;
-    if (input.dataset.hyroxTimeId && input.value.trim() === "") {
+    if (input.value.trim() === "") {
       try {
-        raceData.updateSegment(input.dataset.hyroxTimeId, null);
+        if (input.dataset.hyroxSummary) raceData.updateSummary(input.dataset.hyroxSummary, null);
+        else raceData.updateSegment(input.dataset.hyroxTimeId, null);
         input.removeAttribute("aria-invalid");
-        status.textContent = "Temps de station laissé vide.";
+        status.textContent = "Temps laissé vide.";
       } catch (error) {
         console.error("Impossible d'effacer ce temps HYROX.", error);
         input.setAttribute("aria-invalid", "true");

@@ -85,7 +85,7 @@ test.describe("Dashboard : performances", () => {
       .click();
 
     await expect(form.locator("[data-performance-status]")).toHaveText(
-      "Performances enregistrées et synchronisées avec ton compte.",
+      "Performances enregistrées. Tes programmes sont à jour.",
     );
     expect(await readStorage(page, PERFORMANCE_KEY)).toMatchObject({
       bench: 100,

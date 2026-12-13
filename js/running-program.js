@@ -172,13 +172,9 @@
       }
     });
 
-    // Le plan « En douceur » n'utilise aucun chrono.
+    // Le plan validé suit tes nouveaux chronos. « En douceur » n'en utilise aucun.
     if (!results.hidden && !Rhythm.read(Log.activeProgram("running")).easy) {
-      results.hidden = true;
-      setStatus(
-        "Tes chronos ont changé. Génère à nouveau le plan pour actualiser les allures.",
-        "info",
-      );
+      showSavedPlan("Plan actualisé avec tes nouveaux chronos.");
     }
     return true;
   }
@@ -913,7 +909,8 @@
                   key: `run-${workout.role}`,
                   label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatPace(workout.keyPace)}/km (${formatSpeed(workout.keyPace)})`,
                   kind: "run",
-                  target: { speed: 3600 / workout.keyPace },
+                  // La course et le test visent l'objectif, jamais ajusté.
+                  target: { speed: 3600 / workout.keyPace, ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}) },
                   speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
                 },
               ],

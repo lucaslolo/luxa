@@ -8,6 +8,7 @@
       name="description"
       content="Renseigne ton profil (âge, objectif, douleurs) et tes performances SBD, course et HYROX pour personnaliser tes programmes LUXA FIT."
     />
+    <meta name="robots" content="noindex" />
     <title>Dashboard performances — LUXA FIT</title>
     <link rel="canonical" href="https://luxa.lucaslolo1312.workers.dev/dashboard" />
     <meta property="og:type" content="website" />
@@ -427,9 +428,9 @@
               <div class="hyrox-splits dashboard-times" data-hyrox-times>
                 <h3>Temps de course et de stations</h3>
                 <p class="field-hint hyrox-edit-hint">
-                  Les temps de stations sont facultatifs. Laisse 00 min 00 s
-                  si tu ne connais pas ce split; l'analyse indiquera qu'il
-                  manque au lieu de le compter comme un temps réel.
+                  Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
+                  connais pas un split; l'analyse indiquera qu'il manque au
+                  lieu de le compter comme un temps réel.
                 </p>
                 <table
                   class="hyrox-splits-table"
@@ -458,7 +459,7 @@
                         min="0"
                         max="3600"
                         step="1"
-                        value="15"
+                        value="0"
                         required
                         inputmode="numeric"
                       /><span>secondes</span></span

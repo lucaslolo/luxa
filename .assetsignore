@@ -12,6 +12,11 @@
 !/js/
 !/assets/
 
+# Images sources, jamais affichées par le site (2,1 Mo)
+/assets/luxa-logo.png
+/assets/luxa-logo3.png
+/assets/founder-training.jpeg
+
 # Fichiers publics à la racine
 !/site.webmanifest
 !/robots.txt

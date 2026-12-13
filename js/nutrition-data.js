@@ -102,8 +102,9 @@
     const next = normalize(state);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      /* stockage plein ou refusé : l'état courant reste renvoyé */
+    } catch (error) {
+      // Stockage plein ou refusé : rien n'est enregistré, la page l'annonce.
+      throw new Error("Impossible d'enregistrer dans ce navigateur : vérifie ses réglages de stockage.", { cause: error });
     }
     window.dispatchEvent(new CustomEvent("luxafit:nutritionchange"));
     return next;

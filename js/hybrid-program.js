@@ -759,11 +759,11 @@
       };
     }
     const easyLabel = (p) => `facile ${clock(p.easyFast)}–${pace(p.easySlow)}`;
-    const runTrack = (key, label, secondsPerKm, speedLabel) => ({
+    const runTrack = (key, label, secondsPerKm, speedLabel, weekIndex) => ({
       key,
       label,
       kind: "run",
-      target: { speed: 3600 / secondsPerKm },
+      target: { speed: 3600 / secondsPerKm, ...(adapted(weekIndex) ? Log.appliedTarget(speed.factor) : {}) },
       speedLabel,
     });
 
@@ -783,7 +783,7 @@
         intensity: `${formatWeight(pct)} % · ≈ ${formatWeight(kg)} kg`,
         rest: "2 à 3 min",
         note: adapted(weekIndex) && adjustment.lastFailed ? Tracker.strengthNote(adjustment) : "",
-        track: { key, label: `${label} · ${sets} × ${reps} à ${formatWeight(kg)} kg`, kind: "strength", target: { sets, reps, load: kg, rir: 2, tm: oneRepMax * factor } },
+        track: { key, label: `${label} · ${sets} × ${reps} à ${formatWeight(kg)} kg`, kind: "strength", target: { sets, reps, load: kg, rir: 2, tm: oneRepMax * factor, ...Log.appliedTarget(factor) } },
       };
     }
 
@@ -821,7 +821,7 @@
           key: `station-${key}`,
           label: `${station.name} · ${sets} × ${station.quarter} en ${clock(seconds)}`,
           kind: "time",
-          target: { seconds: Math.round(seconds) },
+          target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
           timeLabel: "Temps moyen par répétition",
         },
       };
@@ -870,7 +870,7 @@
             dose: `${minutes} min`,
             intensity: easyLabel(p),
             rest: accelerations ? `puis ${accelerations} × 20 s d'accélération` : "—",
-            track: runTrack(key, `Footing · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne"),
+            track: runTrack(key, `Footing · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne", weekIndex),
           },
         ],
       });
@@ -883,7 +883,7 @@
         load: hard,
         intro: "Échauffement 15 min facile, retour au calme 10 min.",
         rows: [
-          { name: "Répétitions 2 km", dose: `${thresholdReps} × 2 km`, intensity: `allure seuil ${pace(p.threshold)}`, rest: "2 min", track: runTrack("hybrid-threshold", `Seuil · ${thresholdReps} × 2 km`, p.threshold, "Vitesse moyenne sur les 2 km") },
+          { name: "Répétitions 2 km", dose: `${thresholdReps} × 2 km`, intensity: `allure seuil ${pace(p.threshold)}`, rest: "2 min", track: runTrack("hybrid-threshold", `Seuil · ${thresholdReps} × 2 km`, p.threshold, "Vitesse moyenne sur les 2 km", weekIndex) },
         ],
       };
       const monday = [
@@ -896,7 +896,7 @@
               load: hard,
               intro: "Échauffement 15 min facile, retour au calme 10 min.",
               rows: [
-                { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions") },
+                { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions", weekIndex) },
               ],
             },
         {
@@ -1036,7 +1036,7 @@
                 dose: `${minutes} min`,
                 intensity: fastFinish ? `${easyLabel(p)}, dernières 15 min à allure 10 km ${pace(p.tenKm)}` : easyLabel(p),
                 rest: "—",
-                track: runTrack("hybrid-long-easy", `Sortie longue · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne"),
+                track: runTrack("hybrid-long-easy", `Sortie longue · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne", weekIndex),
               },
             ],
           },

@@ -95,7 +95,7 @@ Les cinq programmes d'entraînement dosent leur volume selon le rang actuel du m
 - **Validation des séances** : on coche chaque objectif atteint. Sinon, on saisit les répétitions et la charge, les tours ou le temps. Pour la course, on saisit la vitesse en km/h.
 - **Dates des séances** (cinq programmes d'entraînement) : chaque séance affiche sa date réelle. Sans jour de repos choisi, la semaine 1 commence le jour du départ (validation du programme, ou début de l'objectif daté), pas forcément un lundi ; les séances se répartissent sur 7 jours (2 séances : jours 1 et 4 ; 3 : jours 1, 3, 5 ; 4 : jours 1, 2, 4, 5 ; 5 : jours 1, 2, 3, 5, 6 ; 6 : jours 1 à 6). Avec une date visée, la dernière semaine est calée pour que la course ou le test tombe ce jour-là (dernière séance de Course et de Force, jour 6 d'Hybride, lendemain de la dernière séance d'HYROX) : des jours de repos s'ajoutent avant elle, ou le plan compte une semaine de moins. Sur mobile, le carrousel s'ouvre sur la séance du jour (ou la prochaine).
 - **Allure ou vitesse** : à la validation d'une séance de course, l'allure se saisit en min/km par défaut (listes minutes / secondes) ou en km/h au choix ; le journal garde une vitesse en km/h.
-- **Adaptation** (à partir de la semaine en cours) : charges SBD et HYROX recalculées sur le 1RM estimé (Epley) des 3 dernières séances, entre −10 % et +5 %. Répétitions Physique calées sur la dernière séance manquée. Allures de course et de HYROX corrigées selon la vitesse réelle, entre −8 % et +5 %. Temps de station et tours hybrides plafonnés selon les résultats.
+- **Adaptation** (à partir de la semaine en cours) : charges SBD et HYROX recalculées sur le 1RM estimé (Epley) des 3 dernières séances, entre −10 % et +5 %. Répétitions Physique calées sur la dernière séance manquée. Allures de course et de HYROX corrigées selon la vitesse réelle, entre −8 % et +5 %. Temps de station et tours hybrides plafonnés selon les résultats. Le réalisé est toujours comparé au programme d'origine, pas à l'objectif déjà ajusté (`target.factor` garde l'ajustement appliqué à chaque séance) : une allure ralentie puis tenue reste ralentie. Pour les charges et les temps de station, seul un allègement se reporte d'une séance à l'autre ; les hausses repartent du programme.
 
 ### Bilan de la semaine (js/program-coach.js)
 
@@ -231,9 +231,10 @@ Pour activer les comptes :
 Fonctionnement :
 
 - À la connexion, les données du compte sont récupérées. Si l'appareil a des données plus récentes, ce sont elles qui sont envoyées.
-- Ensuite, chaque modification est synchronisée automatiquement.
+- Ensuite, chaque modification est synchronisée automatiquement. Deux appareils utilisés en même temps ne s'écrasent plus : séances, programmes, objectifs, pesées et allergies sont réunis (une séance annulée reste annulée) ; pour le profil, les performances et les temps HYROX, la dernière modification gagne.
+- Ce qui n'a pas pu être envoyé est nommé sur la page Compte (« Synchronisation incomplète »), puis renvoyé au retour du réseau.
 - Chaque changement de record est historisé côté serveur.
-- À la déconnexion, toutes les données d'entraînement sont effacées de l'appareil ; elles reviennent à la connexion suivante.
+- À la déconnexion, les modifications en attente sont envoyées, puis toutes les données d'entraînement sont effacées de l'appareil ; elles reviennent à la connexion suivante. Si l'envoi échoue, une confirmation est demandée. Si la session expire toute seule, seul ce qui n'a pas été envoyé reste sur l'appareil, pour le même compte.
 
 Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
 

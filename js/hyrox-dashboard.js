@@ -85,8 +85,10 @@
       third === null ? first * 60 + second : first * 3600 + second * 60 + third;
     return seconds > 0 && seconds <= 86400 ? seconds : null;
   };
-  const formatPace = (seconds) =>
-    `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+  const formatPace = (seconds) => {
+    const rounded = Math.round(seconds);
+    return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, "0")}`;
+  };
   const formatDifference = (seconds) =>
     seconds === 0
       ? "0:00"
@@ -96,7 +98,7 @@
   const setOutput = (selector, seconds) => {
     const output = section.querySelector(selector);
     if (!output) throw new Error(`Résultat HYROX manquant : ${selector}.`);
-    output.textContent = formatDuration(seconds);
+    output.textContent = seconds === null ? "—" : formatDuration(seconds);
   };
   const setAnalysis = (key, message, level) => {
     const card = section.querySelector(
@@ -176,7 +178,7 @@
     }
 
     if (segment.kind === "run") {
-      if (segment.seconds < profile.bestRunSeconds) {
+      if (profile.bestRunSeconds && segment.seconds < profile.bestRunSeconds) {
         return { level: "warning", label: "À VÉRIFIER" };
       }
 
@@ -244,7 +246,9 @@
 
   function createTimeRow(item, profile, summaryKey = "") {
     const assessment = summaryKey
-      ? { level: item.level, label: analysisLabel(item.level) }
+      ? item.seconds === null
+        ? { level: "unknown", label: "NON SAISI" }
+        : { level: item.level, label: analysisLabel(item.level) }
       : getSegmentAssessment(item, profile);
     const row = document.createElement("tr");
     row.dataset.hyroxKind = item.kind || item.id;
@@ -265,7 +269,7 @@
     input.value = formatEditableDuration(item.seconds);
     input.setAttribute(
       "aria-label",
-      `Temps ${item.label}${item.kind === "station" ? ", facultatif" : ""}`,
+      `Temps ${item.label}, facultatif`,
     );
     if (summaryKey) {
       input.dataset.hyroxSummary = summaryKey;
@@ -293,7 +297,8 @@
   }
 
   function renderTable(profile) {
-    const rows = raceData.getSnapshot().segments.map((segment) =>
+    const snapshot = raceData.getSnapshot();
+    const rows = snapshot.segments.map((segment) =>
       createTimeRow(segment, profile),
     );
 
@@ -310,7 +315,7 @@
         id: "run-total",
         kind: "run-total",
         label: "Run Total",
-        seconds: profile.runTotalSeconds,
+        seconds: snapshot.runTotalSeconds,
         level: "good",
         summaryKey: "runTotalSeconds",
       },
@@ -373,28 +378,15 @@
 
   function handleTimeChange(event) {
     const input = event.currentTarget;
-    if (
-      input.dataset.hyroxTimeId &&
-      input.value.trim() === "" &&
-      raceData
-        .getSnapshot()
-        .segments.find((segment) => segment.id === input.dataset.hyroxTimeId)
-        ?.kind === "station"
-    ) {
+    if (input.value.trim() === "") {
       input.removeAttribute("aria-invalid");
       try {
-        raceData.updateSegment(input.dataset.hyroxTimeId, null);
+        if (input.dataset.hyroxSummary) raceData.updateSummary(input.dataset.hyroxSummary, null);
+        else raceData.updateSegment(input.dataset.hyroxTimeId, null);
         updateTotals();
       } catch (error) {
         console.error("Impossible d'effacer ce temps HYROX.", error);
         input.setAttribute("aria-invalid", "true");
-        input.value = formatEditableDuration(
-          raceData
-            .getSnapshot()
-            .segments.find(
-              (segment) => segment.id === input.dataset.hyroxTimeId,
-            ).seconds,
-        );
         calculationStatus.textContent = error.message;
       }
       return;
@@ -459,7 +451,7 @@
       )
       .join(", ");
     const runningLevel =
-      runningPriority.seconds / profile.medianRunSeconds >= 1.15
+      nextRunningPriority && runningPriority.seconds / profile.medianRunSeconds >= 1.15
         ? "critical"
         : "warning";
     const anomalyNote = profile.suspiciousRuns.length
@@ -499,7 +491,9 @@
     setAnalysis("primary", primaryText, primaryLevel);
     setAnalysis(
       "running",
-      `${runningPriority.label} est le tour${
+      !nextRunningPriority
+        ? "Renseigne au moins deux tours de course (Running 1 à 8) pour repérer ceux où tu ralentis."
+        : `${runningPriority.label} est le tour${
         profile.runBaselineFallback ? "" : " valide"
       } le plus lent (${formatDuration(
         runningPriority.seconds,
@@ -523,14 +517,18 @@
     );
     setAnalysis(
       "positive",
-      `Le Run Total est de ${formatDuration(
-        profile.runTotalSeconds,
-      )}, soit environ ${formatPace(
-        profile.runAverageSeconds,
-      )}/km. Le meilleur tour indiqué est ${formatDuration(
-        profile.bestRunSeconds,
-      )}; vise une allure répétable proche de ce repère.`,
-      "good",
+      profile.runTotalSeconds === null
+        ? "Renseigne ton temps total de course à pied pour connaître ton allure moyenne."
+        : `Le Run Total est de ${formatDuration(
+            profile.runTotalSeconds,
+          )}, soit environ ${formatPace(profile.runAverageSeconds)}/km.${
+            profile.bestRunSeconds === null
+              ? ""
+              : ` Le meilleur tour indiqué est ${formatDuration(
+                  profile.bestRunSeconds,
+                )}; vise une allure répétable proche de ce repère.`
+          }`,
+      profile.runTotalSeconds === null ? "warning" : "good",
     );
   }
 
@@ -550,6 +548,9 @@
     const burpeeAdjusted = burpees
       ? burpees.seconds + profile.penaltySeconds
       : null;
+    // Total seulement si tous les temps qui le composent sont saisis.
+    const overallComplete =
+      profile.stationTimesComplete && profile.runTotalSeconds !== null && profile.roxzoneSeconds !== null;
     const overallTotal =
       profile.runTotalSeconds +
       profile.stationTotalSeconds +
@@ -588,16 +589,17 @@
     }
     burpeeTotalOutput.textContent =
       burpeeAdjusted === null ? "—" : formatDuration(burpeeAdjusted);
-    overallTotalOutput.textContent = profile.stationTimesComplete
+    overallTotalOutput.textContent = overallComplete
       ? formatDuration(overallTotal)
       : "—";
-    overallTotalLabel.textContent = profile.stationTimesComplete
+    overallTotalLabel.textContent = overallComplete
       ? "Total estimé des splits"
-      : "Total estimé (8 temps de station requis)";
+      : "Total estimé (course, roxzone et 8 stations requises)";
     renderAnalysis(profile, burpeeAdjusted);
 
-    const runDifferenceText =
-      profile.runSplitDifference === 0
+    const runDifferenceText = !profile.runTimesComplete
+      ? `${profile.runTimesEntered}/8 tours de course renseignés.`
+      : profile.runSplitDifference === 0
         ? "Les Running 1 à 8 correspondent au Run Total indiqué."
         : `Les Running 1 à 8 totalisent ${formatDuration(
             profile.runSplitTotal,
@@ -653,9 +655,9 @@
     dataWarning.textContent =
       `${runDifferenceText}${anomalyText} ` +
       `${
-        profile.stationTimesComplete
+        overallComplete
           ? "Le total estimé additionne le Run Total, les 8 stations, la Roxzone et la pénalité."
-          : "Le total estimé sera affiché lorsque les 8 temps de station seront renseignés."
+          : "Le total estimé sera affiché lorsque la course, la Roxzone et les 8 stations seront renseignées."
       } ` +
       `${benchmarkAnalysis} ` +
       raceData.getLoadWarning();

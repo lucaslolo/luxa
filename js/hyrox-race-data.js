@@ -9,7 +9,7 @@
       ageGroup: "16-24",
     },
     segments: [
-      { id: "run1", kind: "run", label: "Running 1", seconds: 204 },
+      { id: "run1", kind: "run", label: "Running 1", seconds: null },
       {
         id: "skiErg",
         kind: "station",
@@ -18,7 +18,7 @@
         exercise: "SkiErg",
         seconds: null,
       },
-      { id: "run2", kind: "run", label: "Running 2", seconds: 364 },
+      { id: "run2", kind: "run", label: "Running 2", seconds: null },
       {
         id: "sledPush",
         kind: "station",
@@ -27,7 +27,7 @@
         exercise: "Sled Push",
         seconds: null,
       },
-      { id: "run3", kind: "run", label: "Running 3", seconds: 311 },
+      { id: "run3", kind: "run", label: "Running 3", seconds: null },
       {
         id: "sledPull",
         kind: "station",
@@ -36,7 +36,7 @@
         exercise: "Sled Pull",
         seconds: null,
       },
-      { id: "run4", kind: "run", label: "Running 4", seconds: 323 },
+      { id: "run4", kind: "run", label: "Running 4", seconds: null },
       {
         id: "burpees",
         kind: "station",
@@ -45,7 +45,7 @@
         exercise: "Burpee Broad Jump",
         seconds: null,
       },
-      { id: "run5", kind: "run", label: "Running 5", seconds: 312 },
+      { id: "run5", kind: "run", label: "Running 5", seconds: null },
       {
         id: "row",
         kind: "station",
@@ -54,7 +54,7 @@
         exercise: "Row",
         seconds: null,
       },
-      { id: "run6", kind: "run", label: "Running 6", seconds: 310 },
+      { id: "run6", kind: "run", label: "Running 6", seconds: null },
       {
         id: "farmersCarry",
         kind: "station",
@@ -63,7 +63,7 @@
         exercise: "Farmers Carry",
         seconds: null,
       },
-      { id: "run7", kind: "run", label: "Running 7", seconds: 309 },
+      { id: "run7", kind: "run", label: "Running 7", seconds: null },
       {
         id: "sandbagLunges",
         kind: "station",
@@ -72,7 +72,7 @@
         exercise: "Sandbag Lunges",
         seconds: null,
       },
-      { id: "run8", kind: "run", label: "Running 8", seconds: 344 },
+      { id: "run8", kind: "run", label: "Running 8", seconds: null },
       {
         id: "wallBalls",
         kind: "station",
@@ -82,11 +82,28 @@
         seconds: null,
       },
     ],
+    runTotalSeconds: null,
+    roxzoneSeconds: null,
+    bestRunSeconds: null,
+    penaltySeconds: 0,
+  };
+  // Anciennes valeurs de départ (une course de l'auteur), enregistrées dans le
+  // compte dès qu'un membre changeait sa division. Intactes et sans aucun
+  // temps de station, elles ne sont pas les temps du membre : ignorées.
+  const OLD_DEFAULTS = {
+    runs: [204, 364, 311, 323, 312, 310, 309, 344],
     runTotalSeconds: 2473,
     roxzoneSeconds: 505,
     bestRunSeconds: 309,
-    penaltySeconds: 15,
   };
+  function isOldDefault(data) {
+    const runs = data.segments.filter((segment) => segment.kind === "run");
+    return (
+      runs.every((run, index) => run.seconds === OLD_DEFAULTS.runs[index]) &&
+      data.segments.every((segment) => segment.kind === "run" || segment.seconds === null) &&
+      ["runTotalSeconds", "roxzoneSeconds", "bestRunSeconds"].every((key) => data[key] === OLD_DEFAULTS[key])
+    );
+  }
   const ageGroups = [
     "16-24",
     "25-29",
@@ -199,12 +216,11 @@
 
     const segments = defaultData.segments.map((defaultSegment, index) => {
       const savedSegment = data.segments[index];
-      const missingOptionalStationTime =
-        defaultSegment.kind === "station" && savedSegment?.seconds === null;
+      const missingTime = savedSegment?.seconds === null;
       if (
         !savedSegment ||
         savedSegment.id !== defaultSegment.id ||
-        (!missingOptionalStationTime && !isValidSeconds(savedSegment.seconds))
+        (!missingTime && !isValidSeconds(savedSegment.seconds))
       ) {
         throw new Error("Un temps HYROX enregistré est invalide.");
       }
@@ -212,16 +228,18 @@
     });
 
     if (
-      !summaryKeys.every((key) => isValidSeconds(data[key])) ||
+      !summaryKeys.every((key) => data[key] === null || isValidSeconds(data[key])) ||
       !isValidSeconds(data.penaltySeconds, true) ||
       data.penaltySeconds > 3600
     ) {
       throw new Error("Un total ou une pénalité HYROX enregistré est invalide.");
     }
 
+    const profile = validateProfile(data.profile ?? defaultData.profile);
+    if (isOldDefault({ ...data, segments })) return { ...cloneData(defaultData), profile };
     return {
       version: defaultData.version,
-      profile: validateProfile(data.profile ?? defaultData.profile),
+      profile,
       segments,
       runTotalSeconds: data.runTotalSeconds,
       roxzoneSeconds: data.roxzoneSeconds,
@@ -290,9 +308,7 @@
     const nextData = getCurrentState();
     const segment = nextData.segments.find((item) => item.id === id);
     if (!segment) throw new Error(`Segment HYROX inconnu : ${id}.`);
-    const clearOptionalStationTime =
-      segment.kind === "station" && seconds === null;
-    if (!clearOptionalStationTime && !isValidSeconds(seconds)) {
+    if (seconds !== null && !isValidSeconds(seconds)) {
       throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
     }
     segment.seconds = seconds;
@@ -303,7 +319,7 @@
     if (!summaryKeys.includes(key)) {
       throw new Error(`Total HYROX non modifiable : ${key}.`);
     }
-    if (!isValidSeconds(seconds)) {
+    if (seconds !== null && !isValidSeconds(seconds)) {
       throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
     }
     const nextData = getCurrentState();
@@ -353,17 +369,21 @@
     );
     const stationTimesComplete = stations.length === allStations.length;
     const hasStationBenchmarks = snapshot.hasStationBenchmarks;
-    const validRuns = runs.filter(
-      (segment) => segment.seconds >= currentData.bestRunSeconds,
+    // Tours saisis seulement : un tour vide n'est jamais compté comme un temps.
+    const enteredRuns = runs.filter((segment) => Number.isInteger(segment.seconds));
+    const runTimesComplete = enteredRuns.length === runs.length;
+    const validRuns = enteredRuns.filter(
+      (segment) => segment.seconds >= (currentData.bestRunSeconds ?? 0),
     );
     const runBaselineFallback = validRuns.length === 0;
-    const runsForMedian = validRuns.length ? validRuns : runs;
+    const runsForMedian = validRuns.length ? validRuns : enteredRuns;
     const sortedRuns = runsForMedian
       .map((segment) => segment.seconds)
       .sort((first, second) => first - second);
     const middle = Math.floor(sortedRuns.length / 2);
-    const medianRunSeconds =
-      sortedRuns.length % 2 === 0
+    const medianRunSeconds = !sortedRuns.length
+      ? null
+      : sortedRuns.length % 2 === 0
         ? (sortedRuns[middle - 1] + sortedRuns[middle]) / 2
         : sortedRuns[middle];
     const prioritizedStations = stations
@@ -388,18 +408,22 @@
             first.benchmarkDifferenceSeconds
           : second.seconds - first.seconds,
       );
-    const runSplitTotal = runs.reduce(
+    const runSplitTotal = enteredRuns.reduce(
       (total, segment) => total + segment.seconds,
       0,
     );
+    // Total indiqué, sinon la somme des huit tours.
+    const runTotalSeconds = currentData.runTotalSeconds ?? (runTimesComplete ? runSplitTotal : null);
 
     return {
       runs,
+      runTimesEntered: enteredRuns.length,
+      runTimesComplete,
       stations,
       validRuns,
       runBaselineFallback,
-      suspiciousRuns: runs.filter(
-        (segment) => segment.seconds < currentData.bestRunSeconds,
+      suspiciousRuns: enteredRuns.filter(
+        (segment) => segment.seconds < (currentData.bestRunSeconds ?? 0),
       ),
       slowestRuns: runsForMedian
         .slice()
@@ -428,9 +452,9 @@
             ) - snapshot.stationBenchmarkTotalSeconds
           : null,
       runSplitTotal,
-      runSplitDifference: runSplitTotal - currentData.runTotalSeconds,
-      runAverageSeconds: currentData.runTotalSeconds / runs.length,
-      runTotalSeconds: currentData.runTotalSeconds,
+      runSplitDifference: runTimesComplete ? runSplitTotal - runTotalSeconds : null,
+      runAverageSeconds: runTotalSeconds === null ? null : runTotalSeconds / runs.length,
+      runTotalSeconds,
       roxzoneSeconds: currentData.roxzoneSeconds,
       bestRunSeconds: currentData.bestRunSeconds,
       penaltySeconds,

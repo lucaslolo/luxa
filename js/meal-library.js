@@ -72,7 +72,7 @@
     saumon: food("Saumon cuit", "g", 22, 0, 13, ["poisson"], "poisson"),
     cabillaud: food("Cabillaud cuit", "g", 20, 0, 1, ["poisson"], "poisson"),
     thon: food("Thon au naturel", "g", 25, 0, 1, ["poisson"], "poisson"),
-    crevettes: food("Crevettes cuites", "g", 20, 0, 1, ["crustaces"], "poisson"),
+    crevettes: food("Crevettes cuites", "g", 20, 0, 1, ["crustaces", "sulfites"], "poisson"),
     oeuf: food("Œuf", "piece", 7, 0.5, 5.5, ["oeufs"], null, 60),
     // Produits laitiers et protéines végétales
     skyr: food("Skyr nature", "g", 11, 4, 0.2, ["lait"]),
