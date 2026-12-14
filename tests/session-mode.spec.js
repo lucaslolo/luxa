@@ -273,7 +273,7 @@ test.describe("Mode séance", () => {
     await expect(
       answers.nth(1).getByRole("radio", { name: "Non fait" }),
     ).toBeChecked();
-    await dialog.getByRole("radio", { name: "Comme prévu" }).check();
+    await dialog.getByRole("radio", { name: /^6 sur 10/ }).check();
     await dialog.getByRole("button", { name: "Enregistrer la séance" }).click();
 
     await expect(dialog).toHaveCount(0);
@@ -282,7 +282,7 @@ test.describe("Mode séance", () => {
     ).toContainText(`${total - 1}/${total} objectifs atteints`);
     await expect(launch(page)).toHaveCount(0);
     const { sessions } = await readStorage(page, LOG);
-    expect(sessions[0].feel).toBe("prevu");
+    expect(sessions[0].rpe).toBe(6);
     expect(sessions[0].items[0]).toMatchObject({
       done: true,
       actual: { load: 40 },

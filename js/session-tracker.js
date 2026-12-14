@@ -169,8 +169,11 @@
     return fields;
   }
 
-  // Ressenti de la séance (facultatif) : il règle la progression des charges
-  // et des allures, et nourrit le bilan de la semaine (js/program-coach.js).
+  // Effort ressenti sur 10, demandé après la séance et jamais rempli d'avance.
+  // Il est indépendant de la réussite : il règle la progression des charges et
+  // des allures, et nourrit le bilan de la semaine (js/program-coach.js).
+  const EFFORT_LABELS = Object.freeze(["", "très facile", "facile", "facile", "modéré", "modéré", "difficile", "difficile", "très difficile", "très difficile", "effort maximal"]);
+  // Ancien ressenti, encore affiché sur les séances qui l'ont.
   const FEEL_LABELS = Object.freeze({
     facile: "Facile",
     prevu: "Comme prévu",
@@ -178,21 +181,35 @@
     "trop-dur": "Trop dur",
   });
   function buildFeel(saved) {
-    const box = el("fieldset", "session-tracker-feel");
-    box.append(el("legend", "", "Ton ressenti (facultatif)"));
+    const box = el("div", "session-tracker-feel");
+    const effort = el("fieldset", "session-tracker-effort");
+    effort.append(
+      el("legend", "", "Ton effort, de 1 à 10"),
+      el("p", "field-hint", "1 : très facile. 10 : j'ai donné tout ce que je pouvais. Une séance réussie peut valoir 10."),
+    );
+    if (saved?.feel && !saved.rpe) effort.append(el("p", "field-hint", `Ressenti noté à l'époque : ${FEEL_LABELS[saved.feel].toLowerCase()}.`));
     uid += 1;
-    const group = `session-tracker-feel-${uid}`;
-    Object.entries(FEEL_LABELS).forEach(([value, text]) => {
+    const group = `session-tracker-effort-${uid}`;
+    const scale = el("div", "session-tracker-scale");
+    const meaning = el("p", "session-tracker-effort-text", saved?.rpe ? `${saved.rpe} sur 10 : ${EFFORT_LABELS[saved.rpe]}` : "Pas encore noté");
+    EFFORT_LABELS.slice(1).forEach((text, index) => {
+      const value = index + 1;
       const radio = document.createElement("input");
       radio.type = "radio";
       radio.name = group;
-      radio.value = value;
-      radio.dataset.feel = "";
-      radio.checked = saved?.feel === value;
-      const label = el("label", "session-tracker-unit-option");
-      label.append(radio, document.createTextNode(` ${text}`));
-      box.append(label);
+      radio.value = String(value);
+      radio.dataset.rpe = "";
+      radio.checked = saved?.rpe === value;
+      radio.setAttribute("aria-label", `${value} sur 10, ${text}`);
+      const label = el("label", "session-tracker-scale-option");
+      label.append(radio, el("span", "", String(value)));
+      scale.append(label);
     });
+    scale.addEventListener("change", (event) => {
+      meaning.textContent = `${event.target.value} sur 10 : ${EFFORT_LABELS[Number(event.target.value)]}`;
+    });
+    effort.append(scale, meaning);
+    box.append(effort);
     const pain = document.createElement("input");
     pain.type = "checkbox";
     pain.dataset.pain = "";
@@ -201,6 +218,105 @@
     painLabel.append(pain, document.createTextNode(" J'ai eu une douleur"));
     box.append(painLabel);
     return box;
+  }
+
+  // Données facultatives : jour, durée, fréquence cardiaque et, pour la course,
+  // distance et zones. Un membre sans montre n'a rien à remplir.
+  const ZONES = [1, 2, 3, 4, 5];
+  const hoursClock = (total) => `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  const parseDuration = (text) => text.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+  function durationInput(name, seconds) {
+    const input = textInput(name, "", seconds ? hoursClock(seconds) : "");
+    input.dataset.duration = "hms";
+    delete input.dataset.durationParts;
+    return input;
+  }
+  function buildMeasures({ known, isRun, askDate }) {
+    const box = el("details", "session-tracker-measures");
+    box.append(el("summary", "", `${askDate ? "Date, durée" : "Durée"}${isRun ? ", distance" : ""} et fréquence cardiaque (facultatif)`));
+    const grid = el("div", "session-tracker-measures-grid");
+    if (askDate) {
+      const date = document.createElement("input");
+      date.type = "date";
+      date.name = "performedOn";
+      date.max = localToday();
+      date.value = date.max;
+      grid.append(field("Séance faite le", date));
+    }
+    grid.append(field("Durée réelle", durationInput("duration", known.seconds)));
+    if (isRun) grid.append(field("Distance totale", numberInput("distance", { min: 0.1, max: 200, step: 0.01, value: known.distance }), "km"));
+    grid.append(
+      field("Fréquence cardiaque moyenne", numberInput("hrAvg", { min: 30, max: 240, step: 1, value: known.hrAvg }), "bpm"),
+      field("Fréquence cardiaque maximale", numberInput("hrMax", { min: 30, max: 240, step: 1, value: known.hrMax }), "bpm"),
+    );
+    const source = el("select", "sbd-level-select");
+    source.name = "source";
+    source.id = `session-tracker-field-${(uid += 1)}`;
+    const sourceField = el("label", "performance-field session-tracker-field", "Ces valeurs sont");
+    sourceField.htmlFor = source.id;
+    sourceField.append(source);
+    source.append(new Option("À préciser", ""), new Option("Mesurées (montre, capteur)", "mesure"), new Option("Estimées", "estimation"));
+    source.value = known.source ?? "";
+    grid.append(sourceField);
+    box.append(grid);
+    if (isRun) {
+      const zones = el("fieldset", "session-tracker-zones");
+      zones.append(el("legend", "", "Temps par zone cardiaque, en minutes (si ta montre le donne)"));
+      ZONES.forEach((zone) =>
+        zones.append(field(`Zone ${zone}`, numberInput(`zone${zone}`, { min: 0, max: 1440, step: 1, value: known.zones ? Math.round(known.zones[zone - 1] / 60) : "" }), "min")),
+      );
+      box.append(zones);
+    }
+    return box;
+  }
+  // Lit ces données : { measures, on }, ou { error, name } (champ à corriger).
+  function readMeasures(box, known = {}) {
+    const inputOf = (name) => box.querySelector(`[name="${name}"]`);
+    const value = (name) => inputOf(name)?.value.trim() ?? "";
+    const on = value("performedOn");
+    if (on > localToday()) return { error: "La date de la séance ne peut pas être dans le futur.", name: "performedOn" };
+    const measures = {};
+    if (value("duration")) measures.seconds = parseDuration(value("duration"));
+    const pulse = "La fréquence cardiaque doit être comprise entre 30 et 240 bpm.";
+    for (const [name, min, max, error] of [
+      ["distance", 0.1, 200, "La distance doit être comprise entre 0,1 et 200 km."],
+      ["hrAvg", 30, 240, pulse],
+      ["hrMax", 30, 240, pulse],
+    ]) {
+      const input = inputOf(name);
+      if (!input || (value(name) === "" && !input.validity.badInput)) continue;
+      const number = Number(value(name));
+      if (input.validity.badInput || !(number >= min && number <= max) || (name !== "distance" && !Number.isInteger(number))) return { error, name };
+      measures[name] = number;
+    }
+    if (measures.hrAvg > measures.hrMax) return { error: "La fréquence moyenne ne peut pas dépasser la fréquence maximale.", name: "hrAvg" };
+    if (measures.seconds && measures.distance) {
+      const pace = measures.seconds / measures.distance;
+      if (pace < 120 || pace > 1800) return { error: "Durée et distance ne vont pas ensemble : l'allure doit être comprise entre 2:00 et 30:00 par km.", name: "distance" };
+    }
+    // Zones : les secondes déjà connues sont gardées si la minute n'a pas changé.
+    const zones = ZONES.map((zone) => {
+      const minutes = Number(value(`zone${zone}`)) || 0;
+      const before = known.zones?.[zone - 1] ?? 0;
+      return Math.round(before / 60) === minutes ? before : Math.round(minutes * 60);
+    });
+    if (zones.some((zone) => zone < 0 || zone > 86400)) return { error: "Le temps par zone n'est pas valide.", name: "zone1" };
+    if (zones.some(Boolean)) {
+      if (measures.seconds && zones.reduce((sum, zone) => sum + zone, 0) > measures.seconds + 150) return { error: "Le temps total des zones dépasse la durée de la séance.", name: "zone1" };
+      measures.zones = zones;
+    }
+    const source = value("source");
+    if (!source && (measures.distance || measures.hrAvg || measures.hrMax || measures.zones)) return { error: "Précise si ces valeurs sont mesurées ou estimées.", name: "source" };
+    if (source) measures.source = source;
+    return { measures, on };
+  }
+  function measuresText({ seconds, distance, hrAvg, source } = {}) {
+    const parts = [];
+    if (distance) parts.push(`${decimal(distance, 2)} km`);
+    if (seconds) parts.push(seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.floor(seconds / 3600)} h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")}`);
+    if (distance && seconds) parts.push(`${clock(seconds / distance)}/km`);
+    if (hrAvg) parts.push(`${hrAvg} bpm`);
+    return parts.length ? ` · ${parts.join(", ")}${source === "estimation" ? " (estimation)" : ""}` : "";
   }
 
   const VERDICT_LABELS = Object.freeze({
@@ -233,7 +349,8 @@
     const total = saved.items.length;
     const done = saved.items.filter((item) => item.done).length;
     const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(saved.date));
-    const feel = `${saved.feel ? ` · ressenti : ${FEEL_LABELS[saved.feel].toLowerCase()}` : ""}${saved.pain ? " · douleur signalée" : ""}`;
+    const effort = saved.rpe ? ` · effort ${saved.rpe}/10` : saved.feel ? ` · ressenti : ${FEEL_LABELS[saved.feel].toLowerCase()}` : "";
+    const feel = `${measuresText(saved.measures)}${effort}${saved.pain ? " · douleur signalée" : ""}`;
     return `${Log.isPerformed(saved) ? "Validée" : "Notée"} le ${date} · ${done}/${total} objectif${total > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""}${feel}`;
   }
 
@@ -244,7 +361,7 @@
   //     logLoad : la charge est demandée même si l'objectif est atteint (Physique)
   //   config.steps, config.intro (facultatifs) : déroulé du mode séance
   //     (js/session-mode.js), [{ name, dose, detail, rest, note, item }]
-  //   config.feel : false pour ne pas demander le ressenti (Mentalité)
+  //   config.feel : false pour ne demander ni effort ni données (Mentalité)
   //   config.texts (facultatif) : libellés propres au programme (Mentalité :
   //   « Valider ma semaine ») : { open, edit, submit, hint, saved, full, partial }
   function create(config) {
@@ -293,12 +410,17 @@
 
     const details = el("details", `session-tracker${saved ? " is-logged" : ""}${savedVerdict === ABSENT ? " is-absent" : ""}`);
     const summary = el("summary", "session-tracker-summary");
-    const stateText = saved ? `${outcomeOf(saved)} · ${summaryText(saved)}` : "Non validée";
+    const stateOf = () => {
+      if (saved) return `${outcomeOf(saved)} · ${summaryText(saved)}`;
+      const started = Log.startedAt(program, plan, week, day);
+      return started ? `Commencée le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(started))} · à terminer` : "Non validée";
+    };
     summary.append(
       el("span", "session-tracker-title", saved ? texts.edit : texts.open),
-      el("span", `session-tracker-state${saved ? ` is-${savedVerdict ?? (saved.items.every((item) => item.done) ? "reussie" : "terminee")}` : ""}`, stateText),
+      el("span", `session-tracker-state${saved ? ` is-${savedVerdict ?? (saved.items.every((item) => item.done) ? "reussie" : "terminee")}` : ""}`, stateOf()),
     );
     details.append(summary);
+    details.dataset.sessionId = id;
 
     // Le formulaire n'est construit qu'à la première ouverture du bloc : un
     // plan de 24 semaines compte des centaines de séances, et chaque
@@ -328,12 +450,23 @@
       };
       launch.type = "button";
       label();
-      launch.addEventListener("click", () =>
-        Mode.open({ id, title, intro: config.intro, steps, buildForm: (results, onSaved) => buildForm({ results, onSaved }), onClose: label }),
-      );
+      launch.addEventListener("click", () => {
+        Log.markStarted(program, plan, week, day);
+        Mode.open({
+          id,
+          title,
+          intro: config.intro,
+          steps,
+          buildForm: (results, onSaved, startedAt) => buildForm({ results, onSaved, startedAt }),
+          onClose: () => {
+            label();
+            summary.querySelector(".session-tracker-state").textContent = stateOf();
+          },
+        });
+      });
     }
 
-    // `draft` : résultats du mode séance ({ results, onSaved }), absent quand
+    // `draft` : résultats du mode séance ({ results, onSaved, startedAt }), absent quand
     // le formulaire est ouvert directement.
     function buildForm(draft = null) {
       const form = el("form", "session-tracker-form");
@@ -385,11 +518,12 @@
         };
         group.addEventListener("change", () => {
           sync();
+          syncExtras();
           status.textContent = "";
         });
         sync();
         list.append(li);
-        return { item, answer, radios, group, sync, actual };
+        return { item, answer, radios, group, sync, actual, played };
       });
       form.append(list);
       // Répond à la place du membre, sans enregistrer : il peut encore corriger.
@@ -398,11 +532,25 @@
           radios[0].checked = true;
           sync();
         });
+        syncExtras();
         status.textContent = "Tout est marqué réussi. Corrige si besoin, puis enregistre.";
         delete status.dataset.state;
       });
       const feelBox = config.feel === false ? null : buildFeel(saved);
-      if (feelBox) form.append(feelBox);
+      // Durée proposée : le temps passé en mode séance, s'il est plausible.
+      const elapsed = draft?.startedAt ? Math.round((Date.now() - new Date(draft.startedAt)) / 1000) : 0;
+      const known = saved?.measures ?? (elapsed >= 300 && elapsed <= 4 * 3600 ? { seconds: Math.round(elapsed / 60) * 60 } : {});
+      const isRun = program === "running" || items.some((item) => item.kind === "run");
+      const measuresBox = feelBox && buildMeasures({ known, isRun, askDate: !saved || !Log.isPerformed(saved) });
+      if (feelBox) form.append(feelBox, measuresBox);
+      // Rien n'a été fait : ni effort ni données à noter.
+      function syncExtras() {
+        if (!feelBox) return;
+        const absent = rows.every(({ answer }) => answer() === "skipped");
+        feelBox.querySelector(".session-tracker-effort").hidden = absent;
+        measuresBox.hidden = absent;
+      }
+      syncExtras();
 
       const actions = el("div", "session-tracker-actions");
       const submit = el("button", "btn btn-primary", texts.submit);
@@ -435,7 +583,7 @@
           return;
         }
         const results = [];
-        for (const { item, answer, actual } of rows) {
+        for (const { item, answer, actual, played } of rows) {
           const value = (name) => {
             const input = actual.querySelector(`[name="${name}"]`);
             return input instanceof HTMLInputElement ? input.value.trim() : "";
@@ -529,6 +677,10 @@
             }
             entry.actual.seconds = seconds;
           }
+          // Détail par série : celui du mode séance ou du journal, tant que le
+          // résultat n'a pas été corrigé.
+          const detailed = played ?? item.recorded;
+          if (detailed?.setReps && detailed.done === entry.done && detailed.actual.reps === entry.actual.reps) entry.setReps = detailed.setReps;
           results.push(entry);
         }
         // Une correction garde la date et le titre de la séance ; `rev` indique
@@ -536,6 +688,17 @@
         // effectuée puis faite est datée du jour.
         const performed = Log.isPerformed({ items: results });
         const keepsDate = saved && (Log.isPerformed(saved) || !performed);
+        const extras = performed && measuresBox ? readMeasures(measuresBox, saved?.measures) : {};
+        if (extras.error) {
+          measuresBox.open = true;
+          status.textContent = extras.error;
+          status.dataset.state = "error";
+          measuresBox.querySelector(`[name="${extras.name}"]`)?.focus();
+          return;
+        }
+        // Séance faite un autre jour : datée de ce jour, à midi.
+        const isPast = Boolean(extras.on) && extras.on !== localToday();
+        const rpe = performed ? Number(feelBox?.querySelector("[data-rpe]:checked")?.value) : 0;
         try {
           pendingFocus = id;
           Log.record({
@@ -544,9 +707,12 @@
             week,
             day,
             title: saved?.title ?? title,
-            ...(keepsDate ? { date: saved.date, rev: (saved.rev ?? 0) + 1 } : {}),
+            ...(keepsDate ? { date: saved.date, rev: (saved.rev ?? 0) + 1 } : isPast ? { date: new Date(`${extras.on}T12:00:00`).toISOString() } : {}),
             items: results,
-            feel: feelBox?.querySelector("[data-feel]:checked")?.value,
+            feel: saved?.feel,
+            ...(rpe ? { rpe } : {}),
+            measures: extras.measures,
+            startedAt: saved?.startedAt ?? draft?.startedAt,
             pain: feelBox?.querySelector("[data-pain]")?.checked === true,
           });
           Mode?.discard(id);
@@ -558,7 +724,7 @@
         } catch (error) {
           pendingFocus = null;
           console.warn("Séance non enregistrée.", error);
-          status.textContent = "Impossible d'enregistrer la séance dans ce navigateur.";
+          status.textContent = error.outdated ? error.message : "Impossible d'enregistrer la séance dans ce navigateur.";
           status.dataset.state = "error";
         }
       });
@@ -573,12 +739,69 @@
       details.dataset.justSaved = "true";
       window.requestAnimationFrame(() => summary.focus());
     }
-    if (launch) {
+    const records = saved ? buildRecords(saved) : null;
+    if (launch || records) {
       const block = document.createDocumentFragment();
-      block.append(launch, details);
+      block.append(...[launch, details, records].filter(Boolean));
       return block;
     }
     return details;
+  }
+
+  // Record dépassé pendant la séance : le membre accepte ou refuse. Rien n'est
+  // enregistré sans réponse, et la question reste affichée jusque-là.
+  function buildRecords(saved) {
+    const Records = window.LuxaSessionRecords;
+    const proposals = Records?.proposals(saved) ?? [];
+    if (!proposals.length) return null;
+    const wrap = el("div", "session-records");
+    proposals.forEach((proposal) => {
+      const { key, label, value, known, timed } = proposal;
+      const show = (amount) => (timed ? (amount < 3600 ? clock(amount) : hoursClock(amount)) : `${decimal(amount)} kg`);
+      const box = el("div", "coach-box session-record");
+      uid += 1;
+      const title = el("p", "coach-box-title", "Enregistrer ce nouveau record ?");
+      title.id = `session-record-${uid}`;
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-labelledby", title.id);
+      const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(new Date(saved.date));
+      const line = el("p", "", `${label} : ${show(known)} → `);
+      line.append(el("strong", "", show(value)), `, le ${day}.`);
+      box.append(title, line);
+      const time = timed ? durationInput("recordTime", value) : null;
+      if (time) {
+        box.append(el("p", "field-hint", "Ce chrono est calculé d'après ta séance : corrige-le si ta montre ou l'épreuve en donne un autre."), field("Chrono exact", time));
+      }
+      const status = el("p", "dashboard-status");
+      status.setAttribute("role", "status");
+      // Le programme vient d'être recalculé : le focus revient sur la séance.
+      const finish = (message) => {
+        announce(message);
+        document.querySelector(`[data-session-id="${CSS.escape(saved.id)}"] > summary`)?.focus();
+      };
+      const accept = el("button", "btn btn-primary", "Enregistrer");
+      accept.type = "button";
+      accept.addEventListener("click", () => {
+        const amount = time ? parseDuration(time.value) : value;
+        if (!amount || !Records.accept(saved, key, amount)) {
+          status.textContent = `Ce résultat ne dépasse pas ton record actuel (${show(window.luxaFitPerformance.getAmount(key))}).`;
+          status.dataset.state = "error";
+          return;
+        }
+        finish(`Nouveau record enregistré : ${label}, ${show(amount)}. Le programme repart de ce niveau.`);
+      });
+      const refuse = el("button", "btn btn-outline", `Non, garder ${show(known)}`);
+      refuse.type = "button";
+      refuse.addEventListener("click", () => {
+        Records.decline(saved, proposal);
+        finish(`${label} : record gardé à ${show(known)}.`);
+      });
+      const actions = el("div", "session-tracker-actions");
+      actions.append(accept, refuse);
+      box.append(actions, status);
+      wrap.append(box);
+    });
+    return wrap;
   }
 
   // Texte court décrivant l'adaptation d'un exercice de force.
@@ -587,7 +810,8 @@
     const { last, failStreak } = adjustment;
     if (failStreak >= 2) return "Objectif manqué 2 fois de suite : charge réduite pour repartir sur une base solide.";
     if (last.done && last.pain) return "Douleur signalée à la dernière séance : charge maintenue.";
-    if (last.done && Log.FEELS[last.feel] === 4) return "Dernière séance trop dure : charge légèrement réduite.";
+    if (last.done && last.rpe >= 9) return `Dernière séance à ${last.rpe}/10 d'effort : charge maintenue.`;
+    if (last.done && Log.effortLevel(last) === 4) return "Dernière séance trop dure : charge légèrement réduite.";
     if (!last.done && last.actual.reps !== undefined)
       return `Dernière séance : ${last.actual.reps} rep${last.actual.reps > 1 ? "s" : ""} sur ${last.target.reps}${last.actual.load ? ` à ${decimal(last.actual.load)} kg` : ""}. Objectif ajusté.`;
     return "Dernière séance réussie : on continue la progression.";
@@ -642,5 +866,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine, FEEL_LABELS });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine });
 })();

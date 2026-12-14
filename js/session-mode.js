@@ -84,6 +84,7 @@
     const draft = readDraft(id);
     return {
       id,
+      startedAt: draft?.startedAt ?? new Date().toISOString(),
       step: Math.min(steps.length, Math.max(0, Math.trunc(Number(draft?.step)) || 0)),
       restEnd: Number(draft?.restEnd) || 0,
       sound: draft?.sound !== false,
@@ -117,7 +118,8 @@
     const lighter = !item.logLoad && item.target.load && load !== null && load < item.target.load;
     const done = complete && !lighter && sets.every((set) => set.reps >= planned);
     const reps = Math.floor(sets.reduce((sum, set) => sum + (set.done ? set.reps : 0), 0) / sets.length);
-    return { done, actual: { ...(done ? {} : { reps }), ...(load === null ? {} : { load }) }, skipped };
+    const setReps = sets.map((set) => (set.done ? set.reps : 0));
+    return { done, actual: { ...(done ? {} : { reps }), ...(load === null ? {} : { load }) }, setReps, skipped };
   }
 
   let current = null;
@@ -125,7 +127,7 @@
   // config.id, config.title, config.intro : séance
   // config.steps : [{ name, dose, detail, rest, note, item }] (item : objectif
   // suivi par le journal, absent pour un exercice non suivi)
-  // config.buildForm(results, onSaved) : formulaire de validation rempli
+  // config.buildForm(results, onSaved, startedAt) : formulaire de validation rempli
   // config.onClose() : appelé à la fermeture
   function open(config) {
     if (current) return;
@@ -332,7 +334,7 @@
       const form = config.buildForm(results, () => {
         clearDraft();
         dialog.close();
-      });
+      }, state.startedAt);
       body.replaceChildren(title, form, navigation());
       title.focus();
     }

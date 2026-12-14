@@ -678,7 +678,7 @@
       return { ...week, light: !week.deload && template !== 6 && Log.isLight(active, cycle.plan, index) };
     });
     const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
-    const speed = Log ? Log.speedAdjustment("hyrox") : { factor: 1, samples: 0 };
+    const speed = Log ? Log.speedAdjustment("hyrox", undefined, [...Goals.runBaseKeys([5, 10], savedRecords()), "hyrox"]) : { factor: 1, samples: 0 };
     const liftAdjust = Object.fromEntries(Object.keys(LIFTS).map((key) => [key, Log ? Log.strengthAdjustment("hyrox", key) : { factor: 1, samples: 0 }]));
     const roundsCap = Log ? Log.roundsCap("hyrox", "hyrox-hybrid") : null;
     const adapted = (weekIndex) => weekIndex >= cycle.current;

@@ -296,6 +296,7 @@
       lifts.push({
         key,
         label,
+        declared,
         current,
         target,
         projected,
@@ -349,6 +350,14 @@
     const ratio = info.meters / best.from.meters;
     const factor = ratio > 4 ? 1.06 : ratio > 2 ? 1.03 : 1;
     return { seconds: Math.round(science.predict(best.vdot, info.meters) * factor), estimated: true, from: best.from.name };
+  }
+
+  // Records dont dépend le niveau de départ sur ces distances : celui de la
+  // distance s'il existe, sinon tous ceux qui servent à l'estimer.
+  function runBaseKeys(distances, records) {
+    const all = [...Object.values(RUN_DISTANCES).map(({ key }) => key), "runTest"];
+    const keys = distances.flatMap((distance) => (parseClock(records?.[RUN_DISTANCES[distance].key]) ? [RUN_DISTANCES[distance].key] : all));
+    return [...new Set(keys)];
   }
 
   // Chrono HYROX actuel : le record, sinon une estimation d'après le 10 km (lui-
@@ -412,7 +421,7 @@
     // Un niveau estimé ne prouve rien : l'objectif reste à valider en course.
     if (known.estimated && verdict === "atteint") verdict = "realiste";
     const Log = window.LuxaTrainingLog;
-    const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
+    const speed = Log ? Log.speedAdjustment("running", undefined, runBaseKeys([goal.distance], records)) : { factor: 1, samples: 0 };
     const decimal = (value) => value.toFixed(1).replace(".", ",");
     const messages = [];
     if (known.estimated) {
@@ -526,6 +535,7 @@
     LIFTS,
     RUN_DISTANCES,
     currentRunTime,
+    runBaseKeys,
     currentHyroxTime,
     VERDICTS,
     load,

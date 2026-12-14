@@ -278,6 +278,29 @@
     }
   }
 
+  // ---------- Registre des records (js/training-log.js) ----------
+  // Chaque performance modifiée y est datée : les programmes savent ainsi
+  // quelles séances ont été faites depuis. Valeur en kg, en secondes ou en
+  // mètres ; null si la performance a été effacée.
+  const RECORD_KEYS = Object.keys(EMPTY);
+  const amount = (key, data) => (data[key] === "" ? null : ["bench", "squat", "deadlift", "runTest"].includes(key) ? Number(data[key]) : parseDuration(data[key]));
+  function trackRecords(before, after, details = {}) {
+    const changed = RECORD_KEYS.filter((key) => amount(key, before) !== amount(key, after)).map((key) => ({
+      ...details,
+      key,
+      value: amount(key, after),
+      previous: amount(key, before),
+    }));
+    if (!changed.length) return;
+    try {
+      window.LuxaTrainingLog?.addRecords(changed);
+    } catch (error) {
+      console.warn("Date du record non enregistrée.", error);
+    }
+  }
+  // Un record est meilleur s'il est plus lourd, ou plus rapide.
+  const beats = (key, value, known) => (["bench", "squat", "deadlift"].includes(key) ? value > known : value < known);
+
   function strengthRank(data, t = tables) {
     let current = null;
     t.strength.forEach((rank) => {
@@ -744,8 +767,17 @@
         );
         return;
       }
+      // Jour de la performance : aujourd'hui, sauf indication contraire.
+      const dayInput = form.querySelector("[data-performance-date]");
+      const on = dayInput?.value || dayInput?.max;
+      if (dayInput && on > dayInput.max) {
+        setStatus("La date de la performance ne peut pas être dans le futur.", "error");
+        dayInput.focus();
+        return;
+      }
       if (!savePerformance(normalized)) return;
 
+      const previous = activeData;
       activeData = normalized;
       render(activeData, { celebrate: true });
       setStatus("Performances enregistrées. Tes programmes sont à jour.", "success");
@@ -754,8 +786,30 @@
           detail: { ...activeData },
         }),
       );
+      trackRecords(previous, activeData, { on, source: "saisie" });
     });
   });
+  // Date du jour par défaut dans « Date de cette performance ».
+  document.querySelectorAll("[data-performance-date]").forEach((input) => {
+    const now = new Date();
+    input.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    input.value = input.max;
+  });
+
+  // Enregistre un record accepté après une séance (valeur en kg ou en
+  // secondes). Renvoie false s'il ne dépasse pas, ou plus, le record actuel.
+  function saveRecord(key, value, details = {}) {
+    const known = amount(key, activeData);
+    if (known !== null && !beats(key, value, known)) return false;
+    const previous = activeData;
+    const normalized = normalizePerformance({ ...activeData, [key]: ["bench", "squat", "deadlift"].includes(key) ? value : canonicalHyroxTime(value) });
+    if (!normalized || !savePerformance(normalized)) return false;
+    activeData = normalized;
+    render(activeData);
+    window.dispatchEvent(new CustomEvent("luxafit:performancechange", { detail: { ...activeData } }));
+    trackRecords(previous, activeData, { source: "seance", ...details });
+    return true;
+  }
 
   render(activeData);
   if (statusElement && !initial.error) {
@@ -798,6 +852,9 @@
   window.luxaFitPerformance = Object.freeze({
     getAuthorRecords: () => ({ ...AUTHOR_RECORDS }),
     getPerformance: () => ({ ...activeData }),
+    // Même valeur, en kg, en secondes ou en mètres (null si absente).
+    getAmount: (key) => amount(key, activeData),
+    saveRecord,
     hasPerformance: () => loadPerformance().saved,
     getRankTables: (sex) => rankTables(sex),
     // Rang du membre (clé) par système, celui de « Mes rangs » : sous le premier

@@ -58,7 +58,8 @@
   function summarize(all, planned) {
     const sessions = all.filter(Log.isPerformed);
     const items = sessions.flatMap((session) => session.items);
-    const feels = sessions.map((session) => Log.FEELS[session.feel]).filter(Boolean);
+    const feels = sessions.map(Log.effortLevel).filter(Boolean);
+    const efforts = sessions.map((session) => session.rpe).filter(Boolean);
     return {
       planned,
       done: sessions.length,
@@ -66,12 +67,17 @@
       success: items.length ? items.filter((item) => item.done).length / items.length : null,
       feel: feels.length ? feels.reduce((sum, value) => sum + value, 0) / feels.length : null,
       felt: feels.length,
+      // Effort moyen sur 10 (null si aucune séance n'a cette note).
+      rpe: efforts.length ? efforts.reduce((sum, value) => sum + value, 0) / efforts.length : null,
       tooHard: feels.filter((value) => value === 4).length,
+      maximal: efforts.filter((value) => value === 10).length,
       pains: all.filter((session) => session.pain).length,
       failed: sessions.filter((session) => Log.sessionVerdict(session) === "ratee").length,
     };
   }
-  const feelName = (value) => (value === null ? null : FEEL_NAMES[Math.round(value)]);
+  // Effort moyen affiché : sur 10, ou l'ancien ressenti des séances sans note.
+  const effortText = ({ rpe, feel }) =>
+    rpe !== null ? `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(rpe)} / 10` : feel === null ? null : FEEL_NAMES[Math.round(feel)];
 
   // Conseil d'une semaine. `closed` : semaine terminée ; `easyWeek` : semaine
   // déjà légère, qui paraît facile sans que le programme soit trop léger.
@@ -90,7 +96,7 @@
       const day = localISO(new Date(date));
       return NAMES[program] && day >= from && day <= to;
     });
-    const isSign = (session) => session.pain || Log.FEELS[session.feel] >= 3 || Log.sessionVerdict(session) === "ratee";
+    const isSign = (session) => session.pain || Log.effortLevel(session) >= 3 || Log.sessionVerdict(session) === "ratee";
     const programs = Object.keys(NAMES).filter((program) => sessions.some((session) => session.program === program && isSign(session)));
     if (programs.length < 2) return null;
     const summary = summarize(sessions);
@@ -133,9 +139,10 @@
   function reasons(result) {
     const list = [];
     if (result.pains) list.push(`${plural(result.pains, "séance")} avec douleur`);
-    if (result.tooHard) list.push(`${plural(result.tooHard, "séance")} «\u00a0trop dur\u00a0»`);
+    if (result.maximal) list.push(`${plural(result.maximal, "séance")} à l'effort maximal`);
+    if (result.tooHard > result.maximal) list.push(`${plural(result.tooHard - result.maximal, "séance")} «\u00a0trop dur\u00a0»`);
     if (result.failed) list.push(`${result.failed} séance${result.failed > 1 ? "s ratées" : " ratée"}`);
-    if (!list.length) list.push(`ressenti moyen «\u00a0${feelName(result.feel)}\u00a0»`);
+    if (!list.length) list.push(`effort moyen : ${effortText(result)}`);
     return list.join(", ");
   }
 
@@ -154,7 +161,7 @@
     if (result.advice === "encours") {
       return result.done + result.skipped
         ? `Semaine en cours : encore ${plural(result.remaining, "séance")} à valider. Le bilan complet arrive à la fin de la semaine.`
-        : "Valide ta première séance, avec ton ressenti : ton bilan se construit à partir de là.";
+        : "Valide ta première séance, avec ton effort sur 10 : ton bilan se construit à partir de là.";
     }
     if (result.advice === "regularite") {
       return `${result.done ? "Il manque des séances" : `Aucune séance ${result.skipped ? "effectuée" : "validée"}`} sur cette semaine. N'essaie pas de tout rattraper : reprends le programme là où il en est. Si cela se répète, choisis un programme avec moins de séances.`;
@@ -176,7 +183,7 @@
     const facts = [`${result.done} séance${result.done > 1 ? "s" : ""} sur ${result.planned}`];
     if (result.skipped) facts.push(skippedText(result.skipped));
     if (result.success !== null) facts.push(`${Math.round(result.success * 100)} % des objectifs atteints`);
-    if (result.feel !== null) facts.push(`ressenti «\u00a0${feelName(result.feel)}\u00a0»`);
+    if (result.feel !== null) facts.push(`effort moyen : ${effortText(result)}`);
     box.append(title, el("p", "coach-box-facts", facts.join(" · ")), el("p", "coach-box-advice", adviceText(result)));
     if (result.pains) {
       box.append(
@@ -345,5 +352,5 @@
     return wrap;
   }
 
-  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, nextWeekStart, position, summarize, feelName, review, feedback, render });
+  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, nextWeekStart, position, summarize, effortText, review, feedback, render });
 })();
