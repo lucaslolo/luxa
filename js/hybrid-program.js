@@ -1187,6 +1187,9 @@
             date: dates[dayIndex] ?? null,
             title: session.title,
             hard: session.load === "intense" || session.load === "course",
+            // Moteur et lacunes fatiguent sans être « intenses » ; la sortie
+            // longue, facile, charge quand même les jambes.
+            ...(session.load === "modere" ? { load: "d" } : session.title === "Sortie longue" ? { load: "j" } : {}),
           });
           const slot = document.createElement("div");
           slot.className = "hybrid-moment";
@@ -1362,30 +1365,32 @@
     const answers = questions.values();
     if (!answers) return;
     const settings = { division: divisionInput.value, gender: genderInput.value, rank: memberRank(), perDay: Number(perDayInput.value), ...answers };
-    let goal;
-    validating = true;
-    try {
+    window.LuxaProgramLoad.check({ program: "hybrid", settings, trigger: validateButton }, (chosen) => {
+      let goal;
+      validating = true;
       try {
-        goal = Goals.save("hybrid", { date: dateInput.value, hyroxTime, distance: Number(distanceInput.value), runTime });
-      } catch (error) {
-        setStatus(error.message, "error");
-        dateInput.focus();
-        return;
+        try {
+          goal = Goals.save("hybrid", { date: dateInput.value, hyroxTime, distance: Number(distanceInput.value), runTime });
+        } catch (error) {
+          setStatus(error.message, "error");
+          dateInput.focus();
+          return;
+        }
+        Log.activate("hybrid", { ...settings, ...chosen });
+      } finally {
+        validating = false;
       }
-      Log.activate("hybrid", settings);
-    } finally {
-      validating = false;
-    }
-    lock.render();
-    if (!renderProgram()) return;
-    setStatus(
-      `Programme Hybride validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
-      "success",
-    );
-    lock.reveal();
-    // Une nouvelle validation annonce toujours l'avertissement, même si la
-    // pop-up a déjà été fermée pendant la session.
-    if (currentWarning) syncAmbition(true);
+      lock.render();
+      if (!renderProgram()) return;
+      setStatus(
+        `Programme Hybride validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
+        "success",
+      );
+      lock.reveal();
+      // Une nouvelle validation annonce toujours l'avertissement, même si la
+      // pop-up a déjà été fermée pendant la session.
+      if (currentWarning) syncAmbition(true);
+    });
   });
 
   // Le questionnaire n'est rempli depuis l'objectif enregistré qu'au

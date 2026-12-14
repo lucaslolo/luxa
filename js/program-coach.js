@@ -25,10 +25,10 @@
   };
   const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
   const skippedText = (count) => `${plural(count, "séance")} non effectuée${count > 1 ? "s" : ""}`;
-  const todayISO = () => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  };
+  const localISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const todayISO = () => localISO(new Date());
+  // Programmes d'entraînement : Nutrition et Mentalité ne fatiguent pas.
+  const NAMES = Object.freeze({ physique: "Physique", sbd: "Force", running: "Course", hyrox: "HYROX", hybrid: "Hybride" });
   const button = (className, text, onClick) => {
     const node = el("button", className, text);
     node.type = "button";
@@ -83,6 +83,20 @@
     return "equilibre";
   }
 
+  // Séances de tous les programmes d'entraînement entre deux dates : les mêmes
+  // seuils de fatigue, si au moins deux programmes y contribuent. Sinon null.
+  function sharedFatigue(from, to) {
+    const sessions = Log.list().filter(({ program, date }) => {
+      const day = localISO(new Date(date));
+      return NAMES[program] && day >= from && day <= to;
+    });
+    const isSign = (session) => session.pain || Log.FEELS[session.feel] >= 3 || Log.sessionVerdict(session) === "ratee";
+    const programs = Object.keys(NAMES).filter((program) => sessions.some((session) => session.program === program && isSign(session)));
+    if (programs.length < 2) return null;
+    const summary = summarize(sessions);
+    return adviceFor(summary, false) === "alleger" ? { ...summary, programs } : null;
+  }
+
   // Bilan à afficher : la semaine en cours si elle est finie ou si elle montre
   // déjà trop de fatigue, sinon la dernière semaine, sinon la semaine en cours.
   function review(program) {
@@ -90,12 +104,16 @@
     if (!place || place.finished) return null;
     const { plan, current, counts, fixed, weeks, active } = place;
     const weekReview = (week, past) => {
+      // Fatigue répartie sur plusieurs programmes pendant cette semaine.
+      const from = Log.addDaysISO(place.start, 7 * week);
+      const shared = sharedFatigue(from, Log.addDaysISO(from, 6));
       const summary = summarize(
         Log.list(program, plan).filter((session) => session.week === week),
         counts[week],
       );
       const closed = past || (summary.planned > 0 && summary.done + summary.skipped >= summary.planned);
-      return { ...summary, week, closed, advice: adviceFor(summary, closed, fixed.includes(week) || Log.isLight(active, plan, week)) };
+      const advice = adviceFor(summary, closed, fixed.includes(week) || Log.isLight(active, plan, week));
+      return { ...summary, week, closed, ...(advice !== "alleger" && shared ? { advice: "alleger", shared } : { advice }) };
     };
     const now = weekReview(current, false);
     const chosen = now.closed || now.advice === "alleger" || current === 0 ? now : weekReview(current - 1, true);
@@ -124,7 +142,9 @@
   function adviceText(result) {
     const next = result.next === null ? null : result.next + 1;
     if (result.advice === "alleger") {
-      const why = `Tu accumules de la fatigue : ${reasons(result)}.`;
+      const why = result.shared
+        ? `Tu accumules de la fatigue, tous programmes confondus (${result.shared.programs.map((program) => NAMES[program]).join(" et ")}) : ${reasons(result.shared)}.`
+        : `Tu accumules de la fatigue : ${reasons(result)}.`;
       if (next === null) return `${why} Prends un ou deux jours de repos en plus avant la suite.`;
       if (result.nextFixed) return `${why} La semaine ${next} a déjà son propre dosage (semaine allégée, simulation, affûtage ou test) : suis-la sans rien ajouter.`;
       if (result.nextLight) return `${why} La semaine ${next} est allégée : environ 25 % de volume en moins, mêmes charges et mêmes allures.`;
@@ -210,7 +230,13 @@
       .map((session) => ({ ...session, skipped: recorded.has(`${session.week}|${session.day}`) }))
       .sort((a, b) => b.date.localeCompare(a.date));
     const on = (date) => sessions.filter((session) => session.date === date);
-    const freeToday = !on(today).length && !on(Log.addDaysISO(today, 1)).some((session) => session.hard);
+    // Les séances des autres programmes comptent aussi (js/program-load.js).
+    const tomorrow = Log.addDaysISO(today, 1);
+    const others = window.LuxaProgramLoad.entries({ from: today, to: tomorrow }).filter((entry) => entry.program !== program);
+    const freeToday =
+      !on(today).length &&
+      !on(tomorrow).some((session) => session.hard) &&
+      !others.some((entry) => entry.date === today || entry.load !== "f");
     let used = false;
     return missed.map((session) => {
       if (!session.hard) return { ...session, advice: "laisse-la, une séance facile ne se rattrape pas." };
@@ -281,13 +307,29 @@
     return box;
   }
 
+  // Difficulté des séances de chaque semaine, jour par jour. Hybride : deux
+  // numéros de séance (`day`) par jour.
+  function loadsOf(program, counts, sessions) {
+    return counts.map((_, week) => {
+      const days = new Map();
+      sessions
+        .filter((session) => session.week === week)
+        .forEach(({ day, hard, load = hard ? "j" : "f" }) => {
+          const key = program === "hybrid" ? Math.floor(day / 2) : day;
+          days.set(key, `${days.get(key) ?? ""}${load}`);
+        });
+      return [...days.values()].join(" ");
+    });
+  }
+
   // Bloc placé en tête d'un programme.
   //   agenda : { plan, start, end, counts, fixed } (voir LuxaTrainingLog.saveAgenda)
-  //   sessions : [{ week, day, date, title, hard }] de tout le plan
+  //   sessions : [{ week, day, date, title, hard, load }] de tout le plan ;
+  //   load (facultatif) : « j », « d » ou « f » (voir js/program-load.js)
   //   rank : { member, from } rang actuel du membre et premier jour de la
   //   semaine suivante (null s'il n'y en a pas)
   function render({ program, agenda, sessions, rank }) {
-    Log.saveAgenda(program, agenda);
+    Log.saveAgenda(program, { ...agenda, loads: loadsOf(program, agenda.counts, sessions) });
     const wrap = el("div", "coach-boxes");
     const active = Log.activeProgram(program);
     if (!active) return wrap;
@@ -298,8 +340,10 @@
     // Pas de volume en plus quand le bilan conseille de lever le pied.
     const change = rank && review(program)?.advice !== "alleger" ? rankBox(program, active, rank) : null;
     if (change) wrap.append(change);
+    const together = window.LuxaProgramLoad.box();
+    if (together) wrap.append(together);
     return wrap;
   }
 
-  window.LuxaProgramCoach = Object.freeze({ LIGHT_VOLUME, lighten, nextWeekStart, position, summarize, feelName, review, feedback, render });
+  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, nextWeekStart, position, summarize, feelName, review, feedback, render });
 })();

@@ -1187,17 +1187,20 @@
     }
     const answers = questions.values();
     if (!answers) return;
-    if (!saveGoalFromForm()) return;
-    Log.activate("hyrox", { target: targetSelect.value, rank: memberRank(), ...answers });
-    lock.render();
-    renderProgram(currentPerformance);
-    setStatus(
-      Goals && Goals.load("hyrox")
-        ? "Programme HYROX validé et enregistré : il mène jusqu'à ta course."
-        : "Programme HYROX validé et enregistré pour le rang visé.",
-      "success",
-    );
-    lock.reveal();
+    const settings = { target: targetSelect.value, rank: memberRank(), ...answers };
+    window.LuxaProgramLoad.check({ program: "hyrox", settings, trigger: validateButton }, (chosen) => {
+      if (!saveGoalFromForm()) return;
+      Log.activate("hyrox", { ...settings, ...chosen });
+      lock.render();
+      renderProgram(currentPerformance);
+      setStatus(
+        Goals && Goals.load("hyrox")
+          ? "Programme HYROX validé et enregistré : il mène jusqu'à ta course."
+          : "Programme HYROX validé et enregistré pour le rang visé.",
+        "success",
+      );
+      lock.reveal();
+    });
   });
 
   // Séance validée : les séances suivantes sont recalculées.

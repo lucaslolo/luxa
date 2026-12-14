@@ -1225,6 +1225,11 @@
     }
   }
 
+  // Conflits avec les autres programmes : le membre choisit avant tout
+  // enregistrement (js/program-load.js).
+  const check = (settings, proceed) =>
+    window.LuxaProgramLoad.check({ program: "running", settings, trigger: form.querySelector('[type="submit"]') }, proceed);
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (Log.activeProgram("hybrid")) {
@@ -1234,13 +1239,16 @@
     const answers = questions.values();
     if (!answers) return;
     if (answers.rhythm === "douceur") {
-      // Aucun objectif daté : un ancien objectif de course est retiré.
-      if (Goals.load("running")) Goals.clear("running");
-      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", startStep: Number(startInput.value), ...answers });
-      lock.render();
-      showSavedPlan();
-      setStatus(`Plan « En douceur » validé et enregistré : ${answers.sessions} séances par semaine, sans chrono.`, "success");
-      lock.reveal();
+      const startStep = Number(startInput.value);
+      check(answers, (chosen) => {
+        // Aucun objectif daté : un ancien objectif de course est retiré.
+        if (Goals.load("running")) Goals.clear("running");
+        Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", startStep, ...answers, ...chosen });
+        lock.render();
+        showSavedPlan();
+        setStatus(`Plan « En douceur » validé et enregistré : ${answers.sessions} séances par semaine, sans chrono.`, "success");
+        lock.reveal();
+      });
       return;
     }
     goalTimeInput.value = goalTimeInput.value.trim();
@@ -1302,33 +1310,35 @@
 
     const times = readTimes();
     if (!times) return;
-    // L'objectif est enregistré une seule fois, au même endroit que celui du
-    // Dashboard : les deux pages affichent le même plan. Le questionnaire
-    // validé verrouille ensuite le programme jusqu'à son abandon.
-    let goal;
-    try {
-      goal = Goals.save("running", {
-        distance: distanceKm,
-        time: goalTimeSeconds,
-        date: dateInput.value,
-        weeklyKm,
-        longestKm: longestRunKm,
-        frequency,
-      });
-    } catch (error) {
-      setStatus(error.message, "error");
-      dateInput.focus();
-      return;
-    }
-    Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers });
-    lock.render();
-    const schedule = runSchedule(goal);
-    const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
-    setStatus(
-      `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.${note ? ` ${note.text}` : ""}`,
-      "success",
-    );
-    lock.reveal();
+    check(answers, (chosen) => {
+      // L'objectif est enregistré une seule fois, au même endroit que celui du
+      // Dashboard : les deux pages affichent le même plan. Le questionnaire
+      // validé verrouille ensuite le programme jusqu'à son abandon.
+      let goal;
+      try {
+        goal = Goals.save("running", {
+          distance: distanceKm,
+          time: goalTimeSeconds,
+          date: dateInput.value,
+          weeklyKm,
+          longestKm: longestRunKm,
+          frequency,
+        });
+      } catch (error) {
+        setStatus(error.message, "error");
+        dateInput.focus();
+        return;
+      }
+      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen });
+      lock.render();
+      const schedule = runSchedule(goal);
+      const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
+      setStatus(
+        `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.${note ? ` ${note.text}` : ""}`,
+        "success",
+      );
+      lock.reveal();
+    });
   });
 
   function settingsFromGoal(goal, schedule) {

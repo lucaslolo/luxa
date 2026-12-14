@@ -153,18 +153,22 @@
   // Calendrier du plan, écrit par la page du programme et lu par l'accueil :
   //   counts : nombre de séances de chaque semaine ; end : date visée (null
   //   pour un bloc répété) ; fixed : semaines qu'on n'allège pas (déjà
-  //   légères, simulation, affûtage, test).
+  //   légères, simulation, affûtage, test) ; loads (facultatif) : difficulté
+  //   des séances, une chaîne par semaine (voir js/program-load.js).
   function normalizeAgenda(value) {
     if (!value || typeof value !== "object" || !isText(value.plan, 80) || !isISODate(value.start)) return null;
     const isWeek = (week) => Number.isInteger(week) && week >= 0 && week <= 60;
     const counts = Array.isArray(value.counts) ? value.counts : [];
     if (!counts.length || counts.length > 60 || !counts.every((count) => Number.isInteger(count) && count >= 0 && count <= 14)) return null;
+    const isLoad = (load, week) => typeof load === "string" && /^([jdf]{1,2}( [jdf]{1,2}){0,6})?$/.test(load) && load.replaceAll(" ", "").length === counts[week];
+    const loads = Array.isArray(value.loads) && value.loads.length === counts.length && value.loads.every(isLoad) ? { loads: [...value.loads] } : {};
     return {
       plan: value.plan,
       start: value.start,
       end: isISODate(value.end) ? value.end : null,
       counts: [...counts],
       fixed: Array.isArray(value.fixed) ? value.fixed.filter(isWeek) : [],
+      ...loads,
     };
   }
 
@@ -302,6 +306,16 @@
     if (light !== null) weeks.add(weekId(plan, light));
     const updated = normalizeActive({ ...active, light: [...weeks], reviewed: weekId(plan, reviewed) });
     writeState({ ...state, programs: { ...state.programs, [program]: updated } });
+    emit({ program });
+    return true;
+  }
+  // Allège une semaine sans répondre au bilan (cumul de plusieurs programmes).
+  function lightenWeek(program, plan, week) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const light = [...new Set([...(active.light ?? []), weekId(plan, week)])];
+    writeState({ ...state, programs: { ...state.programs, [program]: normalizeActive({ ...active, light }) } });
     emit({ program });
     return true;
   }
@@ -661,6 +675,7 @@
     isLight,
     isReviewed,
     answerReview,
+    lightenWeek,
     restoreWeek,
     rankAt,
     abandon,

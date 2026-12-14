@@ -33,6 +33,7 @@
   const goalBody = section.querySelector("[data-member-goal]");
   const programsBody = section.querySelector("[data-member-programs]");
   const weekBody = section.querySelector("[data-member-week]");
+  const loadBody = section.querySelector("[data-member-load]");
   const status = section.querySelector("[data-member-home-status]");
 
   const el = (tag, className, text) => {
@@ -492,6 +493,7 @@
   function render(announce) {
     renderGreeting();
     renderWeek();
+    if (loadBody) window.LuxaProgramLoad.renderWeek(loadBody);
     renderGoal();
     renderPrograms();
     if (status && announce) status.textContent = "Ton espace est à jour.";

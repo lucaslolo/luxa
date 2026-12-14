@@ -114,10 +114,24 @@ Le site conseille, le membre décide : rien n'est allégé ni augmenté sans un 
 - **Semaine du bilan** : la dernière semaine terminée, ou la semaine en cours si elle est complète ou montre déjà trop de fatigue.
 - **Alléger** est conseillé dès 2 séances avec douleur, 2 séances « trop dur », 2 séances ratées, ou un ressenti moyen « dur » sur au moins 3 séances. La semaine suivante perd environ 25 % de volume (séries, répétitions, tours, minutes ou kilomètres), avec les mêmes charges et les mêmes allures. Les semaines déjà allégées, la simulation, l'affûtage et le test ne sont jamais allégés.
 - **Régularité** : moins de 70 % des séances prévues ont été effectuées. Conseil : ne pas rattraper, reprendre le plan là où il en est.
-- **Séances manquées** (3 derniers jours) : une séance dure se rattrape au plus 2 jours après, un jour sans séance, et jamais la veille d'une séance dure. Une séance facile ne se rattrape pas.
+- **Séances manquées** (3 derniers jours) : une séance dure se rattrape au plus 2 jours après, un jour sans séance, et jamais la veille d'une séance dure. Une séance facile ne se rattrape pas. Les séances des autres programmes comptent : pas de rattrapage s'il y en a une aujourd'hui, ou une dure demain.
+- **Fatigue tous programmes confondus** : mêmes seuils, sur les séances de tous les programmes d'entraînement pendant la semaine du bilan, si au moins deux programmes montrent de la fatigue.
 - **Accueil membre** : semaine en cours, régularité (séances effectuées sur séances prévues, semaines terminées), objectifs atteints, ressenti moyen, bilan, prévision et courbes. La **prévision** est la projection de l'analyse de faisabilité, dont le gain est multiplié par la régularité : ce n'est pas une garantie.
 - **Courbes** (accueil et Dashboard, `js/training-charts.js`) : séances par semaine, 1RM estimé par mouvement, allures VMA, seuil et intervalles HYROX, charge utilisée en Physique (4 exercices les plus notés). Une courbe ne mélange jamais deux types de séance.
 - **Données** : tout est dans le journal (`luxa-fit-training-log-v1`), sans migration. La douleur est une donnée de santé : elle reste sur l'appareil et dans le compte.
+
+### Plusieurs programmes en même temps (js/program-load.js)
+
+Le site conseille, le membre décide : aucun programme n'est supprimé, déplacé ou allégé sans un clic. Seuls les cinq programmes d'entraînement comptent, pas Nutrition ni Mentalité.
+
+- **Semaine commune** : les 7 prochains jours, à partir d'aujourd'hui. Accueil membre, « Mes programmes ensemble », dès que deux programmes sont validés. Les pages des programmes n'affichent l'encadré que s'il y a un conflit.
+- **Difficulté** d'une séance : grosse séance pour les jambes (bas du corps ou corps entier, squat ou soulevé de terre lourd ou en volume, course hors footing, HYROX, sortie longue), autre grosse séance (haut du corps, moteur, lacunes d'Hybride) ou facile.
+- **Conflits signalés** : deux programmes le même jour, aucun jour sans séance, jambes chargées au moins 3 jours d'affilée par plusieurs programmes, grosse séance d'un autre programme le jour ou la veille d'un test ou d'une course. Une séance déjà enregistrée n'est plus un conflit.
+- **Avant de valider un programme** : la fenêtre « Ta semaine serait chargée » s'ouvre s'il crée un conflit. Rien n'est enregistré tant que le membre n'a pas choisi : valider avec la répartition proposée (seul le nouveau programme bouge), valider quand même, ou modifier ses choix. La semaine du nouveau programme est une semaine type : la vraie s'affiche une fois le programme validé.
+- **Répartition proposée** : d'autres jours d'entraînement, comparés sur deux semaines. Elle ajoute des jours de repos au programme, sans jamais utiliser ceux que le membre a choisis, ni faire passer une séance à venir dans le passé. Un programme validé avant le choix des jours de repos ne peut pas être déplacé.
+- **Tout ne rentre pas** : s'il reste des grosses séances le même jour ou aucun jour sans séance, le site l'explique. Il conseille de garder en entier le programme à l'objectif daté le plus proche et propose d'alléger les autres la semaine suivante (environ 25 % de volume en moins).
+- **Hybride** contient déjà la course et le HYROX. Si Course ou HYROX est actif en même temps (deux appareils synchronisés), il n'est pas compté en plus, et le site demande de choisir. Avec Course et HYROX ensemble, il signale qu'Hybride peut préparer les deux.
+- **Limites** : la durée des séances n'est pas enregistrée, donc pas comptée. Les charges et les allures d'un programme ne tiennent pas compte des autres.
 
 ### Charges dans Physique (js/physique-program.js)
 

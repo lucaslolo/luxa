@@ -282,7 +282,7 @@
         if (item) items.push(item);
       });
 
-      return { name: template.name, items, kind: "strength" };
+      return { name: template.name, focus: template.focus, items, kind: "strength" };
     });
 
     for (let day = 0; day < recoveryDays; day += 1) {
@@ -592,7 +592,7 @@
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
         const rows = sessionRows(session, profile, flags, weekIndex);
-        planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery" });
+        planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery", ...(session.focus === "upper" ? { load: "d" } : {}) });
         block.append(el("h5", "", `Jour ${index + 1} · ${session.name}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
@@ -690,11 +690,14 @@
     const answers = questions.values();
     if (!answers) return;
     const rank = window.luxaFitPerformance?.getMemberRanks()?.strength;
-    Log.activate("physique", { ...Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])), ...answers, days: answers.sessions, ...(rank ? { rank } : {}) });
-    lock.render();
-    render();
-    setStatus("Programme Physique validé et enregistré : modifier ton profil ne le change plus.", "success");
-    lock.reveal();
+    const settings = { ...Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])), ...answers, days: answers.sessions, ...(rank ? { rank } : {}) };
+    window.LuxaProgramLoad.check({ program: "physique", settings, trigger: validateButton }, (chosen) => {
+      Log.activate("physique", { ...settings, ...chosen });
+      lock.render();
+      render();
+      setStatus("Programme Physique validé et enregistré : modifier ton profil ne le change plus.", "success");
+      lock.reveal();
+    });
   });
 
   render();

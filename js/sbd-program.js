@@ -505,6 +505,7 @@
       const order = level.sessions.length >= 4 ? [["squat"], ["bench"], ["deadlift"]] : [["squat", "bench"], ["deadlift"]];
       return order.map((keys, index) => ({
         day: `Jour ${index + 1}`,
+        load: keys.some((key) => key !== "bench") ? "j" : "d",
         name: `Test · ${keys.map((key) => lifts[key].label).join(" + ")}`,
         rows: keys.map((key) => {
           const lift = mainLifts[key];
@@ -597,7 +598,9 @@
               });
             });
             const focus = session.exercises.map(({ lift: liftKey, role }) => `${lifts[liftKey].label.split(" ")[0]} ${ROLE_LABELS[role].toLowerCase()}`).join(" · ");
-            return { day: session.day, name: focus, rows };
+            // Squat ou soulevé de terre lourd, ou en volume : les jambes travaillent dur.
+            const load = session.exercises.some(({ lift: liftKey, role }) => liftKey !== "bench" && role !== "technique") ? "j" : "d";
+            return { day: session.day, load, name: focus, rows };
           });
 
       const sessionGrid = document.createElement("div");
@@ -607,7 +610,7 @@
       daySessions.forEach((session, dayIndex) => {
         const block = document.createElement("section");
         block.className = "custom-session";
-        planned.push({ week: weekIndex, day: dayIndex, date: dates[dayIndex] ?? null, title: session.name, hard: true });
+        planned.push({ week: weekIndex, day: dayIndex, date: dates[dayIndex] ?? null, title: session.name, hard: true, load: session.load });
         block.append(createTextElement("h5", "", `${session.day} · ${session.name}`));
         if (Tracker && dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
         block.append(
@@ -859,15 +862,18 @@
     if (!answers) return;
     const easy = answers.rhythm === "douceur";
     if (!(easy && !hasLifts()) && !readMaxes()) return;
-    // En douceur : pas de barre visée, donc pas de semaine de test.
-    if (easy) {
-      if (Goals.load("sbd")) Goals.clear("sbd");
-    } else if (!saveGoalFromForm()) return;
-    // Questionnaire validé : le programme est enregistré et verrouillé.
-    Log.activate("sbd", { level: levelInput.value, rank: memberRank() ?? "bronze", ...answers });
-    lock.render();
-    generate();
-    lock.reveal();
+    const settings = { level: levelInput.value, rank: memberRank() ?? "bronze", ...answers };
+    window.LuxaProgramLoad.check({ program: "sbd", settings, trigger: generateButton }, (chosen) => {
+      // En douceur : pas de barre visée, donc pas de semaine de test.
+      if (easy) {
+        if (Goals.load("sbd")) Goals.clear("sbd");
+      } else if (!saveGoalFromForm()) return;
+      // Questionnaire validé : le programme est enregistré et verrouillé.
+      Log.activate("sbd", { ...settings, ...chosen });
+      lock.render();
+      generate();
+      lock.reveal();
+    });
   });
 
   applyProfileDefaults();

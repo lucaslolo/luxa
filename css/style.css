@@ -9234,3 +9234,176 @@ body[class] .text-panel h2 em {
   width: 100%;
   margin-top: 0;
 }
+
+/* Cumul des programmes (js/program-load.js) : semaine commune de l'accueil
+   membre et avertissement avant la validation d'un programme. */
+.member-load {
+  display: grid;
+  gap: 14px;
+}
+
+.member-load[hidden] {
+  display: none;
+}
+
+.member-load .load-title {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.load-title:focus {
+  outline: none;
+}
+
+.load-title:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+
+.load-facts {
+  margin: 0;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.load-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+  list-style: none;
+}
+
+.load-day {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 124px;
+  padding: 12px;
+  background: var(--panel);
+}
+
+.load-day p {
+  margin: 0;
+}
+
+.load-day-name {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.load-day.is-today .load-day-name {
+  color: var(--lime);
+}
+
+.load-day-rest {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.load-session {
+  display: grid;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.load-session.is-hard {
+  border-left-color: #f2b84b;
+}
+
+.load-session.is-done {
+  border-left-color: var(--lime);
+}
+
+.load-session strong {
+  color: var(--white);
+  font-size: 14px;
+}
+
+.load-session span {
+  color: var(--text-soft);
+}
+
+.load-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 26px 24px;
+  border: 1px solid #f2b84b80;
+  border-radius: 6px;
+  background: #15120b;
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.load-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.load-dialog::backdrop {
+  background: #050303c7;
+}
+
+.load-dialog-title {
+  flex: none;
+  margin: 0;
+  color: var(--white);
+  font: 800 clamp(26px, 6vw, 34px) / 1.05 var(--display);
+  text-transform: uppercase;
+}
+
+.load-dialog-body {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.load-dialog-body p {
+  margin: 0;
+}
+
+.load-dialog-body .coach-box-facts {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.load-dialog-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .load-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .load-day {
+    grid-template-columns: 104px minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .load-day > :not(:first-child) {
+    grid-column: 2;
+  }
+
+  .load-dialog {
+    padding: 22px 18px;
+  }
+
+  .load-dialog-actions .btn {
+    width: 100%;
+  }
+}
