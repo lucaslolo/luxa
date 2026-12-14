@@ -166,8 +166,11 @@ test.describe("Suivi des séances", () => {
     const session = week.locator(".custom-session").first();
 
     await session.getByText("Valider ma séance").click();
+    await session.getByRole("button", { name: "Tout est réussi" }).click();
     const firstItem = session.locator(".session-tracker-item").first();
-    await firstItem.getByRole("checkbox").uncheck();
+    await firstItem
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     await firstItem.getByLabel("Répétitions réussies par série").fill("5");
     await session
       .getByRole("button", { name: "Enregistrer la séance" })
@@ -206,8 +209,11 @@ test.describe("Suivi des séances", () => {
       .locator(".sbd-week-card:not([hidden]) .custom-session")
       .first();
     await session.getByText("Valider ma séance").click();
+    await session.getByRole("button", { name: "Tout est réussi" }).click();
     const squat = session.locator(".session-tracker-item").first();
-    await squat.getByRole("checkbox").uncheck();
+    await squat
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     await squat.getByLabel("Répétitions réussies par série").fill("2");
     await session
       .getByRole("button", { name: "Enregistrer la séance" })
@@ -253,7 +259,9 @@ test.describe("Suivi des séances", () => {
       .locator(".sbd-week-card:not([hidden]) .custom-session")
       .nth(1);
     await session.getByText("Valider ma séance").click();
-    await session.getByRole("checkbox", { name: /objectif atteint/ }).uncheck();
+    await session
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     // Allure en min/km par défaut : 5:00/km = 12 km/h.
     await expect(session.getByRole("radio", { name: "min/km" })).toBeChecked();
     await expect(session.getByRole("spinbutton")).toBeHidden();
@@ -361,6 +369,7 @@ test.describe("Mobile : programmes en carrousel", () => {
     const first = days.locator(".custom-session").first();
     await week.getByRole("button", { name: /^Jour 1 ·/ }).click();
     await first.getByText("Valider ma séance").click();
+    await first.getByRole("button", { name: "Tout est réussi" }).click();
     await first.getByRole("button", { name: "Enregistrer la séance" }).click();
     await expect(
       page

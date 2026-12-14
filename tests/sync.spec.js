@@ -78,6 +78,35 @@ test.describe("Synchronisation du compte", () => {
     expect(await unsynced(page)).toEqual([]);
   });
 
+  test("deux appareils : une séance corrigée garde sa correction et sa date", async ({
+    page,
+  }) => {
+    const day = "2026-01-05T10:00:00.000Z";
+    await record(page, 0, day);
+    await expect.poll(() => remoteDays(page)).toEqual([0]);
+
+    // Un autre appareil corrige la séance : même date, révision suivante.
+    await page.evaluate(() => {
+      const row = window.__fakeSupabaseTables.training_log[0];
+      const [session] = row.data.sessions;
+      const corrected = {
+        ...session,
+        rev: 1,
+        items: [{ ...session.items[0], done: false }],
+      };
+      row.data = { ...row.data, sessions: [corrected] };
+      row.updated_at = new Date(Date.now() + 1000).toISOString();
+    });
+    // Cet appareil, resté sur l'ancienne version, valide une autre séance.
+    await record(page, 1);
+    await expect.poll(() => remoteDays(page)).toEqual([0, 1]);
+    const first = await page.evaluate(
+      () => window.__fakeSupabaseTables.training_log[0].data.sessions[0],
+    );
+    expect(first.items[0].done).toBe(false);
+    expect(first.date).toBe(day);
+  });
+
   test("deux appareils : pesées et allergies sont réunies", async ({
     page,
   }) => {

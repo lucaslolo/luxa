@@ -247,7 +247,8 @@ test.describe("calculs nutrition", () => {
           limitations: [],
         },
         weighIns: [],
-        settings: { mode: "seche", targetKg: 40 },
+        // 42 kg : au-dessus du poids cible minimal (IMC de 18,5) à 1,50 m.
+        settings: { mode: "seche", targetKg: 42 },
         since: "2027-01-01",
         today: "2027-01-01",
       }),

@@ -68,6 +68,9 @@
       items,
       ...(Object.hasOwn(FEELS, value.feel) ? { feel: value.feel } : {}),
       ...(value.pain === true ? { pain: true } : {}),
+      // Nombre de corrections : repère de version pour la synchronisation
+      // (js/account.js), jamais affiché. La date reste celle de la séance.
+      ...(Number.isInteger(value.rev) && value.rev > 0 && value.rev < 10000 ? { rev: value.rev } : {}),
     };
   }
 
@@ -504,24 +507,31 @@
     return { factor: ratios.length ? clamp(average(ratios), 0.95, 1.1) : 1, samples: ratios.length };
   }
 
-  // Nombre de tours réalisé la dernière fois, si l'objectif a été manqué.
+  // Nombre de tours réalisé la dernière fois, si l'objectif a été manqué. Une
+  // séance « Non fait » ne lève pas ce plafond : seule une réussite le peut.
   function roundsCap(program, key) {
-    const history = itemHistory(program, key).filter((item) => item.kind === "rounds");
+    const history = itemHistory(program, key).filter((item) => item.kind === "rounds" && (item.done || item.actual.rounds));
     const last = history[history.length - 1];
     return last && !last.done && last.actual.rounds ? last.actual.rounds : null;
   }
 
+  // Séance effectuée : au moins un exercice réussi ou un résultat réel. Quand
+  // tout est « Non fait », elle reste dans le journal mais ne compte ni comme
+  // une séance faite, ni comme une séance ratée.
+  const isPerformed = (session) => session.items.some((item) => item.done || Object.keys(item.actual).length > 0);
+
   // Verdict d'une séance d'après ses objectifs atteints : tous -> réussie,
-  // au moins la moitié -> partielle, sinon ratée.
+  // au moins la moitié -> partielle, sinon ratée. Rien de fait -> absente.
   function sessionVerdict(session) {
     const items = Array.isArray(session?.items) ? session.items : [];
+    if (items.length && !isPerformed(session)) return "absente";
     const done = items.filter((item) => item.done).length;
     if (items.length && done === items.length) return "reussie";
     return items.length && done >= Math.ceil(items.length / 2) ? "partielle" : "ratee";
   }
 
-  // Écart trop grand : sur les 3 dernières séances du plan (hors footings
-  // faciles et mobilité), au moins 2 ratées ou vitesse moyenne sous 95 % du
+  // Écart trop grand : sur les 3 dernières séances effectuées du plan (hors
+  // footings faciles et mobilité), au moins 2 ratées ou vitesse moyenne sous 95 % du
   // prévu. « sinceCount » = nombre de séances du plan (toutes, triées par
   // date) déjà validées au dernier choix : seules les séances prises en compte
   // qui viennent après sont nouvelles. Il en faut au moins 2, dont au moins
@@ -531,7 +541,7 @@
   function struggle(program, plan, sinceCount = 0) {
     const sessions = list(program, plan).sort((a, b) => a.date.localeCompare(b.date));
     const counts = (item) => !item.key.endsWith("-easy") && item.kind !== "check";
-    const isConsidered = (session) => session.items.some(counts);
+    const isConsidered = (session) => isPerformed(session) && session.items.some(counts);
     const failedIn = (group) => group.filter((session) => sessionVerdict(session) === "ratee").length;
     const ratioIn = (group) =>
       average(
@@ -555,9 +565,11 @@
     return { tooHard, ratio, failed, considered: considered.length, total, fresh: fresh.length, freshFailed, freshRatio };
   }
 
-  // Statistiques globales pour le Dashboard.
+  // Statistiques globales pour le Dashboard. Séances effectuées seulement ;
+  // `skipped` compte les autres.
   function stats(now = new Date()) {
-    const sessions = readAll();
+    const all = readAll();
+    const sessions = all.filter(isPerformed);
     const items = sessions.flatMap((session) => session.items);
     const monthAgo = now.getTime() - 28 * 86400000;
     const byProgram = Object.fromEntries(PROGRAMS.map((program) => [program, 0]));
@@ -583,6 +595,7 @@
     const last = sessions.reduce((latest, session) => (!latest || session.date > latest.date ? session : latest), null);
     return {
       total: sessions.length,
+      skipped: all.length - sessions.length,
       lastFourWeeks: sessions.filter((session) => new Date(session.date).getTime() >= monthAgo).length,
       successRate: items.length ? succeeded / items.length : null,
       byProgram,
@@ -651,6 +664,7 @@
     restoreWeek,
     rankAt,
     abandon,
+    isPerformed,
     sessionVerdict,
     struggle,
     stats,

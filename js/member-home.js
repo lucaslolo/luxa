@@ -27,7 +27,7 @@
     { key: "mentalite", name: "Mentalité", page: "mentalite.html", goal: null, text: "Objectifs, sommeil, stress" },
   ];
   const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
-  const VERDICT_LABELS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée" };
+  const VERDICT_LABELS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée", absente: "Non effectuée" };
 
   const title = section.querySelector("#member-home-title");
   const goalBody = section.querySelector("[data-member-goal]");
@@ -157,6 +157,7 @@
   function renderWeek() {
     if (!weekBody) return;
     const dates = Log.list()
+      .filter(Log.isPerformed)
       .filter((session) => session.program !== "nutrition" && session.program !== "mentalite")
       .map((session) => new Date(session.date))
       .filter((date) => !Number.isNaN(date.getTime()));
@@ -222,12 +223,23 @@
     }
   }
 
+  // Raison de n'afficher aucun chiffre de nutrition (LuxaNutritionScience.blocked).
+  function nutritionBlocked() {
+    const Science = window.LuxaNutritionScience;
+    const profile = savedProfile();
+    if (!Science || !profile) return null;
+    return Science.blocked(profile, Science.currentWeight(profile, window.LuxaNutrition?.load().weighIns, isoDay(new Date())));
+  }
+
   // Lignes propres au programme Nutrition : cible du jour et dernière pesée.
   function nutritionLines(active) {
     const Nutrition = window.LuxaNutrition;
     const Science = window.LuxaNutritionScience;
     let weighIns = [];
     let result = null;
+    const blocked = nutritionBlocked();
+    // Avant 18 ans : ni calories ni poids.
+    if (blocked === "mineur") return [el("p", "member-program-count", "Conseils généraux pour bien manger")];
     try {
       weighIns = Nutrition ? Nutrition.load().weighIns || [] : [];
       const profile = savedProfile();
@@ -243,7 +255,7 @@
     if (result && Number.isFinite(result.kcal)) {
       kcalLine.textContent = `${Math.round(result.kcal).toLocaleString("fr-FR")} kcal aujourd'hui`;
     } else {
-      kcalLine.append("— ", link("text-link", "Compléter mon profil", "dashboard.html#profil"));
+      kcalLine.append("— ", link("text-link", blocked ? "Vérifier mon poids et ma taille" : "Compléter mon profil", "dashboard.html#profil"));
     }
     const weighLine = el("p", "member-program-last", `Dernière pesée : ${lastWeigh ? `${fmtKg(lastWeigh.kg)} kg` : "—"}`);
     return [kcalLine, weighLine];
@@ -255,7 +267,7 @@
     const order = Mindset ? Mindset.order(active.settings && active.settings.priority) : [];
     const module = Mindset && week <= order.length ? Mindset.MODULES[order[week - 1]] : null;
     const theme = el("p", "member-program-count", module ? `Cette semaine : ${module.title}` : "Programme terminé");
-    const done = new Set(sessions.map((session) => session.week)).size;
+    const done = new Set(sessions.filter(Log.isPerformed).map((session) => session.week)).size;
     const total = Mindset ? Mindset.WEEKS : order.length;
     const doneLine = el("p", "member-program-last", `${done} semaine${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${total}`);
     return [theme, doneLine];
@@ -265,16 +277,17 @@
   const percent = (value) => `${Math.round(value * 100)} %`;
   const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
-  // Chiffres du plan en cours. Régularité : séances validées sur séances
+  // Chiffres du plan en cours. Régularité : séances effectuées sur séances
   // prévues, semaines terminées seulement (null pendant la première).
   function planFigures(program, place) {
-    const sessions = Log.list(program, place.plan);
+    const all = Log.list(program, place.plan);
+    const sessions = all.filter(Log.isPerformed);
     const past = sessions.filter((session) => session.week < place.current);
     const plannedPast = place.counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
     const total = place.counts.reduce((sum, count) => sum + count, 0);
     const adherence = plannedPast ? Math.min(1, past.length / plannedPast) : null;
     return {
-      ...Coach.summarize(sessions, total),
+      ...Coach.summarize(all, total),
       week: sessions.filter((session) => session.week === place.current).length,
       adherence,
       // Séances en fin de plan si la régularité reste la même.
@@ -400,7 +413,7 @@
     const sessions = Log.list(program.key)
       .filter((session) => new Date(session.date) >= since)
       .sort((a, b) => a.date.localeCompare(b.date));
-    const thisWeek = sessions.filter((session) => new Date(session.date) >= monday).length;
+    const thisWeek = sessions.filter((session) => Log.isPerformed(session) && new Date(session.date) >= monday).length;
     const last = sessions[sessions.length - 1] || null;
 
     const card = el("article", "dashboard-form coach-card member-program");
@@ -430,7 +443,8 @@
       lastLine.append("—");
     }
     const actions = el("div", "coach-actions");
-    const next = link("btn btn-primary", isNutrition ? "Voir mon menu du jour " : isMindset ? "Voir ma semaine " : "Voir ma prochaine séance ", `${program.page}#programme`);
+    const nutritionLabel = isNutrition && nutritionBlocked() === "mineur" ? "Voir mes conseils " : "Voir mon menu du jour ";
+    const next = link("btn btn-primary", isNutrition ? nutritionLabel : isMindset ? "Voir ma semaine " : "Voir ma prochaine séance ", `${program.page}#programme`);
     next.append(el("span", "", "↗"));
     next.lastChild.setAttribute("aria-hidden", "true");
     actions.append(next);

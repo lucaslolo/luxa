@@ -14,6 +14,15 @@
   const WEEKLY_RATE = { masse: 0.0035, seche: 0.007 };
   const CAP = 0.2;
   const DAY = 86400000;
+  // Garde-fous : repères de prudence du site, pas des seuils médicaux. Sources
+  // et limites dans README.md, « Garde-fous ».
+  const ADULT_AGE = 18;
+  // IMC sous lequel le site n'organise aucune perte de poids (adultes seulement).
+  const LOW_BMI = 18.5;
+  // Protéines et lipides : poids compté jusqu'à celui d'un IMC de 30.
+  const REFERENCE_BMI = 30;
+  // Hors de ces bornes, le poids ou la taille est sûrement mal saisi.
+  const PLAUSIBLE_BMI = [12, 80];
 
   // ---- Dates locales AAAA-MM-JJ -------------------------------------------
   function parseDate(value) {
@@ -73,6 +82,27 @@
     return latest ? latest.kg : profile ? profile.weight : null;
   }
 
+  // ---- Garde-fous ------------------------------------------------------------
+  const weightAt = (bmi, profile) => bmi * (profile.height / 100) ** 2;
+
+  // Raison de n'afficher aucun chiffre : « mineur », « mesures » (poids et
+  // taille incohérents), ou null.
+  function blocked(profile, weight) {
+    if (Number(profile.age) < ADULT_AGE) return "mineur";
+    const [low, high] = PLAUSIBLE_BMI;
+    return weight < weightAt(low, profile) || weight > weightAt(high, profile) ? "mesures" : null;
+  }
+
+  // Plus petit poids cible accepté en sèche, au dixième de kilo supérieur.
+  const minCutTarget = (profile) => Math.ceil(weightAt(LOW_BMI, profile) * 10) / 10;
+
+  // Raison de ne pas prévoir de déficit en sèche, ou null.
+  function cutBlock(profile, weight, targetKg) {
+    if (weight < weightAt(LOW_BMI, profile)) return "maigreur";
+    if (Number.isFinite(targetKg) && targetKg < weightAt(LOW_BMI, profile)) return "cible-basse";
+    return Number.isFinite(targetKg) && weight <= targetKg ? "cible-atteinte" : null;
+  }
+
   // ---- Ajustement ------------------------------------------------------------
   // Moyenne des pesées dont le jour est dans [from, to], ou null si aucune.
   function windowMean(entries, from, to) {
@@ -119,6 +149,8 @@
     return value !== undefined && value !== null && value !== "";
   }
 
+  // null : profil incomplet, ou aucun chiffre à afficher (voir blocked).
+  // `suspended` : raison de l'arrêt du déficit d'une sèche (voir cutBlock).
   function targets({ profile, weighIns, settings, since, today } = {}) {
     if (!profile || typeof profile !== "object") return null;
     // Les champs doivent exister dans la saisie brute : normalize ne comble que le reste.
@@ -132,31 +164,41 @@
       ? config.mode
       : "maintien";
     const weight = currentWeight(clean, weighIns, today);
-    const base = bmr(clean, weight) * activityFactor(clean.days) * MULTIPLIER[mode];
-    const delta = adjustment({
-      mode,
-      targetKg: config.targetKg,
-      base,
-      weighIns,
-      since,
-      today,
-    });
-    // Le plancher est arrondi au pas de 10 kcal supérieur : jamais sous le métabolisme de base.
-    const floor = Math.ceil(Math.max(bmr(clean, weight), FLOOR[clean.sex]) / 10) * 10;
+    if (blocked(clean, weight)) return null;
+    const target = isFilled(config.targetKg) ? Number(config.targetKg) : NaN;
+    const suspended = mode === "seche" ? cutBlock(clean, weight, target) : null;
+    // Déficit suspendu : calculé comme un maintien.
+    const applied = suspended ? "maintien" : mode;
+    const upkeep = bmr(clean, weight) * activityFactor(clean.days);
+    const base = upkeep * MULTIPLIER[applied];
+    const delta = suspended
+      ? 0
+      : adjustment({
+          mode,
+          targetKg: config.targetKg,
+          base,
+          weighIns,
+          since,
+          today,
+        });
+    // Le plancher est arrondi au pas de 10 kcal supérieur : jamais sous le
+    // métabolisme de base, ni sous la dépense estimée quand l'IMC est bas.
+    const low = weight < weightAt(LOW_BMI, clean) ? Math.round(upkeep / 10) * 10 : 0;
+    const floor = Math.max(low, Math.ceil(Math.max(bmr(clean, weight), FLOOR[clean.sex]) / 10) * 10);
     const wanted = Math.round((base + delta) / 10) * 10;
     const kcal = Math.max(floor, wanted);
     const floored = floor > wanted;
 
-    const protein = Math.round(PROTEIN_PER_KG[mode] * weight);
-    const fat = Math.max(Math.round((0.25 * kcal) / 9), Math.round(0.8 * weight));
+    const reference = Math.min(weight, weightAt(REFERENCE_BMI, clean));
+    const protein = Math.round(PROTEIN_PER_KG[applied] * reference);
+    const fat = Math.max(Math.round((0.25 * kcal) / 9), Math.round(0.8 * reference));
     const carbs = Math.max(0, Math.round((kcal - 4 * protein - 9 * fat) / 4));
 
-    const target = isFilled(config.targetKg) ? Number(config.targetKg) : NaN;
     let reached = false;
     let estimate = null;
     if (mode !== "maintien" && Number.isFinite(target)) {
       reached = mode === "masse" ? weight >= target : weight <= target;
-      if (!reached) {
+      if (!reached && !suspended) {
         const weeks = Math.ceil(Math.abs(target - weight) / (weight * WEEKLY_RATE[mode]));
         const now = dayNumber(today);
         if (now !== null) estimate = formatDay(now + 7 * weeks);
@@ -172,6 +214,7 @@
       base,
       adjustment: delta,
       floored,
+      suspended,
       reached,
       estimate,
     };
@@ -179,6 +222,9 @@
 
   window.LuxaNutritionScience = Object.freeze({
     MODES,
+    blocked,
+    cutBlock,
+    minCutTarget,
     bmr,
     activityFactor,
     currentWeight,

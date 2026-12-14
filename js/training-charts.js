@@ -102,12 +102,12 @@
     return list.filter((entry) => entry.points.length >= 2);
   }
 
-  // Séances validées par semaine (lundi à dimanche), sur 8 semaines au plus.
+  // Séances effectuées par semaine (lundi à dimanche), sur 8 semaines au plus.
   function weeklySessions(program = null, count = 8) {
     const now = new Date();
     const monday = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * offset);
     const dates = Log.list(program)
-      .filter((session) => !["nutrition", "mentalite"].includes(session.program))
+      .filter((session) => Log.isPerformed(session) && !["nutrition", "mentalite"].includes(session.program))
       .map((session) => new Date(session.date));
     const weeks = Array.from({ length: count }, (_, index) => {
       const start = monday(count - 1 - index);

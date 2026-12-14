@@ -456,7 +456,11 @@ test.describe("Programme hybride : page", () => {
       .locator(".session-tracker")
       .nth(1);
     await evening.getByText("Valider ma séance").click();
-    await evening.getByRole("checkbox", { name: /^Squat ·/ }).uncheck();
+    await evening.getByRole("button", { name: "Tout est réussi" }).click();
+    await evening
+      .getByRole("radiogroup", { name: /^Squat ·/ })
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     await evening
       .getByLabel("Répétitions réussies par série")
       .first()
@@ -481,9 +485,9 @@ test.describe("Programme hybride : page", () => {
       .toBeLessThan(before);
   });
 
-  // Valide la séance du soir du jour 1 en décochant `uncheck` objectifs
+  // Valide la séance du soir du jour 1 en manquant `missed` objectifs
   // (null = tous), puis renvoie le bloc de validation.
-  async function saveEvening(page, uncheck) {
+  async function saveEvening(page, missed) {
     await page.goto("/hybride.html");
     await validateHybrid(page, { days: 70 });
     // Première séance de la semaine en cours avec au moins deux objectifs.
@@ -495,22 +499,21 @@ test.describe("Programme hybride : page", () => {
     for (let t = 0; t < (await trackers.count()); t += 1) {
       const candidate = trackers.nth(t);
       await candidate.getByText("Valider ma séance").click();
-      if (
-        (await candidate
-          .getByRole("checkbox", { name: /objectif atteint/ })
-          .count()) > 1
-      ) {
+      if ((await candidate.getByRole("radiogroup").count()) > 1) {
         evening = candidate;
         break;
       }
     }
     expect(evening).not.toBeNull();
-    const boxes = evening.getByRole("checkbox", { name: /objectif atteint/ });
-    const total = await boxes.count();
-    const count = uncheck === null ? total : uncheck;
+    await evening.getByRole("button", { name: "Tout est réussi" }).click();
+    const total = await evening.getByRole("radiogroup").count();
+    const count = missed === null ? total : missed;
     for (let i = 0; i < count; i += 1) {
-      await boxes.nth(i).uncheck();
       const item = evening.locator(".session-tracker-item").nth(i);
+      // Une action (mobilité) n'a pas de résultat : elle est « Non fait ».
+      const notReached = item.getByRole("radio", { name: "Pas atteint" });
+      if (await notReached.count()) await notReached.check();
+      else await item.getByRole("radio", { name: "Non fait" }).check();
       const fields = item.getByRole("spinbutton");
       for (let f = 0; f < (await fields.count()); f += 1) {
         await fields.nth(f).fill("5");
@@ -528,13 +531,13 @@ test.describe("Programme hybride : page", () => {
     return evening;
   }
 
-  for (const [name, uncheck, label, css] of [
+  for (const [name, missed, label, css] of [
     ["réussie", 0, "Séance réussie", "is-reussie"],
     ["partielle", 1, "Séance partielle", "is-partielle"],
     ["ratée", null, "Séance ratée", "is-ratee"],
   ]) {
     test(`verdict : ${name}`, async ({ page }) => {
-      const evening = await saveEvening(page, uncheck);
+      const evening = await saveEvening(page, missed);
       const state = evening.locator(".session-tracker-state");
       await expect(state).toContainText(label);
       await expect(state).toHaveClass(new RegExp(css));
@@ -573,7 +576,9 @@ test.describe("Programme hybride : page", () => {
       )
       .nth(1);
     await session.getByText("Valider ma séance").click();
-    await session.getByRole("checkbox", { name: /objectif atteint/ }).uncheck();
+    await session
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     await session.getByRole("radio", { name: "km/h" }).check();
     await session.getByRole("spinbutton").fill("12");
     await session
@@ -581,6 +586,7 @@ test.describe("Programme hybride : page", () => {
       .click();
     const state = session.locator(".session-tracker-state");
     await expect(state).toContainText("Validée le");
+    await expect(state).toContainText("Séance terminée");
     await expect(state).not.toContainText(/Séance (réussie|partielle|ratée)/);
   });
 
@@ -766,6 +772,7 @@ test.describe("Programme hybride : page", () => {
         .locator(".session-tracker")
         .nth(index);
       await tracker.getByText("Valider ma séance").click();
+      await tracker.getByRole("button", { name: "Tout est réussi" }).click();
       await tracker
         .getByRole("button", { name: "Enregistrer la séance" })
         .click();
@@ -955,6 +962,7 @@ test.describe("Programme hybride : corrections", () => {
       .locator(".session-tracker")
       .first();
     await tracker.getByText("Valider ma séance").click();
+    await tracker.getByRole("button", { name: "Tout est réussi" }).click();
     await tracker.getByRole("radio", { name: "km/h" }).check();
     await tracker.getByLabel("Vitesse moyenne").fill("6");
     await tracker
@@ -1076,9 +1084,11 @@ test.describe("Programme hybride : corrections", () => {
         .locator(".session-tracker")
         .nth(1);
     await evening().getByText("Valider ma séance").click();
+    await evening().getByRole("button", { name: "Tout est réussi" }).click();
     await evening()
-      .getByRole("checkbox", { name: /^Squat ·/ })
-      .uncheck();
+      .getByRole("radiogroup", { name: /^Squat ·/ })
+      .getByRole("radio", { name: "Pas atteint", exact: true })
+      .check();
     await evening()
       .getByLabel("Répétitions réussies par série")
       .first()
@@ -1092,8 +1102,10 @@ test.describe("Programme hybride : corrections", () => {
     await expect(evening().locator("summary")).toBeFocused();
     await evening().getByText("Modifier ma séance").click();
     await expect(
-      evening().getByRole("checkbox", { name: /^Squat ·/ }),
-    ).not.toBeChecked();
+      evening()
+        .getByRole("radiogroup", { name: /^Squat ·/ })
+        .getByRole("radio", { name: "Pas atteint" }),
+    ).toBeChecked();
     await expect(
       evening().getByLabel("Répétitions réussies par série").first(),
     ).toHaveValue("2");

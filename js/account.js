@@ -184,9 +184,12 @@
   // comme une modification du programme.
   const withoutAgenda = (programs) =>
     Object.fromEntries(Object.entries(isPlain(programs) ? programs : {}).map(([name, program]) => [name, { ...program, agenda: undefined }]));
-  // Du journal, la base ne garde que la date de chaque séance (place limitée).
+  // Version d'une séance : sa date, et son nombre de corrections (`rev`).
+  const sessionVersion = ({ date, rev }) => (rev ? `${date}#${rev}` : date);
+  const isNewer = (a, b) => (a.date === b.date ? (a.rev ?? 0) > (b.rev ?? 0) : a.date > b.date);
+  // Du journal, la base ne garde que la version de chaque séance (place limitée).
   const logBase = (data) => ({
-    sessions: Object.fromEntries(Object.entries(byKey(data?.sessions, "id")).map(([id, session]) => [id, session.date])),
+    sessions: Object.fromEntries(Object.entries(byKey(data?.sessions, "id")).map(([id, session]) => [id, sessionVersion(session)])),
     starts: data?.starts || {},
     programs: withoutAgenda(data?.programs),
   });
@@ -198,8 +201,8 @@
       const [a, b] = [mine[id], theirs[id]];
       // Des deux côtés : la dernière validée. D'un seul côté : nouvelle (ou
       // revalidée) ; sinon elle a été annulée sur l'autre appareil.
-      if (a && b) return [a.date >= b.date ? a : b];
-      return (a || b).date === before[id] ? [] : [a || b];
+      if (a && b) return [isNewer(b, a) ? b : a];
+      return sessionVersion(a || b) === before[id] ? [] : [a || b];
     });
     const programs = mergeKeys(base?.programs, withoutAgenda(local.programs), withoutAgenda(remote.programs));
     return {

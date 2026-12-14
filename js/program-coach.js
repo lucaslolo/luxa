@@ -24,6 +24,7 @@
     return node;
   };
   const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
+  const skippedText = (count) => `${plural(count, "séance")} non effectuée${count > 1 ? "s" : ""}`;
   const todayISO = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -51,18 +52,22 @@
     return { ...agenda, active, weeks, plan: cycle.plan, start: cycle.start, current: cycle.current, finished: false };
   }
 
-  // Chiffres d'un groupe de séances.
-  function summarize(sessions, planned) {
+  // Chiffres d'un groupe de séances. Une séance non effectuée (tout « Non
+  // fait ») n'est ni faite ni ratée et son ressenti ne compte pas ; une
+  // douleur signalée, elle, compte toujours.
+  function summarize(all, planned) {
+    const sessions = all.filter(Log.isPerformed);
     const items = sessions.flatMap((session) => session.items);
     const feels = sessions.map((session) => Log.FEELS[session.feel]).filter(Boolean);
     return {
       planned,
       done: sessions.length,
+      skipped: all.length - sessions.length,
       success: items.length ? items.filter((item) => item.done).length / items.length : null,
       feel: feels.length ? feels.reduce((sum, value) => sum + value, 0) / feels.length : null,
       felt: feels.length,
       tooHard: feels.filter((value) => value === 4).length,
-      pains: sessions.filter((session) => session.pain).length,
+      pains: all.filter((session) => session.pain).length,
       failed: sessions.filter((session) => Log.sessionVerdict(session) === "ratee").length,
     };
   }
@@ -89,7 +94,7 @@
         Log.list(program, plan).filter((session) => session.week === week),
         counts[week],
       );
-      const closed = past || (summary.planned > 0 && summary.done >= summary.planned);
+      const closed = past || (summary.planned > 0 && summary.done + summary.skipped >= summary.planned);
       return { ...summary, week, closed, advice: adviceFor(summary, closed, fixed.includes(week) || Log.isLight(active, plan, week)) };
     };
     const now = weekReview(current, false);
@@ -103,7 +108,7 @@
       nextFixed: exists && fixed.includes(next),
       nextLight: exists && Log.isLight(active, plan, next),
       answered: Log.isReviewed(active, plan, chosen.week),
-      remaining: Math.max(0, now.planned - now.done),
+      remaining: Math.max(0, now.planned - now.done - now.skipped),
     };
   }
 
@@ -127,12 +132,12 @@
       return `${why} Conseil : allège la semaine ${next}, avec environ 25 % de volume en moins, mêmes charges et mêmes allures.`;
     }
     if (result.advice === "encours") {
-      return result.done
+      return result.done + result.skipped
         ? `Semaine en cours : encore ${plural(result.remaining, "séance")} à valider. Le bilan complet arrive à la fin de la semaine.`
         : "Valide ta première séance, avec ton ressenti : ton bilan se construit à partir de là.";
     }
     if (result.advice === "regularite") {
-      return `${result.done ? "Il manque des séances" : "Aucune séance validée"} sur cette semaine. N'essaie pas de tout rattraper : reprends le programme là où il en est. Si cela se répète, choisis un programme avec moins de séances.`;
+      return `${result.done ? "Il manque des séances" : `Aucune séance ${result.skipped ? "effectuée" : "validée"}`} sur cette semaine. N'essaie pas de tout rattraper : reprends le programme là où il en est. Si cela se répète, choisis un programme avec moins de séances.`;
     }
     if (result.advice === "facile") return "Tu as de la marge : les charges et les allures montent un peu plus vite sur les prochaines séances.";
     return "Semaine bien menée : continue comme prévu.";
@@ -149,6 +154,7 @@
     title.tabIndex = -1;
     box.setAttribute("aria-labelledby", title.id);
     const facts = [`${result.done} séance${result.done > 1 ? "s" : ""} sur ${result.planned}`];
+    if (result.skipped) facts.push(skippedText(result.skipped));
     if (result.success !== null) facts.push(`${Math.round(result.success * 100)} % des objectifs atteints`);
     if (result.feel !== null) facts.push(`ressenti «\u00a0${feelName(result.feel)}\u00a0»`);
     box.append(title, el("p", "coach-box-facts", facts.join(" · ")), el("p", "coach-box-advice", adviceText(result)));
@@ -197,9 +203,11 @@
   // jours après, un jour sans séance, et jamais la veille d'une séance dure.
   function missedSessions(program, plan, sessions, since) {
     const today = todayISO();
-    const logged = new Set(Log.list(program, plan).map((session) => `${session.week}|${session.day}`));
+    // Une séance notée « Non effectuée » reste une séance manquée.
+    const recorded = new Map(Log.list(program, plan).map((session) => [`${session.week}|${session.day}`, Log.isPerformed(session)]));
     const missed = sessions
-      .filter(({ week, day, date }) => date && date < today && date >= since && Log.daysFrom(date, today) <= 3 && !logged.has(`${week}|${day}`))
+      .filter(({ week, day, date }) => date && date < today && date >= since && Log.daysFrom(date, today) <= 3 && !recorded.get(`${week}|${day}`))
+      .map((session) => ({ ...session, skipped: recorded.has(`${session.week}|${session.day}`) }))
       .sort((a, b) => b.date.localeCompare(a.date));
     const on = (date) => sessions.filter((session) => session.date === date);
     const freeToday = !on(today).length && !on(Log.addDaysISO(today, 1)).some((session) => session.hard);
@@ -216,13 +224,14 @@
 
   function missedBox(missed) {
     const box = el("section", "coach-box is-regularite");
-    const title = el("h3", "coach-box-title", missed.length > 1 ? "Séances non validées" : "Séance non validée");
+    const kind = missed.some((session) => session.skipped) ? "manquée" : "non validée";
+    const title = el("h3", "coach-box-title", missed.length > 1 ? `Séances ${kind}s` : `Séance ${kind}`);
     title.id = "coach-box-missed";
     box.setAttribute("aria-labelledby", title.id);
     const list = el("ul", "coach-box-list");
     missed.forEach((session) => {
       const item = el("li");
-      item.append(el("strong", "", `${Log.formatSessionDate(session.date)} · ${session.title}`), ` : ${session.advice}`);
+      item.append(el("strong", "", `${Log.formatSessionDate(session.date)} · ${session.title}`), `${session.skipped ? " (non effectuée)" : ""} : ${session.advice}`);
       list.append(item);
     });
     box.append(title, list, el("p", "", "Si tu l'as faite, valide-la dans sa semaine : elle compte pour ton suivi."));

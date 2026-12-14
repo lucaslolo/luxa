@@ -23,6 +23,18 @@
   const formatKg = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
   const percent = (value) => `${Math.round(value * 100)} %`;
 
+  // Séances effectuées d'un groupe, en signalant celles qui ne l'ont pas été.
+  const sessionCount = (count) => `${count} séance${count > 1 ? "s" : ""} validée${count > 1 ? "s" : ""}`;
+  const skippedCount = (count) => `${count} séance${count > 1 ? "s" : ""} non effectuée${count > 1 ? "s" : ""}`;
+  function sessionParts(all) {
+    const sessions = all.filter(Log.isPerformed);
+    const items = sessions.flatMap((session) => session.items);
+    const parts = [sessionCount(sessions.length)];
+    if (items.length) parts.push(`${percent(items.filter((item) => item.done).length / items.length)} des objectifs atteints`);
+    if (all.length > sessions.length) parts.push(skippedCount(all.length - sessions.length));
+    return parts;
+  }
+
   function records() {
     return window.luxaFitPerformance?.getPerformance?.() ?? null;
   }
@@ -50,7 +62,8 @@
       .filter(([, count]) => count)
       .map(([program, count]) => `${PROGRAM_LABELS[program]} ${count}`)
       .join(" · ");
-    container.replaceChildren(list, el("p", "field-hint coach-stat-note", split ? `${last} Répartition : ${split}.` : last));
+    const skipped = stats.skipped ? ` ${skippedCount(stats.skipped)}.` : "";
+    container.replaceChildren(list, el("p", "field-hint coach-stat-note", `${split ? `${last} Répartition : ${split}.` : last}${skipped}`));
   }
 
   // ---- Courbes de progression ----------------------------------------------
@@ -88,12 +101,7 @@
       weeks = agenda.counts.length;
       current = Math.min(weeks - 1, Math.max(0, Math.floor(Log.daysFrom(agenda.start, Goals.today()) / 7)));
     }
-    const sessions = Log.list(program, plan);
-    const items = sessions.flatMap((session) => session.items);
-    const done = items.filter((item) => item.done).length;
-    const parts = [`Semaine ${current + 1} sur ${weeks}`, `${sessions.length} séance${sessions.length > 1 ? "s" : ""} validée${sessions.length > 1 ? "s" : ""}`];
-    if (items.length) parts.push(`${percent(done / items.length)} des objectifs atteints`);
-    return parts.join(" · ");
+    return [`Semaine ${current + 1} sur ${weeks}`, ...sessionParts(Log.list(program, plan))].join(" · ");
   }
 
   function renderReport(kind) {
@@ -158,14 +166,12 @@
     const report = section.querySelector("[data-physique-report]");
     if (!report) return;
     const sessions = Log.list("physique");
-    const items = sessions.flatMap((session) => session.items);
-    const done = items.filter((item) => item.done).length;
     report.replaceChildren(
       el(
         "p",
         "coach-plan-summary",
         sessions.length
-          ? `${sessions.length} séance${sessions.length > 1 ? "s" : ""} validée${sessions.length > 1 ? "s" : ""} · ${percent(done / items.length)} des objectifs atteints.`
+          ? `${sessionParts(sessions).join(" · ")}.`
           : "Aucune séance validée. Le programme s'adapte à ton profil, puis à chaque séance validée.",
       ),
     );

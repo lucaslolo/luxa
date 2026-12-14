@@ -109,8 +109,8 @@ test.describe("Charges dans Physique", () => {
     await openProgram(page, "physique");
     const session = firstSession(page);
     await session.getByText("Valider ma séance").click();
+    await session.getByRole("button", { name: "Tout est réussi" }).click();
     const item = session.locator(".session-tracker-item").first();
-    await expect(item.getByRole("checkbox")).toBeChecked();
     await expect(
       item.getByLabel("Répétitions réussies par série"),
     ).toBeHidden();
@@ -132,6 +132,7 @@ test.describe("Charges dans Physique", () => {
     await openProgram(page, "physique");
     const session = firstSession(page);
     await session.getByText("Valider ma séance").click();
+    await session.getByRole("button", { name: "Tout est réussi" }).click();
     await session.getByLabel("Charge utilisée").first().fill("-5");
     await session
       .getByRole("button", { name: "Enregistrer la séance" })
@@ -265,9 +266,13 @@ test.describe("Mode séance", () => {
         .click();
     }
 
-    const checks = dialog.getByRole("checkbox", { name: /objectif atteint/ });
-    await expect(checks.nth(0)).toBeChecked();
-    await expect(checks.nth(1)).not.toBeChecked();
+    const answers = dialog.getByRole("radiogroup");
+    await expect(
+      answers.nth(0).getByRole("radio", { name: "Objectif atteint" }),
+    ).toBeChecked();
+    await expect(
+      answers.nth(1).getByRole("radio", { name: "Non fait" }),
+    ).toBeChecked();
     await dialog.getByRole("radio", { name: "Comme prévu" }).check();
     await dialog.getByRole("button", { name: "Enregistrer la séance" }).click();
 
@@ -290,7 +295,7 @@ test.describe("Mode séance", () => {
     ).toBeNull();
   });
 
-  test("Force : des répétitions manquées décochent l'objectif", async ({
+  test("Force : des répétitions manquées donnent « Pas atteint »", async ({
     page,
   }) => {
     await openProgram(page, "sbd");
@@ -308,7 +313,9 @@ test.describe("Mode séance", () => {
       await next.click();
     }
     const item = dialog.locator(".session-tracker-item").first();
-    await expect(item.getByRole("checkbox")).not.toBeChecked();
+    await expect(
+      item.getByRole("radio", { name: "Pas atteint" }),
+    ).toBeChecked();
     await expect(item.getByLabel("Répétitions réussies par série")).toHaveValue(
       /^\d+$/,
     );

@@ -100,6 +100,7 @@
     return `${(3600 / secondsPerKilometer).toFixed(1).replace(".", ",")} km/h`;
   }
 
+  const floorDistance = (distance) => Math.floor(distance * 10 + 1e-6) / 10;
   function roundDistance(distance) {
     return Math.max(0, Math.round(distance * 10) / 10);
   }
@@ -181,16 +182,21 @@
   //   growth : plafond du volume, en multiple du volume de départ
   //   reps : répétitions en plus ou en moins au départ et au maximum
   //   tempo : deuxième séance rapide de la semaine (5 sorties)
+  //   threshold : minutes au seuil par séance, au plus
   const RANK_VOLUME = {
-    bronze: { growth: 1.3, reps: [-1, -3], tempo: false },
-    argent: { growth: 1.4, reps: [0, -2], tempo: false },
-    or: { growth: 1.5, reps: [0, 0], tempo: true },
-    elite: { growth: 1.6, reps: [1, 1], tempo: true },
-    champion: { growth: 1.7, reps: [1, 2], tempo: true },
-    chad: { growth: 1.8, reps: [2, 4], tempo: true },
+    bronze: { growth: 1.3, reps: [-1, -3], tempo: false, threshold: 20 },
+    argent: { growth: 1.4, reps: [0, -2], tempo: false, threshold: 20 },
+    or: { growth: 1.5, reps: [0, 0], tempo: true, threshold: 25 },
+    elite: { growth: 1.6, reps: [1, 1], tempo: true, threshold: 30 },
+    champion: { growth: 1.7, reps: [1, 2], tempo: true, threshold: 30 },
+    chad: { growth: 1.8, reps: [2, 4], tempo: true, threshold: 30 },
   };
-  // Programme validé sans rang (avant cette règle) : aucun plafond.
-  const DEFAULT_VOLUME = { growth: Infinity, reps: [0, 0], tempo: true };
+  // Programme validé sans rang (avant cette règle) : volume non plafonné.
+  const DEFAULT_VOLUME = { growth: Infinity, reps: [0, 0], tempo: true, threshold: 30 };
+  // Durée d'une séance, en minutes au plus (échauffement et retour au calme
+  // compris). Le test final et la course n'ont pas de plafond.
+  const MAX_MINUTES = { easy: 75, tuneup: 75, quality: 90, tempo: 90 };
+  const MAX_LONG_MINUTES = { 5: 120, 10: 120, 21: 150, 42: 180 };
   // Volume toujours atteignable (km par semaine), pour préparer la distance.
   const VOLUME_FLOOR = { 5: 20, 10: 28, 21: 40, 42: 55 };
   // Programme validé et départ du plan, lus une fois par rendu. Le rang d'une
@@ -207,12 +213,15 @@
   };
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
-  function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance) {
+  // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
+  // volume réellement tenu sert de base aux semaines allégées et à l'affûtage.
+  function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance, distancesFor) {
     const flags = getProfileFlags();
     const deloadEvery = flags.senior ? 3 : 4;
     const growth = flags.lowImpact || flags.cardio ? 1.03 : 1.05;
     const volumes = [];
     let peakVolume = startKm;
+    let heldVolume = startKm;
 
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
@@ -225,36 +234,36 @@
       if (index === 0) {
         totalKm = startKm;
       } else if (isTaper) {
-        totalKm = peakVolume * 0.75;
+        totalKm = heldVolume * 0.75;
       } else if (isFinal) {
         const testSessionKm = raceSessionKm(distanceKm, distance);
         // Semaine de course : footings courts mais utiles (4 km sur semi et
         // marathon).
         const minimumOtherRunsKm = Math.max(0, frequency - 1) * (isLong(distance) ? 4 : 1.5);
         totalKm = Math.max(
-          peakVolume * 0.7,
+          heldVolume * 0.7,
           testSessionKm + minimumOtherRunsKm,
         );
       } else if (isDeload) {
-        totalKm = peakVolume * 0.8;
+        totalKm = heldVolume * 0.8;
       } else {
         const maxKm = Math.max(startKm * volumeLevel(index).growth, VOLUME_FLOOR[distance]);
         peakVolume = Math.min(peakVolume * growth, maxKm);
         totalKm = peakVolume;
       }
-      // Semaine allégée à la demande du membre : la suivante repart du volume prévu.
       const isLight = !isFinal && !isDeload && !isTaper && isLightWeek(index);
-      if (isLight) totalKm = Math.max(frequency * 2, totalKm * window.LuxaProgramCoach.LIGHT_VOLUME);
-
-      volumes.push({
-        index,
-        weekNumber,
-        totalKm: roundDistance(totalKm),
-        isFinal,
-        isDeload: isDeload || isTaper,
-        isTaper,
-        isLight,
-      });
+      const isCharge = !isFinal && !isDeload && !isTaper;
+      const week = { index, weekNumber, totalKm: roundDistance(totalKm), isFinal, isDeload: isDeload || isTaper, isTaper, isLight: false };
+      const sum = (distances) => roundDistance(distances.reduce((total, km) => total + km, 0));
+      if (isCharge) heldVolume = sum(distancesFor(week).distances);
+      // Semaine allégée à la demande du membre : la suivante repart du volume prévu.
+      if (isLight) {
+        week.isLight = true;
+        week.totalKm = roundDistance(Math.max(frequency * 2, heldVolume * window.LuxaProgramCoach.LIGHT_VOLUME));
+      }
+      const { roles, distances } = distancesFor(week);
+      const longKm = distances[roles.findIndex((role) => role.type === "long")] ?? 0;
+      volumes.push({ ...week, plannedKm: week.totalKm, totalKm: sum(distances), roles, distances, longKm, isCharge: isCharge && !isLight });
     }
     return volumes;
   }
@@ -437,7 +446,10 @@
       const warmupKm = Math.min(1, roundDistance(distance * 0.22));
       const cooldownKm = Math.min(0.7, roundDistance(distance * 0.15));
       const availableKm = roundDistance(distance - warmupKm - cooldownKm);
-      const tempoKm = roundDistance(availableKm * 0.6);
+      // Au seuil : au plus la durée du rang et 10 % des kilomètres de la
+      // semaine, mais toujours 10 minutes. Le reste se court en endurance.
+      const thresholdSeconds = Math.min(volumeLevel(context.weekIndex).threshold * 60, Math.max(600, context.weekKm * 0.1 * context.tempoPace));
+      const tempoKm = Math.min(roundDistance(availableKm * 0.6), floorDistance(thresholdSeconds / context.tempoPace));
       const easyKm = roundDistance(availableKm - tempoKm);
       duration =
         (warmupKm + cooldownKm + easyKm) * easyPace +
@@ -533,7 +545,34 @@
     return { distanceKm: distance, duration, type: workoutType, description, role: type === "long" ? "long-easy" : "easy", keyPace: pace };
   }
 
-  function getWeekWorkouts(week, context) {
+  // Ajoute `amount` kilomètres aux séances `indexes`, à proportion de la place
+  // qui leur reste sous `limits`. Renvoie ce qui n'a pas trouvé de place.
+  function spread(distances, limits, indexes, amount) {
+    const room = (index) => Math.max(0, Math.round((limits[index] - distances[index]) * 10));
+    let left = Math.round(amount * 10);
+    const total = indexes.reduce((sum, index) => sum + room(index), 0);
+    if (left <= 0 || !total) return Math.max(0, left) / 10;
+    const share = Math.min(1, left / total);
+    const added = indexes.map((index) => Math.floor(room(index) * share));
+    indexes.forEach((index, position) => {
+      distances[index] = roundDistance(distances[index] + added[position] / 10);
+      left -= added[position];
+    });
+    // Arrondis : les derniers 100 m, un par un.
+    indexes.forEach((index) => {
+      if (left > 0 && room(index) > 0) {
+        distances[index] = roundDistance(distances[index] + 0.1);
+        left -= 1;
+      }
+    });
+    return Math.max(0, left) / 10;
+  }
+
+  // Distance de chaque séance d'une semaine : les kilomètres au-dessus des
+  // durées maximales passent sur les footings, puis sur les séances rapides (en
+  // endurance). S'il n'y a plus de place, c'est le volume de la semaine qui
+  // baisse : aucune séance ne dépasse sa durée maximale.
+  function getWeekDistances(week, context) {
     const roles = getSessionRoles(
       context.frequency,
       week.isFinal,
@@ -541,6 +580,24 @@
       context.distance,
       week.weekNumber,
     );
+    // Durée réelle de la séance, dans le cas le plus lent : avec ou sans fin à
+    // allure course, et avec la partie au seuil la plus courte (10 minutes).
+    const duration = (type, km) =>
+      Math.max(
+        ...(type === "long" ? [false, true] : [false]).map(
+          (specific) => makeWorkout(type, km, { ...context, weekKm: 0, weekIndex: week.index, weekNumber: week.weekNumber, specific }).duration,
+        ),
+      );
+    const longestKm = (type) => {
+      if (type === "test") return Infinity;
+      const maximum = (type === "long" ? MAX_LONG_MINUTES[context.distance] : MAX_MINUTES[type]) * 60;
+      let km = floorDistance(maximum / (type === "long" ? context.longPace : context.easyPace));
+      while (duration(type, roundDistance(km + 0.1)) <= maximum) km = roundDistance(km + 0.1);
+      while (km > 1 && duration(type, km) > maximum) km = roundDistance(km - 0.1);
+      return km;
+    };
+    const byType = Object.fromEntries([...new Set(roles.map(({ type }) => type))].map((type) => [type, longestKm(type)]));
+    const limits = roles.map(({ type }) => byType[type]);
     let distances;
 
     if (week.isFinal) {
@@ -555,7 +612,7 @@
           otherWeights.map((weight) => weight / otherWeights.reduce((a, b) => a + b, 0)),
         ),
         testSessionKm,
-      ];
+      ].map((distance, index) => Math.min(distance, limits[index]));
     } else {
       distances = splitDistance(week.totalKm, roles.map((role) => role.weight));
       const longRunIndex = roles.findIndex((role) => role.type === "long");
@@ -582,7 +639,7 @@
           isLong(context.distance) ? week.totalKm * 0.55 : Infinity,
         );
         const longRunKm = roundDistance(
-          Math.max(2, Math.min(targetLongRun, maximumLongRun)),
+          Math.max(2, Math.min(targetLongRun, maximumLongRun, limits[longRunIndex])),
         );
         const otherRoles = roles.filter((_, index) => index !== longRunIndex);
         const otherWeights = otherRoles.map((role) => role.weight);
@@ -598,12 +655,27 @@
           otherIndex += 1;
           return assignedDistance;
         });
+
+        const others = roles.map((_, index) => index).filter((index) => index !== longRunIndex);
+        const easy = others.filter((index) => roles[index].type === "easy");
+        const fast = others.filter((index) => roles[index].type !== "easy");
+        const held = () => distances.reduce((sum, distance) => sum + distance, 0);
+        distances = distances.map((distance, index) => (index === longRunIndex ? distance : Math.min(distance, limits[index])));
+        const left = spread(distances, limits, fast, spread(distances, limits, easy, week.totalKm - held()));
+        // Volume réduit : la sortie longue garde sa part maximale de la semaine.
+        if (left > 0 && isLong(context.distance)) {
+          distances[longRunIndex] = Math.min(longRunKm, floorDistance(((held() - longRunKm) * 0.55) / 0.45));
+        }
       }
     }
+    return { roles, distances };
+  }
 
-    return roles.map((role, index) =>
-      makeWorkout(role.type, distances[index], {
+  function getWeekWorkouts(week, context) {
+    return week.roles.map((role, index) =>
+      makeWorkout(role.type, week.distances[index], {
         ...context,
+        weekKm: week.totalKm,
         weekIndex: week.index,
         weekNumber: week.weekNumber,
         specific: isLong(context.distance) && week.isSpecific && !week.isDeload && !week.isFinal,
@@ -689,6 +761,64 @@
     };
   }
 
+  // Explique un volume limité par la durée des séances. null s'il n'y a rien à
+  // signaler ; `reduced` si le plan passe sous le volume déclaré par le membre.
+  function volumeNote(weeks, { frequency, weeklyKm, distance }) {
+    const charge = weeks.filter((week) => week.isCharge);
+    if (!charge.length) return null;
+    const runs = `${frequency} sorties`;
+    const peak = Math.max(...charge.map((week) => week.totalKm));
+    const lowest = Math.min(...charge.map((week) => week.totalKm));
+    const limits = `${MAX_MINUTES.easy} min pour un footing, ${MAX_MINUTES.quality} min pour une séance rapide et ${MAX_LONG_MINUTES[distance]} min pour la sortie longue`;
+    const advice = frequency < 6 ? " Ajoute une sortie par semaine pour mieux répartir tes kilomètres (il faut alors refaire le programme)." : "";
+    if (lowest < weeklyKm) {
+      const range = lowest === peak ? `prévoit ${formatKm(peak)}` : `va de ${formatKm(lowest)} à ${formatKm(peak)}`;
+      return {
+        reduced: true,
+        text: `Tu as déclaré ${formatKm(weeklyKm)} par semaine. En ${runs}, ce volume ne tient pas sans séances trop longues (au plus ${limits}) : le plan ${range} par semaine, hors semaines allégées et affûtage. Ton objectif et tes chronos ne changent pas.${advice}`,
+      };
+    }
+    if (charge.some((week) => week.plannedKm - week.totalKm > 1)) {
+      return { reduced: false, text: `Le volume s'arrête à ${formatKm(peak)} par semaine : avec ${runs}, tes séances atteignent leur durée maximale (${limits}).${advice}` };
+    }
+    return null;
+  }
+
+  // Volume sous celui déclaré : affiché en clair, pas dans le bloc replié.
+  function reducedBox(text) {
+    const box = createTextElement("section", "coach-box", "");
+    const title = createTextElement("h3", "coach-box-title", "Volume hebdomadaire réduit");
+    title.id = "running-volume-title";
+    box.setAttribute("aria-labelledby", title.id);
+    box.dataset.runningVolume = "";
+    box.append(title, createTextElement("p", "", text));
+    return box;
+  }
+
+  // Tes chronos ont changé depuis l'analyse enregistrée : elle n'est refaite
+  // qu'à la demande.
+  function changedBox() {
+    const box = createTextElement("section", "coach-box", "");
+    const title = createTextElement("h3", "coach-box-title", "Tes chronos ont changé");
+    title.id = "running-analysis-title";
+    box.setAttribute("aria-labelledby", title.id);
+    const redo = createTextElement("button", "btn btn-outline", "Refaire l'analyse");
+    redo.type = "button";
+    redo.addEventListener("click", () => {
+      Goals.reassessRunning();
+      showSavedPlan();
+      setStatus("Analyse refaite avec tes chronos actuels. Ton objectif et tes séances validées n'ont pas changé.", "success");
+      results.tabIndex = -1;
+      results.focus();
+    });
+    box.append(
+      title,
+      createTextElement("p", "", "Le verdict et le temps visé au test datent de ta dernière analyse. Tu peux la refaire : ton objectif, sa date et tes séances validées ne changent pas."),
+      redo,
+    );
+    return box;
+  }
+
   // Bandeau de faisabilité (même analyse que le Dashboard).
   function renderAssessment(goal, assessment, schedule) {
     const box = document.createElement("div");
@@ -724,12 +854,18 @@
     const currentTime = known.seconds;
     const currentPace = currentTime / settings.distanceKm;
     const goalPace = settings.goalTimeSeconds / settings.distanceKm;
+    const assessment = goal ? Goals.assess("running", goal, window.luxaFitPerformance?.getPerformance?.()) : null;
+    // Temps visé le jour du test : l'objectif, ou la projection s'il est trop
+    // ambitieux. Les allures d'entraînement, elles, suivent toujours l'objectif.
+    const testSeconds = assessment?.planTarget ?? settings.goalTimeSeconds;
+    const pacesFor = (index) => getWorkoutPaces(times, settings.distance, goalPace, index, index >= cycle.current ? speed.factor : 1);
     const weeks = getWeeklyVolumes(
       settings.weeklyKm,
       settings.distanceKm,
       settings.frequency,
       settings.weeks,
       settings.distance,
+      (week) => getWeekDistances(week, { ...settings, ...pacesFor(week.index) }),
     ).map((week) => ({ ...week, isSpecific: week.weekNumber > settings.weeks * 0.65 }));
     const recordText = RECORD_KEYS.filter((key) => times[key])
       .map((key) => `${RECORD_NAMES[key]} ${formatDuration(times[key])}`)
@@ -775,7 +911,7 @@
     const decimal = (value) => value.toFixed(1).replace(".", ",");
     let insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Allures de départ : facile ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km, seuil ${formatPace(startPaces.threshold)}/km, intervalles ${formatPace(startPaces.interval)}/km. Ce niveau correspond à ${equivalents}. Environ 80 % du volume reste en endurance facile.`;
     if (isLong(settings.distance)) {
-      insight += ` En fin de préparation, la sortie longue se termine à allure course (jusqu'à ${settings.distance === 42 ? "32" : "20"} km au total)${settings.distance === 42 ? " et les deux dernières semaines servent d'affûtage" : ""}.`;
+      insight += ` En fin de préparation, la sortie longue se termine à allure course (jusqu'à ${formatKm(Math.max(...weeks.map((week) => week.longKm)))} au total)${settings.distance === 42 ? " et les deux dernières semaines servent d'affûtage" : ""}.`;
     }
     if (fasterByPercent > 8) {
       insight += ` Ton objectif demande une amélioration de vitesse d'environ ${Math.round(
@@ -791,6 +927,12 @@
       insight += " Le test représente une grosse part de ton volume récent; privilégie la récupération et envisage plus de semaines de préparation.";
     }
     heading.append(createTextElement("p", "running-plan-insight", insight));
+    const note = volumeNote(weeks, settings);
+    if (note && !note.reduced) {
+      const line = createTextElement("p", "program-adapt-summary", note.text);
+      line.dataset.runningVolume = "";
+      heading.append(line);
+    }
     const speedPercent = Math.round((speed.factor - 1) * 100);
     if (speed.samples && speedPercent) {
       heading.append(
@@ -802,10 +944,9 @@
       );
     }
     results.append(heading);
-    if (goal && Goals) {
-      const assessment = Goals.assess("running", goal, window.luxaFitPerformance?.getPerformance?.());
-      if (assessment) results.append(renderAssessment(goal, assessment, schedule));
-    }
+    if (assessment) results.append(renderAssessment(goal, assessment, schedule));
+    if (note?.reduced) results.append(reducedBox(note.text));
+    if (assessment?.changed) results.append(changedBox());
 
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
@@ -827,18 +968,11 @@
             : week.isSpecific
               ? "Développement spécifique"
               : "Développement";
-      const paces = getWorkoutPaces(
-        times,
-        settings.distance,
-        goalPace,
-        week.index,
-        week.index >= cycle.current ? speed.factor : 1,
-      );
       const workouts = getWeekWorkouts(week, {
         ...settings,
-        ...paces,
-        goalTimeSeconds: settings.goalTimeSeconds,
-        goalPace,
+        ...pacesFor(week.index),
+        goalTimeSeconds: testSeconds,
+        goalPace: testSeconds / settings.distanceKm,
         isDeload: week.isDeload || week.isFinal,
       });
       const actualWeekKm = workouts.reduce(
@@ -929,6 +1063,7 @@
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
     results.hidden = false;
+    return note;
   }
 
   // ---------- « En douceur » : marche et course, sans chrono ni temps visé ----------
@@ -1188,9 +1323,9 @@
     Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers });
     lock.render();
     const schedule = runSchedule(goal);
-    renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
+    const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
     setStatus(
-      `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.`,
+      `Plan ${info.name} validé et enregistré : ${schedule.weeks} semaines jusqu'au ${Goals.formatDate(goal.date)}, ${frequency} séances par semaine, ${isLong(distanceKm) ? "course" : "test final"} inclus${isLong(distanceKm) ? "e" : ""}.${note ? ` ${note.text}` : ""}`,
       "success",
     );
     lock.reveal();

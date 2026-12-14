@@ -120,6 +120,7 @@ test("ressenti et douleur : enregistrés avec la séance et affichés", async ({
   ).toBeVisible();
   // Facultatif : rien n'est choisi d'avance.
   await expect(tracker.locator("[data-feel]:checked")).toHaveCount(0);
+  await tracker.getByRole("button", { name: "Tout est réussi" }).click();
   await tracker.getByRole("radio", { name: "Trop dur" }).check();
   await tracker.getByRole("checkbox", { name: "J'ai eu une douleur" }).check();
   await tracker.getByRole("button", { name: "Enregistrer la séance" }).click();

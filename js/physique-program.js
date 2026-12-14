@@ -614,7 +614,7 @@
               ...(rows.some((row) => row.logLoad)
                 ? {
                     texts: {
-                      hint: "Coche chaque objectif atteint et note ta charge, toujours de la même façon (par haltère ou au total). Sinon, décoche-le et indique ce que tu as réellement fait : les séances suivantes s'adaptent.",
+                      hint: "Réponds pour chaque exercice et note ta charge, toujours de la même façon (par haltère ou au total). Pas atteint : indique ce que tu as réellement fait, les séances suivantes s'adaptent.",
                     },
                   }
                 : {}),

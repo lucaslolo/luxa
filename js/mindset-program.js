@@ -132,9 +132,10 @@
           open: "Valider ma semaine",
           edit: "Modifier ma semaine",
           submit: "Enregistrer ma semaine",
-          hint: "Coche chaque action que tu as tenue cette semaine.",
+          hint: "Réponds pour chaque action : tenue cette semaine, ou non faite.",
           saved: "Continue sur ta lancée.",
-          done: "fait",
+          full: "Semaine réussie",
+          partial: "Semaine terminée",
         },
       }),
     );
@@ -151,7 +152,7 @@
     const finished = elapsed >= keys.length;
     const current = Math.min(keys.length - 1, elapsed);
     const plan = `mentalite-${active.since}`;
-    const done = Log.list(PROGRAM, plan).length;
+    const done = Log.list(PROGRAM, plan).filter(Log.isPerformed).length;
 
     const heading = el("div", "sbd-result-heading");
     heading.append(

@@ -89,7 +89,7 @@
           <span class="dot"></span> Nutrition · ton espace
         </p>
         <h1>Ton programme Nutrition.</h1>
-        <p>
+        <p data-nutrition-adult>
           Ta cible du jour en calories et en macros, et un menu de 4 repas
           adapté à ton objectif, à tes allergies et à tes pesées.
         </p>
@@ -147,14 +147,37 @@
       </section>
       <section class="text-panel program-section" id="programme" data-requires-account="nutrition">
         <p class="eyebrow">Ton programme</p>
-        <h2>Ta cible du jour,<br /><em>ton menu.</em></h2>
-        <p class="detail-body">
+        <h2 data-nutrition-adult>Ta cible du jour,<br /><em>ton menu.</em></h2>
+        <p class="detail-body" data-nutrition-adult>
           Ton programme part de ton profil, de ton objectif et de ton poids
           cible. Il calcule tes calories et tes macros, puis les ajuste avec tes
           pesées.
         </p>
-        <div data-program-checklist hidden></div>
-        <div class="nutrition-questionnaire" data-program-questionnaire></div>
+        <div data-nutrition-adult>
+          <div data-program-checklist hidden></div>
+          <div class="nutrition-questionnaire" data-program-questionnaire></div>
+        </div>
+        <div role="region" aria-labelledby="nutrition-advice-title" data-nutrition-advice hidden>
+          <h2 id="nutrition-advice-title">Bien manger pour grandir,<br /><em>bouger et récupérer.</em></h2>
+          <p class="detail-body">
+            Avant 18 ans, ton corps grandit encore. LUXA FIT ne calcule donc ni
+            calories, ni protéines, ni menu, et ne propose pas de perte de
+            poids. Voici des conseils simples, valables pour tous.
+          </p>
+          <ul class="nutrition-advice-list">
+            <li>Mange à des heures régulières et ne saute pas de repas, surtout les jours d'entraînement.</li>
+            <li>Varie : fruits et légumes, féculents, produits laitiers ou équivalents, viande, poisson, œufs ou légumes secs.</li>
+            <li>Si tu as faim avant ou après une séance, prends une collation.</li>
+            <li>Bois de l'eau tout au long de la journée, et davantage quand tu bouges.</li>
+            <li>Ne supprime aucune famille d'aliments sans raison médicale, et garde de la place pour le plaisir.</li>
+            <li>Dors assez : c'est là que tu récupères.</li>
+          </ul>
+          <p class="profile-notice-warning">
+            Ton poids, ton alimentation ou ta croissance te posent question ?
+            Parles-en à un parent ou à un adulte de confiance, et à un
+            professionnel de santé : un médecin ou un diététicien.
+          </p>
+        </div>
         <div data-program-lock hidden></div>
         <p
           class="dashboard-status"
@@ -167,8 +190,12 @@
         <div class="nutrition-weigh" data-nutrition-weigh></div>
         <p class="small-note sbd-program-note">
           Ces repères sont indicatifs et ne remplacent pas l'avis d'un
-          professionnel de santé. En cas de doute, de maladie ou de grossesse,
-          demande conseil avant de changer ton alimentation.
+          professionnel de santé. Les limites de poids et de protéines du
+          programme sont des repères de prudence, pas des seuils médicaux :
+          elles ne tiennent compte ni de ta masse musculaire ni de ton état de
+          santé. Demande conseil avant de changer ton alimentation en cas de
+          doute, de grossesse ou d'allaitement, de diabète, de maladie rénale ou
+          de trouble du comportement alimentaire, actuel ou passé.
         </p>
       </section>
       <section data-visitor-only class="detail-columns" id="approche">

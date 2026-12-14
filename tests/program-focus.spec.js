@@ -46,6 +46,7 @@ test("une fois validée, la carte passe à la séance suivante", async ({
     .locator(".sbd-week-card:not([hidden]) .custom-session")
     .first();
   await session.getByText("Valider ma séance").click();
+  await session.getByRole("button", { name: "Tout est réussi" }).click();
   await session.getByRole("button", { name: "Enregistrer la séance" }).click();
   await expect(today(page)).toContainText("Prochaine séance");
   await expect(today(page)).toContainText("Jour 2");

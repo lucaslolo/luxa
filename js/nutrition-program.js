@@ -15,6 +15,9 @@
   const targetEl = document.querySelector("[data-nutrition-target]");
   const menuEl = document.querySelector("[data-nutrition-menu]");
   const weighEl = document.querySelector("[data-nutrition-weigh]");
+  // Avant 18 ans : des conseils généraux à la place du programme.
+  const adviceEl = document.querySelector("[data-nutrition-advice]");
+  const adultEls = document.querySelectorAll("[data-nutrition-adult]");
   const Meals = window.LuxaMeals;
   if (!Nutrition || !Science || !Profile || !Log || !Lock || !questionnaire || !bar || !targetEl) return;
 
@@ -74,10 +77,25 @@
   // Poids actuel (dernière pesée, sinon profil) ou null si le profil manque.
   function currentWeight() {
     const profile = readProfile();
-    if (!profile) return null;
-    const result = compute(profile, { mode: "maintien" }, todayISO());
-    return result ? result.weight : null;
+    return profile ? Number(Science.currentWeight(profile, Nutrition.load().weighIns, todayISO())) : null;
   }
+
+  // Raison de n'afficher aucun chiffre : « mineur », « mesures » ou null.
+  const blockedReason = () => {
+    const profile = readProfile();
+    return profile ? Science.blocked(profile, currentWeight()) : null;
+  };
+  const CHECK_MEASURES = "Vérifie ton poids et ta taille : ensemble, ils ne sont pas cohérents, et le calcul serait faux.";
+  const SEE_A_PRO = "Parles-en à un professionnel de santé (médecin ou diététicien).";
+  const lowTarget = (profile) => `Vise au moins ${fmtKg(Science.minCutTarget(profile))} kg : en dessous, LUXA FIT n'organise pas de perte de poids.`;
+  // Raisons de Science.cutBlock, sur un programme de sèche en cours.
+  const SUSPENDED = {
+    maigreur: () => `Déficit suspendu : à ton poids actuel, LUXA FIT n'organise pas de perte de poids. Ta cible couvre ta dépense estimée. ${SEE_A_PRO}`,
+    "cible-basse": (profile) =>
+      `Déficit suspendu : ton poids cible est trop bas. ${lowTarget(profile)} Ta cible du jour couvre ta dépense estimée ; pour reprendre, abandonne ce programme et choisis un autre poids. ${SEE_A_PRO}`,
+    "cible-atteinte": () =>
+      "Cible atteinte : le déficit s'arrête et ta cible couvre ta dépense estimée. Tu peux passer en maintien en abandonnant ce programme puis en le recréant.",
+  };
 
   const profileReady = () => currentWeight() !== null;
   const allergiesReady = () => Boolean(Nutrition.load().allergiesConfirmed);
@@ -156,9 +174,14 @@
       setStatus("Complète d'abord les étapes ci-dessus.", "error");
       return;
     }
+    const blocked = blockedReason();
+    if (blocked) {
+      setStatus(blocked === "mesures" ? CHECK_MEASURES : SEE_A_PRO, "error");
+      return;
+    }
     const mode = selectedMode();
     const weight = currentWeight();
-    const targetKg = Number(weightInput.value);
+    const targetKg = Math.round(Number(weightInput.value) * 10) / 10;
     if (!weightInput.value || !Number.isFinite(targetKg) || targetKg < MIN_KG || targetKg > MAX_KG) {
       setStatus(`Indique un poids cible entre ${MIN_KG} et ${MAX_KG} kg.`, "error");
       weightInput.focus();
@@ -174,7 +197,18 @@
       weightInput.focus();
       return;
     }
-    Log.activate("nutrition", { mode, targetKg: Math.round(targetKg * 10) / 10 });
+    const unsafe = mode === "seche" ? Science.cutBlock(readProfile(), weight, targetKg) : null;
+    if (unsafe) {
+      setStatus(
+        unsafe === "maigreur"
+          ? `LUXA FIT ne propose pas de sèche à ton poids actuel. Choisis le maintien ou la prise de masse. ${SEE_A_PRO}`
+          : `${lowTarget(readProfile())} ${SEE_A_PRO}`,
+        "error",
+      );
+      weightInput.focus();
+      return;
+    }
+    Log.activate("nutrition", { mode, targetKg });
     lock.render();
     renderAll();
     setStatus("Programme Nutrition validé et enregistré.", "success");
@@ -216,7 +250,9 @@
     const active = Log.activeProgram("nutrition");
     const profile = active ? readProfile() : null;
     const result = profile ? compute(profile, active.settings, active.since) : null;
-    targetEl.hidden = !result;
+    const wrong = Boolean(active) && blockedReason() === "mesures";
+    targetEl.hidden = !result && !wrong;
+    if (wrong) targetEl.append(el("p", "profile-notice-warning", CHECK_MEASURES));
     if (!result) return;
 
     const title = el("h3", "nutrition-target-title", "Ma cible du jour");
@@ -235,7 +271,9 @@
     if (result.estimate) {
       targetEl.append(el("p", "field-hint", `Cible estimée vers le ${longDate(result.estimate)}`));
     }
-    if (result.reached) {
+    if (result.suspended) {
+      targetEl.append(el("p", "profile-notice-warning", SUSPENDED[result.suspended](profile)));
+    } else if (result.reached) {
       targetEl.append(
         el(
           "p",
@@ -499,7 +537,10 @@
     const after = profile ? compute(profile, active.settings, active.since) : null;
     let message = "Pesée enregistrée.";
     if (before && after) {
-      if (after.reached && !before.reached) {
+      const unsafe = after.suspended !== "cible-atteinte" && after.suspended !== before.suspended;
+      if (after.suspended && unsafe) {
+        message = `Pesée enregistrée. ${SUSPENDED[after.suspended](profile)}`;
+      } else if (after.reached && !before.reached) {
         message = "Cible atteinte !";
       } else if (after.adjustment !== before.adjustment) {
         const down = after.adjustment < before.adjustment;
@@ -548,7 +589,8 @@
 
   function renderWeigh(active, result) {
     if (!weighEl) return;
-    weighEl.hidden = !(active && result);
+    // Poids mal saisi : le formulaire reste là pour corriger la pesée du jour.
+    weighEl.hidden = !(active && (result || blockedReason() === "mesures"));
     if (weighEl.hidden) return;
     if (!weighForm) {
       weighForm = buildWeighForm();
@@ -573,6 +615,11 @@
     const active = Log.activeProgram("nutrition");
     const profile = active ? readProfile() : null;
     const result = profile ? compute(profile, active.settings, active.since) : null;
+    const minor = blockedReason() === "mineur";
+    if (adviceEl) adviceEl.hidden = !minor;
+    adultEls.forEach((node) => {
+      node.hidden = minor;
+    });
     renderTarget();
     renderMenu(active, result);
     renderWeigh(active, result);

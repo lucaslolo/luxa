@@ -253,6 +253,7 @@ test("Course en douceur : marche et course, sans chrono ni objectif", async ({
   // Validation d'une séance, puis rechargement : le plan reste.
   const first = cards.first().locator(".custom-session").first();
   await first.getByText("Valider ma séance").click();
+  await first.getByRole("button", { name: "Tout est réussi" }).click();
   await first.getByRole("button", { name: /Enregistrer/ }).click();
   expect(
     await page.evaluate(() => window.LuxaTrainingLog.list("running").length),

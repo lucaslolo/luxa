@@ -440,7 +440,7 @@
     method.append(createTextElement("p", "eyebrow", "SUIVI DES SÉANCES"));
     const rules = document.createElement("ul");
     [
-      "Après chaque séance, ouvre « Valider ma séance » : coche les objectifs atteints, sinon indique tes répétitions et ta charge réelles.",
+      "Après chaque séance, ouvre « Valider ma séance » : réponds pour chaque exercice. Objectif pas atteint : indique tes répétitions et ta charge réelles.",
       "Objectif manqué : les charges des semaines suivantes baissent d'après ton 1RM estimé. Séances réussies : elles montent légèrement.",
       "Le programme s'ouvre sur la semaine en cours. Les flèches permettent de consulter les autres semaines.",
     ].forEach((text) => rules.append(createTextElement("li", "", text)));

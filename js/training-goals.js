@@ -77,6 +77,15 @@
     return { date, start };
   }
 
+  // Analyse figée d'un objectif de course : chrono du moment et projection, en
+  // secondes, calculés le jour `on`.
+  function normalizeProjection(value) {
+    const isTime = (seconds) => Number.isInteger(seconds) && seconds > 0 && seconds < 86400;
+    return value && parseISODate(value.on) && isTime(value.current) && isTime(value.seconds)
+      ? { on: value.on, current: value.current, seconds: value.seconds }
+      : null;
+  }
+
   function normalizeGoal(kind, value) {
     if (!value || typeof value !== "object") return null;
     const dates = normalizeDates(value);
@@ -102,6 +111,8 @@
       if (Number.isFinite(weeklyKm) && weeklyKm >= 6 && weeklyKm <= 180) goal.weeklyKm = weeklyKm;
       if (Number.isFinite(longestKm) && longestKm >= 2 && longestKm <= 60) goal.longestKm = longestKm;
       if ([2, 3, 4, 5, 6].includes(frequency)) goal.frequency = frequency;
+      const projection = normalizeProjection(value.projection);
+      if (projection) goal.projection = projection;
       return goal;
     }
     if (kind === "hyrox") {
@@ -168,11 +179,22 @@
     if (!sameTarget && daysBetween(today(), goal.date) < 7) throw new Error("Choisis une date au moins 7 jours après aujourd'hui.");
     if (!sameTarget && daysBetween(today(), goal.date) > MAX_DAYS)
       throw new Error("Choisis une date dans les 24 prochaines semaines : au-delà, fixe d'abord une étape intermédiaire.");
+    return write(kind, kind === "running" ? withProjection(goal) : goal);
+  }
+
+  function write(kind, goal) {
     const all = loadAll();
     all[kind] = goal;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
     window.dispatchEvent(new CustomEvent("luxafit:goalchange", { detail: { kind, goal: { ...goal } } }));
     return goal;
+  }
+
+  // Refait l'analyse de l'objectif de course avec les chronos actuels, à la
+  // demande du membre. L'objectif, sa date et le départ du plan ne changent pas.
+  function reassessRunning() {
+    const goal = load("running");
+    return goal ? write("running", withProjection(goal)) : null;
   }
 
   function clear(kind) {
@@ -339,22 +361,52 @@
     return { seconds: Math.min(4 * 3600, Math.round(run.seconds * HYROX_PER_TEN_KM)), estimated: true, from: run.from ?? RUN_DISTANCES[10].name };
   }
 
-  // Course : progression du VDOT (Jack Daniels), plus rapide quand le niveau
-  // de départ est modeste.
-  function assessRunning(goal, records) {
+  // Progression réaliste en course entre deux dates : VDOT (Jack Daniels), plus
+  // rapide quand le niveau de départ est modeste.
+  function projectRunning(meters, currentTime, from, date) {
+    const science = window.LuxaTrainingScience;
+    const { profile, saved } = athlete();
+    const weeks = Math.max(0, daysBetween(from, date) / 7);
+    const current = science.vdot(meters, currentTime);
+    const perFourWeeks = (current < 35 ? 1.5 : current < 45 ? 1 : current < 55 ? 0.6 : 0.35) * ageFactor(saved ? profile : null);
+    const projectedVdot = current + Math.min(6, (perFourWeeks * weeks) / 4);
+    return { weeks, current, perFourWeeks, projectedVdot, projectedTime: science.predict(projectedVdot, meters) };
+  }
+
+  // Fige l'analyse du jour dans l'objectif de course (rien sans chrono connu).
+  function withProjection(value) {
+    const goal = { ...value };
+    delete goal.projection;
+    const known = window.LuxaTrainingScience && currentRunTime(goal.distance, window.luxaFitPerformance?.getPerformance?.());
+    if (!known) return goal;
+    const { projectedTime } = projectRunning(RUN_DISTANCES[goal.distance].meters, known.seconds, today(), goal.date);
+    return { ...goal, projection: { on: today(), current: known.seconds, seconds: Math.round(projectedTime) } };
+  }
+
+  // `from` : jour où commence la progression. Hybride la compte depuis
+  // aujourd'hui. L'objectif Course (from absent) garde l'analyse datée de sa
+  // validation, ou à défaut compte depuis le départ du plan : le verdict ne
+  // change pas avec le seul passage du temps.
+  function assessRunning(goal, records, from = null) {
     const science = window.LuxaTrainingScience;
     const info = RUN_DISTANCES[goal.distance];
     const known = currentRunTime(goal.distance, records);
     if (!science || !info || !known) return null;
     const currentTime = known.seconds;
-    const { profile, saved } = athlete();
-    const weeks = Math.max(0, daysBetween(today(), goal.date) / 7);
+    const { saved } = athlete();
     const meters = info.meters;
-    const current = science.vdot(meters, currentTime);
+    const isDated = from === null;
+    const reached = currentTime <= goal.time;
+    // Objectif déjà battu : un fait, quelle que soit l'analyse enregistrée.
+    const fixed = isDated && !reached ? (goal.projection ?? null) : null;
+    const since = from ?? fixed?.on ?? goal.start;
+    const startTime = fixed?.current ?? currentTime;
+    const computed = projectRunning(meters, startTime, since, goal.date);
+    const { weeks, current, perFourWeeks } = computed;
     const target = science.vdot(meters, goal.time);
-    const perFourWeeks = (current < 35 ? 1.5 : current < 45 ? 1 : current < 55 ? 0.6 : 0.35) * ageFactor(saved ? profile : null);
-    const projectedVdot = current + Math.min(6, (perFourWeeks * weeks) / 4);
-    const projectedTime = science.predict(projectedVdot, meters);
+    const projectedVdot = fixed ? science.vdot(meters, fixed.seconds) : computed.projectedVdot;
+    const projectedTime = fixed?.seconds ?? computed.projectedTime;
+    const changed = Boolean(fixed) && fixed.current !== currentTime;
     let verdict = verdictFor(target - current, projectedVdot - current);
     if (weeks < 3 && verdict !== "atteint") verdict = "irrealiste";
     // Un niveau estimé ne prouve rien : l'objectif reste à valider en course.
@@ -369,7 +421,7 @@
     messages.push(
       currentTime <= goal.time
         ? `Ton ${known.estimated ? "niveau estimé" : "record"} sur ${info.name} (${formatClock(currentTime)}) est déjà sous ${formatClock(goal.time)}${known.estimated ? " : il reste à le confirmer en course." : "."}`
-        : `${info.name[0].toUpperCase()}${info.name.slice(1)} : de ${formatClock(currentTime)} à ${formatClock(goal.time)}, il faut passer d'un VDOT de ${decimal(current)} à ${decimal(target)}. À ce niveau, on gagne environ ${decimal(perFourWeeks)} point toutes les 4 semaines : projection ${formatClock(projectedTime)} à la date visée.`,
+        : `${info.name[0].toUpperCase()}${info.name.slice(1)} : de ${formatClock(startTime)} à ${formatClock(goal.time)}, il faut passer d'un VDOT de ${decimal(current)} à ${decimal(target)}. À ce niveau, on gagne environ ${decimal(perFourWeeks)} point toutes les 4 semaines : projection ${formatClock(projectedTime)} à la date visée.`,
     );
     // Semi et marathon : la préparation compte autant que le niveau.
     const raise = (reason) => {
@@ -386,17 +438,27 @@
     }
     let suggestedDate = null;
     if (verdict === "irrealiste" && target - current <= 6 && perFourWeeks > 0) {
-      suggestedDate = addDays(today(), Math.ceil(((target - current) / perFourWeeks) * 4) * 7);
+      suggestedDate = addDays(since, Math.ceil(((target - current) / perFourWeeks) * 4) * 7);
       messages.push(`Date réaliste pour ${formatClock(goal.time)} : vers le ${formatDate(suggestedDate)}. Les allures du plan suivent ta progression réelle.`);
     } else if (verdict === "irrealiste") {
       messages.push("L'écart dépasse ce qu'un cycle de préparation permet : fixe une étape intermédiaire.");
     }
+    // Le test final (ou la course) vise ce qui est atteignable à cette date,
+    // jamais plus lent que le chrono actuel. L'objectif, lui, ne change pas.
+    const projected = isDated ? Math.min(projectedTime, currentTime) : projectedTime;
+    const planTarget = isDated && verdict === "irrealiste" ? Math.max(goal.time, Math.round(projected)) : goal.time;
+    if (planTarget !== goal.time) {
+      messages.push(
+        `Ton objectif reste ${formatClock(goal.time)}. ${goal.distance >= 21 ? "La course" : "Le test"} vise ${formatClock(planTarget)}, le temps atteignable à cette date (analyse du ${formatDate(since)}).`,
+      );
+    }
+    if (changed) messages.push(`Tes chronos ont changé depuis l'analyse du ${formatDate(since)}. Refais-la sur la page Course pour mettre à jour ce verdict.`);
     if (speed.samples) {
       const percent = Math.round((speed.factor - 1) * 100);
       if (percent) messages.push(`Tes ${speed.samples} dernières séances sont ${percent > 0 ? "plus rapides" : "plus lentes"} que prévu (${percent > 0 ? "+" : "−"}${Math.abs(percent)} %) : les allures suivantes sont ajustées.`);
     }
     if (!saved) messages.push("Renseigne ton profil pour tenir compte de ton âge.");
-    return { kind: "running", verdict, label: VERDICTS[verdict].label, current: currentTime, estimated: known.estimated, projected: projectedTime, target: goal.time, suggestedDate, messages };
+    return { kind: "running", verdict, label: VERDICTS[verdict].label, current: currentTime, estimated: known.estimated, projected, target: goal.time, planTarget, changed, suggestedDate, messages };
   }
 
   // HYROX : gain réaliste par bloc de 4 semaines selon le chrono actuel.
@@ -442,7 +504,7 @@
   // retenu est le plus prudent des deux.
   function assessHybrid(goal, records) {
     const hyrox = assessHyrox({ date: goal.date, start: goal.start, time: goal.hyroxTime }, records);
-    const running = assessRunning({ date: goal.date, start: goal.start, distance: goal.distance, time: goal.runTime }, records);
+    const running = assessRunning({ date: goal.date, start: goal.start, distance: goal.distance, time: goal.runTime }, records, today());
     // Hybride part d'un vrai chrono HYROX, jamais d'une estimation.
     if (!hyrox || hyrox.estimated || !running) return null;
     const verdict = worst([hyrox.verdict, running.verdict]);
@@ -472,6 +534,7 @@
     clear,
     schedule,
     assess,
+    reassessRunning,
     today,
     addDays,
     parseISODate,

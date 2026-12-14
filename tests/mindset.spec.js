@@ -63,6 +63,7 @@ test.describe("programme Mentalité", () => {
     await validate(page).click();
     const week = page.locator(".mindset-week").first();
     await week.getByText("Valider ma semaine").click();
+    await week.getByRole("button", { name: "Tout est réussi" }).click();
     await week.getByRole("button", { name: "Enregistrer ma semaine" }).click();
     await expect(week.getByText("Modifier ma semaine")).toBeVisible();
     await expect(
