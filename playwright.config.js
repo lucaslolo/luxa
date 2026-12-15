@@ -2,6 +2,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.PORT) || 4173;
+// Même fuseau pour les navigateurs et pour Node, qui calcule les dates des
+// tests (inDays…). Sans cela, un serveur en UTC (GitHub Actions) décale
+// l'heure, et le jour lui-même entre 23 h et minuit UTC.
+const TIMEZONE = "Europe/Paris";
+process.env.TZ = TIMEZONE;
 const BASE_URL = `http://localhost:${PORT}`;
 
 /**
@@ -21,7 +26,7 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     locale: "fr-FR",
-    timezoneId: "Europe/Paris",
+    timezoneId: TIMEZONE,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },

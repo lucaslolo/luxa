@@ -329,6 +329,20 @@ test.describe("Durée, distance et fréquence cardiaque", () => {
     ]);
   });
 
+  test("les tests et le navigateur partagent le même fuseau", async ({
+    page,
+  }) => {
+    await page.goto("/robots.txt");
+    const browser = await page.evaluate(() => [
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      new Date().getTimezoneOffset(),
+    ]);
+    expect(browser).toEqual([
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      new Date().getTimezoneOffset(),
+    ]);
+  });
+
   test("mode séance : début, durée et répétitions de chaque série gardés", async ({
     page,
   }) => {
@@ -738,3 +752,35 @@ test.describe("Zéro répétition", () => {
     });
   });
 });
+
+// Le jour choisi reste celui du membre, où qu'il soit : midi, heure locale,
+// même un jour de changement d'heure ou loin de l'UTC.
+for (const [zone, day, label] of [
+  ["Europe/Paris", "2026-03-29", "29 mars"],
+  ["Europe/Paris", "2026-10-25", "25 oct."],
+  ["America/Los_Angeles", "2026-11-01", "1 nov."],
+  ["Pacific/Kiritimati", "2026-01-01", "1 janv."],
+])
+  test.describe(`Fuseau ${zone}`, () => {
+    test.use({ timezoneId: zone });
+
+    test(`séance faite le ${day} : datée de ce jour, à midi`, async ({
+      page,
+    }) => {
+      await openProgram(page, "running", { ago: 3 });
+      const tracker = await openForm(page);
+      await tracker.getByRole("button", { name: "Tout est réussi" }).click();
+      await tracker.getByText("Date, durée, distance").click();
+      await tracker.getByLabel("Séance faite le").fill(day);
+      await save(tracker);
+      await expect(state(page)).toContainText(`Validée le ${label}`);
+      // Lu dans le navigateur, donc dans le fuseau du membre.
+      const local = await page.evaluate((key) => {
+        const [session] = JSON.parse(localStorage.getItem(key)).sessions;
+        const date = new Date(session.date);
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${date.getHours()}h`;
+      }, LOG);
+      expect(local).toBe(`${day} 12h`);
+    });
+  });
