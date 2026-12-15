@@ -5,11 +5,41 @@
 // navigateur (localStorage), sans compte nécessaire.
 (() => {
   const STORAGE_KEY = "luxa-fit-training-log-v1";
+  // Version du format, écrite dans le journal. Un onglet resté sur une version
+  // du site d'avant cette marque la retire en même temps que les champs qu'il ne
+  // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
+  // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
+  // au lieu de l'effacer.
+  const FORMAT = 2;
+  // Copie de sécurité du journal (js/account.js).
+  const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
   const KINDS = ["strength", "run", "rounds", "time", "check"];
-  const MAX_SESSIONS = 1000;
-  // Ressenti facultatif d'une séance, du plus facile au plus dur (1 à 4).
+  // Ancien ressenti, remplacé par l'effort sur 10 (rpe) : les séances déjà
+  // enregistrées le gardent, et il compte toujours dans les calculs.
   const FEELS = Object.freeze({ facile: 1, prevu: 2, dur: 3, "trop-dur": 4 });
+  // Niveau d'effort d'une séance, de 1 (facile) à 4 (maximal) ; 0 si rien n'est
+  // noté. Sur 10 : 1 à 3 facile, 4 à 7 normal, 8 et 9 très difficile, 10 maximal.
+  function effortLevel({ rpe, feel } = {}) {
+    if (rpe) return rpe <= 3 ? 1 : rpe <= 7 ? 2 : rpe <= 9 ? 3 : 4;
+    return FEELS[feel] ?? 0;
+  }
+  // Records suivis (clés de luxa-fit-performance-v1) : charges en kg, chronos
+  // en secondes, test de 12 minutes en mètres.
+  const RECORD_KEYS = ["bench", "squat", "deadlift", "fiveKm", "tenKm", "halfMarathon", "marathon", "hyrox", "runTest"];
+  // Provenance d'une mesure. Une estimation reste toujours signalée comme telle.
+  const SOURCES = Object.freeze({ test: "Test personnel", laboratoire: "Laboratoire", montre: "Montre", estimation: "Estimation" });
+  // Indicateurs physiologiques et unités réellement mesurées, avec leurs bornes.
+  const THRESHOLD_UNITS = { bpm: [60, 240], "km/h": [3, 30], "min/km": [120, 1200], W: [30, 700] };
+  const VITALS = Object.freeze({
+    sv1: { label: "SV1 · premier seuil ventilatoire", units: THRESHOLD_UNITS },
+    sv2: { label: "SV2 · deuxième seuil ventilatoire", units: THRESHOLD_UNITS },
+    vma: { label: "VMA · vitesse maximale aérobie", units: { "km/h": [5, 30] } },
+    lactate: { label: "Seuil lactique", units: THRESHOLD_UNITS },
+    tempo: { label: "Allure tempo", units: { "min/km": [120, 1200] } },
+    fcmax: { label: "Fréquence cardiaque maximale", units: { bpm: [100, 240] } },
+    fcrepos: { label: "Fréquence cardiaque au repos", units: { bpm: [25, 120] } },
+  });
 
   const isText = (value, max = 160) => typeof value === "string" && value.length > 0 && value.length <= max;
   const positive = (value, max) => {
@@ -23,12 +53,15 @@
 
   // Valeurs chiffrées d'un objectif ou d'un résultat : seules les clés connues
   // sont gardées, et chacune est bornée.
-  function normalizeValues(value) {
+  // `isActual` : résultat réel, où zéro répétition ou zéro tour est un échec à
+  // garder, et non une absence de réponse.
+  function normalizeValues(value, isActual = false) {
     if (!value || typeof value !== "object") return {};
     const out = {};
-    const bounds = { sets: 50, reps: 200, load: 1000, tm: 1000, rir: 10, speed: 40, seconds: 86400, rounds: 50, factor: 2 };
+    const bounds = { sets: 50, reps: 200, load: 1000, tm: 1000, rir: 10, speed: 40, seconds: 86400, rounds: 50, factor: 2, distance: 200, race: 50 };
     Object.entries(bounds).forEach(([key, max]) => {
-      const number = key === "rir" ? nonNegative(value[key], max) : positive(value[key], max);
+      const canBeZero = key === "rir" || (isActual && (key === "reps" || key === "rounds") && typeof value[key] === "number");
+      const number = canBeZero ? nonNegative(value[key], max) : positive(value[key], max);
       if (number !== null) out[key] = number;
     });
     return out;
@@ -37,14 +70,39 @@
   function normalizeItem(value) {
     if (!value || typeof value !== "object") return null;
     if (!isText(value.key, 80) || !isText(value.label) || !KINDS.includes(value.kind)) return null;
+    // Répétitions de chaque série, notées par le mode séance.
+    const setReps = Array.isArray(value.setReps) ? value.setReps : [];
+    const isReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= 200;
     return {
       key: value.key,
       label: value.label,
       kind: value.kind,
       done: value.done === true,
       target: normalizeValues(value.target),
-      actual: normalizeValues(value.actual),
+      actual: normalizeValues(value.actual, true),
+      ...(setReps.length && setReps.length <= 20 && setReps.every(isReps) ? { setReps: [...setReps] } : {}),
     };
+  }
+
+  const isDateTime = (value) => typeof value === "string" && value.length <= 40 && !Number.isNaN(new Date(value).getTime());
+  const integer = (value, min, max) => (Number.isInteger(value) && value >= min && value <= max ? value : null);
+
+  // Données facultatives d'une séance : durée réelle (secondes), distance (km),
+  // fréquence cardiaque (bpm), secondes passées dans chaque zone. `source` :
+  // « mesure » (montre, capteur) ou « estimation ».
+  function normalizeMeasures(value) {
+    if (!value || typeof value !== "object") return null;
+    const zones = Array.isArray(value.zones) && value.zones.length === 5 ? value.zones.map((zone) => integer(zone, 0, 86400)) : [];
+    const out = {
+      seconds: integer(value.seconds, 1, 86400),
+      distance: positive(value.distance, 200),
+      hrAvg: integer(value.hrAvg, 30, 240),
+      hrMax: integer(value.hrMax, 30, 240),
+      zones: zones.length && !zones.includes(null) && zones.some(Boolean) ? zones : null,
+      source: ["mesure", "estimation"].includes(value.source) ? value.source : null,
+    };
+    const known = Object.entries(out).filter(([, entry]) => entry !== null);
+    return known.some(([key]) => key !== "source") ? Object.fromEntries(known) : null;
   }
 
   function normalizeSession(value) {
@@ -57,6 +115,7 @@
     if (Number.isNaN(date.getTime())) return null;
     const items = Array.isArray(value.items) ? value.items.map(normalizeItem).filter(Boolean) : [];
     if (!items.length) return null;
+    const measures = normalizeMeasures(value.measures);
     return {
       id: sessionId(value.program, value.plan, week, day),
       program: value.program,
@@ -67,7 +126,12 @@
       date: date.toISOString(),
       items,
       ...(Object.hasOwn(FEELS, value.feel) ? { feel: value.feel } : {}),
+      // Effort ressenti sur 10, indépendant de la réussite.
+      ...(integer(value.rpe, 1, 10) ? { rpe: value.rpe } : {}),
       ...(value.pain === true ? { pain: true } : {}),
+      ...(measures ? { measures } : {}),
+      // Début réel, si la séance a été lancée en mode séance.
+      ...(isDateTime(value.startedAt) ? { startedAt: value.startedAt } : {}),
       // Nombre de corrections : repère de version pour la synchronisation
       // (js/account.js), jamais affiché. La date reste celle de la séance.
       ...(Number.isInteger(value.rev) && value.rev > 0 && value.rev < 10000 ? { rev: value.rev } : {}),
@@ -182,17 +246,89 @@
     const light = Array.isArray(value.light) ? value.light.filter((entry) => isText(entry, 90)).slice(-30) : [];
     if (light.length) active.light = light;
     if (isText(value.reviewed, 90)) active.reviewed = value.reviewed;
+    const progress = normalizeProgress(value.progress);
+    if (progress) active.progress = progress;
     return active;
   }
 
+  // Force sans objectif daté : kilos ajoutés au 1RM de travail après des blocs
+  // réussis (avec l'accord du membre) et dernier bloc auquel il a répondu.
+  function normalizeProgress(value) {
+    if (!value || typeof value !== "object" || !isText(value.answered, 80)) return null;
+    const lifts = {};
+    ["squat", "bench", "deadlift"].forEach((lift) => {
+      const { kg, at } = value.lifts?.[lift] ?? {};
+      if (positive(kg, 200) && isDateTime(at)) lifts[lift] = { kg, at };
+    });
+    return { answered: value.answered, lifts };
+  }
+
+  // Programme terminé ou abandonné : gardé avec son calendrier, pour savoir
+  // plus tard ce qui était prévu.
+  function normalizePast(value) {
+    const active = normalizeActive(value);
+    if (!active || !PROGRAMS.includes(value.program) || !isISODate(value.until) || !isText(value.id, 120)) return null;
+    return { id: value.id, program: value.program, until: value.until, ...active };
+  }
+
+  // Record daté. `on` : jour de la performance ; `at` : moment où il est
+  // devenu la base des programmes ; `previous` : ancien record (null si aucun).
+  function normalizeRecord(value) {
+    if (!value || typeof value !== "object" || !isText(value.id) || !RECORD_KEYS.includes(value.key)) return null;
+    const amount = value.value === null ? null : positive(value.value, 86400);
+    if ((amount === null && value.value !== null) || !isISODate(value.on) || !isDateTime(value.at)) return null;
+    return {
+      id: value.id,
+      key: value.key,
+      value: amount,
+      previous: positive(value.previous, 86400),
+      on: value.on,
+      at: value.at,
+      source: value.source === "seance" ? "seance" : "saisie",
+      ...(isText(value.session) ? { session: value.session } : {}),
+    };
+  }
+
+  // Indicateur physiologique : une allure est en secondes par km.
+  function normalizeVital(value) {
+    if (!value || typeof value !== "object" || !isText(value.id) || !Object.hasOwn(VITALS, value.kind)) return null;
+    const { units } = VITALS[value.kind];
+    const amount = Number(value.value);
+    if (!Object.hasOwn(units, value.unit) || !Number.isFinite(amount) || amount < units[value.unit][0] || amount > units[value.unit][1]) return null;
+    if (!isISODate(value.on) || !isDateTime(value.at) || !Object.hasOwn(SOURCES, value.source)) return null;
+    return { id: value.id, kind: value.kind, value: amount, unit: value.unit, on: value.on, source: value.source, at: value.at };
+  }
+
+  // Dictionnaire { identifiant: valeur }, sans les entrées invalides.
+  const normalizeMap = (value, isValid) =>
+    Object.fromEntries(Object.entries(value && typeof value === "object" && !Array.isArray(value) ? value : {}).filter(([key, entry]) => isText(key, 300) && isValid(entry)));
+
   // État complet : séances validées, date de départ des blocs sans objectif
   // daté et programmes validés (« programs », absent des anciens journaux :
-  // aucun programme n'est alors validé).
+  // aucun programme n'est alors validé). S'y ajoutent, absents tant qu'ils sont
+  // vides : records datés (records), records refusés (declined : « séance|clé »
+  // -> valeur), séances commencées (open : séance -> début), programmes
+  // terminés (past) et indicateurs physiologiques (vitals).
+  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital };
+  const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime };
+  // Journal déjà lu, gardé tant que son texte n'a pas changé (autre onglet et
+  // synchronisation compris) : il est consulté des centaines de fois par page.
+  let cache = { serialized: undefined, state: null };
   function readState() {
-    const empty = () => ({ sessions: [], starts: {}, programs: {} });
+    const empty = () => ({ sessions: [], starts: {}, programs: {}, records: [], past: [], vitals: [], declined: {}, open: {} });
+    let serialized;
     try {
-      const serialized = localStorage.getItem(STORAGE_KEY);
-      if (serialized === null) return empty();
+      serialized = localStorage.getItem(STORAGE_KEY);
+    } catch (error) {
+      console.warn("Journal d'entraînement inaccessible.", error);
+      return empty();
+    }
+    if (cache.serialized !== serialized) cache = { serialized, state: parseState(serialized, empty()) };
+    return { ...cache.state };
+  }
+  function parseState(serialized, state) {
+    if (serialized === null) return state;
+    try {
       const parsed = JSON.parse(serialized);
       const sessions = Array.isArray(parsed?.sessions) ? parsed.sessions.map(normalizeSession).filter(Boolean) : [];
       const starts = {};
@@ -202,19 +338,36 @@
         const active = normalizeActive(parsed?.programs?.[program]);
         if (active) programs[program] = active;
       });
-      return { sessions, starts, programs };
+      Object.entries(LISTS).forEach(([name, normalize]) => {
+        state[name] = (Array.isArray(parsed?.[name]) ? parsed[name] : []).map(normalize).filter(Boolean);
+      });
+      Object.entries(MAPS).forEach(([name, isValid]) => {
+        state[name] = normalizeMap(parsed?.[name], isValid);
+      });
+      return { ...state, format: Number(parsed?.format) || 0, sessions, starts, programs };
     } catch (error) {
       // Journal illisible : on repart d'un journal vide sans casser la page.
       console.warn("Journal d'entraînement illisible, il est ignoré.", error);
-      return empty();
+      return state;
     }
   }
 
   const readAll = () => readState().sessions;
 
-  function writeState({ sessions, starts, programs }) {
-    const sorted = [...sessions].sort((a, b) => a.date.localeCompare(b.date)).slice(-MAX_SESSIONS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sessions: sorted, starts, programs }));
+  // Aucune séance n'est jamais retirée pour faire de la place : si le stockage
+  // du navigateur est plein, l'écriture échoue et la page l'annonce.
+  function writeState({ sessions, starts, programs, format, ...rest }) {
+    if (format > FORMAT) throw Object.assign(new Error("Une nouvelle version du site est en ligne : recharge la page avant d'enregistrer."), { outdated: true });
+    const sorted = [...sessions].sort((a, b) => a.date.localeCompare(b.date));
+    const extras = Object.entries(rest).filter(([, value]) => Object.keys(value).length);
+    const serialized = JSON.stringify({ format: FORMAT, sessions: sorted, starts, programs, ...Object.fromEntries(extras) });
+    try {
+      localStorage.setItem(STORAGE_KEY, serialized);
+    } catch {
+      // Stockage plein : le journal passe avant sa copie de sécurité.
+      localStorage.removeItem(SAFE_KEY);
+      localStorage.setItem(STORAGE_KEY, serialized);
+    }
   }
 
   // Bloc répété sans date cible (Physique, ou SBD et HYROX sans objectif) :
@@ -338,9 +491,10 @@
     return (settings.nextRank && isISODate(settings.rankFrom) && date >= settings.rankFrom ? settings.nextRank : settings.rank) ?? null;
   }
 
-  // Abandonne le programme en cours. Les séances validées restent dans
-  // l'historique, sauf celles d'un programme validé le jour même (« plan ») :
-  // un nouveau programme créé aujourd'hui aurait le même identifiant.
+  // Abandonne le programme en cours : il rejoint les programmes terminés et
+  // toutes ses séances restent dans l'historique. Un programme validé le jour
+  // même partage son identifiant (« plan ») avec le suivant : ses séances sont
+  // rangées sous un autre identifiant, sans rien changer à leurs résultats.
   function abandon(program, plan) {
     const state = readState();
     const active = state.programs[program];
@@ -349,11 +503,24 @@
     delete programs[program];
     const starts = { ...state.starts };
     delete starts[program];
-    const sameDay = active.since === localISO(new Date());
-    const sessions = sameDay && plan
-      ? state.sessions.filter((entry) => entry.program !== program || entry.plan !== plan)
-      : state.sessions;
-    writeState({ sessions, starts, programs });
+    const until = localISO(new Date());
+    const order = state.past.filter((entry) => entry.program === program && entry.since === active.since).length + 1;
+    let { sessions, open, records, declined } = state;
+    let agenda = active.agenda;
+    if (active.since === until && plan) {
+      const kept = `${plan.slice(0, 70)}~${order}`;
+      const isOurs = (entry) => entry.program === program && entry.plan === plan;
+      sessions = sessions.map((entry) => (isOurs(entry) ? { ...entry, plan: kept, id: sessionId(program, kept, entry.week, entry.day) } : entry));
+      // Débuts, records et refus suivent leur séance.
+      const moved = (id) => (id.startsWith(`${program}|${plan}|`) ? `${program}|${kept}|${id.slice(program.length + plan.length + 2)}` : id);
+      const moveKeys = (map) => Object.fromEntries(Object.entries(map).map(([id, value]) => [moved(id), value]));
+      open = moveKeys(open);
+      declined = moveKeys(declined);
+      records = records.map((entry) => (entry.session ? { ...entry, session: moved(entry.session) } : entry));
+      if (agenda?.plan === plan) agenda = { ...agenda, plan: kept };
+    }
+    const past = [...state.past, { ...active, ...(agenda ? { agenda } : {}), id: `${program}|${active.since}|${order}`, program, until }];
+    writeState({ ...state, sessions, open, records, declined, past, starts, programs });
     emit({ program, active: false });
     return true;
   }
@@ -369,7 +536,9 @@
     const state = readState();
     const sessions = state.sessions.filter((entry) => entry.id !== normalized.id);
     sessions.push(normalized);
-    writeState({ ...state, sessions });
+    const open = { ...state.open };
+    delete open[normalized.id];
+    writeState({ ...state, sessions, open });
     emit({ program: normalized.program, id: normalized.id });
     return normalized;
   }
@@ -382,6 +551,99 @@
     writeState({ ...state, sessions: kept });
     emit({ program, id });
     return true;
+  }
+
+  // ---- Séance commencée ------------------------------------------------------
+  // Le mode séance note le début : une séance jamais enregistrée reste ainsi
+  // « commencée ». Sans événement : le programme ne change pas.
+  function markStarted(program, plan, week, day) {
+    const id = sessionId(program, plan, week, day);
+    const state = readState();
+    if (state.open[id] || state.sessions.some((entry) => entry.id === id)) return;
+    try {
+      writeState({ ...state, open: { ...state.open, [id]: new Date().toISOString() } });
+    } catch (error) {
+      console.warn("Début de séance non enregistré.", error);
+    }
+  }
+  const startedAt = (program, plan, week, day) => readState().open[sessionId(program, plan, week, day)] ?? null;
+  // Statut d'une séance du plan : prevue, commencee, puis le verdict de la
+  // séance terminée (reussie, partielle, ratee) ou absente si rien n'a été fait.
+  function sessionStatus(program, plan, week, day) {
+    const session = get(program, plan, week, day);
+    if (session) return sessionVerdict(session);
+    return startedAt(program, plan, week, day) ? "commencee" : "prevue";
+  }
+
+  // ---- Records datés ---------------------------------------------------------
+  // Ajoute des records au registre (jamais modifié ensuite). Un record tiré
+  // d'une séance garde le même identifiant sur tous les appareils : accepté
+  // deux fois, il n'est compté qu'une fois.
+  function addRecords(entries) {
+    const at = new Date().toISOString();
+    const added = entries
+      .map((entry) => normalizeRecord({ on: localISO(new Date()), ...entry, at, id: entry.session ? `${entry.session}|${entry.key}|${entry.value}` : `${entry.key}|${at}` }))
+      .filter(Boolean);
+    if (!added.length) return;
+    const state = readState();
+    const ids = new Set(added.map(({ id }) => id));
+    writeState({ ...state, records: [...state.records.filter(({ id }) => !ids.has(id)), ...added] });
+    emit({ records: true });
+  }
+  const records = (key) => readState().records.filter((entry) => !key || entry.key === key).sort((a, b) => a.at.localeCompare(b.at));
+  const lastRecord = (keys) => readState().records.reduce((last, entry) => (keys.includes(entry.key) && (!last || entry.at > last.at) ? entry : last), null);
+  // Le membre ne veut pas de ce record : la question ne revient pas, sauf si la
+  // séance est corrigée avec une meilleure valeur.
+  const declinedRecord = (session, key) => readState().declined[`${session}|${key}`] ?? null;
+  function declineRecord(session, key, value) {
+    const state = readState();
+    writeState({ ...state, declined: { ...state.declined, [`${session}|${key}`]: value } });
+    emit({ records: true });
+  }
+
+  // ---- Progression de la Force sans objectif daté ------------------------------
+  // Kilos acceptés depuis le dernier record du mouvement : un nouveau record
+  // les remplace.
+  function progressOf(program, lift) {
+    const entry = readState().programs[program]?.progress?.lifts[lift];
+    return entry && entry.at > (lastRecord([lift])?.at ?? "") ? entry : null;
+  }
+  // Réponse à un bloc réussi : `steps` donne les kilos ajoutés par mouvement
+  // ({} : les charges sont gardées).
+  function answerProgress(program, plan, steps) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const at = new Date().toISOString();
+    const known = { ...active.progress?.lifts };
+    Object.entries(steps).forEach(([lift, kilos]) => {
+      known[lift] = { kg: (progressOf(program, lift)?.kg ?? 0) + kilos, at };
+    });
+    writeState({ ...state, programs: { ...state.programs, [program]: { ...active, progress: { answered: plan, lifts: known } } } });
+    emit({ program });
+    return true;
+  }
+
+  // ---- Indicateurs physiologiques ----------------------------------------------
+  // Chaque mesure s'ajoute aux précédentes.
+  const vitals = (kind) =>
+    readState()
+      .vitals.filter((entry) => !kind || entry.kind === kind)
+      .sort((a, b) => a.on.localeCompare(b.on) || a.at.localeCompare(b.at));
+  function addVital(entry) {
+    const at = new Date().toISOString();
+    const vital = normalizeVital({ ...entry, at, id: `${entry.kind}|${at}` });
+    if (!vital) return null;
+    const state = readState();
+    writeState({ ...state, vitals: [...state.vitals, vital] });
+    emit({ vitals: true });
+    return vital;
+  }
+  // Retire une mesure saisie par erreur, à la demande du membre.
+  function removeVital(id) {
+    const state = readState();
+    writeState({ ...state, vitals: state.vitals.filter((entry) => entry.id !== id) });
+    emit({ vitals: true });
   }
 
   function get(program, plan, week, day) {
@@ -401,7 +663,7 @@
     list(program, plan).forEach((session) => {
       session.items
         .filter((item) => item.key === key)
-        .forEach((item) => out.push({ ...item, week: session.week, day: session.day, date: session.date, feel: session.feel, pain: session.pain }));
+        .forEach((item) => out.push({ ...item, week: session.week, day: session.day, date: session.date, feel: session.feel, rpe: session.rpe, pain: session.pain, verdict: sessionVerdict(session) }));
     });
     return out;
   }
@@ -424,7 +686,10 @@
   // Rapport réalisé / prévu d'un exercice de force : 1 si la séance est
   // réussie comme prévu, moins de 1 si des répétitions ou de la charge ont
   // manqué. Une réussite pousse légèrement vers le haut (+1 %), un peu plus si
-  // elle était facile ; jamais après une séance dure ou douloureuse.
+  // elle était facile ; jamais après une séance dure ou douloureuse. Effort de
+  // 8 : hausse prudente (+0,5 %). 9 ou 10 sur une séance réussie : la charge est
+  // gardée, sans baisser, car l'effort n'est pas un échec.
+  const rpeRatio = (rpe) => (rpe <= 3 ? 1.02 : rpe <= 7 ? 1.01 : rpe === 8 ? 1.005 : 1);
   const DONE_RATIOS = { facile: 1.02, prevu: 1.01, dur: 1, "trop-dur": 0.97 };
   function strengthRatio(item) {
     if (item.kind !== "strength") return null;
@@ -433,11 +698,12 @@
     if (item.done) {
       // Réussi plus lourd que prévu (mode séance) : la charge suit.
       const heavier = actual.load && target.load ? Math.max(1, actual.load / target.load) : 1;
-      const ratio = (DONE_RATIOS[item.feel] ?? 1.01) * heavier;
-      return item.pain ? Math.min(1, ratio) : ratio;
+      return (item.rpe ? rpeRatio(item.rpe) : (DONE_RATIOS[item.feel] ?? 1.01)) * heavier;
     }
     const load = actual.load || target.load;
     const reps = actual.reps;
+    // Aucune répétition : la plus forte baisse prévue pour une séance.
+    if (reps === 0) return 0.9;
     if (!reps) return null;
     if (!target.load || !load) return Math.max(0.5, reps / target.reps);
     const planned = estimateOneRepMax(target.load, target.reps, target.rir || 0);
@@ -457,31 +723,47 @@
   function feltSpeedRatio(item, session) {
     const ratio = speedRatio(item);
     if (ratio === null) return null;
-    if (session.feel === "trop-dur") return Math.min(1, ratio) * 0.98;
-    if (session.feel === "dur" || session.pain) return Math.min(1, ratio);
-    return session.feel === "facile" ? ratio * 1.01 : ratio;
+    const level = effortLevel(session);
+    if (level === 4 && !session.rpe) return Math.min(1, ratio) * 0.98;
+    if (level >= 3 || session.pain) return Math.min(1, ratio);
+    return level === 1 ? ratio * 1.01 : ratio;
   }
 
   const average = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+  // Moment où la base d'un calcul a changé (nouveau record, hausse acceptée) :
+  // elle contient déjà les progrès des séances d'avant, qui ne comptent plus.
+  const BASED_ON_RECORDS = ["sbd", "hyrox", "hybrid"];
+  const baseSince = (keys) => lastRecord(keys)?.at ?? "";
+
   // Ajustement des charges d'un exercice à partir des 3 dernières séances.
   // Renvoie { factor, samples, lastFailed, failStreak, last }.
+  // Échec, douleur, effort de 9 ou 10, ou séance partielle de Force : la charge
+  // ne monte pas après cette séance, même si un ancien échec sort de la moyenne.
   function strengthAdjustment(program, key, plan) {
     // Un exercice passé (mode séance) n'est ni réussi ni manqué.
-    const history = itemHistory(program, key, plan).filter((item) => item.kind === "strength" && (item.done || item.actual.reps !== undefined));
+    const since = BASED_ON_RECORDS.includes(program) ? [baseSince([key]), progressOf(program, key)?.at ?? ""].sort()[1] : "";
+    const history = itemHistory(program, key, plan).filter((item) => item.kind === "strength" && item.date > since && (item.done || item.actual.reps !== undefined));
     // Seule une baisse se reporte : les hausses repartent du programme, qui
     // prévoit déjà sa propre progression.
-    const ratios = history
-      .map((item) => [strengthRatio(item), Math.min(1, appliedFactor(item))])
-      .flatMap(([ratio, applied]) => (ratio === null ? [] : [ratio * applied]));
-    const recent = ratios.slice(-3);
+    const isBlocked = (item) => !item.done || item.pain || item.rpe >= 9 || (program === "sbd" && item.verdict !== "reussie");
+    const ratios = [];
+    let factor = 1;
+    history.forEach((item) => {
+      const ratio = strengthRatio(item);
+      if (ratio === null) return;
+      const blocked = isBlocked(item);
+      ratios.push((blocked ? Math.min(1, ratio) : ratio) * Math.min(1, appliedFactor(item)));
+      const next = clamp(average(ratios.slice(-3)), 0.9, 1.05);
+      factor = blocked ? Math.min(factor, next) : next;
+    });
     let failStreak = 0;
     for (let index = history.length - 1; index >= 0 && !history[index].done; index -= 1) failStreak += 1;
     const last = history[history.length - 1] || null;
     return {
-      factor: recent.length ? clamp(average(recent), 0.9, 1.05) : 1,
-      samples: recent.length,
+      factor,
+      samples: Math.min(3, ratios.length),
       lastFailed: Boolean(last && !last.done),
       failStreak,
       last,
@@ -490,10 +772,12 @@
 
   // Ajustement des allures (facteur appliqué à la vitesse prévue). Les
   // footings faciles (clé terminée par « -easy ») ne servent pas de repère :
-  // les courir lentement est voulu.
-  function speedAdjustment(program, plan) {
+  // les courir lentement est voulu. `keys` : records d'où partent les allures.
+  function speedAdjustment(program, plan, keys = []) {
+    const since = baseSince(keys);
     const ratios = [];
     list(program, plan).forEach((session) => {
+      if (session.date <= since) return;
       session.items.forEach((item) => {
         if (item.key.endsWith("-easy")) return;
         const ratio = feltSpeedRatio(item, session);
@@ -506,15 +790,17 @@
   }
 
   // Ajustement d'un temps cible (station HYROX) : > 1 si tu as été plus lent.
+  // Les temps cibles partent du chrono HYROX.
   function timeAdjustment(program, key) {
+    const since = baseSince(["hyrox"]);
     const ratios = itemHistory(program, key)
-      .filter((item) => item.kind === "time" && item.target.seconds)
+      .filter((item) => item.kind === "time" && item.target.seconds && item.date > since)
       .map((item) => {
         // Comme pour les charges, seul un temps allongé se reporte.
         const applied = Math.max(1, appliedFactor(item));
         if (item.actual.seconds) return (item.actual.seconds / item.target.seconds) * applied;
         if (!item.done) return null;
-        return (FEELS[item.feel] >= 3 || item.pain ? 1 : 0.99) * applied;
+        return (effortLevel(item) >= 3 || item.pain ? 1 : 0.99) * applied;
       })
       .filter((value) => value !== null)
       .slice(-3);
@@ -633,10 +919,11 @@
       .sort((a, b) => a.date.localeCompare(b.date));
   }
 
-  // Meilleur 1RM estimé récent (8 dernières semaines).
+  // Meilleur 1RM estimé récent (8 dernières semaines), depuis le dernier record.
   function recentOneRepMax(liftKey, now = new Date()) {
     const since = now.getTime() - 56 * 86400000;
-    const recent = oneRepMaxHistory(liftKey).filter((entry) => new Date(entry.date).getTime() >= since);
+    const base = baseSince([liftKey]);
+    const recent = oneRepMaxHistory(liftKey).filter((entry) => entry.date > base && new Date(entry.date).getTime() >= since);
     return recent.length ? Math.max(...recent.map((entry) => entry.value)) : null;
   }
 
@@ -646,12 +933,30 @@
 
   window.LuxaTrainingLog = Object.freeze({
     STORAGE_KEY,
+    SAFE_KEY,
+    FORMAT,
     PROGRAMS,
     FEELS,
+    VITALS,
+    SOURCES,
+    effortLevel,
     record,
     remove,
     get,
     list,
+    markStarted,
+    startedAt,
+    sessionStatus,
+    addRecords,
+    records,
+    lastRecord,
+    declinedRecord,
+    declineRecord,
+    progressOf,
+    answerProgress,
+    vitals,
+    addVital,
+    removeVital,
     itemHistory,
     estimateOneRepMax,
     strengthAdjustment,

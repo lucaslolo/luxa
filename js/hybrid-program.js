@@ -741,7 +741,7 @@
         }),
       };
     }
-    const speed = Log.speedAdjustment("hybrid");
+    const speed = Log.speedAdjustment("hybrid", undefined, [...Goals.runBaseKeys([goal.distance], savedRecords()), "hyrox"]);
     function pacesFor(weekIndex) {
       const targets = targetsFor(weekIndex);
       const value = targets.vdot;

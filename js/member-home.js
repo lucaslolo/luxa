@@ -302,7 +302,7 @@
       ["Semaine en cours", `${figures.week} / ${place.counts[place.current]}`, "séances"],
       ["Régularité", figures.adherence === null ? "—" : percent(figures.adherence), figures.adherence === null ? "dès la semaine 2" : "des séances prévues"],
       ["Objectifs atteints", figures.success === null ? "—" : percent(figures.success), "sur ce plan"],
-      ["Ressenti moyen", figures.feel === null ? "—" : Coach.feelName(figures.feel), figures.felt ? `sur ${plural(figures.felt, "séance")}` : "à noter après la séance"],
+      ["Effort moyen", Coach.effortText(figures) ?? "—", figures.felt ? `sur ${plural(figures.felt, "séance")}` : "à noter après la séance"],
     ].forEach(([term, value, note]) => {
       const tile = el("div", "coach-stat");
       const data = el("dd", "", value);

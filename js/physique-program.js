@@ -361,7 +361,7 @@
     if (failStreak >= 2) return { last, load: roundLoad(last * 0.925) };
     let earned = false;
     for (const entry of [...history].reverse()) {
-      if (!entry.done || entry.pain || Log.FEELS[entry.feel] >= 3 || (entry.actual.load && entry.actual.load !== last)) break;
+      if (!entry.done || entry.pain || Log.effortLevel(entry) >= 3 || (entry.actual.load && entry.actual.load !== last)) break;
       if (entry.actual.load && entry.target.reps >= base.high) {
         earned = true;
         break;
@@ -398,7 +398,7 @@
       };
     }
     if (last.done && last.pain) return { values, note: "Douleur signalée la dernière fois : garde ou baisse la charge, et change d'exercice si elle revient." };
-    if (last.done && Log.FEELS[last.feel] >= 3) return { values, note: "Dernière séance dure : garde la même charge." };
+    if (last.done && Log.effortLevel(last) >= 3) return { values, note: "Dernière séance dure : garde la même charge." };
     if (suggestion) {
       const { last: known, load } = suggestion;
       return { values, note: load > known ? `Haut de fourchette réussi${at} : passe à ${formatKg(load)}.` : `Dernière charge : ${formatKg(known)}.` };

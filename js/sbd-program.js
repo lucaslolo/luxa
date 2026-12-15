@@ -78,7 +78,7 @@
         { phase: "Accumulation", accessorySets: 2, guidance: "Technique propre avant tout : chaque série doit ressembler à la première." },
         { phase: "Progression", accessorySets: 3, guidance: "Les charges montent : garde les mêmes trajectoires de barre." },
         { phase: "Intensification", accessorySets: 3, guidance: "Semaine la plus lourde : repose-toi 3 min entre les séries lourdes." },
-        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Volume divisé par deux pour assimiler le bloc. Teste ensuite un nouveau 1RM ou relance le bloc avec des 1RM à +2,5 kg." },
+        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Volume divisé par deux pour assimiler le bloc. Si tout le bloc est réussi sans effort excessif, une hausse te sera proposée ensuite." },
       ],
     },
     expert: {
@@ -114,7 +114,7 @@
         { phase: "Accumulation", accessorySets: 3, guidance: "Volume élevé, intensité modérée : construis la base du bloc." },
         { phase: "Progression", accessorySets: 3, guidance: "Les charges montent et le volume se stabilise." },
         { phase: "Intensification", accessorySets: 2, guidance: "Séries courtes et lourdes : moins d'accessoires pour garder de la fraîcheur." },
-        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Décharge, puis test des 1RM ou nouveau bloc avec des 1RM à +2,5 à 5 kg." },
+        { phase: "Décharge", accessorySets: 1, deload: true, guidance: "Décharge pour assimiler le bloc. S'il est entièrement réussi sans effort excessif, une hausse te sera proposée ensuite." },
       ],
     },
   };
@@ -173,7 +173,7 @@
   }
 
   function formatWeight(weight) {
-    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(weight);
+    return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(weight);
   }
 
   function createTextElement(tagName, className, text) {
@@ -387,9 +387,12 @@
     const liftPlan = {};
     Object.keys(lifts).forEach((key) => {
       const assessed = assessment?.lifts.find((lift) => lift.key === key);
-      const start = assessed ? assessed.current : free ? 0 : maxes[key];
+      const start = assessed ? assessed.current : free ? 0 : maxes[key] + (goal ? 0 : (Log.progressOf("sbd", key)?.kg ?? 0));
       const end = assessed ? Math.max(start, assessed.planTarget) : start;
-      const adjustment = Log ? Log.strengthAdjustment("sbd", key) : { factor: 1, samples: 0 };
+      const adjusted = Log ? Log.strengthAdjustment("sbd", key) : { factor: 1, samples: 0 };
+      // Départ déjà relevé d'après les séances : elles n'ajoutent rien de plus.
+      const counted = assessed && assessed.current > assessed.declared;
+      const adjustment = counted ? { ...adjusted, factor: Math.min(1, adjusted.factor) } : adjusted;
       liftPlan[key] = { start, end, adjustment, attempt: assessed ? assessed.planTarget : null };
     });
     const oneRepMaxFor = (key, week, weekIndex) => {
@@ -429,6 +432,16 @@
           "p",
           "program-adapt-summary",
           `Charges adaptées à tes dernières séances validées : ${adjustments.join(", ")}, à partir de la semaine ${cycle.current + 1}.`,
+        ),
+      );
+    }
+    const raised = goal || free ? [] : Object.keys(lifts).filter((key) => !mainLifts[key].substitute && Log.progressOf("sbd", key));
+    if (raised.length) {
+      heading.append(
+        createTextElement(
+          "p",
+          "program-adapt-summary",
+          `Charges de travail augmentées après tes blocs réussis : ${raised.map((key) => `${lifts[key].label.toLowerCase()} ${formatWeight(liftPlan[key].start)} kg`).join(", ")}. Ton record, lui, ne change pas.`,
         ),
       );
     }
@@ -659,6 +672,8 @@
 
     results.append(weekGrid);
     const weekCount = (index) => planned.filter((session) => session.week === index).length;
+    const progress = goal || free ? null : progressBox(level, mainLifts, liftPlan, cycle, active);
+    if (progress) heading.before(progress);
     heading.before(
       Coach.render({
         program: "sbd",
@@ -684,6 +699,74 @@
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
     results.hidden = false;
+  }
+
+  // ---- Progression sans objectif daté ------------------------------------------
+  // Un bloc est réussi pour un mouvement si ses séances des 3 semaines chargées
+  // ont été faites (une absence au plus), toutes réussies, sans douleur ni
+  // semaine allégée. La séance la plus dure décide ensuite de la hausse : 7 au
+  // plus, normale ; 8 (ou l'ancien « dur »), prudente ; 9 ou 10, aucune.
+  const PROGRESS_KG = 2.5;
+  const PRUDENT_KG = 1.25;
+  const LOADED_WEEKS = 3;
+  // Kilos proposés pour un mouvement après le bloc `plan` (0 : aucune hausse).
+  function progressStep(key, level, plan, active) {
+    const planned = LOADED_WEEKS * level.sessions.filter((session) => session.exercises.some(({ lift }) => lift === key)).length;
+    const done = Log.list("sbd", plan).filter((session) => session.week < LOADED_WEEKS && Log.isPerformed(session) && session.items.some((item) => item.key === key));
+    if (!planned || done.length < planned - 1) return 0;
+    if ([0, 1, 2].some((week) => Log.isLight(active, plan, week))) return 0;
+    if (done.some((session) => Log.sessionVerdict(session) !== "reussie" || session.pain || session.rpe >= 9 || Log.effortLevel(session) === 4)) return 0;
+    return done.some((session) => Log.effortLevel(session) === 3) ? PRUDENT_KG : PROGRESS_KG;
+  }
+  // Proposée au début du bloc suivant. null si rien ne la justifie ou si le
+  // membre a déjà répondu.
+  function progressBox(level, mainLifts, liftPlan, cycle, active) {
+    if (!active || !cycle.index) return null;
+    const plan = cycle.plan.replace(/-\d+$/, `-${cycle.index - 1}`);
+    if (active.progress?.answered === plan) return null;
+    const known = Object.keys(lifts).filter((key) => !mainLifts[key].substitute);
+    const steps = Object.fromEntries(known.map((key) => [key, progressStep(key, level, plan, active)]).filter(([, kilos]) => kilos));
+    if (!Object.keys(steps).length) return null;
+    const box = document.createElement("section");
+    box.className = "coach-box";
+    const title = createTextElement("h3", "coach-box-title", "Bloc réussi");
+    title.id = "sbd-progress-title";
+    box.setAttribute("aria-labelledby", title.id);
+    const list = document.createElement("ul");
+    list.className = "coach-box-list";
+    Object.entries(steps).forEach(([key, kilos]) => {
+      const { start } = liftPlan[key];
+      const prudent = kilos === PRUDENT_KG ? " (hausse prudente : une séance à 8/10 d'effort)" : "";
+      list.append(createTextElement("li", "", `${lifts[key].label} : ${formatWeight(start)} → ${formatWeight(start + kilos)} kg${prudent}`));
+    });
+    const kept = known.filter((key) => !steps[key]);
+    const action = (className, text, chosen, message) => {
+      const node = createTextElement("button", className, text);
+      node.type = "button";
+      node.addEventListener("click", () => {
+        Log.answerProgress("sbd", plan, chosen);
+        Tracker.announce(message);
+        // Le programme vient d'être recalculé : le focus va à son titre.
+        const heading = results.querySelector(".coach-box-title, h3");
+        if (heading) heading.tabIndex = -1;
+        heading?.focus();
+      });
+      return node;
+    };
+    const actions = document.createElement("div");
+    actions.className = "struggle-box-actions";
+    actions.append(
+      action("btn btn-primary", "Accepter la hausse", steps, "Charges de travail augmentées. Ton record ne change pas."),
+      action("btn btn-outline", "Garder mes charges", {}, "Charges gardées."),
+    );
+    box.append(
+      title,
+      createTextElement("p", "", "Tes séances du dernier bloc sont réussies sur ces mouvements. Veux-tu augmenter la base de calcul de tes charges ?"),
+      list,
+      ...(kept.length ? [createTextElement("p", "", `${kept.map((key) => lifts[key].label).join(" et ")} : charges gardées (séances manquées ou partielles, effort trop élevé ou douleur).`)] : []),
+      actions,
+    );
+    return box;
   }
 
   function applyProfileDefaults() {

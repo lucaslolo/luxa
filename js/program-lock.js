@@ -23,8 +23,8 @@
   // config.program       : "physique" | "sbd" | "running" | "hyrox"
   // config.bar           : conteneur du bandeau « programme validé »
   // config.questionnaire : éléments masqués tant que le programme est validé
-  // config.plan()        : identifiant du plan affiché (séances à retirer si
-  //                        le programme est abandonné le jour même)
+  // config.plan()        : identifiant du plan affiché (ses séances sont
+  //                        renommées si le programme est abandonné le jour même)
   // config.onAbandon()   : nettoyage propre au programme (objectif, affichage)
   // config.checklist     : étapes « avant de créer ton programme », affichées
   //                        tant qu'aucun programme n'est validé :
@@ -109,14 +109,10 @@
       confirm.hidden = true;
       confirm.setAttribute("role", "group");
       confirm.setAttribute("aria-label", "Confirmer l'abandon du programme");
-      // Validé aujourd'hui : ses séances sont retirées (LuxaTrainingLog.abandon).
-      const sameDay = active.since === new Intl.DateTimeFormat("fr-CA").format(new Date());
       const question = el(
         "p",
         "",
-        sameDay
-          ? "Abandonner ce programme ? Il date d'aujourd'hui : les séances que tu y as validées seront retirées. Tu pourras refaire le questionnaire."
-          : "Abandonner ce programme ? Les séances déjà validées restent dans ton historique, et tu pourras refaire le questionnaire.",
+        "Abandonner ce programme ? Les séances déjà validées restent dans ton historique, et tu pourras refaire le questionnaire.",
       );
       const yes = el("button", "btn btn-primary", "Oui, abandonner");
       yes.type = "button";

@@ -30,7 +30,12 @@
     log: "luxa-fit-training-log-v1",
     nutrition: "luxa-fit-nutrition-v1",
     meta: "luxa-fit-sync-meta-v1",
+    // Copie du journal, pour réparer l'écriture d'un onglet resté sur une
+    // ancienne version du site.
+    safe: "luxa-fit-training-safe-v1",
   };
+  // Même valeur que FORMAT dans js/training-log.js.
+  const LOG_FORMAT = 2;
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
   // (objectifs, journal) et 20261209000000_nutrition.sql (nutrition).
   const EXTRA_TABLES = { goals: "training_goals", log: "training_log", nutrition: "nutrition" };
@@ -89,6 +94,7 @@
     // La base ne garde pas l'ordre des clés : même contenu = rien à prévenir.
     if (same(readJson(key), value)) return;
     localStorage.setItem(key, serialized);
+    if (key === KEYS.log) saveSafeLog();
     window.dispatchEvent(
       new StorageEvent("storage", { key, oldValue: previous, newValue: serialized, storageArea: localStorage }),
     );
@@ -142,6 +148,7 @@
     pending.clear();
     const kept = keepUnsynced ? unsyncedKinds().map((kind) => KEYS[kind]) : [];
     if (kept.length) kept.push(KEYS.meta);
+    if (kept.includes(KEYS.log)) kept.push(KEYS.safe);
     Object.values(KEYS).filter((key) => !kept.includes(key)).forEach((key) => {
       try {
         localStorage.removeItem(key);
@@ -187,12 +194,78 @@
   // Version d'une séance : sa date, et son nombre de corrections (`rev`).
   const sessionVersion = ({ date, rev }) => (rev ? `${date}#${rev}` : date);
   const isNewer = (a, b) => (a.date === b.date ? (a.rev ?? 0) > (b.rev ?? 0) : a.date > b.date);
+  // Listes du journal dont chaque entrée ne change jamais : records datés,
+  // programmes terminés et indicateurs physiologiques.
+  const LOG_LISTS = ["records", "past", "vitals"];
+  const LOG_MAPS = ["declined", "open"];
+  // Réunit deux listes : une entrée absente d'un côté mais déjà synchronisée y
+  // a été retirée.
+  function mergeList(base, local, remote) {
+    const [mine, theirs] = [byKey(local, "id"), byKey(remote, "id")];
+    const known = new Set(Array.isArray(base) ? base : []);
+    return Object.keys({ ...theirs, ...mine }).flatMap((id) => {
+      if (mine[id] && theirs[id]) return [mine[id]];
+      return known.has(id) ? [] : [mine[id] || theirs[id]];
+    });
+  }
   // Du journal, la base ne garde que la version de chaque séance (place limitée).
   const logBase = (data) => ({
+    ...Object.fromEntries(LOG_LISTS.map((name) => [name, Object.keys(byKey(data?.[name], "id"))])),
+    ...Object.fromEntries(LOG_MAPS.map((name) => [name, data?.[name] || {}])),
     sessions: Object.fromEntries(Object.entries(byKey(data?.sessions, "id")).map(([id, session]) => [id, sessionVersion(session)])),
     starts: data?.starts || {},
     programs: withoutAgenda(data?.programs),
   });
+  // ---- Onglets restés sur une ancienne version du site ------------------------
+  // Leur code réécrit tout le journal sans la marque de format et sans les
+  // champs qu'il ne connaît pas. `target`, écrit ainsi, les reprend de
+  // `source`, qui a la marque. Ce que l'ancien onglet a ajouté ou corrigé est
+  // gardé ; un champ absent n'y vaut jamais une suppression.
+  function restoreLog(target, source) {
+    if (!isPlain(target) || !isPlain(source) || target.format || !source.format) return target;
+    const known = byKey(source.sessions, "id");
+    const sessions = (Array.isArray(target.sessions) ? target.sessions : []).map((session) => {
+      const full = known[session?.id];
+      if (!full) return session;
+      if (sessionVersion(full) === sessionVersion(session)) return full;
+      const { rpe, measures, startedAt } = full;
+      return { ...JSON.parse(JSON.stringify({ rpe, measures, startedAt })), ...session };
+    });
+    const programs = Object.fromEntries(
+      Object.entries(isPlain(target.programs) ? target.programs : {}).map(([name, program]) => {
+        const full = source.programs?.[name];
+        return [name, full?.progress && full.since === program?.since ? { progress: full.progress, ...program } : program];
+      }),
+    );
+    const extras = [
+      ...LOG_LISTS.map((name) => [name, mergeList([], target[name], source[name])]),
+      ...LOG_MAPS.map((name) => [name, { ...source[name], ...target[name] }]),
+    ].filter(([, value]) => Object.keys(value).length);
+    return { ...target, format: source.format, sessions, programs, ...Object.fromEntries(extras) };
+  }
+  // Copie de sécurité, mise à jour à chaque écriture du journal par le site à
+  // jour. Sans place dans le navigateur, on s'en passe : le journal suffit.
+  function saveSafeLog() {
+    const data = readJson(KEYS.log);
+    const owner = readJson(KEYS.meta)?.owner;
+    if (!owner || !data?.format) return;
+    try {
+      localStorage.setItem(KEYS.safe, JSON.stringify({ owner, data }));
+    } catch {
+      localStorage.removeItem(KEYS.safe);
+    }
+  }
+  // Répare le journal de cet appareil s'il a été réécrit par un ancien onglet.
+  function repairLog() {
+    const safe = readJson(KEYS.safe);
+    const local = readJson(KEYS.log);
+    if (!safe || !local || local.format || safe.owner !== readJson(KEYS.meta)?.owner) return;
+    const repaired = restoreLog(local, safe.data);
+    if (repaired === local) return;
+    writeLocal(KEYS.log, repaired);
+    schedule("log");
+  }
+
   function mergeLog(base, local, remote) {
     const before = base?.sessions || {};
     const mine = byKey(local.sessions, "id");
@@ -205,7 +278,13 @@
       return sessionVersion(a || b) === before[id] ? [] : [a || b];
     });
     const programs = mergeKeys(base?.programs, withoutAgenda(local.programs), withoutAgenda(remote.programs));
+    const extras = [
+      ...LOG_LISTS.map((name) => [name, mergeList(base?.[name], local[name], remote[name])]),
+      ...LOG_MAPS.map((name) => [name, mergeKeys(base?.[name], local[name], remote[name])]),
+    ].filter(([, value]) => Object.keys(value).length);
     return {
+      ...Object.fromEntries(extras),
+      ...(local.format || remote.format ? { format: Math.max(local.format || 0, remote.format || 0) } : {}),
       sessions: byDate(sessions),
       starts: mergeKeys(base?.starts, local.starts, remote.starts),
       programs: Object.fromEntries(
@@ -388,9 +467,26 @@
     // Déconnexion ou changement de compte pendant la requête.
     if (state.user?.id !== id) return;
     if (kind === "profile") state.displayName = row?.display_name || "";
-    const local = readJson(KEYS[kind]);
-    const remote =
+    if (kind === "log") repairLog();
+    let local = readJson(KEYS[kind]);
+    let remote =
       kind === "profile" ? rowToProfile(row) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
+    if (kind === "log" && remote) {
+      // Compte écrit par une version plus récente du site : ne rien écraser.
+      if (remote.format > LOG_FORMAT) throw new Error("une nouvelle version du site est en ligne, recharge la page");
+      // Compte ou appareil réécrit par un ancien onglet : l'autre le complète.
+      const restored = restoreLog(remote, local);
+      const completed = restoreLog(local, remote);
+      if (completed !== local) {
+        writeLocal(KEYS.log, completed);
+        local = completed;
+      }
+      if (restored !== remote) {
+        remote = restored;
+        // Le compte doit retrouver ces champs, même sans modification ici.
+        if (!isDirty(kind)) updateMeta((entry) => (entry.dirty[kind] = true));
+      }
+    }
     const meta = readJson(KEYS.meta) || {};
     const known = meta.synced?.[kind];
     let data = local;
@@ -550,7 +646,14 @@
   window.addEventListener("luxafit:performancechange", () => schedule("performance"));
   window.addEventListener("luxafit:hyroxchange", () => schedule("hyrox"));
   window.addEventListener("luxafit:goalchange", () => schedule("goals"));
-  window.addEventListener("luxafit:trainingchange", () => schedule("log"));
+  window.addEventListener("luxafit:trainingchange", () => {
+    saveSafeLog();
+    schedule("log");
+  });
+  // Un ancien onglet de cet appareil vient d'écrire le journal.
+  window.addEventListener("storage", (event) => {
+    if (event.key === KEYS.log && event.isTrusted) repairLog();
+  });
   window.addEventListener("luxafit:nutritionchange", () => schedule("nutrition"));
   // Réseau revenu : on envoie ce qui attendait.
   window.addEventListener("online", () => {
@@ -569,6 +672,8 @@
     if (left) wipeLocal({ keepUnsynced: !leaving });
     if (user && changed) claimDevice(user.id);
     if (!user) Object.assign(state, { displayName: "", error: "", unsynced: [] });
+    // Déconnexion faite depuis un ancien onglet, qui ne connaît pas la copie.
+    if (!user && !readJson(KEYS.meta)?.owner) localStorage.removeItem(KEYS.safe);
     state.ready = true;
     emit();
     if (user && changed) await runSync();
@@ -718,6 +823,8 @@
   window.addEventListener("luxafit:accountchange", renderHeader);
 
   window.LuxaAccount = Object.freeze(api);
+  // Avant que les pages ne lisent le journal.
+  repairLog();
   renderHeader();
   init();
 })();

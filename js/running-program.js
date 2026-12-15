@@ -848,7 +848,7 @@
       : { plan: "libre", current: 0 };
     lastRender = { settings, plan: cycle.plan };
     activePlan = { active: Log.activeProgram("running"), plan: cycle.plan, start: cycle.start ?? null };
-    const speed = Log ? Log.speedAdjustment("running") : { factor: 1, samples: 0 };
+    const speed = Log ? Log.speedAdjustment("running", undefined, Goals.runBaseKeys([settings.distance], savedRecords())) : { factor: 1, samples: 0 };
 
     const known = currentTimeFor(times, settings.distance);
     const currentTime = known.seconds;
@@ -1022,7 +1022,13 @@
                   label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatPace(workout.keyPace)}/km (${formatSpeed(workout.keyPace)})`,
                   kind: "run",
                   // La course et le test visent l'objectif, jamais ajusté.
-                  target: { speed: 3600 / workout.keyPace, ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}) },
+                  // race : distance officielle du test ou de la course.
+                  target: {
+                    speed: 3600 / workout.keyPace,
+                    distance: Math.round(workout.distanceKm * 100) / 100,
+                    ...(workout.role === "test" ? { race: settings.distanceKm } : {}),
+                    ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}),
+                  },
                   speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
                 },
               ],

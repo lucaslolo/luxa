@@ -107,7 +107,7 @@ const weekMeta = (page, index) =>
 const review = (page) =>
   page.getByRole("region", { name: /^Bilan de la semaine/ });
 
-test("ressenti et douleur : enregistrés avec la séance et affichés", async ({
+test("effort et douleur : enregistrés avec la séance et affichés", async ({
   page,
 }) => {
   await seedProgram(page, "running");
@@ -116,21 +116,21 @@ test("ressenti et douleur : enregistrés avec la séance et affichés", async ({
     .first();
   await tracker.getByText("Valider ma séance").click();
   await expect(
-    tracker.getByRole("group", { name: /Ton ressenti/ }),
+    tracker.getByRole("group", { name: /Ton effort/ }),
   ).toBeVisible();
-  // Facultatif : rien n'est choisi d'avance.
-  await expect(tracker.locator("[data-feel]:checked")).toHaveCount(0);
+  // Rien n'est choisi d'avance.
+  await expect(tracker.locator("[data-rpe]:checked")).toHaveCount(0);
   await tracker.getByRole("button", { name: "Tout est réussi" }).click();
-  await tracker.getByRole("radio", { name: "Trop dur" }).check();
+  await tracker.getByRole("radio", { name: /^10 sur 10/ }).check();
   await tracker.getByRole("checkbox", { name: "J'ai eu une douleur" }).check();
   await tracker.getByRole("button", { name: "Enregistrer la séance" }).click();
   await expect(tracker.locator(".session-tracker-state")).toContainText(
-    "ressenti : trop dur · douleur signalée",
+    "effort 10/10 · douleur signalée",
   );
   const saved = await page.evaluate(
     () => window.LuxaTrainingLog.list("running")[0],
   );
-  expect(saved).toMatchObject({ feel: "trop-dur", pain: true });
+  expect(saved).toMatchObject({ rpe: 10, pain: true });
   await expect(review(page)).toContainText("Douleur signalée");
 });
 
@@ -188,7 +188,7 @@ test("le ressenti règle la progression des charges et des allures", async ({
   expect(factors.pain).toEqual([1, 1]);
 });
 
-test("Mentalité : pas de ressenti demandé", async ({ page }) => {
+test("Mentalité : pas d'effort demandé", async ({ page }) => {
   await seedStorage(page, {
     [LOG]: {
       sessions: [],
@@ -201,7 +201,7 @@ test("Mentalité : pas de ressenti demandé", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Enregistrer ma semaine" }),
   ).toBeVisible();
-  await expect(page.getByText(/Ton ressenti/)).toHaveCount(0);
+  await expect(page.getByText(/Ton effort/)).toHaveCount(0);
 });
 
 for (const program of Object.keys(PAGES)) {
@@ -416,7 +416,7 @@ test.describe("Accueil : statistiques du programme", () => {
     await expect(tile("Semaine en cours")).toContainText("1 / 4");
     await expect(tile("Régularité")).toContainText("75 %");
     await expect(tile("Objectifs atteints")).toContainText("100 %");
-    await expect(tile("Ressenti moyen")).toContainText("comme prévu");
+    await expect(tile("Effort moyen")).toContainText("comme prévu");
     await expect(
       card.getByRole("region", { name: "Bilan de la semaine 2" }),
     ).toContainText("2 séances sur 4");
