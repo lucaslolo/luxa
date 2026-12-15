@@ -11,7 +11,8 @@ Pour développer (Node.js requis) :
 ```sh
 npm install           # outils de développement uniquement
 npm run serve         # http://localhost:4173
-npm run check         # ESLint + Prettier + tests Playwright
+npm run check         # ESLint + Prettier + tests unitaires + tests Playwright
+npm run test:unit     # tests unitaires des calculs seuls (node:test, quelques secondes)
 ```
 
 Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`.
@@ -161,6 +162,15 @@ La charge utilisée se note à la validation, même quand l'objectif est atteint
 - **Haut de la fourchette réussi** : +2,5 kg sur un mouvement de base, +1 kg en isolation. Jamais en semaine allégée : la hausse est reportée à la semaine suivante.
 - **Réussi avant le haut de la fourchette, séance dure, douleur ou objectif manqué une fois** : même charge.
 - **Manqué 2 fois de suite** : −7,5 % et une série en moins.
+
+### Volume par muscle (js/physique-engine.js)
+
+Fondation de la refonte de Physique (lot 6). Le moteur n'est encore chargé par aucune page : rien ne change à l'écran.
+
+- **12 groupes suivis** : pectoraux, dos, deltoïdes antérieurs, latéraux et postérieurs, biceps, triceps, quadriceps, ischio-jambiers, fessiers, mollets, abdominaux.
+- **Comptage** : chaque exercice de musculation a des muscles principaux et secondaires (`MUSCLES_BY_EXERCISE` dans `js/exercise-library.js`). Une série compte 1 pour un muscle principal (volume direct) et 0,5 pour un secondaire (volume indirect). Développé couché 3 × 8 : pectoraux 3 en direct, triceps 1,5 et deltoïdes antérieurs 1,5 en indirect. Équilibre, cardio et mobilité ne comptent pas.
+- **Séances enregistrées** : objectif atteint = séries prévues ; mode séance = séries réellement cochées ; objectif manqué = séries prévues, sauf à 0 répétition ; « Non fait », séance non effectuée ou donnée absente = 0, jamais une pénalité. Squat, développé couché et soulevé de terre de Force, HYROX et Hybride, et les accessoires de Force, sont comptés ; une variante libre est signalée, pas devinée.
+- **Limites** : ces repères sont prudents, pas des vérités scientifiques. Le 0,5 d'un muscle secondaire est une convention répandue, pas une mesure : la sollicitation réelle dépend de l'amplitude, de la technique et de la proximité de l'échec. Le choix des muscles principaux et secondaires de chaque exercice est une décision de programmation, à relire par un entraîneur. Le volume ne dit rien de l'intensité (charge, répétitions en réserve) ni de la récupération : il sert à repérer les déséquilibres, pas à prédire la progression.
 
 ### Mode séance (js/session-mode.js)
 
