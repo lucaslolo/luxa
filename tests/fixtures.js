@@ -17,8 +17,20 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
 /**
  * Faux SDK Supabase en mémoire : aucune requête réseau.
  * `member` : une session est ouverte (compte « membre@luxa.test ») et les
- * tables sont simulées en mémoire, vides au chargement de chaque page.
+ * tables sont simulées en mémoire, vides au début du test et gardées d'une
+ * page à l'autre (sessionStorage), comme le ferait le vrai serveur.
  * La déconnexion est mémorisée dans sessionStorage pour la suite du test.
+ * Écritures comme PostgREST : `update` filtré ne modifie que les lignes qui
+ * correspondent (écriture conditionnelle sur updated_at) et, avec `select`,
+ * renvoie celles-là seules ; `insert` d'une ligne existante renvoie 23505 ;
+ * updated_at est un timestamptz à la microseconde, nouveau à chaque écriture.
+ * `window.__fakeSupabaseBeforeWrite = (table, action) => …` est appelé juste
+ * avant chaque écriture : un test y simule un autre appareil qui écrit entre
+ * la lecture et l'écriture, avec `window.__fakeSupabaseStamp()` pour dater
+ * cette écriture comme le ferait le serveur.
+ * `window.__fakeSupabaseKeepFormat = true` simule le déclencheur
+ * training_log_keep_format : une écriture du journal sans sa marque `format`,
+ * ou avec une marque plus petite, est refusée (P0001).
  * `window.__fakeSupabaseMissing = ["nutrition"]` (à poser dans un init script)
  * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
  * `window.__fakeSupabaseFail = { training_log: "message" }` fait échouer toute
@@ -34,21 +46,34 @@ function installFakeSupabase({ member = false } = {}) {
   const SIGNED_OUT = "__fakeSupabaseSignedOut";
   const user = { id: "member-1", email: "membre@luxa.test" };
   const signedIn = () => member && sessionStorage.getItem(SIGNED_OUT) !== "1";
-  const tables = {};
+  const STORE = "__fakeSupabaseStore";
+  const tables = JSON.parse(sessionStorage.getItem(STORE) || "{}");
   window.__fakeSupabaseCalls = [];
   window.__fakeSupabaseTables = tables;
+  const persist = () => sessionStorage.setItem(STORE, JSON.stringify(tables));
+  window.addEventListener("pagehide", persist);
+  // updated_at comme PostgreSQL : texte à la microseconde, strictement
+  // croissant (deux écritures n'ont jamais la même valeur).
+  let lastStamp = 0;
+  const stamp = () => {
+    lastStamp = Math.max(lastStamp + 1, Date.now() * 1000);
+    const micro = String(lastStamp % 1000).padStart(3, "0");
+    return new Date(Math.floor(lastStamp / 1000))
+      .toISOString()
+      .replace("Z", `${micro}+00:00`);
+  };
+  window.__fakeSupabaseStamp = stamp;
 
   // Constructeur de requêtes minimal : select / eq / maybeSingle / order /
-  // limit / upsert / update / delete, suffisant pour js/account.js.
+  // limit / insert / upsert / update / delete, suffisant pour js/account.js.
   function query(table) {
-    const rows = (tables[table] ||= []);
     const filters = [];
     let action = "select";
     let payload = null;
+    let returning = false;
     const matches = (row) =>
       filters.every(([column, value]) => row[column] === value);
     const run = () => {
-      const now = new Date().toISOString();
       const failure = window.__fakeSupabaseFail?.[table];
       if (failure) return { data: null, error: { message: failure } };
       if ((window.__fakeSupabaseMissing || []).includes(table))
@@ -59,52 +84,108 @@ function installFakeSupabase({ member = false } = {}) {
             message: `Could not find the table 'public.${table}' in the schema cache`,
           },
         };
-      if (action === "upsert") {
-        // Base sans la migration 20261212000000_goal_performance.sql.
-        if (window.__fakeSupabaseOldGoals && payload.goal === "performance")
-          return {
-            data: null,
-            error: {
-              code: "23514",
-              message: 'violates check constraint "profiles_goal_check"',
-            },
-          };
-        const unknown = (window.__fakeSupabaseMissingColumns || []).find(
-          (column) => column in payload,
-        );
-        if (unknown)
-          return {
-            data: null,
-            error: {
-              code: "PGRST204",
-              message: `Could not find the '${unknown}' column of '${table}' in the schema cache`,
-            },
-          };
-        if (
-          window.__fakeSupabaseOldPerformances &&
-          table === "performances" &&
-          ["bench_kg", "five_km_seconds", "hyrox_seconds"].some(
-            (column) => payload[column] === null,
-          )
+      if (action !== "select" && action !== "delete")
+        window.__fakeSupabaseBeforeWrite?.(table, action);
+      const result = write();
+      if (action !== "select") persist();
+      return result;
+    };
+    // Déclencheur training_log_keep_format (si demandé).
+    const keepsFormat = (row, values) => {
+      if (!window.__fakeSupabaseKeepFormat || table !== "training_log")
+        return true;
+      const before = row?.data?.format;
+      const after = values?.data?.format;
+      return (
+        typeof before !== "number" ||
+        (typeof after === "number" && after >= before)
+      );
+    };
+    const formatError = {
+      data: null,
+      error: {
+        code: "P0001",
+        message: "Version du site trop ancienne : recharge la page",
+      },
+    };
+    // Refus de la base, quelle que soit l'écriture (insert, upsert, update).
+    const refused = () => {
+      // Base sans la migration 20261212000000_goal_performance.sql.
+      if (window.__fakeSupabaseOldGoals && payload.goal === "performance")
+        return {
+          data: null,
+          error: {
+            code: "23514",
+            message: 'violates check constraint "profiles_goal_check"',
+          },
+        };
+      const unknown = (window.__fakeSupabaseMissingColumns || []).find(
+        (column) => column in payload,
+      );
+      if (unknown)
+        return {
+          data: null,
+          error: {
+            code: "PGRST204",
+            message: `Could not find the '${unknown}' column of '${table}' in the schema cache`,
+          },
+        };
+      if (
+        window.__fakeSupabaseOldPerformances &&
+        table === "performances" &&
+        ["bench_kg", "five_km_seconds", "hyrox_seconds"].some(
+          (column) => payload[column] === null,
         )
+      )
+        return {
+          data: null,
+          error: {
+            code: "23502",
+            message: "null value violates not-null constraint",
+          },
+        };
+      return null;
+    };
+    const write = () => {
+      const rows = (tables[table] ||= []);
+      const writes =
+        action === "insert" ||
+        action === "upsert" ||
+        (action === "update" && rows.some(matches));
+      const refusal = writes ? refused() : null;
+      if (refusal) return refusal;
+      if (action === "insert") {
+        const key = "id" in payload ? "id" : "user_id";
+        if (rows.some((row) => row[key] === payload[key]))
           return {
             data: null,
             error: {
-              code: "23502",
-              message: "null value violates not-null constraint",
+              code: "23505",
+              message: `duplicate key value violates unique constraint "${table}_pkey"`,
             },
           };
+        const updated_at = stamp();
+        rows.push({ ...payload, updated_at });
+        return { data: [{ updated_at }], error: null };
+      }
+      if (action === "upsert") {
         const key = "id" in payload ? "id" : "user_id";
         const existing = rows.find((row) => row[key] === payload[key]);
-        if (existing) Object.assign(existing, payload, { updated_at: now });
-        else rows.push({ ...payload, updated_at: now });
-        return { data: [{ updated_at: now }], error: null };
+        if (!keepsFormat(existing, payload)) return formatError;
+        const updated_at = stamp();
+        if (existing) Object.assign(existing, payload, { updated_at });
+        else rows.push({ ...payload, updated_at });
+        return { data: [{ updated_at }], error: null };
       }
       if (action === "update") {
-        rows
-          .filter(matches)
-          .forEach((row) => Object.assign(row, payload, { updated_at: now }));
-        return { data: null, error: null };
+        const found = rows.filter(matches);
+        if (found.some((row) => !keepsFormat(row, payload))) return formatError;
+        const updated_at = stamp();
+        found.forEach((row) => Object.assign(row, payload, { updated_at }));
+        return {
+          data: returning ? found.map(() => ({ updated_at })) : null,
+          error: null,
+        };
       }
       if (action === "delete") {
         tables[table] = rows.filter((row) => !matches(row));
@@ -117,6 +198,7 @@ function installFakeSupabase({ member = false } = {}) {
     };
     const builder = {
       select() {
+        if (action !== "select") returning = true;
         return builder;
       },
       eq(column, value) {
@@ -129,6 +211,12 @@ function installFakeSupabase({ member = false } = {}) {
       limit() {
         return builder;
       },
+      insert(row) {
+        window.__fakeSupabaseCalls.push(["insert", table]);
+        action = "insert";
+        payload = row;
+        return builder;
+      },
       upsert(row) {
         window.__fakeSupabaseCalls.push(["upsert", table]);
         action = "upsert";
@@ -136,6 +224,7 @@ function installFakeSupabase({ member = false } = {}) {
         return builder;
       },
       update(values) {
+        window.__fakeSupabaseCalls.push(["update", table]);
         action = "update";
         payload = values;
         return builder;
