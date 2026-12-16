@@ -18,3 +18,7 @@
 
 /js/*
   Cache-Control: public, max-age=0, must-revalidate
+
+# Version du site : jamais en cache, lue par les onglets ouverts
+/version.json
+  Cache-Control: no-store

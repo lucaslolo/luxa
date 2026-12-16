@@ -39,6 +39,11 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * migration 20261213000000 : une performance incomplète est refusée (23502).
  * `window.__fakeSupabaseMissingColumns = ["run_test_meters"]` refuse ces
  * colonnes (PGRST204), comme une base sans leur migration.
+ * `window.__fakeSupabaseMinClient = 1` simule le déclencheur
+ * require_current_client : une création ou modification dont l'en-tête
+ * x-luxa-client (passé à createClient) manque ou est plus petit est refusée
+ * (P0001 « luxa-client-outdated »), sauf le nom affiché seul ; les
+ * effacements restent permis.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -66,7 +71,8 @@ function installFakeSupabase({ member = false } = {}) {
 
   // Constructeur de requêtes minimal : select / eq / maybeSingle / order /
   // limit / insert / upsert / update / delete, suffisant pour js/account.js.
-  function query(table) {
+  // `headers` : ceux passés à createClient (global.headers), comme le vrai SDK.
+  function query(table, headers) {
     const filters = [];
     let action = "select";
     let payload = null;
@@ -110,6 +116,20 @@ function installFakeSupabase({ member = false } = {}) {
     };
     // Refus de la base, quelle que soit l'écriture (insert, upsert, update).
     const refused = () => {
+      const min = window.__fakeSupabaseMinClient;
+      const displayNameOnly =
+        table === "profiles" &&
+        action === "update" &&
+        Object.keys(payload).every((column) => column === "display_name");
+      if (min && !displayNameOnly && !(Number(headers["x-luxa-client"]) >= min))
+        return {
+          data: null,
+          error: {
+            code: "P0001",
+            message:
+              "luxa-client-outdated : version du site trop ancienne, recharge la page",
+          },
+        };
       // Base sans la migration 20261212000000_goal_performance.sql.
       if (window.__fakeSupabaseOldGoals && payload.goal === "performance")
         return {
@@ -249,8 +269,9 @@ function installFakeSupabase({ member = false } = {}) {
   }
 
   window.supabase = {
-    createClient(url, key) {
+    createClient(url, key, options) {
       window.__fakeSupabaseCalls.push(["createClient", url, key]);
+      const headers = options?.global?.headers || {};
       return {
         auth: {
           onAuthStateChange(callback) {
@@ -292,7 +313,7 @@ function installFakeSupabase({ member = false } = {}) {
             throw new Error(
               "Le faux SDK n'autorise aucun accès aux tables sans session.",
             );
-          return query(table);
+          return query(table, headers);
         },
       };
     },

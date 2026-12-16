@@ -36,6 +36,12 @@
   };
   // Même valeur que FORMAT dans js/training-log.js.
   const LOG_FORMAT = 2;
+  // Version du site, la même que dans /version.json : l'augmenter dans les deux
+  // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
+  // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
+  const APP_VERSION = 1;
+  // Message du refus de la base (déclencheur require_current_client).
+  const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
   // (objectifs, journal) et 20261209000000_nutrition.sql (nutrition).
   const EXTRA_TABLES = { goals: "training_goals", log: "training_log", nutrition: "nutrition" };
@@ -69,6 +75,8 @@
     completeness: null,
     // Noms des données de l'appareil pas encore enregistrées dans le compte.
     unsynced: [],
+    // Une version plus récente du site existe (ou la base refuse celle-ci).
+    outdated: false,
   };
   let client = null;
   let clientPromise = null;
@@ -428,6 +436,7 @@
       clientPromise = loadSdk().then(() => {
         client = window.supabase.createClient(CONFIG.url, CONFIG.anonKey, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+          global: { headers: { "x-luxa-client": String(APP_VERSION) } },
         });
         return client;
       });
@@ -680,9 +689,13 @@
       if (failures.length) {
         console.error("Synchronisation LUXA FIT impossible.", failures[0]);
         const message = failures[0]?.message || "";
-        state.error = /permission denied|42501/i.test(message + failures[0]?.code)
-          ? "Le serveur refuse l'enregistrement : exécute le fichier supabase/migrations/20261206000000_grant_authenticated.sql dans le SQL Editor de Supabase."
-          : `La synchronisation a échoué (${message || "erreur inconnue"}). Tes données restent enregistrées sur cet appareil.`;
+        const outdated = failures.some((failure) => String(failure?.message).includes(OUTDATED));
+        if (outdated) markOutdated();
+        state.error = outdated
+          ? "Cette version du site est trop ancienne pour enregistrer dans ton compte : actualise la page. Tes données restent sur cet appareil."
+          : /permission denied|42501/i.test(message + failures[0]?.code)
+            ? "Le serveur refuse l'enregistrement : exécute le fichier supabase/migrations/20261206000000_grant_authenticated.sql dans le SQL Editor de Supabase."
+            : `La synchronisation a échoué (${message || "erreur inconnue"}). Tes données restent enregistrées sur cet appareil.`;
       } else if (kinds === KINDS || !state.unsynced.length) {
         // Un envoi réussi n'efface pas l'échec d'un autre type.
         state.error = "";
@@ -702,6 +715,7 @@
   function schedule(kind) {
     touchMeta(kind);
     if (!state.user) return;
+    checkVersion();
     clearTimeout(pending.get(kind));
     pending.set(
       kind,
@@ -729,7 +743,100 @@
   window.addEventListener("online", () => {
     if (configured && !client) init();
     else if (state.user && (state.error || unsyncedKinds().length)) runSync();
+    checkVersion(true);
   });
+
+  // ---- Nouvelle version du site ----------------------------------------------
+  // Un onglet resté ouvert garde le code qu'il a chargé. Il compare sa version
+  // à /version.json : au retour sur l'onglet (au plus toutes les 5 minutes),
+  // après une page restaurée par Précédent / Suivant, au retour du réseau,
+  // avant un envoi et toutes les 30 minutes si la page est visible. Une version
+  // plus récente affiche un bandeau ; rien n'est rechargé sans le membre.
+  // Fichier absent ou hors ligne : rien ne change, aucune donnée n'est touchée.
+  const VERSION_CHECK_DELAY = 5 * 60 * 1000;
+  let versionCheckedAt = 0;
+  async function checkVersion(force = false) {
+    if (!state.user || state.outdated) return;
+    if (!force && Date.now() - versionCheckedAt < VERSION_CHECK_DELAY) return;
+    versionCheckedAt = Date.now();
+    try {
+      const response = await fetch("/version.json", { cache: "no-store" });
+      if (!response.ok) return;
+      const { version } = await response.json();
+      if (Number.isInteger(version) && version > APP_VERSION) markOutdated();
+    } catch {
+      // Réseau coupé ou réponse illisible : nouvel essai plus tard.
+    }
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkVersion();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) checkVersion(true);
+  });
+  setInterval(() => {
+    if (document.visibilityState === "visible") checkVersion();
+  }, 30 * 60 * 1000);
+
+  function markOutdated() {
+    if (state.outdated) return;
+    state.outdated = true;
+    emit();
+    showUpdateBanner();
+  }
+
+  // Bandeau « Une nouvelle version… ». Avant d'actualiser, il envoie ce qui
+  // attend ; s'il reste des données absentes du compte ou une séance en cours,
+  // il le dit et demande un second clic. Les données de l'appareil (localStorage)
+  // et la séance en cours (sessionStorage) survivent à l'actualisation.
+  function showUpdateBanner() {
+    if (document.querySelector("[data-update-banner]")) return;
+    const banner = document.createElement("div");
+    banner.className = "update-banner";
+    banner.dataset.updateBanner = "";
+    banner.setAttribute("role", "status");
+    const text = document.createElement("p");
+    text.textContent =
+      "Une nouvelle version de LUXA FIT est disponible. Pour garantir la sécurité de tes données et bénéficier des dernières améliorations, actualise la page.";
+    const note = document.createElement("p");
+    note.className = "update-banner-note";
+    note.hidden = true;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-primary";
+    button.textContent = "Actualiser";
+    let warned = false;
+    button.addEventListener("click", async () => {
+      if (!warned) {
+        button.disabled = true;
+        if (state.user && unsyncedKinds().length) {
+          await Promise.race([runSync(), new Promise((resolve) => setTimeout(resolve, 8000))]);
+        }
+        const left = state.user ? unsyncedKinds().map((kind) => KIND_LABELS[kind]) : [];
+        const inSession = sessionStorage.getItem("luxa-session-draft") !== null || document.querySelector("dialog[open]");
+        const notes = [];
+        if (left.length)
+          notes.push(
+            `Pas encore enregistré dans ton compte : ${left.join(", ")}. Ces données restent sur cet appareil et seront renvoyées après l'actualisation.`,
+          );
+        if (inSession)
+          notes.push(
+            "Une séance est en cours : elle reste sur cet appareil, mais une saisie pas encore validée peut être perdue. Actualise quand tu es prêt.",
+          );
+        button.disabled = false;
+        if (notes.length) {
+          warned = true;
+          note.textContent = notes.join(" ");
+          note.hidden = false;
+          button.textContent = "Actualiser quand même";
+          return;
+        }
+      }
+      location.reload();
+    });
+    banner.append(text, note, button);
+    document.body.append(banner);
+  }
 
   // ---- Session -------------------------------------------------------------
   // Vrai pendant une déconnexion demandée par le membre.
