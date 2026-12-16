@@ -21,5 +21,7 @@
 !/site.webmanifest
 !/robots.txt
 !/sitemap.xml
+# Version du site, lue par js/account.js (même numéro que APP_VERSION)
+!/version.json
 
 # _headers reste exclu : Cloudflare le lit pour les en-têtes sans le publier.

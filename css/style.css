@@ -9601,3 +9601,38 @@ body[class] .text-panel h2 em {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   Nouvelle version du site (bandeau ajouté par account.js)
+   ========================================================================== */
+
+.update-banner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 1500;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  border: 1px solid var(--lime);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--white);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.update-banner p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.update-banner-note {
+  color: var(--text-soft);
+}
