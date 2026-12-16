@@ -445,27 +445,75 @@
 
   // ---- Synchronisation -----------------------------------------------------
   const TABLES = { profile: "profiles", performance: "performances", hyrox: "hyrox_race_data", ...EXTRA_TABLES };
-  const upsert = (kind, row) => check(client.from(TABLES[kind]).upsert(row).select("updated_at").maybeSingle());
+  // Écriture conditionnelle. La ligne lue n'est remplacée que si elle n'a pas
+  // changé depuis : même updated_at, comparé tel que le serveur l'a envoyé
+  // (jamais converti en Date, qui perdrait les microsecondes). Le déclencheur
+  // set_updated_at lui donne now() à chaque modification. Aucune ligne lue :
+  // création, refusée (23505) si un autre appareil l'a créée entre-temps.
+  // Dans les deux cas, rien n'est écrit et l'erreur CONFLICT relance la lecture.
+  const CONFLICT = "luxa-sync-conflict";
+  const conflict = (expected) =>
+    Object.assign(new Error("le compte a été modifié sur un autre appareil pendant l'envoi"), { code: CONFLICT, expected });
+  async function save(kind, row, expected) {
+    const key = kind === "profile" ? "id" : "user_id";
+    if (!expected) {
+      const { data, error } = await client.from(TABLES[kind]).insert(row).select("updated_at").maybeSingle();
+      if (error?.code === "23505") throw conflict(null);
+      if (error) throw error;
+      return data;
+    }
+    const saved = await check(
+      client.from(TABLES[kind]).update(row).eq(key, row[key]).eq("updated_at", expected).select("updated_at").maybeSingle(),
+    );
+    if (!saved) throw conflict(expected);
+    return saved;
+  }
   // Envoi d'un type : renvoie updated_at, ou null si le compte n'a pas tout reçu.
+  // `expected` : updated_at de la ligne lue (null si elle n'existe pas).
   const PUSHES = {
     profile: pushProfile,
     performance: pushPerformance,
-    hyrox: async (data) => (await upsert("hyrox", { user_id: state.user.id, data }))?.updated_at,
+    hyrox: async (data, expected) => (await save("hyrox", { user_id: state.user.id, data }, expected))?.updated_at,
   };
   Object.keys(EXTRA_TABLES).forEach((kind) => {
-    PUSHES[kind] = async (data) => (await upsert(kind, { user_id: state.user.id, data }))?.updated_at;
+    PUSHES[kind] = async (data, expected) => (await save(kind, { user_id: state.user.id, data }, expected))?.updated_at;
   });
+
+  // Un envoi refusé parce que le compte a changé entre-temps est repris depuis
+  // la lecture : nouvelle fusion (ou nouveau départage), puis nouvel envoi.
+  // Après 3 tentatives, les données restent sur l'appareil, à envoyer.
+  const ATTEMPTS = 3;
+  async function syncKind(kind) {
+    let refused = null;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await syncOnce(kind, refused);
+      } catch (error) {
+        if (error?.code !== CONFLICT) throw error;
+        if (attempt >= ATTEMPTS)
+          throw Object.assign(
+            new Error(`${KIND_LABELS[kind]} : le compte a changé pendant chaque envoi, nouvel essai à la prochaine synchronisation`),
+            { code: CONFLICT },
+          );
+        refused = error.expected;
+      }
+    }
+  }
 
   // Synchronise un type de données : lit le compte, garde le plus récent (ou
   // fusionne objectifs, journal et nutrition modifiés sur deux appareils), puis
   // envoie ce qui manque au compte.
-  async function syncKind(kind) {
+  // `refused` : updated_at d'une écriture conditionnelle qui n'a rien modifié.
+  async function syncOnce(kind, refused) {
     const id = state.user.id;
     const row = await check(
       client.from(TABLES[kind]).select("*").eq(kind === "profile" ? "id" : "user_id", id).maybeSingle(),
     );
     // Déconnexion ou changement de compte pendant la requête.
     if (state.user?.id !== id) return;
+    // La ligne n'a pas changé, et pourtant l'écriture n'a rien modifié : le
+    // serveur la refuse (droits). Pas de nouvel essai.
+    if (refused && row?.updated_at === refused) throw new Error("le serveur a refusé l'enregistrement");
     if (kind === "profile") state.displayName = row?.display_name || "";
     if (kind === "log") repairLog();
     let local = readJson(KEYS[kind]);
@@ -489,6 +537,23 @@
     }
     const meta = readJson(KEYS.meta) || {};
     const known = meta.synced?.[kind];
+    // Déjà synchronisées, ces données ont disparu du compte (ligne supprimée,
+    // profil vidé) : « Effacer mes données en ligne » sur un autre appareil.
+    // Elles ne sont jamais renvoyées d'ici ; l'appareil les garde, signalées.
+    if (!remote && known && (!row || row.updated_at !== known)) {
+      if (!isPlain(local)) {
+        updateMeta((entry) => {
+          delete entry.synced[kind];
+          delete entry.base[kind];
+          delete entry.dirty[kind];
+        });
+        return;
+      }
+      if (!isDirty(kind)) updateMeta((entry) => (entry.dirty[kind] = true));
+      throw new Error(
+        `${KIND_LABELS[kind]} : effacé du compte depuis un autre appareil, la copie de cet appareil n'a pas été renvoyée`,
+      );
+    }
     let data = local;
     if (remote) {
       const unchanged = known === row.updated_at;
@@ -497,6 +562,11 @@
         // Modifié ici et ailleurs. Sans base (ancien appareil), tout est gardé.
         data = MERGES[kind](meta.base?.[kind], local, remote);
         writeLocal(KEYS[kind], data);
+        // Le compte contient déjà le résultat : rien à envoyer.
+        if (same(data, row.data)) {
+          markSynced(kind, row.updated_at, data);
+          return;
+        }
       } else if (!localWins) {
         if (!local || !unchanged) writeLocal(KEYS[kind], remote);
         markSynced(kind, row.updated_at, remote);
@@ -506,7 +576,7 @@
     if (!isPlain(data)) return;
     // Données jamais envoyées : elles restent signalées tant que l'envoi échoue.
     if (!isDirty(kind)) updateMeta((entry) => (entry.dirty[kind] = true));
-    const updatedAt = await PUSHES[kind](data);
+    const updatedAt = await PUSHES[kind](data, row?.updated_at ?? null);
     if (updatedAt && state.user?.id === id) markSynced(kind, updatedAt, data);
   }
 
@@ -534,10 +604,10 @@
     }
   }
 
-  async function pushProfile(profile) {
-    // upsert : crée la ligne si le déclencheur d'inscription ne l'a pas fait.
+  async function pushProfile(profile, expected) {
+    // Création si le déclencheur d'inscription ne l'a pas faite (expected null).
     try {
-      return (await upsert("profile", { id: state.user.id, ...profileToRow(profile) }))?.updated_at;
+      return (await save("profile", { id: state.user.id, ...profileToRow(profile) }, expected))?.updated_at;
     } catch (error) {
       // Objectif « Augmenter mes performances » pas encore accepté par la base :
       // le profil reste sur l'appareil, sans bloquer le reste.
@@ -546,9 +616,9 @@
       return null;
     }
   }
-  async function pushPerformance(data) {
+  async function pushPerformance(data, expected) {
     try {
-      return await sendPerformance(data);
+      return await sendPerformance(data, expected);
     } catch (error) {
       // Performances incomplètes pas encore acceptées par la base : elles
       // restent sur l'appareil, sans bloquer le reste.
@@ -557,7 +627,7 @@
       return null;
     }
   }
-  async function sendPerformance(data) {
+  async function sendPerformance(data, expected) {
     const row = { user_id: state.user.id, ...performanceToRow(data) };
     let complete = true;
     ADDED_COLUMNS.forEach(({ columns, toRow, available }) =>
@@ -568,7 +638,7 @@
       }),
     );
     try {
-      const saved = await upsert("performance", row);
+      const saved = await save("performance", row, expected);
       return complete ? saved?.updated_at : null;
     } catch (error) {
       const text = `${(error && error.code) || ""} ${(error && error.message) || ""}`;
@@ -578,7 +648,7 @@
       // sur l'appareil.
       group.available = false;
       console.warn(`${group.label} : exécute supabase/migrations/${group.file} dans Supabase.`);
-      return sendPerformance(data);
+      return sendPerformance(data, expected);
     }
   }
 
