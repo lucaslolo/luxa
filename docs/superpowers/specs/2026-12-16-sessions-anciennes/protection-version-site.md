@@ -1,0 +1,59 @@
+# Protection côté base contre les anciennes versions du site
+
+**État : préparé et testé sur PostgreSQL local (PGlite). Non installé en production.**
+
+## Problème
+
+Un onglet ouvert garde le code qu'il a chargé. Une ancienne version du site peut donc continuer à écrire dans le compte après une mise en ligne :
+
+- avant le lot S : `upsert` sans condition, qui écrase une ligne plus récente ou recrée une ligne effacée ;
+- toute future version dépassée : elle ne connaît pas les nouveaux champs ou les nouvelles règles.
+
+Un bandeau côté site (`version.json`) ne protège que les versions qui contiennent ce bandeau. Seule la base peut arrêter un code déjà chargé.
+
+## Solution
+
+- Le site envoie `x-luxa-client: <APP_VERSION>` avec chaque requête (`js/account.js`, `global.headers`).
+- PostgREST copie les en-têtes dans `request.headers`.
+- Le déclencheur `require_current_client` (BEFORE INSERT OR UPDATE sur `profiles`, `performances`, `hyrox_race_data`, `training_goals`, `training_log`, `nutrition`) refuse une écriture de l'API sans en-tête ou avec une version < 1 : `P0001`, message `luxa-client-outdated : …`, avant toute écriture.
+- Restent permis : les effacements, le changement du seul nom affiché, et toute écriture hors API (inscription, SQL Editor, migrations).
+
+## Fichiers
+
+| Fichier                                    | Rôle                                          |
+| ------------------------------------------ | --------------------------------------------- |
+| `protection-version-site.sql`              | installation (une transaction)                |
+| `protection-version-site-retour.sql`       | retour arrière, relançable                    |
+| `protection-version-site-verification.sql` | contrôles après installation, lecture seule   |
+| `test-protection-version.mjs`              | 15 vérifications sur PostgreSQL 17 en mémoire |
+
+## Ordre obligatoire
+
+1. Mettre en ligne le site qui envoie l'en-tête (branche `fix/legacy-session-protection`).
+2. Recharger le site sur tous les appareils (procédure pour les membres).
+3. Avec l'accord du propriétaire : exécuter `protection-version-site.sql` dans le SQL Editor.
+4. Exécuter `protection-version-site-verification.sql`, puis enregistrer une séance depuis un navigateur à jour.
+
+Installer le SQL **avant** l'étape 1 bloquerait toutes les écritures du site actuel (aucune perte : elles resteraient sur les appareils, signalées « à envoyer »).
+
+## Retour arrière
+
+`protection-version-site-retour.sql` retire les six déclencheurs et la fonction. Il ne touche à aucune donnée, table, règle d'accès, droit, ni aux déclencheurs existants. Le site à jour continue de fonctionner : l'en-tête est simplement ignoré.
+
+## Ce que les tests locaux vérifient
+
+Installation sans modification des données ; site à jour (création, modification conditionnelle, upsert) ; lot S et code d'avant le lot S refusés sans rien changer ; en-têtes invalides ; données effacées jamais recréées par une ancienne version ; nom affiché et effacement permis ; isolation entre membres (RLS) ; inscription et écritures hors API ; coexistence avec `training_log_keep_format` ; envoi conditionnel intact ; annulation de toute la transaction ; un membre ne peut ni désactiver ni supprimer la protection ; retour arrière (données et autres déclencheurs intacts, relançable) ; réinstallation.
+
+Pour lancer les tests :
+
+```
+npm i --prefix <dossier temporaire> @electric-sql/pglite@0.3
+node test-protection-version.mjs <dossier temporaire>
+```
+
+## Limites
+
+- **L'en-tête est fourni par le navigateur, donc falsifiable.** Un membre ne peut de toute façon écrire que ses propres lignes (RLS). C'est une protection contre un ancien code, pas contre un attaquant.
+- **Jamais testé contre une vraie instance Supabase.** PGlite reproduit PostgreSQL, pas PostgREST : le passage de l'en-tête jusqu'à `request.headers` vient de la documentation de Supabase. Le navigateur est autorisé à l'envoyer : vérifié sur le serveur de production par une requête préalable `OPTIONS`, sans données.
+- **Relever la version minimale** demande une nouvelle migration (`create or replace function`). À réserver aux changements qui rendent une ancienne version dangereuse.
+- **Une session du lot S** (sans en-tête) sera refusée elle aussi après l'installation. Ses données restent sur l'appareil jusqu'au rechargement. Le lot S n'a pas de bandeau : il affiche seulement l'erreur sur la page Compte.
