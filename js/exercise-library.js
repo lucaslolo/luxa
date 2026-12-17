@@ -124,6 +124,88 @@
     ex("walk", "Marche rapide ou marche inclinée", "cardio", "cardio", ALL),
   ];
 
+  // Muscles travaillés par série, pour le comptage du volume (js/physique-engine.js) :
+  // `primary` compte 1 série, `secondary` 0,5. Équilibre et cardio n'y figurent pas.
+  // Table séparée : elle ne change ni l'ordre ni le choix des exercices.
+  // Clés : chest, back, frontDelts, sideDelts, rearDelts, biceps, triceps,
+  // quads, hamstrings, glutes, calves, abs.
+  const muscles = (primary, secondary = []) => Object.freeze({ primary: Object.freeze(primary), secondary: Object.freeze(secondary) });
+  const MUSCLES_BY_EXERCISE = Object.freeze({
+    "back-squat": muscles(["quads"], ["glutes"]),
+    "goblet-squat": muscles(["quads"], ["glutes"]),
+    "leg-press": muscles(["quads"], ["glutes"]),
+    "bodyweight-squat": muscles(["quads"], ["glutes"]),
+    "chair-stand": muscles(["quads"], ["glutes"]),
+    deadlift: muscles(["glutes", "hamstrings"], ["back", "quads"]),
+    rdl: muscles(["hamstrings"], ["glutes"]),
+    "band-rdl": muscles(["hamstrings"], ["glutes"]),
+    "hip-thrust": muscles(["glutes"], ["hamstrings"]),
+    "pull-through": muscles(["glutes"], ["hamstrings"]),
+    "glute-bridge": muscles(["glutes"], ["hamstrings"]),
+    bulgarian: muscles(["quads"], ["glutes"]),
+    "reverse-lunge": muscles(["quads"], ["glutes"]),
+    "step-up": muscles(["quads"], ["glutes"]),
+    "single-leg-bridge": muscles(["glutes"], ["hamstrings"]),
+    "leg-curl": muscles(["hamstrings"]),
+    "db-leg-curl": muscles(["hamstrings"]),
+    "band-leg-curl": muscles(["hamstrings"]),
+    "leg-extension": muscles(["quads"]),
+    "band-leg-extension": muscles(["quads"]),
+    "wall-sit": muscles(["quads"]),
+    "hip-abduction": muscles(["glutes"]),
+    "band-abduction": muscles(["glutes"]),
+    "calf-raise": muscles(["calves"]),
+    "step-calf-raise": muscles(["calves"]),
+    bench: muscles(["chest"], ["triceps", "frontDelts"]),
+    "db-bench": muscles(["chest"], ["triceps", "frontDelts"]),
+    "machine-press": muscles(["chest"], ["triceps", "frontDelts"]),
+    "incline-db": muscles(["chest"], ["frontDelts", "triceps"]),
+    pushup: muscles(["chest"], ["triceps", "frontDelts"]),
+    "incline-pushup": muscles(["chest"], ["triceps", "frontDelts"]),
+    "band-press": muscles(["chest"], ["triceps", "frontDelts"]),
+    ohp: muscles(["frontDelts"], ["sideDelts", "triceps"]),
+    "db-ohp": muscles(["frontDelts"], ["sideDelts", "triceps"]),
+    landmine: muscles(["frontDelts"], ["chest", "triceps"]),
+    "pike-pushup": muscles(["frontDelts"], ["sideDelts", "triceps"]),
+    "band-ohp": muscles(["frontDelts"], ["sideDelts", "triceps"]),
+    "barbell-row": muscles(["back"], ["biceps", "rearDelts"]),
+    "chest-supported-row": muscles(["back"], ["biceps", "rearDelts"]),
+    "cable-row": muscles(["back"], ["biceps", "rearDelts"]),
+    "db-row": muscles(["back"], ["biceps", "rearDelts"]),
+    "inverted-row": muscles(["back"], ["biceps", "rearDelts"]),
+    "band-row": muscles(["back"], ["biceps", "rearDelts"]),
+    pullup: muscles(["back"], ["biceps"]),
+    "lat-pulldown": muscles(["back"], ["biceps"]),
+    "db-pullover": muscles(["back"], ["chest"]),
+    "band-pulldown": muscles(["back"], ["biceps"]),
+    "cable-fly": muscles(["chest"]),
+    "pec-deck": muscles(["chest"]),
+    "db-fly": muscles(["chest"]),
+    "squeeze-press": muscles(["chest"], ["triceps"]),
+    "band-fly": muscles(["chest"]),
+    "db-lateral": muscles(["sideDelts"]),
+    "cable-lateral": muscles(["sideDelts"]),
+    "band-lateral": muscles(["sideDelts"]),
+    "face-pull": muscles(["rearDelts"]),
+    "incline-reverse-fly": muscles(["rearDelts"]),
+    "band-pull-apart": muscles(["rearDelts"]),
+    "db-curl": muscles(["biceps"]),
+    "hammer-curl": muscles(["biceps"]),
+    "cable-curl": muscles(["biceps"]),
+    "band-curl": muscles(["biceps"]),
+    "skull-crusher": muscles(["triceps"]),
+    "rope-pushdown": muscles(["triceps"]),
+    "overhead-db": muscles(["triceps"]),
+    kickback: muscles(["triceps"]),
+    "band-pushdown": muscles(["triceps"]),
+    "dead-bug": muscles(["abs"]),
+    plank: muscles(["abs"]),
+    pallof: muscles(["abs"]),
+    "side-plank": muscles(["abs"]),
+    "bird-dog": muscles(["abs"]),
+    "hanging-leg-raise": muscles(["abs"]),
+  });
+
   const REASONS = {
     senior: "60 ans et plus",
     knees: "genoux",
@@ -193,5 +275,5 @@
     return LIBRARY.find((exercise) => exercise.id === id) || null;
   }
 
-  window.LuxaExercises = Object.freeze({ LIBRARY, pick, find, blockedBy, REASONS });
+  window.LuxaExercises = Object.freeze({ LIBRARY, pick, find, blockedBy, REASONS, MUSCLES_BY_EXERCISE });
 })();
