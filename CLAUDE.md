@@ -182,7 +182,10 @@ En revanche, demander l'accord avant :
 - Ne jamais déployer sur Cloudflare sans accord explicite.
 - Ne jamais écraser des modifications locales non liées à la demande.
 - Vérifier `git status` avant toute opération Git.
-- Travailler et committer sur la branche courante (`main`) ; ne pas créer ni changer de branche sans demande du propriétaire.
+- `main` est la branche de référence stable, identique à la production : aucune modification ni aucun commit directement sur `main`.
+- Une branche dédiée par lot, créée depuis le `main` à jour (`refonte/r-a-…`, `chore/…`, `fix/…`) ; on n'y mélange pas deux lots.
+- Une PR par lot vers `main`. Avant de proposer la fusion : vérification complète (§ 7) réussie sur la branche, et CI verte.
+- La fusion d'une PR est faite par le propriétaire, ou avec son accord explicite.
 - Ne pas effectuer de reset, rebase destructif ou suppression de fichiers sans autorisation.
 
 Le propriétaire garde le contrôle des livraisons.
