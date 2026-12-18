@@ -490,63 +490,57 @@ test("course dans huit jours : la séance du même jour reste hors de la semaine
   expect(races).toEqual([]);
 });
 
-// ---- Avertissement avant la validation --------------------------------------
+// ---- Un seul programme d'entraînement à la fois (R-A) ---------------------
+// La fenêtre « Ta semaine serait chargée » ne s'ouvre plus pour un nouveau
+// programme : un second programme d'entraînement est refusé avant tout
+// enregistrement, avec un message clair et sans erreur.
 const dialog = (page) =>
   page.getByRole("dialog", { name: "Ta semaine serait chargée" });
 
-test("validation : avertissement avant tout enregistrement, puis choix", async ({
+test("validation : un second programme d'entraînement est refusé, rien n'est enregistré", async ({
   page,
 }) => {
   await seed(page, { running: { sessions: 4 } });
   await page.goto("/physique.html");
   const before = await stored(page);
-  const validate = page.getByRole("button", {
-    name: /Valider mon programme/,
-  });
-  await validate.click();
-  await expect(dialog(page)).toContainText("8 séances");
-  await expect(dialog(page)).toContainText("Physique + Course");
-  expect(await stored(page)).toEqual(before);
-
-  // Modifier : rien n'est enregistré, le questionnaire reste.
-  await dialog(page)
-    .getByRole("button", { name: "Modifier mes choix" })
-    .click();
+  const step = page
+    .locator("[data-program-checklist]")
+    .getByRole("listitem")
+    .filter({ hasText: "Aucun autre programme d'entraînement en cours" });
+  await expect(step).toContainText("à faire");
+  await expect(
+    step.getByRole("link", { name: /Le terminer ou l'abandonner/ }),
+  ).toHaveAttribute("href", "course.html#programme");
+  await page.getByRole("button", { name: /Valider mon programme/ }).click();
+  await expect(
+    page.getByText(
+      "Ton programme Course est en cours : un seul programme d'entraînement à la fois. Termine-le ou abandonne-le d'abord sur sa page.",
+    ),
+  ).toBeVisible();
   await expect(dialog(page)).toHaveCount(0);
-  await expect(validate).toBeFocused();
   expect(await stored(page)).toEqual(before);
-
-  // Échap : même effet.
-  await validate.click();
-  await page.keyboard.press("Escape");
-  expect(await stored(page)).toEqual(before);
-
-  // Le membre décide : valider quand même.
-  await validate.click();
-  await dialog(page)
-    .getByRole("button", { name: "Valider quand même" })
-    .click();
-  const after = await stored(page);
-  expect(after.programs.physique.settings.rest).toBe("");
-  expect(after.programs.running).toEqual(before.programs.running);
 });
 
-test("validation : la répartition proposée ne touche pas l'autre programme", async ({
+test("deux programmes d'entraînement d'avant la règle : tous deux lisibles, aucun clôturé d'office", async ({
   page,
 }) => {
-  await seed(page, { running: { sessions: 3 } });
+  await seed(page, {
+    running: { sessions: 3, ago: 7 },
+    physique: { sessions: 3, ago: 7 },
+  });
   await page.goto("/physique.html");
-  const before = await stored(page);
-  await page.getByLabel("Séances par semaine").selectOption("3");
-  await page.getByRole("button", { name: /Valider mon programme/ }).click();
-  await dialog(page)
-    .getByRole("button", { name: "Valider avec cette répartition" })
-    .click();
+  await expect(page.locator("[data-program-lock]")).toContainText(
+    "Ton programme Course est aussi en cours.",
+  );
+  await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+  await page.goto("/course.html");
+  await expect(page.locator("[data-program-lock]")).toContainText(
+    "Ton programme Physique est aussi en cours.",
+  );
+  await page.goto("/index.html");
   const after = await stored(page);
-  expect(after.programs.running).toEqual(before.programs.running);
-  expect(after.programs.physique.settings.sessions).toBe(3);
-  const week = await page.evaluate(() => window.LuxaProgramLoad.week());
-  expect(week.shared).toEqual([]);
+  expect(Object.keys(after.programs).sort()).toEqual(["physique", "running"]);
+  expect(after.past ?? []).toEqual([]);
 });
 
 const VALIDATIONS = {
@@ -571,7 +565,7 @@ const VALIDATIONS = {
   },
 };
 for (const [name, submit] of Object.entries(VALIDATIONS)) {
-  test(`validation de ${NAMES[name]} : ni programme ni objectif enregistré avant le choix`, async ({
+  test(`validation de ${NAMES[name]} : refusée tant que Physique est en cours, possible après sa fin`, async ({
     page,
   }) => {
     await seed(page, { physique: { sessions: 5 } });
@@ -583,15 +577,24 @@ for (const [name, submit] of Object.entries(VALIDATIONS)) {
       );
     const before = await read();
     await submit(page);
-    await expect(dialog(page)).toBeVisible();
+    await expect(
+      page.getByText(/Ton programme Physique est en cours : un seul programme/),
+    ).toBeVisible();
+    await expect(dialog(page)).toHaveCount(0);
     expect(await read()).toEqual(before);
-    await dialog(page)
-      .getByRole("button", { name: "Valider quand même" })
-      .click();
-    await expect(page.locator(".sbd-week-card").first()).toBeAttached();
-    expect(Object.keys((await stored(page)).programs).sort()).toEqual(
-      ["physique", name].sort(),
+
+    // Physique terminé : la validation passe, sans fenêtre de conflit.
+    await page.evaluate(() =>
+      window.LuxaTrainingLog.close("physique", { reason: "completed" }),
     );
+    await submit(page);
+    await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+    await expect(dialog(page)).toHaveCount(0);
+    const after = await stored(page);
+    expect(Object.keys(after.programs)).toEqual([name]);
+    expect(after.past).toMatchObject([
+      { program: "physique", reason: "completed", closedBy: "member" },
+    ]);
   });
 }
 

@@ -38,6 +38,8 @@ export function loadScripts(...names) {
       }
     },
   });
+  // Comme dans un navigateur : le stockage est aussi lisible par window.
+  window.localStorage = context.localStorage;
   for (const name of names) {
     const file = `${ROOT}js/${name}.js`;
     vm.runInContext(readFileSync(file, "utf8"), context, { filename: file });

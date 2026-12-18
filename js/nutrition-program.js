@@ -236,11 +236,11 @@
     bar,
     questionnaire: [questionnaire],
     plan: () => `nutrition-${Log.activeProgram("nutrition")?.since || todayISO()}`,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       // Seul le programme est abandonné : allergies, régime et pesées restent.
       renderAll();
       syncWeightField();
-      setStatus("Programme abandonné. Choisis un objectif pour en créer un nouveau.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Choisis un objectif pour en créer un nouveau.`, "info");
     },
   });
 

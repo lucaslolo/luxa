@@ -35,11 +35,11 @@
     safe: "luxa-fit-training-safe-v1",
   };
   // Même valeur que FORMAT dans js/training-log.js.
-  const LOG_FORMAT = 2;
+  const LOG_FORMAT = 3;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 1;
+  const APP_VERSION = 2;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -204,8 +204,10 @@
   const isNewer = (a, b) => (a.date === b.date ? (a.rev ?? 0) > (b.rev ?? 0) : a.date > b.date);
   // Listes du journal dont chaque entrée ne change jamais : records datés,
   // programmes terminés et indicateurs physiologiques.
-  const LOG_LISTS = ["records", "past", "vitals"];
-  const LOG_MAPS = ["declined", "open"];
+  // Format 3 (refonte, R-0 § 5.1) : évaluations et douleurs ; douleurs
+  // résolues et réponses du membre.
+  const LOG_LISTS = ["records", "past", "vitals", "assessments", "pains"];
+  const LOG_MAPS = ["declined", "open", "painsResolved", "acks"];
   // Réunit deux listes : une entrée absente d'un côté mais déjà synchronisée y
   // a été retirée.
   function mergeList(base, local, remote) {
@@ -242,14 +244,26 @@
     const programs = Object.fromEntries(
       Object.entries(isPlain(target.programs) ? target.programs : {}).map(([name, program]) => {
         const full = source.programs?.[name];
-        return [name, full?.progress && full.since === program?.since ? { progress: full.progress, ...program } : program];
+        if (!full || full.since !== program?.since) return [name, program];
+        const { progress, config } = full;
+        return [name, { ...JSON.parse(JSON.stringify({ progress, config })), ...program }];
       }),
     );
     const extras = [
       ...LOG_LISTS.map((name) => [name, mergeList([], target[name], source[name])]),
       ...LOG_MAPS.map((name) => [name, { ...source[name], ...target[name] }]),
     ].filter(([, value]) => Object.keys(value).length);
-    return { ...target, format: source.format, sessions, programs, ...Object.fromEntries(extras) };
+    const restored = Object.fromEntries(extras);
+    // Programmes passés gardés par l'ancien onglet : motif et auteur de leur
+    // clôture repris (format 3).
+    if (restored.past) {
+      const closures = byKey(source.past, "id");
+      restored.past = restored.past.map((entry) => {
+        const { reason, closedBy } = closures[entry.id] ?? {};
+        return { ...JSON.parse(JSON.stringify({ reason, closedBy })), ...entry };
+      });
+    }
+    return { ...target, format: source.format, sessions, programs, ...restored };
   }
   // Copie de sécurité, mise à jour à chaque écriture du journal par le site à
   // jour. Sans place dans le navigateur, on s'en passe : le journal suffit.
@@ -285,7 +299,7 @@
       if (a && b) return [isNewer(b, a) ? b : a];
       return sessionVersion(a || b) === before[id] ? [] : [a || b];
     });
-    const programs = mergeKeys(base?.programs, withoutAgenda(local.programs), withoutAgenda(remote.programs));
+    const programs = mergePrograms(base?.programs, withoutAgenda(local.programs), withoutAgenda(remote.programs));
     const extras = [
       ...LOG_LISTS.map((name) => [name, mergeList(base?.[name], local[name], remote[name])]),
       ...LOG_MAPS.map((name) => [name, mergeKeys(base?.[name], local[name], remote[name])]),
@@ -300,6 +314,37 @@
       ),
     };
   }
+  // Programmes validés, champ par champ (R-0 § 5.2) : un appareil resté sur
+  // une version antérieure ne fait plus perdre ce qu'il ne connaît pas (config).
+  // Même validation (`since`) des deux côtés : réglages et config clé par clé,
+  // semaines allégées réunies, le reste au côté qui a changé (l'appareil
+  // utilisé si les deux). Validations différentes : deux programmes distincts,
+  // le côté qui a changé gagne ; les séances de l'autre restent dans le journal.
+  function mergePrograms(base, local, remote) {
+    const [b, l, r] = [base, local, remote].map((value) => (isPlain(value) ? value : {}));
+    const merged = [...new Set([...Object.keys(l), ...Object.keys(r)])].map((name) => {
+      const [before, mine, theirs] = [b[name], l[name], r[name]];
+      if (!isPlain(mine) || !isPlain(theirs) || mine.since !== theirs.since) return [name, pick(before, mine, theirs)];
+      const old = isPlain(before) && before.since === mine.since ? before : {};
+      const field = (key) => pick(old[key], mine[key], theirs[key]);
+      const config = mergeKeys(old.config, mine.config, theirs.config);
+      const light = [...new Set([...(mine.light ?? []), ...(theirs.light ?? [])])];
+      const program = {
+        since: mine.since,
+        settings: mergeKeys(old.settings, mine.settings, theirs.settings),
+        ...(Object.keys(config).length ? { config } : {}),
+        ...(light.length ? { light } : {}),
+        reviewed: field("reviewed"),
+        progress: field("progress"),
+      };
+      return [name, JSON.parse(JSON.stringify(program))];
+    });
+    return Object.fromEntries(merged.filter(([, value]) => value !== undefined));
+  }
+  // Programmes d'entraînement actifs d'un journal (un seul permis depuis la refonte).
+  const TRAINING = ["physique", "sbd", "running", "hyrox", "hybrid"];
+  const trainingCount = (data) => Object.keys(isPlain(data?.programs) ? data.programs : {}).filter((name) => TRAINING.includes(name)).length;
+
   function mergeNutrition(base, local, remote) {
     const weighIns = (data) => byKey(data?.weighIns, "date");
     const merged = {
@@ -585,6 +630,13 @@
     if (!isPlain(data)) return;
     // Données jamais envoyées : elles restent signalées tant que l'envoi échoue.
     if (!isDirty(kind)) updateMeta((entry) => (entry.dirty[kind] = true));
+    // Un programme d'entraînement de plus que le compte, et plus d'un en tout
+    // (deux appareils hors ligne, ou ancien onglet) : rien n'est envoyé ni
+    // clôturé d'office. Le membre en garde un sur sa page (R-0 § 5.4). Sans
+    // journal dans le compte, rien à comparer : un couple d'avant la règle part.
+    if (kind === "log" && remote && trainingCount(data) > 1 && trainingCount(data) > trainingCount(remote)) {
+      throw new Error("deux programmes d'entraînement sont en cours, termine ou abandonne l'un des deux sur sa page");
+    }
     const updatedAt = await PUSHES[kind](data, row?.updated_at ?? null);
     if (updatedAt && state.user?.id === id) markSynced(kind, updatedAt, data);
   }

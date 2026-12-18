@@ -906,14 +906,14 @@
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       // L'objectif faisait partie du programme abandonné.
       if (Goals && Goals.load("sbd")) Goals.clear("sbd");
       applyProfileDefaults();
       questions.reset();
       fillGoalForm();
       showActive();
-      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau bloc.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau bloc.`, "info");
     },
   });
 
@@ -937,6 +937,11 @@
     }
   });
   generateButton.addEventListener("click", () => {
+    const refused = lock.refusal();
+    if (refused) {
+      setStatus(refused, "error");
+      return;
+    }
     if (!Object.prototype.hasOwnProperty.call(levels, levelInput.value)) {
       setStatus("Choisis un niveau valide pour générer le bloc.", "error");
       return;

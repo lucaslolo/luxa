@@ -450,7 +450,7 @@ test.describe("Envoi conditionnel et contrôle du format du journal", () => {
       await page.evaluate(
         () => window.__fakeSupabaseTables.training_log[0].data.format,
       ),
-    ).toBe(2);
+    ).toBe(await page.evaluate(() => window.LuxaTrainingLog.FORMAT));
     expect((await state(page)).error).toBe("");
   });
 
@@ -468,7 +468,8 @@ test.describe("Envoi conditionnel et contrôle du format du journal", () => {
       window.__fakeSupabaseBeforeWrite = (table) => {
         if (table !== "training_log" || done) return;
         done = true;
-        window.__fakeSupabaseTables.training_log[0].data.format = 3;
+        window.__fakeSupabaseTables.training_log[0].data.format =
+          window.LuxaTrainingLog.FORMAT + 1;
       };
     });
     await resetCalls(page);
