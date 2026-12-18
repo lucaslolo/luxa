@@ -668,10 +668,10 @@
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => cycle.plan,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       questions.reset();
       render();
-      setStatus("Programme abandonné. Mets à jour ton profil si besoin, puis valide un nouveau programme.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Mets à jour ton profil si besoin, puis valide un nouveau programme.`, "info");
     },
   });
 
@@ -682,6 +682,11 @@
   });
 
   validateButton.addEventListener("click", () => {
+    const refused = lock.refusal();
+    if (refused) {
+      setStatus(refused, "error");
+      return;
+    }
     const { profile, saved } = Profile.load();
     if (!saved) {
       setStatus("Renseigne ton profil dans le Dashboard avant de valider ton programme : il sert de questionnaire.", "error");

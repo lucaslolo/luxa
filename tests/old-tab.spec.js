@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "./fixtures.js";
 
 // Onglet resté ouvert sur une ancienne version du site : son code réécrit tout
@@ -7,6 +8,12 @@ test.use({ supabaseMode: "member" });
 
 const LOG = "luxa-fit-training-log-v1";
 const SAFE = "luxa-fit-training-safe-v1";
+// Format du journal écrit par ce code (FORMAT de js/training-log.js).
+const FORMAT = Number(
+  readFileSync(new URL("../js/training-log.js", import.meta.url), "utf8").match(
+    /const FORMAT = (\d+);/,
+  )[1],
+);
 const readLocal = (page, key = LOG) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem(name)), key);
 const remote = (page) =>
@@ -111,7 +118,7 @@ async function seed(page) {
   await expect.poll(async () => (await remote(page))?.vitals?.length).toBe(1);
   await synced(page);
   const full = await readLocal(page);
-  expect(full.format).toBe(2);
+  expect(full.format).toBe(FORMAT);
   return full;
 }
 // Le compte contient maintenant `data`, écrit par un autre appareil.
@@ -258,6 +265,168 @@ test("une séance annulée dans l'ancien onglet reste annulée", async ({
   expect((await remote(page)).records).toHaveLength(1);
 });
 
+// Format 3 (R-0 § 5.3) : le très vieil onglet ne connaît ni les réglages du
+// moteur (config), ni le motif des clôtures, ni les évaluations, douleurs et
+// réponses, ni les séries notées une par une. Il les efface en réécrivant le
+// journal : ils doivent revenir, sur cet appareil comme dans le compte.
+async function seedFormat3(page) {
+  const full = await seed(page);
+  await page.evaluate(
+    ([key, items]) => {
+      const Log = window.LuxaTrainingLog;
+      Log.record({
+        program: "sbd",
+        plan: "p",
+        week: 0,
+        day: 2,
+        title: "Séries notées",
+        items,
+      });
+      // Programme passé avec son motif et son auteur.
+      Log.activate("nutrition", { mode: "maintien" });
+      Log.close("nutrition", { reason: "completed", by: "member" });
+      // Champs écrits par les lots suivants (aucune fonction encore) : posés
+      // tels qu'ils seront enregistrés, puis signalés comme une écriture du site.
+      const log = JSON.parse(localStorage.getItem(key));
+      log.programs.sbd.config = { engine: "sbd-1" };
+      log.assessments = [
+        {
+          id: "2027-01-02|2027-01-02T10:00:00.000Z",
+          on: "2027-01-02",
+          overall: 4.5,
+          muscles: { chest: 3, back: 4 },
+          at: "2027-01-02T10:00:00.000Z",
+        },
+      ];
+      log.pains = [
+        {
+          id: "genoux|2027-01-03T10:00:00.000Z",
+          on: "2027-01-03",
+          zone: "genoux",
+          comment: "Gêne en descente",
+          at: "2027-01-03T10:00:00.000Z",
+        },
+      ];
+      log.painsResolved = { "genoux|2027-01-03T10:00:00.000Z": "2027-01-04" };
+      log.acks = { limitations: "2027-01-04T10:00:00.000Z" };
+      localStorage.setItem(key, JSON.stringify(log));
+      window.dispatchEvent(
+        new CustomEvent("luxafit:trainingchange", { detail: {} }),
+      );
+    },
+    [
+      LOG,
+      [
+        item({
+          lift: "squat",
+          actual: {
+            reps: 5,
+            load: 100,
+            series: [
+              { reps: 5, load: 100, rir: 2 },
+              { reps: 5, load: 100 },
+              { reps: 4, load: 100, rir: 0 },
+            ],
+          },
+        }),
+      ],
+    ],
+  );
+  await expect
+    .poll(async () => (await remote(page))?.assessments?.length)
+    .toBe(1);
+  await synced(page);
+  const full3 = await readLocal(page);
+  expect(full3.sessions).toHaveLength(full.sessions.length + 1);
+  expect(full3.past).toMatchObject([
+    { program: "nutrition", reason: "completed", closedBy: "member" },
+  ]);
+  return full3;
+}
+// Ce que le très vieil onglet écrit à partir d'un journal de format 3 : il
+// garde les programmes passés, mais sans motif ni auteur, et perd le reste.
+function asOldTab3(log) {
+  const old = asOldTab(log);
+  old.programs = Object.fromEntries(
+    Object.entries(old.programs).map(([name, active]) => [
+      name,
+      { ...active, config: undefined },
+    ]),
+  );
+  old.sessions = old.sessions.map((session) => ({
+    ...session,
+    items: session.items.map((entry) => {
+      const kept = { ...entry, actual: { ...entry.actual } };
+      delete kept.lift;
+      delete kept.actual.series;
+      return kept;
+    }),
+  }));
+  old.past = log.past.map((entry) => {
+    const kept = { ...entry };
+    delete kept.reason;
+    delete kept.closedBy;
+    return kept;
+  });
+  return JSON.parse(JSON.stringify(old));
+}
+const FORMAT3_KEYS = [
+  "programs",
+  "past",
+  "assessments",
+  "pains",
+  "painsResolved",
+  "acks",
+];
+
+test.describe("Format 3 après un très vieil onglet", () => {
+  test("même appareil : champs récents restaurés à l'ouverture de la page", async ({
+    page,
+  }) => {
+    const full = await seedFormat3(page);
+    const old = asOldTab3(full);
+    // L'ancien onglet a bien tout effacé.
+    expect(old.programs.sbd.config).toBeUndefined();
+    expect(old.past[0].reason).toBeUndefined();
+    expect(old.assessments).toBeUndefined();
+    await page.evaluate(
+      ([key, value]) => localStorage.setItem(key, value),
+      [LOG, JSON.stringify(old)],
+    );
+    await page.goto("/compte.html");
+    expect(await readLocal(page)).toEqual(full);
+    await synced(page);
+    const data = await remote(page);
+    for (const key of [...FORMAT3_KEYS, "sessions", "format"])
+      expect(data[key], key).toEqual(full[key]);
+  });
+
+  test("autre appareil : sa synchronisation n'efface rien dans le compte", async ({
+    page,
+  }) => {
+    const full = await seedFormat3(page);
+    const old = asOldTab3(full);
+    // L'ancien appareil ajoute une séance et envoie son journal au compte.
+    old.sessions.push(newSession(full, 1));
+    await writeRemote(page, old);
+    await syncNow(page);
+    await synced(page);
+    const data = await remote(page);
+    expect(data.sessions).toHaveLength(full.sessions.length + 1);
+    // Les séances d'origine reviennent entières, séries notées comprises.
+    for (const session of full.sessions)
+      expect(data.sessions.find(({ id }) => id === session.id)).toEqual(
+        session,
+      );
+    expect(
+      data.sessions.find(({ title }) => title === "Séries notées").items[0],
+    ).toMatchObject({ lift: "squat", actual: { series: [{}, {}, {}] } });
+    for (const key of [...FORMAT3_KEYS, "format"])
+      expect(data[key], key).toEqual(full[key]);
+    expect((await readLocal(page)).sessions).toEqual(data.sessions);
+  });
+});
+
 test("données d'avant cette version : lues telles quelles, sans nouvel envoi", async ({
   page,
 }) => {
@@ -303,7 +472,7 @@ test.describe("Version future du site", () => {
     page,
   }) => {
     const full = await seed(page);
-    const future = { ...full, format: 3, nouveau: ["gardé"] };
+    const future = { ...full, format: FORMAT + 1, nouveau: ["gardé"] };
     const message = await page.evaluate(
       ([key, value]) => {
         localStorage.setItem(key, JSON.stringify(value));

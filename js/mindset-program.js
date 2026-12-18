@@ -85,9 +85,9 @@
     bar,
     questionnaire: [questionnaire],
     plan: () => `mentalite-${Log.activeProgram(PROGRAM)?.since || todayISO()}`,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       render();
-      setStatus("Programme abandonné. Choisis ta priorité pour en créer un nouveau.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Choisis ta priorité pour en créer un nouveau.`, "info");
     },
   });
 
@@ -161,7 +161,7 @@
         "p",
         "",
         finished
-          ? `Programme terminé : ${done} semaine${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${keys.length}. Garde tes meilleures habitudes, puis abandonne ce programme pour en recommencer un.`
+          ? `Programme terminé : ${done} semaine${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""} sur ${keys.length}. Garde tes meilleures habitudes, puis indique que tu as terminé ce programme pour en recommencer un.`
           : `Semaine ${current + 1} sur ${keys.length} · ${done} semaine${done > 1 ? "s" : ""} validée${done > 1 ? "s" : ""}. Lis la leçon, applique les 3 actions, puis valide ta semaine.`,
       ),
     );

@@ -10,10 +10,22 @@
   // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
   // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
   // au lieu de l'effacer.
-  const FORMAT = 2;
+  const FORMAT = 3;
   // Copie de sécurité du journal (js/account.js).
   const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
+  // Pilier de chaque programme (refonte, R-0 § 1) : déduit de la clé, jamais
+  // stocké. Un seul programme actif par pilier (activate).
+  const PILLARS = Object.freeze({
+    physique: "entrainement",
+    sbd: "entrainement",
+    running: "entrainement",
+    hyrox: "entrainement",
+    hybrid: "entrainement",
+    nutrition: "nutrition",
+    mentalite: "mentalite",
+  });
+  const pillarOf = (program) => PILLARS[program] ?? null;
   const KINDS = ["strength", "run", "rounds", "time", "check"];
   // Ancien ressenti, remplacé par l'effort sur 10 (rpe) : les séances déjà
   // enregistrées le gardent, et il compte toujours dans les calculs.
@@ -73,15 +85,43 @@
     // Répétitions de chaque série, notées par le mode séance.
     const setReps = Array.isArray(value.setReps) ? value.setReps : [];
     const isReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= 200;
+    const actual = normalizeValues(value.actual, true);
+    const series = normalizeSeries(value.actual?.series);
+    if (series) actual.series = series;
     return {
       key: value.key,
       label: value.label,
       kind: value.kind,
       done: value.done === true,
       target: normalizeValues(value.target),
-      actual: normalizeValues(value.actual, true),
+      actual,
       ...(setReps.length && setReps.length <= 20 && setReps.every(isReps) ? { setReps: [...setReps] } : {}),
+      // Format 3 (R-0 § 3.7 et 3.8) : mouvement classique, seul à permettre la
+      // saisie série par série, et origine du temps prévu d'un circuit.
+      ...(LIFTS.includes(value.lift) ? { lift: value.lift } : {}),
+      ...(["membre", "estimation"].includes(value.timeSource) ? { timeSource: value.timeSource } : {}),
     };
+  }
+
+  // Séries réellement faites d'un mouvement classique : répétitions, charge et
+  // réserve facultatives. Une liste invalide est écartée en entier (comme setReps).
+  const LIFTS = ["squat", "bench", "deadlift"];
+  function normalizeSeries(value) {
+    if (!Array.isArray(value) || !value.length || value.length > 20) return null;
+    const series = value.map((entry) => {
+      if (!entry || typeof entry !== "object" || !Number.isInteger(entry.reps) || entry.reps < 0 || entry.reps > 200) return null;
+      const out = { reps: entry.reps };
+      if (entry.load !== undefined) {
+        if (positive(entry.load, 1000) === null || typeof entry.load !== "number") return null;
+        out.load = entry.load;
+      }
+      if (entry.rir !== undefined) {
+        if (!Number.isInteger(entry.rir) || entry.rir < 0 || entry.rir > 10) return null;
+        out.rir = entry.rir;
+      }
+      return out;
+    });
+    return series.includes(null) ? null : series;
   }
 
   const isDateTime = (value) => typeof value === "string" && value.length <= 40 && !Number.isNaN(new Date(value).getTime());
@@ -248,7 +288,35 @@
     if (isText(value.reviewed, 90)) active.reviewed = value.reviewed;
     const progress = normalizeProgress(value.progress);
     if (progress) active.progress = progress;
+    const config = normalizeConfig(value.config);
+    if (Object.keys(config).length) active.config = config;
     return active;
+  }
+
+  // Données d'un programme qui ne tiennent pas dans settings (R-0 § 3.1) :
+  // 32 entrées au plus ; texte ≤ 80, nombre, booléen ou liste de ≤ 20 textes ≤ 40.
+  function normalizeConfig(value) {
+    const out = {};
+    if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+    Object.entries(value)
+      .slice(0, 32)
+      .forEach(([key, entry]) => {
+        if (!/^[a-zA-Z]{1,24}$/.test(key)) return;
+        if ((typeof entry === "string" && entry.length <= 80) || typeof entry === "boolean" || (typeof entry === "number" && Number.isFinite(entry))) out[key] = entry;
+        else if (Array.isArray(entry) && entry.length <= 20 && entry.every((text) => typeof text === "string" && text.length <= 40)) out[key] = [...entry];
+      });
+    return out;
+  }
+
+  // Lecture de config quand un champ est absent (R-0 § 3.1) : un programme
+  // validé avant la refonte garde le calcul d'origine (engine 1), et le rang
+  // de Physique est le rang Force, provisoire tant qu'il n'existe pas de rang
+  // Physique.
+  function configOf(program, active) {
+    const config = { ...(active?.config ?? {}) };
+    if (!config.engine) config.engine = `${program}-1`;
+    if (program === "physique" && !config.rankSource) config.rankSource = "force-provisoire";
+    return config;
   }
 
   // Force sans objectif daté : kilos ajoutés au 1RM de travail après des blocs
@@ -268,7 +336,50 @@
   function normalizePast(value) {
     const active = normalizeActive(value);
     if (!active || !PROGRAMS.includes(value.program) || !isISODate(value.until) || !isText(value.id, 120)) return null;
-    return { id: value.id, program: value.program, until: value.until, ...active };
+    return {
+      id: value.id,
+      program: value.program,
+      until: value.until,
+      ...active,
+      // Format 3 (R-0 § 3.2) : motif et auteur de la clôture. Absents avant la
+      // refonte : lus « abandonné » et « membre » (closure).
+      ...(CLOSE_REASONS.includes(value.reason) ? { reason: value.reason } : {}),
+      ...(CLOSED_BY.includes(value.closedBy) ? { closedBy: value.closedBy } : {}),
+    };
+  }
+  const CLOSE_REASONS = ["completed", "abandoned"];
+  const CLOSED_BY = ["member", "auto"];
+  const closure = (entry) => ({ reason: entry?.reason ?? "abandoned", closedBy: entry?.closedBy ?? "member" });
+
+  // Évaluation physique (R-0 § 3.5) : note générale sur 10 au pas de 0,5 et
+  // niveau 1 (bronze) à 6 (chad) par groupe musculaire, groupe absent = non évalué.
+  const ASSESSED_MUSCLES = ["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes", "calves"];
+  function normalizeAssessment(value) {
+    if (!value || typeof value !== "object" || !isText(value.id, 120) || !isISODate(value.on) || !isDateTime(value.at)) return null;
+    const overall = Number(value.overall);
+    if (typeof value.overall !== "number" || !Number.isFinite(overall) || overall < 0 || overall > 10 || (overall * 2) % 1 !== 0) return null;
+    const muscles = {};
+    ASSESSED_MUSCLES.forEach((muscle) => {
+      const level = value.muscles?.[muscle];
+      if (Number.isInteger(level) && level >= 1 && level <= 6) muscles[muscle] = level;
+    });
+    return { id: value.id, on: value.on, overall, muscles, at: value.at };
+  }
+
+  // Douleur déclarée (R-0 § 3.6) : zone articulaire (même effet que les
+  // limitations du profil) ou « autre », commentaire facultatif (donnée de santé,
+  // jamais lue par un calcul), reprise d'une ancienne limitation (origin).
+  const PAIN_ZONES = ["genoux", "lombaires", "epaules", "coudes-poignets", "hanches", "autre"];
+  function normalizePain(value) {
+    if (!value || typeof value !== "object" || !isText(value.id, 120) || !isISODate(value.on) || !isDateTime(value.at) || !PAIN_ZONES.includes(value.zone)) return null;
+    return {
+      id: value.id,
+      on: value.on,
+      zone: value.zone,
+      ...(isText(value.comment, 500) ? { comment: value.comment } : {}),
+      ...(value.origin === "profil" ? { origin: "profil" } : {}),
+      at: value.at,
+    };
   }
 
   // Record daté. `on` : jour de la performance ; `at` : moment où il est
@@ -309,13 +420,21 @@
   // vides : records datés (records), records refusés (declined : « séance|clé »
   // -> valeur), séances commencées (open : séance -> début), programmes
   // terminés (past) et indicateurs physiologiques (vitals).
-  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital };
-  const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime };
+  // Format 3 : évaluations (assessments), douleurs (pains), douleurs résolues
+  // (painsResolved : douleur -> date) et réponses du membre (acks : sujet -> date-heure).
+  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain };
+  const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime, painsResolved: isISODate, acks: isDateTime };
   // Journal déjà lu, gardé tant que son texte n'a pas changé (autre onglet et
   // synchronisation compris) : il est consulté des centaines de fois par page.
   let cache = { serialized: undefined, state: null };
   function readState() {
-    const empty = () => ({ sessions: [], starts: {}, programs: {}, records: [], past: [], vitals: [], declined: {}, open: {} });
+    const empty = () => ({
+      sessions: [],
+      starts: {},
+      programs: {},
+      ...Object.fromEntries(Object.keys(LISTS).map((name) => [name, []])),
+      ...Object.fromEntries(Object.keys(MAPS).map((name) => [name, {}])),
+    });
     let serialized;
     try {
       serialized = localStorage.getItem(STORAGE_KEY);
@@ -403,9 +522,15 @@
   }
 
   // Valide un programme : ses réglages sont figés et son bloc démarre aujourd'hui.
+  // Refusé si un autre programme du même pilier est actif : le membre le
+  // clôture d'abord, il n'est jamais remplacé d'office (R-0 § 3.4).
   function activate(program, settings = {}) {
     if (!PROGRAMS.includes(program)) throw new Error("Programme inconnu.");
     const state = readState();
+    const other = activeInPillar(program, state.programs);
+    if (other) {
+      throw Object.assign(new Error("Un autre programme de ce pilier est déjà en cours : termine-le ou abandonne-le d'abord."), { pillar: pillarOf(program), active: other });
+    }
     const since = localISO(new Date());
     const active = { since, settings: normalizeSettings(settings) };
     writeState({
@@ -491,11 +616,20 @@
     return (settings.nextRank && isISODate(settings.rankFrom) && date >= settings.rankFrom ? settings.nextRank : settings.rank) ?? null;
   }
 
-  // Abandonne le programme en cours : il rejoint les programmes terminés et
-  // toutes ses séances restent dans l'historique. Un programme validé le jour
-  // même partage son identifiant (« plan ») avec le suivant : ses séances sont
-  // rangées sous un autre identifiant, sans rien changer à leurs résultats.
-  function abandon(program, plan) {
+  // Autre programme actif du même pilier (le premier trouvé), sinon null.
+  const activeInPillar = (program, programs) =>
+    Object.keys(programs).find((other) => other !== program && pillarOf(other) === pillarOf(program)) ?? null;
+  // Programmes actifs d'un pilier (plus d'un : paire héritée d'avant la refonte).
+  const activeOfPillar = (pillar) => Object.keys(readState().programs).filter((program) => pillarOf(program) === pillar);
+
+  // Clôture le programme en cours (R-0 § 3.3) : il rejoint les programmes
+  // passés avec son motif (`completed` ou `abandoned`) et son auteur (`member`
+  // ou `auto`), et toutes ses séances restent dans l'historique. Un programme
+  // validé le jour même partage son identifiant (« plan ») avec le suivant :
+  // ses séances sont rangées sous un autre identifiant, sans rien changer à
+  // leurs résultats.
+  function close(program, { reason, by = "member", plan } = {}) {
+    if (!CLOSE_REASONS.includes(reason) || !CLOSED_BY.includes(by)) throw new Error("Clôture invalide.");
     const state = readState();
     const active = state.programs[program];
     if (!active) return false;
@@ -519,10 +653,38 @@
       records = records.map((entry) => (entry.session ? { ...entry, session: moved(entry.session) } : entry));
       if (agenda?.plan === plan) agenda = { ...agenda, plan: kept };
     }
-    const past = [...state.past, { ...active, ...(agenda ? { agenda } : {}), id: `${program}|${active.since}|${order}`, program, until }];
+    const past = [...state.past, { ...active, ...(agenda ? { agenda } : {}), id: `${program}|${active.since}|${order}`, program, until, reason, closedBy: by }];
     writeState({ ...state, sessions, open, records, declined, past, starts, programs });
-    emit({ program, active: false });
+    emit({ program, active: false, reason });
     return true;
+  }
+
+  // « Abandonner le programme » (nom d'origine, gardé pour les pages).
+  const abandon = (program, plan) => close(program, { reason: "abandoned", by: "member", plan });
+
+  // Fin automatique (R-0 § 3.3), seulement pour un programme daté
+  // (agenda.end) : clôturé « terminé » quand toutes ses séances prévues sont
+  // faites (verdict autre que « absente »), sinon 7 jours après sa date de fin.
+  // Pendant ces 7 jours, il reste actif et toute séance s'enregistre. Sans
+  // calendrier (page jamais ouverte), jamais clôturé d'office. Idempotente :
+  // renvoie les programmes clôturés (liste vide le plus souvent).
+  function settle(now = new Date()) {
+    const todayISO = localISO(now);
+    const closed = [];
+    Object.entries(readState().programs).forEach(([program, active]) => {
+      const agenda = active.agenda;
+      if (!agenda?.end) return;
+      const planned = agenda.counts.reduce((sum, count) => sum + count, 0);
+      const done = new Set(readState().sessions.filter((session) => session.program === program && session.plan === agenda.plan && isPerformed(session)).map((session) => session.id)).size;
+      const allDone = planned > 0 && done >= planned;
+      if (!allDone && todayISO <= addDaysISO(agenda.end, 7)) return;
+      try {
+        if (close(program, { reason: "completed", by: "auto", plan: agenda.plan })) closed.push(program);
+      } catch (error) {
+        console.warn("Fin du programme non enregistrée.", error);
+      }
+    });
+    return closed;
   }
 
   function emit(detail) {
@@ -984,6 +1146,13 @@
     restoreWeek,
     rankAt,
     abandon,
+    close,
+    settle,
+    closure,
+    configOf,
+    activeOfPillar,
+    PILLARS,
+    pillarOf,
     isPerformed,
     sessionVerdict,
     struggle,

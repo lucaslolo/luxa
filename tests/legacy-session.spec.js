@@ -18,6 +18,8 @@ const ACCOUNT_JS = readFileSync(
   new URL("../js/account.js", import.meta.url),
   "utf8",
 );
+// Version du site de ce code (APP_VERSION de js/account.js).
+const APP_VERSION = Number(ACCOUNT_JS.match(/const APP_VERSION = (\d+);/)[1]);
 // account.js du lot S : identique, sans l'en-tête de version.
 const LOT_S_ACCOUNT_JS = ACCOUNT_JS.replace(
   /\n\s*global: \{ headers: \{ "x-luxa-client": String\(APP_VERSION\) \} \},/,
@@ -92,7 +94,7 @@ const otherDeviceAdds = (page, day) =>
 // Une nouvelle version du site est en ligne.
 const newVersionOnline = (page) =>
   page.route("**/version.json", (route) =>
-    route.fulfill({ json: { version: 2 } }),
+    route.fulfill({ json: { version: APP_VERSION + 1 } }),
   );
 // Le site revérifie sa version comme au retour sur un onglet ou au réseau
 // retrouvé (événement réel du navigateur, sans attendre le délai).

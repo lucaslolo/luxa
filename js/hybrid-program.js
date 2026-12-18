@@ -1291,6 +1291,7 @@
     checklist: [
       {
         label: "Aucun programme Course ou HYROX en cours",
+        programs: ["running", "hyrox"],
         done: () => !conflictingProgram(),
         get href() {
           return conflictingProgram()?.href;
@@ -1306,13 +1307,13 @@
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       // L'objectif faisait partie du programme abandonné.
       if (Goals.load("hybrid")) Goals.clear("hybrid");
       hidePlan();
       questions.reset();
       fillForm();
-      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau programme.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau programme.`, "info");
     },
   });
 
@@ -1334,6 +1335,11 @@
     const conflict = conflictingProgram();
     if (conflict) {
       setStatus(`Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord ${conflict.name}.`, "error");
+      return;
+    }
+    const refused = lock.refusal();
+    if (refused) {
+      setStatus(refused, "error");
       return;
     }
     const missing = missingPrerequisites(savedRecords());

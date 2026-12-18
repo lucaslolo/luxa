@@ -248,6 +248,8 @@ test("test de 12 minutes : il suffit pour les programmes Course et HYROX", async
       longestKm: 5,
       frequency: 3,
     });
+    // Un seul programme d'entraînement à la fois : HYROX est terminé avant.
+    Log.close("hyrox", { reason: "completed" });
     Log.activate("running", { rank: "bronze" });
   });
   await page.goto("/course.html");

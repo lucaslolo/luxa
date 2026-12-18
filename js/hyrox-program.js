@@ -1080,7 +1080,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "hyrox",
     checklist: [
-      { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
+      { label: "Aucun programme Hybride en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
       { label: "Un chrono de course, ou le test de 12 minutes", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono ou faire le test" },
       { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
@@ -1089,14 +1089,14 @@
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       // L'objectif faisait partie du programme abandonné.
       if (Goals && Goals.load("hyrox")) Goals.clear("hyrox");
       fillGoalForm();
       questions.reset();
       targetSelect.value = readTargetChoice();
       renderProgram(currentPerformance);
-      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau programme.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau programme.`, "info");
     },
   });
   // Message affiché seulement quand un programme validé vient d'être recalculé.
@@ -1179,6 +1179,11 @@
   validateButton.addEventListener("click", () => {
     if (Log.activeProgram("hybrid")) {
       setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
+      return;
+    }
+    const refused = lock.refusal();
+    if (refused) {
+      setStatus(refused, "error");
       return;
     }
     if (!currentPerformance) {

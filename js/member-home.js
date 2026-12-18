@@ -499,6 +499,8 @@
     if (status && announce) status.textContent = "Ton espace est à jour.";
   }
 
+  // Programme arrivé au bout (date de fin) : clôturé avant l'affichage.
+  Log.settle();
   render(false);
   window.addEventListener("luxafit:accountchange", () => render(false));
   ["luxafit:goalchange", "luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange", "luxafit:nutritionchange"].forEach((name) =>

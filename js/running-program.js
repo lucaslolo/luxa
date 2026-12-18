@@ -1242,6 +1242,11 @@
       setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
       return;
     }
+    const refused = lock.refusal();
+    if (refused) {
+      setStatus(refused, "error");
+      return;
+    }
     const answers = questions.values();
     if (!answers) return;
     if (answers.rhythm === "douceur") {
@@ -1421,7 +1426,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "running",
     checklist: [
-      { label: "Aucun programme Hybride en cours", done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
+      { label: "Aucun programme Hybride en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
       {
         label: "Un chrono de course, ou le test de 12 minutes",
         done: hasRunTimes,
@@ -1438,13 +1443,13 @@
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [form],
     plan: () => lastRender?.plan ?? null,
-    onAbandon: () => {
+    onAbandon: (reason) => {
       // L'objectif faisait partie du programme abandonné.
       if (Goals.load("running")) Goals.clear("running");
       hidePlan();
       questions.reset();
       fillFromGoal();
-      setStatus("Programme abandonné. Remplis le questionnaire pour créer un nouveau plan.", "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau plan.`, "info");
     },
   });
 
