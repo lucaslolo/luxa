@@ -1,0 +1,379 @@
+import { test, expect, seedStorage, inDays } from "./fixtures.js";
+
+// Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
+// Le menu membre (Accueil, Dashboard, Mes programmes, Historique, Profil)
+// remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
+// programme en cours au plus par pilier, et les programmes passés restent
+// consultables.
+
+const LOG = "luxa-fit-training-log-v1";
+const MEMBER = 'html[data-account="member"]';
+const VISITOR = 'html[data-account="visitor"]';
+const MEMBER_MENU = {
+  Accueil: "index.html",
+  Dashboard: "dashboard.html",
+  "Mes programmes": "programmes.html",
+  Historique: "historique.html",
+  Profil: "compte.html",
+};
+const HTML_PAGES = [
+  "index",
+  "training",
+  "physique",
+  "force",
+  "course",
+  "hyrox",
+  "hybride",
+  "nutrition",
+  "mentalite",
+  "dashboard",
+  "compte",
+  "programmes",
+  "historique",
+];
+const journal = (extra) => ({ [LOG]: { format: 3, sessions: [], ...extra } });
+const openMenu = async (page, isMobile) => {
+  if (isMobile)
+    await page.getByRole("button", { name: "Ouvrir le menu" }).click();
+};
+// En mobile, une flèche décorative précède le libellé (« → Profil »).
+const menuLinks = (page) =>
+  page.locator(".nav").getByRole("link").filter({ visible: true });
+
+test.describe("menu membre", () => {
+  test.use({ supabaseMode: "member" });
+
+  for (const slug of HTML_PAGES) {
+    test(`${slug} : le menu membre, dans l'ordre`, async ({
+      page,
+      isMobile,
+    }) => {
+      await page.goto(`/${slug}.html`);
+      await expect(page.locator(MEMBER)).toBeAttached();
+      await openMenu(page, isMobile);
+      const links = menuLinks(page);
+      await expect(links).toHaveCount(5);
+      const names = Object.keys(MEMBER_MENU);
+      for (const [index, name] of names.entries()) {
+        await expect(links.nth(index)).toHaveText(new RegExp(`${name}$`));
+        await expect(links.nth(index)).toHaveAttribute(
+          "href",
+          MEMBER_MENU[name],
+        );
+      }
+      // Plus de lien « Dashboard » séparé à côté du bouton de compte.
+      await expect(
+        page
+          .locator(".header-account")
+          .getByRole("link", { name: "Dashboard" }),
+      ).toHaveCount(0);
+    });
+  }
+
+  test("la page 404 a le même menu membre, en chemins absolus", async ({
+    page,
+    isMobile,
+  }) => {
+    test.info().annotations.push({ type: "expected-404" });
+    await page.goto("/cette-page-n-existe-pas");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    await openMenu(page, isMobile);
+    const links = menuLinks(page);
+    await expect(links).toHaveCount(5);
+    for (const [index, href] of Object.values(MEMBER_MENU).entries()) {
+      await expect(links.nth(index)).toHaveAttribute("href", `/${href}`);
+    }
+  });
+
+  test("page courante marquée : Profil sur Mon compte, Mes programmes sur un programme", async ({
+    page,
+  }) => {
+    const link = (name) =>
+      page.locator(".nav").getByRole("link", {
+        name: new RegExp(`${name}$`),
+        includeHidden: true,
+      });
+    await page.goto("/compte.html");
+    await expect(link("Profil")).toHaveAttribute("aria-current", "page");
+    for (const slug of ["physique", "nutrition", "mentalite"]) {
+      await page.goto(`/${slug}.html`);
+      await expect(link("Mes programmes")).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+    }
+    await page.goto("/historique.html");
+    await expect(link("Historique")).toHaveAttribute("aria-current", "page");
+  });
+
+  test("le menu mobile mène à « Mes programmes »", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Menu mobile");
+    await page.goto("/index.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    await openMenu(page, true);
+    await page
+      .locator(".nav")
+      .getByRole("link", { name: /Mes programmes$/ })
+      .click();
+    await expect(page).toHaveURL(/programmes\.html$/);
+  });
+});
+
+test.describe("menu visiteur", () => {
+  test.use({ supabaseMode: "fake" });
+
+  test("le visiteur garde le menu de l'auteur, sans les liens membres", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.goto("/index.html");
+    await expect(page.locator(VISITOR)).toBeAttached();
+    await openMenu(page, isMobile);
+    for (const name of ["Accueil", "Entraînement", "Nutrition", "Mentalité"]) {
+      await expect(
+        page
+          .locator(".nav")
+          .getByRole("link", { name: new RegExp(`${name}$`) }),
+      ).toBeVisible();
+    }
+    for (const name of [
+      "Dashboard",
+      "Mes programmes",
+      "Historique",
+      "Profil",
+    ]) {
+      await expect(
+        page
+          .locator(".nav")
+          .getByRole("link", { name: new RegExp(`${name}$`) }),
+      ).toBeHidden();
+    }
+  });
+
+  for (const slug of ["programmes", "historique"]) {
+    test(`${slug} : la vitrine remplace le contenu membre`, async ({
+      page,
+    }) => {
+      await page.goto(`/${slug}.html`);
+      await expect(page.locator(VISITOR)).toBeAttached();
+      await expect(page.locator("[data-account-gate]")).toBeVisible();
+      await expect(
+        page.locator(`[data-requires-account="${slug}"]`),
+      ).toBeHidden();
+    });
+  }
+});
+
+test.describe("Mes programmes", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("sans programme : les catégories de chaque pilier, Mentalité bientôt disponible", async ({
+    page,
+  }) => {
+    await page.goto("/programmes.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const training = page.getByRole("region", { name: "Entraînement" });
+    const choices = training.getByRole("navigation", {
+      name: "Choisir un programme : Entraînement",
+    });
+    for (const [name, href] of [
+      [/^Physique/, "physique.html#programme"],
+      [/^Force \(SBD\)/, "force.html#programme"],
+      [/^Course à pied/, "course.html#programme"],
+      [/^HYROX 1 séance par jour/, "hyrox.html#programme"],
+      [/^HYROX 2 séances par jour/, "hybride.html#programme"],
+    ]) {
+      await expect(choices.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        href,
+      );
+    }
+    const nutrition = page.getByRole("region", { name: "Nutrition" });
+    for (const name of [/^Sèche/, /^Maintien calorique/, /^Prise de masse/]) {
+      await expect(nutrition.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        "nutrition.html#programme",
+      );
+    }
+    const mindset = page.getByRole("region", { name: "Mentalité" });
+    await expect(mindset.getByText("Bientôt disponible")).toBeVisible();
+    await expect(mindset.getByRole("link")).toHaveCount(0);
+  });
+
+  test("un programme d'entraînement et un plan nutrition en même temps", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({
+        programs: {
+          hybrid: { since: inDays(-14), settings: { perDay: 2 } },
+          nutrition: {
+            since: inDays(-3),
+            settings: { mode: "seche", targetKg: 68 },
+          },
+        },
+      }),
+    );
+    await page.goto("/programmes.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const training = page.getByRole("region", { name: "Entraînement" });
+    const card = training.getByRole("article", { name: "HYROX" });
+    await expect(card.getByText("Programme en cours")).toBeVisible();
+    await expect(card).toContainText(
+      "Formule 2 séances par jour : course le matin, salle le soir",
+    );
+    await expect(
+      card.getByRole("link", { name: /Voir mon programme/ }),
+    ).toHaveAttribute("href", "hybride.html#programme");
+    // Pas de catalogue tant qu'un programme est en cours : on le clôture d'abord.
+    await expect(training.getByRole("navigation")).toHaveCount(0);
+    await expect(training).toContainText(
+      "termine-le ou abandonne-le depuis sa page",
+    );
+    const nutrition = page.getByRole("region", { name: "Nutrition" });
+    const plan = nutrition.getByRole("article", { name: "Nutrition" });
+    await expect(plan).toContainText("Sèche");
+    await expect(
+      plan.getByRole("link", { name: /Voir mon programme/ }),
+    ).toHaveAttribute("href", "nutrition.html#programme");
+    await expect(nutrition.getByRole("navigation")).toHaveCount(0);
+  });
+
+  test("paire d'avant la règle : les deux programmes restent affichés", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({
+        programs: {
+          physique: { since: inDays(-30), settings: {} },
+          running: { since: inDays(-20), settings: {} },
+        },
+      }),
+    );
+    await page.goto("/programmes.html");
+    const training = page.getByRole("region", { name: "Entraînement" });
+    await expect(training.getByRole("article")).toHaveCount(2);
+    await expect(
+      training.getByRole("article", { name: "Physique" }),
+    ).toBeVisible();
+    await expect(
+      training.getByRole("article", { name: "Course à pied" }),
+    ).toBeVisible();
+    await expect(training).toContainText(
+      "validés avant la règle d'un programme à la fois",
+    );
+  });
+
+  test("un programme Mentalité en cours reste visible", async ({ page }) => {
+    await seedStorage(
+      page,
+      journal({
+        programs: {
+          mentalite: { since: inDays(-7), settings: { priority: "stress" } },
+        },
+      }),
+    );
+    await page.goto("/programmes.html");
+    const mindset = page.getByRole("region", { name: "Mentalité" });
+    await expect(
+      mindset.getByRole("article", { name: "Mentalité" }),
+    ).toBeVisible();
+    await expect(mindset.getByText("Bientôt disponible")).toHaveCount(0);
+  });
+
+  test("abandonner sur la page du programme le retire de « Mes programmes »", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({ programs: { sbd: { since: inDays(-10), settings: {} } } }),
+    );
+    await page.goto("/programmes.html");
+    const training = page.getByRole("region", { name: "Entraînement" });
+    await expect(
+      training.getByRole("article", { name: "Force (SBD)" }),
+    ).toBeVisible();
+    await page.evaluate(() =>
+      window.LuxaTrainingLog.close("sbd", {
+        reason: "abandoned",
+        by: "member",
+      }),
+    );
+    await expect(training.getByRole("article")).toHaveCount(0);
+    await expect(
+      training.getByRole("navigation", {
+        name: "Choisir un programme : Entraînement",
+      }),
+    ).toBeVisible();
+    await expect(page.locator("[data-programs-status]")).toHaveText(
+      "Tes programmes sont à jour.",
+    );
+  });
+});
+
+test.describe("Historique", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("sans programme passé : un message, rien d'inventé", async ({
+    page,
+  }) => {
+    await page.goto("/historique.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    await expect(
+      page.getByText("Aucun programme terminé ou abandonné pour l'instant."),
+    ).toBeVisible();
+  });
+
+  test("programmes passés : du plus récent au plus ancien, avec leur état", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({
+        past: [
+          // Ancienne clôture sans motif : lue « Abandonné », jamais réécrite.
+          {
+            id: "physique|2026-09-01|1",
+            program: "physique",
+            since: "2026-09-01",
+            until: "2026-10-01",
+            settings: {},
+          },
+          {
+            id: "hybrid|2026-10-05|1",
+            program: "hybrid",
+            since: "2026-10-05",
+            until: "2026-12-01",
+            settings: {},
+            reason: "completed",
+            closedBy: "auto",
+          },
+        ],
+      }),
+    );
+    await page.goto("/historique.html");
+    const items = page.locator(".history-list > li");
+    await expect(items).toHaveCount(2);
+    await expect(items.nth(0)).toContainText("HYROX");
+    await expect(items.nth(0)).toContainText("Terminé");
+    await expect(items.nth(0)).toContainText(
+      "Du 5 octobre 2026 au 1er décembre 2026",
+    );
+    await expect(items.nth(0)).toContainText("Clôturé automatiquement");
+    await expect(items.nth(1)).toContainText("Physique");
+    await expect(items.nth(1)).toContainText("Abandonné");
+    // Le journal n'est pas réécrit : l'ancienne entrée garde son absence de motif.
+    const past = await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)).past,
+      LOG,
+    );
+    expect(
+      past.find((entry) => entry.program === "physique").reason,
+    ).toBeUndefined();
+  });
+});

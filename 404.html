@@ -36,7 +36,7 @@
         ><img src="/assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="/index.html">Accueil</a>
-        <div class="nav-group">
+        <div class="nav-group" data-visitor-only>
           <a href="/training.html">Entraînement</a>
           <button class="nav-group-toggle" type="button" aria-label="Programmes d'entraînement" aria-expanded="false" aria-controls="menu-programmes"></button>
           <div class="nav-programs" id="menu-programmes">
@@ -47,12 +47,14 @@
             <a href="/hybride.html">Hybride</a>
           </div>
         </div>
-        <a href="/nutrition.html">Nutrition</a>
-        <a href="/mentalite.html">Mentalité</a>
-        <a class="nav-dashboard" href="/dashboard.html" data-requires-account="menu" data-no-teaser>Mon Dashboard</a>
+        <a href="/nutrition.html" data-visitor-only>Nutrition</a>
+        <a href="/mentalite.html" data-visitor-only>Mentalité</a>
+        <a href="/dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
+        <a href="/programmes.html" data-requires-account="menu" data-no-teaser>Mes programmes</a>
+        <a href="/historique.html" data-requires-account="menu" data-no-teaser>Historique</a>
+        <a href="/compte.html" data-requires-account="menu" data-no-teaser>Profil</a>
       </nav>
       <div class="header-account">
-        <a class="header-dashboard" href="/dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a class="header-cta account-cta" href="/compte.html" data-account-link
           ><span class="account-dot" aria-hidden="true"></span
           ><span data-account-label>Mon compte</span></a

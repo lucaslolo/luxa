@@ -489,41 +489,12 @@ h3 {
   border-color: var(--lime);
 }
 
-/* Zone du compte : « Dashboard » (membres) à côté du bouton de compte. Sur
-   mobile, le lien passe dans le menu (.nav-dashboard). */
+/* Zone du compte : bouton de compte (état de la synchronisation). */
 .header-account {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 16px;
-}
-
-.header-dashboard {
-  position: relative;
-  padding: 12px 0;
-  color: #b2b6ad;
-  font-size: 13px;
-  letter-spacing: 0.15px;
-  transition: color 0.2s;
-}
-
-.header-dashboard:hover,
-.header-dashboard[aria-current="page"] {
-  color: var(--white);
-}
-
-.header-dashboard[aria-current="page"]::after {
-  position: absolute;
-  right: 0;
-  bottom: -8px;
-  left: 0;
-  height: 2px;
-  background: var(--lime);
-  content: "";
-}
-
-.nav .nav-dashboard {
-  display: none;
 }
 
 .nav a[aria-current="true"] {
@@ -703,14 +674,6 @@ h3 {
   .header-cta {
     padding: 9px 11px;
     font-size: 11px;
-  }
-
-  .header-dashboard {
-    display: none;
-  }
-
-  .nav .nav-dashboard {
-    display: flex;
   }
 
   .menu-toggle {
@@ -8935,6 +8898,132 @@ body[class] .text-panel h2 em {
 
 .member-home-choices .program-card {
   min-height: 0;
+}
+
+/* Pilier bientôt disponible : carte sans lien, sans effet de survol. */
+.program-card.is-soon:hover {
+  background: var(--bg);
+}
+
+.program-card.is-soon::after {
+  display: none;
+}
+
+.program-card.is-soon h3 {
+  color: var(--text-soft);
+}
+
+/* « Mes programmes » et « Historique » (js/member-programs.js) : un bloc par
+   pilier, les cartes de l'accueil membre et les cartes de programme. */
+.programs-pillars > div {
+  display: grid;
+  gap: clamp(40px, 5vw, 64px);
+}
+
+.programs-pillar {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.programs-pillar h2,
+.history-section h2 {
+  margin: 0;
+  color: var(--white);
+  font: 700 28px / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.programs-pillar > p {
+  margin: 0;
+}
+
+.programs-active-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  width: 100%;
+}
+
+.programs-active-detail,
+.programs-active-since,
+.history-dates {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.program-grid.programs-catalog {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  margin-top: 4px;
+  width: 100%;
+}
+
+.programs-catalog .program-card {
+  min-height: 0;
+}
+
+.programs-soon {
+  display: grid;
+  gap: 6px;
+}
+
+.programs-soon p {
+  margin: 0;
+}
+
+.history-section {
+  display: grid;
+  gap: 22px;
+}
+
+.history-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 0;
+  padding: clamp(18px, 2vw, 24px);
+  background: var(--bg);
+}
+
+.history-item p {
+  margin: 0;
+}
+
+.history-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.history-item-head h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 22px / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.history-state {
+  font: 700 14px / 1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.history-state.is-completed {
+  color: var(--lime);
+}
+
+.history-state.is-abandoned {
+  color: #d8dbd2;
 }
 
 @media (max-width: 760px) {

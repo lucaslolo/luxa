@@ -1,6 +1,17 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, seedStorage, inDays } from "./fixtures.js";
 
+// Programme Mentalité. Refonte (R-B) : « Bientôt disponible » pour un nouveau
+// programme ; un programme déjà validé reste affiché jusqu'à sa clôture.
 const LOG = "luxa-fit-training-log-v1";
+// Programme Mentalité déjà validé aujourd'hui, avec sa priorité.
+const seedMindset = (page, priority) =>
+  seedStorage(page, {
+    [LOG]: {
+      format: 3,
+      sessions: [],
+      programs: { mentalite: { since: inDays(0), settings: { priority } } },
+    },
+  });
 
 const validate = (page) =>
   page.getByRole("button", { name: /Valider mon programme Mentalité/ });
@@ -21,16 +32,26 @@ test.describe("Mentalité : visiteur", () => {
 test.describe("programme Mentalité", () => {
   test.use({ supabaseMode: "member" });
 
-  test("valider avec une priorité : son thème ouvre les 6 semaines", async ({
+  test("sans programme : bientôt disponible, aucun questionnaire", async ({
     page,
   }) => {
     await page.goto("/mentalite.html");
-    await page.getByRole("radio", { name: "Mieux dormir" }).check();
-    await validate(page).click();
-    await expect(page.getByRole("status").first()).toContainText(
-      "Programme Mentalité validé",
-    );
-    await expect(validate(page)).toBeHidden();
+    await expect(page.locator('html[data-account="member"]')).toBeAttached();
+    const section = page.locator("#programme");
+    await expect(section.getByText("Bientôt disponible")).toBeVisible();
+    await expect(validate(page)).toHaveCount(0);
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(section.getByText(/Choisis ta priorité/)).toBeHidden();
+    await expect(page.locator(".mindset-week")).toHaveCount(0);
+  });
+
+  test("programme déjà validé : le thème de sa priorité ouvre les 6 semaines", async ({
+    page,
+  }) => {
+    await seedMindset(page, "sommeil");
+    await page.goto("/mentalite.html");
+    await expect(validate(page)).toHaveCount(0);
+    await expect(page.getByText("Bientôt disponible")).toBeHidden();
     await expect(
       page.getByRole("heading", { level: 3, name: "Priorité : Mieux dormir" }),
     ).toBeVisible();
@@ -59,8 +80,8 @@ test.describe("programme Mentalité", () => {
   });
 
   test("valider sa semaine l'enregistre dans le journal", async ({ page }) => {
+    await seedMindset(page, "sommeil");
     await page.goto("/mentalite.html");
-    await validate(page).click();
     const week = page.locator(".mindset-week").first();
     await week.getByText("Valider ma semaine").click();
     await week.getByRole("button", { name: "Tout est réussi" }).click();
@@ -80,21 +101,22 @@ test.describe("programme Mentalité", () => {
     ]);
   });
 
-  test("abandonner fait revenir le questionnaire", async ({ page }) => {
+  test("abandonner : bientôt disponible, sans questionnaire", async ({
+    page,
+  }) => {
+    await seedMindset(page, "sommeil");
     await page.goto("/mentalite.html");
-    await validate(page).click();
     await page.getByRole("button", { name: "Abandonner le programme" }).click();
     await page.getByRole("button", { name: "Oui, abandonner" }).click();
-    await expect(validate(page)).toBeVisible();
+    await expect(page.getByText("Bientôt disponible")).toBeVisible();
+    await expect(validate(page)).toHaveCount(0);
     await expect(page.locator(".mindset-week")).toHaveCount(0);
   });
 
   test("accueil membre : carte Mentalité avec le thème de la semaine", async ({
     page,
   }) => {
-    await page.goto("/mentalite.html");
-    await page.getByRole("radio", { name: "Gérer le stress" }).check();
-    await validate(page).click();
+    await seedMindset(page, "stress");
     await page.goto("/index.html");
     const card = page.locator('[data-member-program="mentalite"]');
     await expect(card).toContainText("Cette semaine : Stress et récupération");

@@ -27,6 +27,12 @@
     { key: "mentalite", name: "Mentalité", page: "mentalite.html", goal: null, text: "Objectifs, sommeil, stress" },
   ];
   const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
+  // Sans programme validé : les trois piliers (refonte, R-B), vers « Mes programmes ».
+  const PILLAR_CARDS = [
+    { name: "Entraînement", text: "Physique, force, course à pied ou HYROX.", href: "programmes.html#entrainement" },
+    { name: "Nutrition", text: "Sèche, maintien calorique ou prise de masse.", href: "programmes.html#nutrition" },
+    { name: "Mentalité", text: "Bientôt disponible.", href: null },
+  ];
   const VERDICT_LABELS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée", absente: "Non effectuée" };
 
   const title = section.querySelector("#member-home-title");
@@ -472,18 +478,21 @@
     const intro = el("div", "member-home-choose");
     intro.append(
       el("p", "member-home-empty", "Choisis ton programme"),
-      el("p", "field-hint", "Aucun programme validé pour l'instant. Ouvre-en un, réponds au questionnaire et valide-le."),
+      el("p", "field-hint", "Aucun programme validé pour l'instant. Choisis un pilier, puis ton programme : un à la fois par pilier."),
     );
     const grid = el("nav", "program-grid member-home-choices");
     grid.setAttribute("aria-label", "Choisir un programme");
-    PROGRAMS.forEach((program) => {
-      const card = link("program-card", undefined, `${program.page}#programme`);
-      card.append(el("h3", "", program.name), el("p", "", program.text));
-      const go = el("span", "program-card-link", "Commencer ");
-      const arrow = el("span", "", "→");
-      arrow.setAttribute("aria-hidden", "true");
-      go.append(arrow);
-      card.append(go);
+    PILLAR_CARDS.forEach(({ name, text, href }) => {
+      // Pilier sans programme ouvert : carte sans lien.
+      const card = href ? link("program-card", undefined, href) : el("div", "program-card is-soon");
+      card.append(el("h3", "", name), el("p", "", text));
+      if (href) {
+        const go = el("span", "program-card-link", "Voir les programmes ");
+        const arrow = el("span", "", "→");
+        arrow.setAttribute("aria-hidden", "true");
+        go.append(arrow);
+        card.append(go);
+      }
       grid.append(card);
     });
     programsBody.replaceChildren(intro, grid);
