@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, format et tests Playwright
+    name: Lint, format, tests unitaires et tests Playwright
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -38,6 +38,9 @@ jobs:
 
       - name: Prettier
         run: npm run format:check
+
+      - name: Tests unitaires
+        run: npm run test:unit
 
       - name: Installer les navigateurs Playwright
         run: npx playwright install --with-deps
