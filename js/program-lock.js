@@ -8,7 +8,7 @@
 // date de fin se clôture par « J'ai terminé ce programme ».
 (() => {
   const Log = window.LuxaTrainingLog;
-  const NAMES = { physique: "Physique", sbd: "Force", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
+  const NAMES = { physique: "Musculation", sbd: "Force", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
   const PAGES = { physique: "physique.html", sbd: "force.html", running: "course.html", hyrox: "hyrox.html", hybrid: "hybride.html" };
 
   const el = (tag, className, text) => {

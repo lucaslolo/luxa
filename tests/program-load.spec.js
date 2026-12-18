@@ -31,7 +31,7 @@ const PAGES = {
   hybrid: "hybride.html",
 };
 const NAMES = {
-  physique: "Physique",
+  physique: "Musculation",
   sbd: "Force",
   running: "Course",
   hyrox: "HYROX",
@@ -412,7 +412,7 @@ test("charge cumulée trop forte : compromis expliqué, semaine allégée au cho
     view.getByRole("link", { name: /programme Hybride/ }),
   ).toBeVisible();
   await view
-    .getByRole("button", { name: "Alléger Physique la semaine prochaine" })
+    .getByRole("button", { name: "Alléger Musculation la semaine prochaine" })
     .click();
   const { programs } = await stored(page);
   expect(programs.physique.light).toEqual([
@@ -433,7 +433,7 @@ test("page d'un programme : conflits avec les autres programmes", async ({
     running: { sessions: 3 },
   });
   await open(page, "physique");
-  await expect(box(page)).toContainText("Physique + Course");
+  await expect(box(page)).toContainText("Musculation + Course");
   await box(page)
     .getByRole("button", { name: "Appliquer cette répartition" })
     .click();
@@ -535,7 +535,7 @@ test("deux programmes d'entraînement d'avant la règle : tous deux lisibles, au
   await expect(page.locator(".sbd-week-card").first()).toBeAttached();
   await page.goto("/course.html");
   await expect(page.locator("[data-program-lock]")).toContainText(
-    "Ton programme Physique est aussi en cours.",
+    "Ton programme Musculation est aussi en cours.",
   );
   await page.goto("/index.html");
   const after = await stored(page);
@@ -578,7 +578,9 @@ for (const [name, submit] of Object.entries(VALIDATIONS)) {
     const before = await read();
     await submit(page);
     await expect(
-      page.getByText(/Ton programme Physique est en cours : un seul programme/),
+      page.getByText(
+        /Ton programme Musculation est en cours : un seul programme/,
+      ),
     ).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
     expect(await read()).toEqual(before);
@@ -662,7 +664,7 @@ test("fatigue répartie sur deux programmes : allègement conseillé", async ({
   await expect(review).not.toContainText("Tu accumules de la fatigue");
   await record(page, "physique", { day: 1, feel: "trop-dur" });
   await expect(review).toContainText("tous programmes confondus");
-  await expect(review).toContainText(/Physique et Course/);
+  await expect(review).toContainText(/Musculation et Course/);
   await review.getByRole("button", { name: "Garder le programme" }).click();
   await expect(review).toContainText("Tu as choisi de garder");
 });

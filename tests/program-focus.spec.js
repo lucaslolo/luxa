@@ -80,7 +80,7 @@ test("explications et réglages sont repliés, puis rendus à l'abandon", async 
   await expect(today(page)).toHaveCount(0);
   await expect(intro).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Valider mon programme Physique/ }),
+    page.getByRole("button", { name: /Valider mon programme Musculation/ }),
   ).toBeVisible();
   await expect(page.getByText("Mon profil et mes repères")).toHaveCount(0);
 });

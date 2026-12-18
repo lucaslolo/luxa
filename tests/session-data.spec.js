@@ -446,7 +446,7 @@ test.describe("Aucune séance perdue", () => {
     await page.getByRole("button", { name: "Abandonner le programme" }).click();
     await page.getByRole("button", { name: "Oui, abandonner" }).click();
     await page
-      .getByRole("button", { name: /Valider mon programme Physique/ })
+      .getByRole("button", { name: /Valider mon programme Musculation/ })
       .click();
     // Le nouveau programme repart de zéro…
     await expect(page.locator(".session-tracker.is-logged")).toHaveCount(0);

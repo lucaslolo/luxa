@@ -179,7 +179,7 @@ test.describe("Univers membre", () => {
       name: "Programmes d'entraînement",
     });
     for (const [name, href] of [
-      ["Physique", "physique.html#programme"],
+      ["Musculation", "physique.html#programme"],
       ["Force SBD", "force.html#programme"],
       ["Course", "course.html#programme"],
       ["HYROX", "hyrox.html#programme"],

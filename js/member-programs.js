@@ -15,7 +15,7 @@
 
   // Clé du journal (jamais renommée) -> nom affiché et page.
   const PROGRAMS = {
-    physique: { name: "Physique", page: "physique.html" },
+    physique: { name: "Musculation", page: "physique.html" },
     sbd: { name: "Force (SBD)", page: "force.html" },
     running: { name: "Course à pied", page: "course.html" },
     hyrox: { name: "HYROX", page: "hyrox.html" },
@@ -32,7 +32,7 @@
   // Catégories proposées quand le pilier n'a pas de programme en cours.
   const CATALOG = {
     entrainement: [
-      { name: "Physique", text: "Hypertrophie et force : des séances construites pour toi.", page: "physique.html" },
+      { name: "Musculation", text: "Hypertrophie et force : des séances construites pour toi.", page: "physique.html" },
       { name: "Force (SBD)", text: "Squat, développé couché, soulevé de terre, jusqu'à ta date.", page: "force.html" },
       { name: "Course à pied", text: "Du 5 km au marathon, à partir de tes chronos.", page: "course.html" },
       { name: "HYROX", text: "1 séance par jour : stations et course.", page: "hyrox.html" },

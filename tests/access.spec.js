@@ -71,7 +71,7 @@ test.describe("Espace membre : visiteur non connecté", () => {
   });
 
   for (const [path, heading] of [
-    ["/physique.html", /Ton programme Physique/],
+    ["/physique.html", /Ton programme Musculation/],
     ["/force.html", /Ton bloc SBD/],
     ["/course.html", /Ton plan de course/],
     ["/hyrox.html", /Ton programme HYROX/],

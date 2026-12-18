@@ -180,7 +180,7 @@ test.describe("Mes programmes", () => {
       name: "Choisir un programme : Entraînement",
     });
     for (const [name, href] of [
-      [/^Physique/, "physique.html#programme"],
+      [/^Musculation/, "physique.html#programme"],
       [/^Force \(SBD\)/, "force.html#programme"],
       [/^Course à pied/, "course.html#programme"],
       [/^HYROX 1 séance par jour/, "hyrox.html#programme"],
@@ -259,7 +259,7 @@ test.describe("Mes programmes", () => {
     const training = page.getByRole("region", { name: "Entraînement" });
     await expect(training.getByRole("article")).toHaveCount(2);
     await expect(
-      training.getByRole("article", { name: "Physique" }),
+      training.getByRole("article", { name: "Musculation" }),
     ).toBeVisible();
     await expect(
       training.getByRole("article", { name: "Course à pied" }),
@@ -365,7 +365,7 @@ test.describe("Historique", () => {
       "Du 5 octobre 2026 au 1er décembre 2026",
     );
     await expect(items.nth(0)).toContainText("Clôturé automatiquement");
-    await expect(items.nth(1)).toContainText("Physique");
+    await expect(items.nth(1)).toContainText("Musculation");
     await expect(items.nth(1)).toContainText("Abandonné");
     // Le journal n'est pas réécrit : l'ancienne entrée garde son absence de motif.
     const past = await page.evaluate(

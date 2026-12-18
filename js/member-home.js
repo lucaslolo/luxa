@@ -18,7 +18,7 @@
   const DAY = 86400000;
   // Programme -> nom, page et type d'objectif daté associé.
   const PROGRAMS = [
-    { key: "physique", name: "Physique", page: "physique.html", goal: null, text: "Musculation personnalisée" },
+    { key: "physique", name: "Musculation", page: "physique.html", goal: null, text: "Hypertrophie et force" },
     { key: "sbd", name: "Force SBD", page: "force.html", goal: "sbd", text: "Squat, développé, soulevé" },
     { key: "running", name: "Course", page: "course.html", goal: "running", text: "Du 5 km au marathon" },
     { key: "hyrox", name: "HYROX", page: "hyrox.html", goal: "hyrox", text: "Course hybride" },
@@ -29,7 +29,7 @@
   const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride" };
   // Sans programme validé : les trois piliers (refonte, R-B), vers « Mes programmes ».
   const PILLAR_CARDS = [
-    { name: "Entraînement", text: "Physique, force, course à pied ou HYROX.", href: "programmes.html#entrainement" },
+    { name: "Entraînement", text: "Musculation, force, course à pied ou HYROX.", href: "programmes.html#entrainement" },
     { name: "Nutrition", text: "Sèche, maintien calorique ou prise de masse.", href: "programmes.html#nutrition" },
     { name: "Mentalité", text: "Bientôt disponible.", href: null },
   ];

@@ -28,7 +28,7 @@
   const localISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const todayISO = () => localISO(new Date());
   // Programmes d'entraînement : Nutrition et Mentalité ne fatiguent pas.
-  const NAMES = Object.freeze({ physique: "Physique", sbd: "Force", running: "Course", hyrox: "HYROX", hybrid: "Hybride" });
+  const NAMES = Object.freeze({ physique: "Musculation", sbd: "Force", running: "Course", hyrox: "HYROX", hybrid: "Hybride" });
   const button = (className, text, onClick) => {
     const node = el("button", className, text);
     node.type = "button";

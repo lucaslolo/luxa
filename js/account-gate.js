@@ -33,7 +33,7 @@
       lead: "Chaque programme terminé ou abandonné reste consultable : tu vois d'où tu pars et le chemin parcouru.",
     },
     physique: {
-      title: ["Ton programme Physique,", "construit pour toi."],
+      title: ["Ton programme Musculation,", "construit pour toi."],
       lead: "Des séances calculées pour ton âge, ton matériel, ton temps et tes douleurs. Chaque séance validée ajuste les répétitions et les charges de la suivante.",
     },
     force: {
@@ -66,7 +66,7 @@
   ];
 
   const PROGRAMS = [
-    ["physique", "Physique", "Musculation personnalisée", "physique.html"],
+    ["physique", "Musculation", "Hypertrophie et force", "physique.html"],
     ["force", "Force SBD", "Squat, développé, soulevé", "force.html"],
     ["course", "Course", "Du 5 km au marathon", "course.html"],
     ["hyrox", "HYROX", "Course hybride", "hyrox.html"],
