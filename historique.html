@@ -91,14 +91,25 @@
         <p class="eyebrow"><span class="dot"></span> Espace membre</p>
         <h1>MON<br /><em>HISTORIQUE.</em></h1>
         <p>
-          Tes programmes terminés et abandonnés. Ils restent consultables ici :
-          pour recommencer, valide un nouveau programme.
+          Ta progression, tes records et tes programmes terminés ou abandonnés,
+          avec leurs séances. Tout reste consultable ici : pour recommencer,
+          valide un nouveau programme.
         </p>
       </section>
 
-      <section class="dashboard-section history-section" aria-labelledby="history-past-title" data-requires-account="historique">
-        <h2 id="history-past-title">Programmes passés</h2>
-        <div data-history-past></div>
+      <section class="dashboard-section history-section" aria-label="Mon historique" data-requires-account="historique">
+        <section class="history-block" aria-labelledby="history-progress-title">
+          <h2 id="history-progress-title">Ma progression</h2>
+          <div data-history-progress></div>
+        </section>
+        <section class="history-block" aria-labelledby="history-records-title">
+          <h2 id="history-records-title">Mes records</h2>
+          <div data-history-records></div>
+        </section>
+        <section class="history-block" aria-labelledby="history-past-title">
+          <h2 id="history-past-title">Programmes passés</h2>
+          <div data-history-past></div>
+        </section>
       </section>
     </main>
     <footer class="footer">
@@ -143,6 +154,8 @@
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/training-charts.js"></script>
     <script src="js/member-programs.js"></script>
+    <script src="js/mobile-carousels.js"></script>
   </body>
 </html>
