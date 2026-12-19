@@ -2,7 +2,7 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 19 décembre 2026, lot P-J.
+Dernière mise à jour : 19 décembre 2026, lot P-E.
 
 ## État en production
 
@@ -14,18 +14,19 @@ Dernière mise à jour : 19 décembre 2026, lot P-J.
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                            | État                                                           |
-| ---- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires           | Fusionné                                                       |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion    | Fusionné (PR #9)                                               |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »             | Fusionné (PR #10)                                              |
-| R-H1 | Historique : courbes, records, séances des programmes passés                       | PR #11, CI verte, fusion par le propriétaire                   |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées) | PR #12, vérification locale complète verte                     |
-| P-J  | Journal format 4 : historique des adaptations                                      | Branche `refonte/p-j-format-4`, empilée sur P-1                |
-| P-2  | Nouveau générateur Musculation, écran d'évaluation, questionnaire initial          | Bloqué : validation de P-J et des valeurs de `chiffrage-p2.md` |
-| P-3  | Charges série par série, RIR, adaptations                                          | Après P-2 et P-J                                               |
-| P-4  | Ordre des exercices modifiable                                                     | Après P-2                                                      |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                 | Après P-J                                                      |
+| Lot  | Contenu                                                                              | État                                                           |
+| ---- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires             | Fusionné                                                       |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion      | Fusionné (PR #9)                                               |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »               | Fusionné (PR #10)                                              |
+| R-H1 | Historique : courbes, records, séances des programmes passés                         | PR #11, CI verte, fusion par le propriétaire                   |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)   | PR #12, vérification locale complète verte                     |
+| P-J  | Journal format 4 : historique des adaptations                                        | Branche `refonte/p-j-format-4`, empilée sur P-1                |
+| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider) | Branche `refonte/p-e-evaluation`, empilée sur P-J              |
+| P-2  | Nouveau générateur Musculation, questionnaire initial                                | Bloqué : validation de P-J et des valeurs de `chiffrage-p2.md` |
+| P-3  | Charges série par série, RIR, adaptations                                            | Après P-2 et P-J                                               |
+| P-4  | Ordre des exercices modifiable                                                       | Après P-2                                                      |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                   | Après P-J                                                      |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -42,7 +43,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ## Bugs et limites connus
 
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
-- `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe ; le moteur P-1 la traite comme invalide, l'écran d'évaluation (P-2) devra refuser de l'enregistrer.
+- `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe venue d'ailleurs ; le moteur P-1 la traite comme invalide et `addAssessment` (P-E) refuse de l'écrire. Le rendre plus strict reste à décider (une telle entrée disparaîtrait à la prochaine écriture).
 - Le validateur de dates commun du journal (`isISODate`) accepte une date impossible comme « 2027-02-30 » (le navigateur la reporte au mois suivant). Non corrigé : le resserrer pourrait faire disparaître des données déjà enregistrées ; à traiter dans un lot dédié, avec un relevé préalable des données.
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
@@ -63,3 +64,10 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ### Préparation de P-2
 
 - `chiffrage-p2.md` : les 15 valeurs à valider, chacune avec ce sur quoi elle repose, ce qu'elle pilote et le risque d'une mauvaise valeur. Rien n'est validé par ce document.
+
+### P-E — Évaluation physique (Dashboard)
+
+- **Pourquoi maintenant** : l'écran d'évaluation était prévu dans P-2, mais il ne dépend d'aucune des 15 valeurs à valider ; le sortir de P-2 permet d'avancer pendant la validation. Le questionnaire initial reste dans P-2.
+- **Fait** : section `#evaluation` du Dashboard (`js/physique-assessment.js`) : niveau de 1 (Bronze) à 6 (Chad) par groupe, silhouette de face et de dos aux couleurs des rangs, note et rang en direct (moteur P-1), rang général (Bronze provisoire), réévaluation conseillée après un mois, historique. `LuxaTrainingLog.addAssessment` / `assessments`. Aucun changement de format du journal (liste `assessments` du format 3, déjà synchronisée).
+- **Choix techniques** : une liste par groupe (accessible au clavier) ; la silhouette est décorative et renvoie le focus à la liste ; pas de suppression d'évaluation (une nouvelle évaluation remplace la précédente pour le rang, l'historique est gardé) ; le Dashboard charge `exercise-library.js` et `physique-engine.js` pour réutiliser le calcul de P-1 plutôt que de le dupliquer.
+- **Tests** : 4 tests unitaires (`training-log-assessments`), 5 scénarios Playwright (`physique-assessment`).

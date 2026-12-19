@@ -116,6 +116,7 @@
         <a href="#saisie">02 · Performances</a>
         <a href="#ameliorer">03 · Améliorer</a>
         <a href="#physiologie">04 · Physiologie</a>
+        <a href="#evaluation">05 · Évaluation</a>
         <a href="#hyrox-performance">HYROX</a>
         <a href="compte.html">Mon compte</a>
       </nav>
@@ -735,6 +736,34 @@
         </form>
         <ul class="vital-list" data-vitals-list hidden></ul>
       </section>
+
+      <section class="dashboard-section" id="evaluation" aria-labelledby="evaluation-title" data-assessment data-requires-account="dashboard">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Mon évaluation physique</p>
+            <h2 id="evaluation-title">Ton physique.<br /><em>Groupe par groupe.</em></h2>
+          </div>
+          <p class="section-intro">
+            Note le développement de chaque groupe musculaire, de Bronze à Chad.
+            Les 6 grands groupes donnent ton rang général ; les autres sont
+            facultatifs. Refais-la chaque mois : les anciennes sont gardées.
+          </p>
+        </div>
+        <div class="assessment-summary" data-assessment-summary></div>
+        <form class="dashboard-form assessment-form" data-assessment-form novalidate>
+          <div class="assessment-layout">
+            <div class="assessment-map" data-assessment-map></div>
+            <div class="assessment-groups" data-assessment-groups></div>
+          </div>
+          <p class="assessment-preview" data-assessment-preview aria-live="polite"></p>
+          <div class="dashboard-form-footer">
+            <label class="performance-field assessment-date">Date de l&#39;évaluation<span class="performance-input-wrap"><input name="on" type="date" /></span></label>
+            <button class="btn btn-primary" type="submit">Enregistrer mon évaluation</button>
+          </div>
+          <p class="dashboard-status" data-assessment-status role="status" aria-live="polite"></p>
+        </form>
+        <details class="vital-history assessment-history" data-assessment-history hidden></details>
+      </section>
     </main>
     <footer class="footer">
       <div class="footer-top">
@@ -777,6 +806,8 @@
     <script src="js/athlete-profile.js"></script>
     <script src="js/hyrox-race-data.js"></script>
     <script src="js/training-log.js"></script>
+    <script src="js/exercise-library.js"></script>
+    <script src="js/physique-engine.js"></script>
     <script src="js/training-goals.js"></script>
     <script src="js/hyrox-times.js"></script>
     <script src="js/nutrition-data.js"></script>
@@ -791,6 +822,7 @@
     <script src="js/training-charts.js"></script>
     <script src="js/goals-dashboard.js"></script>
     <script src="js/physiology.js"></script>
+    <script src="js/physique-assessment.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

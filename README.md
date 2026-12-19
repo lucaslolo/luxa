@@ -198,6 +198,15 @@ Le journal garde, depuis le format 4, chaque réponse du membre à une adaptatio
 - **Deux appareils** : les réponses des deux côtés sont réunies. La même réponse donnée deux fois reste lisible une fois ; deux réponses différentes forment un **conflit** : le programme applique la valeur la moins exigeante (la charge, les séries ou le volume le plus bas, l'allègement du calendrier, ou rien de changé pour un exercice, des priorités ou un rang) jusqu'à ce que le membre choisisse. L'heure des appareils ne décide jamais.
 - **Anciennes données** : un journal de format 3 est lu tel quel ; il passe en format 4 à sa prochaine écriture, sans rien transformer (hausses de fin de bloc et semaines allégées restent telles quelles). Un onglet resté sur la version précédente ne réécrit pas un journal de format 4 et demande de recharger la page.
 
+### Évaluation physique (Dashboard, lot P-E)
+
+Section « Mon évaluation physique » du Dashboard (`js/physique-assessment.js`). Le membre note le développement de chaque groupe musculaire de 1 (Bronze) à 6 (Chad), ou le laisse « Non évalué ». Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 3.2.
+
+- **Note générale** : (moyenne des niveaux − 1) × 2, au demi-point le plus proche (égalité vers le bas), calculée sur les seuls groupes évalués. **Rang général** : moyenne arrondie à l'entier inférieur, seulement si les 6 grands groupes (pectoraux, dos, épaules, quadriceps, ischio-jambiers, fessiers) sont évalués.
+- **Évaluation incomplète** : enregistrée avec sa note, mais sans rang ; elle ne remplace pas la dernière évaluation complète. Sans évaluation complète, le rang général est Bronze provisoire. Une évaluation sans aucun groupe est refusée.
+- **Suivi** : chaque évaluation s'ajoute aux précédentes (journal, liste `assessments`, synchronisée avec le compte) ; le formulaire repart de la dernière ; une réévaluation est conseillée un mois après.
+- Le rang général n'est pas encore utilisé par les programmes : il le sera par le nouveau générateur Musculation (P-2). Il ne remplace jamais le niveau de force, tiré des records.
+
 ### Mode séance (js/session-mode.js)
 
 « Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.

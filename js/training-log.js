@@ -890,6 +890,26 @@
   // valeur en cours. Elle reste dans l'historique, mais ne s'applique pas.
   const isOutdatedAdaptation = (entry, current) => entry?.answer === "accepted" && JSON.stringify(entry.from) !== JSON.stringify(current);
 
+  // ---- Évaluation physique (Musculation V2, conception § 3.2) ------------------
+  // Les évaluations s'ajoutent les unes aux autres : aucune n'est remplacée.
+  // Rangées de la plus ancienne à la plus récente (date, enregistrement, id).
+  const assessments = () =>
+    readState()
+      .assessments.slice()
+      .sort((a, b) => a.on.localeCompare(b.on) || a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
+      .map((entry) => JSON.parse(JSON.stringify(entry)));
+  // La note (overall) est calculée par l'appelant (LuxaPhysiqueEngine.scoreAssessment).
+  // Refusée : sans aucun groupe évalué (§ 3.2, point 6) ou datée après aujourd'hui.
+  function addAssessment({ on, overall, muscles } = {}) {
+    const at = new Date().toISOString();
+    const entry = normalizeAssessment({ id: `assessment|${at}`, on, overall, muscles, at });
+    if (!entry || !Object.keys(entry.muscles).length || entry.on > localISO(new Date())) return null;
+    const state = readState();
+    writeState({ ...state, assessments: [...state.assessments, entry] });
+    emit({ assessments: true });
+    return JSON.parse(JSON.stringify(entry));
+  }
+
   // ---- Indicateurs physiologiques ----------------------------------------------
   // Chaque mesure s'ajoute aux précédentes.
   const vitals = (kind) =>
@@ -1222,6 +1242,8 @@
     answerProgress,
     vitals,
     addVital,
+    assessments,
+    addAssessment,
     adaptations,
     answerAdaptation,
     adaptationStatus,
