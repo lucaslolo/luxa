@@ -35,11 +35,11 @@
     safe: "luxa-fit-training-safe-v1",
   };
   // Même valeur que FORMAT dans js/training-log.js.
-  const LOG_FORMAT = 3;
+  const LOG_FORMAT = 4;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 2;
+  const APP_VERSION = 3;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -218,6 +218,24 @@
       return known.has(id) ? [] : [mine[id] || theirs[id]];
     });
   }
+  // Format 4 : adaptations (conception Musculation V2 § 11.6). Chaque entrée est
+  // immuable et son identité est l'entrée entière : la fusion réunit les deux
+  // côtés, ne garde qu'un exemplaire des entrées identiques et n'en retire
+  // jamais aucune (pas de base : une réponse n'est jamais « annulée »).
+  const canonical = (value) =>
+    Array.isArray(value)
+      ? `[${value.map(canonical).join(",")}]`
+      : isPlain(value)
+        ? `{${Object.keys(value)
+            .sort()
+            .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+            .join(",")}}`
+        : JSON.stringify(value);
+  function mergeEntries(...lists) {
+    const seen = new Map();
+    lists.forEach((list) => (Array.isArray(list) ? list : []).forEach((entry) => isPlain(entry) && !seen.has(canonical(entry)) && seen.set(canonical(entry), entry)));
+    return [...seen.values()];
+  }
   // Du journal, la base ne garde que la version de chaque séance (place limitée).
   const logBase = (data) => ({
     ...Object.fromEntries(LOG_LISTS.map((name) => [name, Object.keys(byKey(data?.[name], "id"))])),
@@ -252,6 +270,7 @@
     const extras = [
       ...LOG_LISTS.map((name) => [name, mergeList([], target[name], source[name])]),
       ...LOG_MAPS.map((name) => [name, { ...source[name], ...target[name] }]),
+      ["adaptations", mergeEntries(target.adaptations, source.adaptations)],
     ].filter(([, value]) => Object.keys(value).length);
     const restored = Object.fromEntries(extras);
     // Programmes passés gardés par l'ancien onglet : motif et auteur de leur
@@ -303,6 +322,7 @@
     const extras = [
       ...LOG_LISTS.map((name) => [name, mergeList(base?.[name], local[name], remote[name])]),
       ...LOG_MAPS.map((name) => [name, mergeKeys(base?.[name], local[name], remote[name])]),
+      ["adaptations", mergeEntries(local.adaptations, remote.adaptations)],
     ].filter(([, value]) => Object.keys(value).length);
     return {
       ...Object.fromEntries(extras),

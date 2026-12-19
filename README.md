@@ -190,6 +190,14 @@ Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page :
 - **Indépendance** : le rang général ne lit ni les records (niveau de force) ni l'ancienneté déclarée.
 - **Suggestions de priorités** (deux au plus, jamais enregistrées par le moteur) : les groupes les moins développés de la dernière évaluation complète. Deux au plus bas : tous deux ; plus de deux : présentés « à égalité », au choix du membre ; un seul : proposé, puis le niveau suivant (un groupe : proposé ; plusieurs : « à égalité » pour la seconde place) ; tous égaux : aucune. Un groupe non évalué n'est jamais candidat ; les avant-bras non plus tant que leurs exercices ne sont pas validés. La priorité du profil complète ensuite les places restées libres (pas celles laissées au choix du membre), avec sa source. Un record faible ne rend jamais un groupe candidat.
 
+### Adaptations et journal format 4 (lot P-J)
+
+Le journal garde, depuis le format 4, chaque réponse du membre à une adaptation de son programme (charge, séries, exercice, volume, priorités, rang, calendrier). Aucune page n'en propose encore : les premières propositions arriveront avec le nouveau générateur Musculation (P-2). Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 10 et 11.
+
+- **Tout est gardé** : une réponse est enregistrée avec l'ancienne et la nouvelle valeur, la raison montrée, la date et le moment de la réponse. Elle n'est jamais modifiée ni supprimée ; une correction est une nouvelle réponse.
+- **Deux appareils** : les réponses des deux côtés sont réunies. La même réponse donnée deux fois reste lisible une fois ; deux réponses différentes forment un **conflit** : le programme applique la valeur la moins exigeante (la charge, les séries ou le volume le plus bas, l'allègement du calendrier, ou rien de changé pour un exercice, des priorités ou un rang) jusqu'à ce que le membre choisisse. L'heure des appareils ne décide jamais.
+- **Anciennes données** : un journal de format 3 est lu tel quel ; il passe en format 4 à sa prochaine écriture, sans rien transformer (hausses de fin de bloc et semaines allégées restent telles quelles). Un onglet resté sur la version précédente ne réécrit pas un journal de format 4 et demande de recharger la page.
+
 ### Mode séance (js/session-mode.js)
 
 « Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.
