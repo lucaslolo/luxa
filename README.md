@@ -207,6 +207,15 @@ Section « Mon évaluation physique » du Dashboard (`js/physique-assessment.js`
 - **Suivi** : chaque évaluation s'ajoute aux précédentes (journal, liste `assessments`, synchronisée avec le compte) ; le formulaire repart de la dernière ; une réévaluation est conseillée un mois après.
 - Le rang général n'est pas encore utilisé par les programmes : il le sera par le nouveau générateur Musculation (P-2). Il ne remplace jamais le niveau de force, tiré des records.
 
+### Douleurs (Dashboard, lot R-D1)
+
+Section « Mes douleurs » du Dashboard (`js/pains.js`). Conception : R-0 § 3.6 (branche `refonte/r-0-conception`).
+
+- **Zones** : genoux, bas du dos, épaules, coudes ou poignets, hanches, et « Autre ». Une douleur active d'une zone articulaire a **le même effet** que la limitation du profil correspondante, dans les cinq programmes d'entraînement (`LuxaAthleteProfile.flags`). « Autre » n'exclut aucun exercice d'office et demande un avis médical.
+- **Aucun diagnostic** : un message fixe invite à consulter si la douleur dure, s'aggrave, réveille la nuit ou s'accompagne d'un gonflement ou d'un engourdissement ; il est renforcé après 7 jours. L'intensité n'est pas demandée. Le commentaire (500 caractères au plus) n'est lu par aucun calcul.
+- **Fin** : « Je n'ai plus mal » clôt la douleur à la date du jour ; elle reste dans « Douleurs passées ». Rien n'est supprimé.
+- **Anciennes limitations** : présentées une seule fois au membre, qui garde (elles deviennent des douleurs suivies) ou retire chacune. Le problème cardiaque ou de tension reste une déclaration de santé du profil.
+
 ### Mode séance (js/session-mode.js)
 
 « Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.

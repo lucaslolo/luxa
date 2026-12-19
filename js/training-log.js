@@ -910,6 +910,49 @@
     return JSON.parse(JSON.stringify(entry));
   }
 
+  // ---- Douleurs (R-0 § 3.6, lot R-D1) -----------------------------------------
+  // Une douleur déclarée n'est jamais modifiée : elle est close par une date
+  // dans painsResolved. Le commentaire est une donnée de santé, lue par aucun calcul.
+  const byStart = (a, b) => a.on.localeCompare(b.on) || a.at.localeCompare(b.at) || a.id.localeCompare(b.id);
+  function pains() {
+    const state = readState();
+    return state.pains
+      .slice()
+      .sort(byStart)
+      .map((entry) => ({ ...JSON.parse(JSON.stringify(entry)), ...(state.painsResolved[entry.id] ? { resolved: state.painsResolved[entry.id] } : {}) }));
+  }
+  const activePains = () => pains().filter((entry) => !entry.resolved);
+  // Refusée : zone inconnue, date future, commentaire de plus de 500 caractères.
+  function addPain({ zone, on, comment, origin } = {}) {
+    const text = typeof comment === "string" ? comment.trim() : "";
+    if (text.length > 500) return null;
+    const at = new Date().toISOString();
+    const entry = normalizePain({ id: `${zone}|${at}`, on, zone, ...(text ? { comment: text } : {}), ...(origin === "profil" ? { origin } : {}), at });
+    if (!entry || entry.on > localISO(new Date())) return null;
+    const state = readState();
+    writeState({ ...state, pains: [...state.pains, entry] });
+    emit({ pains: true });
+    return JSON.parse(JSON.stringify(entry));
+  }
+  // « Je n'ai plus mal » : la douleur est close à cette date (pas avant son début).
+  function resolvePain(id, on = localISO(new Date())) {
+    const state = readState();
+    const pain = state.pains.find((entry) => entry.id === id);
+    if (!pain || state.painsResolved[id] || !isISODate(on) || on < pain.on || on > localISO(new Date())) return false;
+    writeState({ ...state, painsResolved: { ...state.painsResolved, [id]: on } });
+    emit({ pains: true });
+    return true;
+  }
+  // Réponses du membre à une question posée une fois (ex. « limitations »).
+  const acks = () => ({ ...readState().acks });
+  function acknowledge(subject) {
+    if (!isText(subject, 40)) return false;
+    const state = readState();
+    writeState({ ...state, acks: { ...state.acks, [subject]: new Date().toISOString() } });
+    emit({ acks: true });
+    return true;
+  }
+
   // ---- Indicateurs physiologiques ----------------------------------------------
   // Chaque mesure s'ajoute aux précédentes.
   const vitals = (kind) =>
@@ -1244,6 +1287,13 @@
     addVital,
     assessments,
     addAssessment,
+    PAIN_ZONES,
+    pains,
+    activePains,
+    addPain,
+    resolvePain,
+    acks,
+    acknowledge,
     adaptations,
     answerAdaptation,
     adaptationStatus,

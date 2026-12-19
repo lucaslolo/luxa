@@ -145,10 +145,25 @@
     return "obésité importante";
   }
 
-  // Indicateurs dérivés utilisés par tous les générateurs.
+  // Douleurs actives du journal (R-0 § 3.6) : même effet qu'une limitation
+  // articulaire du profil. « autre » et le cardio n'en font pas partie.
+  const PAIN_LIMITATIONS = ["genoux", "lombaires", "epaules", "coudes-poignets", "hanches"];
+  function painLimitations() {
+    try {
+      const active = window.LuxaTrainingLog?.activePains?.() || [];
+      return active.map((pain) => pain.zone).filter((zone) => PAIN_LIMITATIONS.includes(zone));
+    } catch (error) {
+      console.warn("Douleurs illisibles : seules les limitations du profil sont prises en compte.", error);
+      return [];
+    }
+  }
+
+  // Indicateurs dérivés utilisés par tous les générateurs : limitations du
+  // profil et douleurs actives réunies.
   function flags(profile) {
     const bmiValue = bmi(profile);
-    const has = (item) => profile.limitations.includes(item);
+    const pains = painLimitations();
+    const has = (item) => profile.limitations.includes(item) || pains.includes(item);
     return {
       bmi: bmiValue,
       senior: profile.age >= 60,
@@ -418,6 +433,15 @@
       if (reloaded.saved) setStatus("Profil mis à jour depuis ton compte.", "info");
     });
 
+    // Limitations changées depuis « Mes douleurs » (même page) : seules les
+    // cases des limitations sont remises à jour, la saisie en cours est gardée.
+    window.addEventListener("luxafit:profilechange", (event) => {
+      const limitations = event.detail?.limitations || [];
+      form.querySelectorAll('input[name="limitations"]').forEach((box) => {
+        box.checked = limitations.includes(box.value);
+      });
+    });
+
     // Aperçu en direct pendant la saisie.
     form.addEventListener("input", () => {
       const candidate = normalize(read());
@@ -452,8 +476,10 @@
     STORAGE_KEY,
     OPTIONS,
     load,
+    save,
     normalize,
     flags,
+    PAIN_LIMITATIONS,
     bmi,
     adaptations,
     medicalWarning,
