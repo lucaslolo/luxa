@@ -117,6 +117,7 @@
         <a href="#ameliorer">03 · Améliorer</a>
         <a href="#physiologie">04 · Physiologie</a>
         <a href="#evaluation">05 · Évaluation</a>
+        <a href="#douleurs">06 · Douleurs</a>
         <a href="#hyrox-performance">HYROX</a>
         <a href="compte.html">Mon compte</a>
       </nav>
@@ -764,6 +765,42 @@
         </form>
         <details class="vital-history assessment-history" data-assessment-history hidden></details>
       </section>
+
+      <section class="dashboard-section" id="douleurs" aria-labelledby="douleurs-title" data-pains data-requires-account="dashboard">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Mes douleurs</p>
+            <h2 id="douleurs-title">Une gêne ?<br /><em>Tes programmes s&#39;adaptent.</em></h2>
+          </div>
+          <p class="section-intro">
+            Signale une douleur articulaire : tes programmes évitent alors les
+            exercices qui la sollicitent, comme pour une limitation de ton
+            profil. Un problème cardiaque ou de tension se déclare dans ton
+            profil.
+          </p>
+        </div>
+        <p class="pain-medical">
+          LUXA FIT ne pose aucun diagnostic. Une douleur qui dure, s&#39;aggrave,
+          te réveille la nuit ou s&#39;accompagne d&#39;un gonflement ou d&#39;un
+          engourdissement doit être examinée par un médecin ou un
+          kinésithérapeute.
+        </p>
+        <div class="pain-legacy" data-pains-legacy hidden></div>
+        <form class="dashboard-form" data-pains-form novalidate>
+          <div class="performance-input-grid">
+            <label class="performance-field">Zone<select class="sbd-level-select" name="zone"></select></label>
+            <label class="performance-field">Depuis le<span class="performance-input-wrap"><input name="on" type="date" /></span></label>
+            <label class="performance-field pain-comment">Commentaire (facultatif)<textarea name="comment" rows="3" maxlength="500"></textarea><span class="pain-count" data-pains-count aria-live="off">0 / 500</span></label>
+          </div>
+          <div class="dashboard-form-footer">
+            <p>Le commentaire n&#39;est lu par aucun calcul : il est pour toi.</p>
+            <button class="btn btn-primary" type="submit">Déclarer cette douleur</button>
+          </div>
+          <p class="dashboard-status" data-pains-status role="status" aria-live="polite"></p>
+        </form>
+        <ul class="vital-list" data-pains-list hidden></ul>
+        <details class="vital-history" data-pains-history hidden></details>
+      </section>
     </main>
     <footer class="footer">
       <div class="footer-top">
@@ -823,6 +860,7 @@
     <script src="js/goals-dashboard.js"></script>
     <script src="js/physiology.js"></script>
     <script src="js/physique-assessment.js"></script>
+    <script src="js/pains.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>
 </html>

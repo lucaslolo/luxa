@@ -2,7 +2,7 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 19 décembre 2026, lot P-E.
+Dernière mise à jour : 19 décembre 2026, lot R-D1.
 
 ## État en production
 
@@ -14,19 +14,20 @@ Dernière mise à jour : 19 décembre 2026, lot P-E.
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                              | État                                                           |
-| ---- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires             | Fusionné                                                       |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion      | Fusionné (PR #9)                                               |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »               | Fusionné (PR #10)                                              |
-| R-H1 | Historique : courbes, records, séances des programmes passés                         | PR #11, CI verte, fusion par le propriétaire                   |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)   | PR #12, vérification locale complète verte                     |
-| P-J  | Journal format 4 : historique des adaptations                                        | Branche `refonte/p-j-format-4`, empilée sur P-1                |
-| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider) | Branche `refonte/p-e-evaluation`, empilée sur P-J              |
-| P-2  | Nouveau générateur Musculation, questionnaire initial                                | Bloqué : validation de P-J et des valeurs de `chiffrage-p2.md` |
-| P-3  | Charges série par série, RIR, adaptations                                            | Après P-2 et P-J                                               |
-| P-4  | Ordre des exercices modifiable                                                       | Après P-2                                                      |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                   | Après P-J                                                      |
+| Lot  | Contenu                                                                                | État                                                           |
+| ---- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires               | Fusionné                                                       |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion        | Fusionné (PR #9)                                               |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                 | Fusionné (PR #10)                                              |
+| R-H1 | Historique : courbes, records, séances des programmes passés                           | PR #11, CI verte, fusion par le propriétaire                   |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)     | PR #12, vérification locale complète verte                     |
+| P-J  | Journal format 4 : historique des adaptations                                          | Branche `refonte/p-j-format-4`, empilée sur P-1                |
+| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)   | Branche `refonte/p-e-evaluation`, empilée sur P-J              |
+| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes | Branche `refonte/r-d-douleurs`, empilée sur P-E                |
+| P-2  | Nouveau générateur Musculation, questionnaire initial                                  | Bloqué : validation de P-J et des valeurs de `chiffrage-p2.md` |
+| P-3  | Charges série par série, RIR, adaptations                                              | Après P-2 et P-J                                               |
+| P-4  | Ordre des exercices modifiable                                                         | Après P-2                                                      |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                     | Après P-J                                                      |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -71,3 +72,10 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : section `#evaluation` du Dashboard (`js/physique-assessment.js`) : niveau de 1 (Bronze) à 6 (Chad) par groupe, silhouette de face et de dos aux couleurs des rangs, note et rang en direct (moteur P-1), rang général (Bronze provisoire), réévaluation conseillée après un mois, historique. `LuxaTrainingLog.addAssessment` / `assessments`. Aucun changement de format du journal (liste `assessments` du format 3, déjà synchronisée).
 - **Choix techniques** : une liste par groupe (accessible au clavier) ; la silhouette est décorative et renvoie le focus à la liste ; pas de suppression d'évaluation (une nouvelle évaluation remplace la précédente pour le rang, l'historique est gardé) ; le Dashboard charge `exercise-library.js` et `physique-engine.js` pour réutiliser le calcul de P-1 plutôt que de le dupliquer.
 - **Tests** : 4 tests unitaires (`training-log-assessments`), 5 scénarios Playwright (`physique-assessment`).
+
+### R-D1 — Douleurs (Dashboard)
+
+- **Pourquoi maintenant** : entièrement décidé (R-0 § 3.6, décisions 3, 4 et 6 du propriétaire), sans valeur à chiffrer.
+- **Fait** : section `#douleurs` (`js/pains.js`), API du journal (`addPain`, `resolvePain`, `pains`, `activePains`, `acks`, `acknowledge`), douleurs actives réunies aux limitations dans `flags`, anciennes limitations présentées une fois. Aucun changement de format (listes `pains`, `painsResolved`, `acks` du format 3).
+- **Choix techniques** : confirmer une ancienne limitation la fait passer du profil aux douleurs (sinon elle resterait active après « Je n'ai plus mal ») ; le formulaire du profil met à jour ses cases de limitations quand elles changent ailleurs sur la page ; aucun code des générateurs modifié.
+- **Tests** : 4 tests unitaires (`training-log-pains`), 5 scénarios Playwright (`pains`), dont l'effet sur le programme Musculation.
