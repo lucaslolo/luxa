@@ -377,3 +377,161 @@ test.describe("Historique", () => {
     ).toBeUndefined();
   });
 });
+
+test.describe("Historique : progression, records et séances", () => {
+  test.use({ supabaseMode: "member" });
+
+  const strength = (date, day, done, load) => ({
+    program: "physique",
+    plan: "bloc-test",
+    week: 0,
+    day,
+    title: `Musculation · semaine 1 · jour ${day + 1}`,
+    date,
+    items: [
+      {
+        key: "squat",
+        label: "Squat",
+        kind: "strength",
+        done,
+        target: { sets: 3, reps: 8, load: 60 },
+        actual: done ? { load } : {},
+      },
+    ],
+  });
+  // Midi en heure locale, pour que le jour affiché ne dépende pas du fuseau.
+  const noon = (iso) => new Date(`${iso}T12:00:00`).toISOString();
+
+  test("sans données : des messages, rien d'inventé", async ({ page }) => {
+    await page.goto("/historique.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const progress = page.getByRole("region", { name: "Ma progression" });
+    await expect(progress).toContainText("Aucune courbe pour l'instant");
+    const records = page.getByRole("region", { name: "Mes records" });
+    await expect(records).toContainText(
+      "Aucun record enregistré pour l'instant.",
+    );
+  });
+
+  test("records datés, du plus récent au plus ancien, avec la valeur précédente", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({
+        records: [
+          {
+            id: "squat|a",
+            key: "squat",
+            value: 100,
+            on: "2026-10-01",
+            at: "2026-10-01T10:00:00.000Z",
+            source: "saisie",
+          },
+          {
+            id: "squat|b",
+            key: "squat",
+            value: 107.5,
+            previous: 100,
+            on: "2026-11-15",
+            at: "2026-11-15T10:00:00.000Z",
+            source: "seance",
+            session: "physique|bloc|0|0",
+          },
+          {
+            id: "fiveKm|a",
+            key: "fiveKm",
+            value: 1290,
+            on: "2026-11-20",
+            at: "2026-11-20T10:00:00.000Z",
+            source: "saisie",
+          },
+          {
+            id: "hyrox|a",
+            key: "hyrox",
+            value: 5100,
+            on: "2026-09-01",
+            at: "2026-09-01T10:00:00.000Z",
+            source: "saisie",
+          },
+        ],
+      }),
+    );
+    await page.goto("/historique.html");
+    const items = page
+      .getByRole("region", { name: "Mes records" })
+      .getByRole("listitem");
+    await expect(items).toHaveCount(4);
+    await expect(items.nth(0)).toContainText("5 km");
+    await expect(items.nth(0)).toContainText("21:30");
+    await expect(items.nth(1)).toContainText("Squat");
+    await expect(items.nth(1)).toContainText("107,5 kg");
+    await expect(items.nth(1)).toContainText(
+      "Le 15 novembre 2026 · avant : 100 kg · tiré d'une séance",
+    );
+    await expect(items.nth(3)).toContainText("HYROX");
+    await expect(items.nth(3)).toContainText("1:25:00");
+  });
+
+  test("programme passé : ses séances, dans l'ordre, avec leur verdict", async ({
+    page,
+  }) => {
+    await seedStorage(
+      page,
+      journal({
+        sessions: [
+          strength(noon("2026-09-03"), 0, true, 60),
+          strength(noon("2026-09-05"), 1, false, 0),
+          // Après la clôture : n'appartient pas à ce programme passé.
+          strength(noon("2026-10-20"), 2, true, 65),
+        ],
+        past: [
+          {
+            id: "physique|2026-09-01|1",
+            program: "physique",
+            since: "2026-09-01",
+            until: "2026-10-01",
+            settings: {},
+            reason: "abandoned",
+            closedBy: "member",
+          },
+        ],
+      }),
+    );
+    await page.goto("/historique.html");
+    const past = page.getByRole("region", { name: "Programmes passés" });
+    const summary = past.getByText(
+      "Voir les séances (1 faite sur 2 enregistrées)",
+    );
+    await summary.click();
+    const rows = past.locator(".history-session");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText("3 septembre 2026");
+    await expect(rows.nth(0)).toContainText("Musculation · semaine 1 · jour 1");
+    await expect(rows.nth(0)).toContainText("Séance réussie");
+    await expect(rows.nth(1)).toContainText("5 septembre 2026");
+    await expect(rows.nth(1)).toContainText("Non effectuée");
+  });
+
+  test("progression : les courbes du journal", async ({ page }) => {
+    const sessions = [-20, -13, -6].map((days, index) =>
+      strength(
+        new Date(Date.now() + days * 86400000).toISOString(),
+        index,
+        true,
+        60 + index * 5,
+      ),
+    );
+    await seedStorage(
+      page,
+      journal({
+        programs: { physique: { since: inDays(-21), settings: {} } },
+        sessions,
+      }),
+    );
+    await page.goto("/historique.html");
+    const progress = page.getByRole("region", { name: "Ma progression" });
+    await expect(progress.locator(".progress-chart-grid-box")).toBeVisible();
+    await expect(progress).not.toContainText("Aucune courbe");
+  });
+});

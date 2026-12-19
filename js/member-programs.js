@@ -1,13 +1,16 @@
 // « Mes programmes » (programmes.html, [data-programs-pillars]) et « Historique »
-// (historique.html, [data-history-past]) : les programmes du membre rangés par
-// pilier (refonte, R-B). Un programme en cours par pilier, avec le lien vers sa
-// page ; sans programme, les catégories du pilier. Les programmes passés
-// (terminés ou abandonnés) restent consultables, jamais reprenables.
-// Aucune donnée propre : tout vient de LuxaTrainingLog. Changer de programme se
+// (historique.html) : les programmes du membre rangés par pilier (refonte,
+// R-B). Un programme en cours par pilier, avec le lien vers sa page ; sans
+// programme, les catégories du pilier. L'historique (R-H1) réunit les courbes
+// de progression (LuxaTrainingCharts), les records datés et les programmes
+// passés (terminés ou abandonnés) avec leurs séances : consultables, jamais
+// reprenables. Aucune donnée propre : tout vient de LuxaTrainingLog. Changer de programme se
 // fait sur la page du programme (« J'ai terminé ce programme », « Abandonner »).
 (() => {
   const pillarsBody = document.querySelector("[data-programs-pillars]");
   const historyBody = document.querySelector("[data-history-past]");
+  const progressBody = document.querySelector("[data-history-progress]");
+  const recordsBody = document.querySelector("[data-history-records]");
   if (!pillarsBody && !historyBody) return;
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Mes programmes et l'historique nécessitent js/training-log.js.");
@@ -144,6 +147,88 @@
   }
 
   // ---- Historique ---------------------------------------------------------------
+  const VERDICTS = { reussie: "Séance réussie", partielle: "Séance partielle", ratee: "Séance ratée", absente: "Non effectuée" };
+  // Records du registre (kg, secondes ou mètres) : nom et format d'affichage.
+  const RECORDS = {
+    squat: ["Squat", "kg"],
+    bench: ["Développé couché", "kg"],
+    deadlift: ["Soulevé de terre", "kg"],
+    fiveKm: ["5 km", "time"],
+    tenKm: ["10 km", "time"],
+    halfMarathon: ["Semi-marathon", "time"],
+    marathon: ["Marathon", "time"],
+    hyrox: ["HYROX", "time"],
+    runTest: ["Test de 12 minutes", "m"],
+  };
+  const number = (value) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value);
+  function duration(seconds) {
+    const total = Math.round(seconds);
+    const [h, m, sec] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+    const pad = (value) => String(value).padStart(2, "0");
+    return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+  }
+  const formatRecord = (unit, value) => (unit === "kg" ? `${number(value)} kg` : unit === "m" ? `${number(value)} m` : duration(value));
+  // Jour local d'une séance (son heure est en UTC).
+  const localDay = (iso) => {
+    const date = new Date(iso);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
+
+  function progress() {
+    const charts = window.LuxaTrainingCharts?.grid() ?? null;
+    return charts || el("p", "member-home-empty", "Aucune courbe pour l'instant : valide des séances pour voir ta progression.");
+  }
+
+  // Records, du plus récent au plus ancien ; un record effacé (valeur nulle)
+  // n'est pas affiché.
+  function recordList() {
+    const entries = Log.records()
+      .filter((entry) => entry.value !== null && RECORDS[entry.key])
+      .reverse();
+    if (!entries.length) return el("p", "member-home-empty", "Aucun record enregistré pour l'instant.");
+    const list = el("ol", "history-records");
+    entries.forEach((entry) => {
+      const [name, unit] = RECORDS[entry.key];
+      const item = el("li", "history-record");
+      item.dataset.record = entry.key;
+      item.append(el("span", "history-record-name", name), el("strong", "history-record-value", formatRecord(unit, entry.value)));
+      const meta = [`Le ${formatDate(entry.on)}`];
+      if (entry.previous) meta.push(`avant : ${formatRecord(unit, entry.previous)}`);
+      if (entry.source === "seance") meta.push("tiré d'une séance");
+      item.append(el("span", "history-record-meta", meta.join(" · ")));
+      list.append(item);
+    });
+    return list;
+  }
+
+  // Séances d'un programme passé : celles de son programme entre son départ et
+  // sa clôture, de la plus ancienne à la plus récente.
+  function pastSessions(entry) {
+    const sessions = Log.list(entry.program)
+      .filter((session) => {
+        const day = localDay(session.date);
+        return day >= entry.since && day <= entry.until;
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const details = el("details", "history-sessions");
+    const done = sessions.filter(Log.isPerformed).length;
+    details.append(el("summary", "", sessions.length ? `Voir les séances (${done} faite${done > 1 ? "s" : ""} sur ${sessions.length} enregistrée${sessions.length > 1 ? "s" : ""})` : "Aucune séance enregistrée"));
+    if (!sessions.length) return details;
+    const list = el("ol", "history-session-list");
+    sessions.forEach((session) => {
+      const verdict = Log.sessionVerdict(session);
+      const row = el("li", "history-session");
+      row.append(
+        el("span", "history-session-date", formatDate(localDay(session.date))),
+        el("span", "history-session-title", session.title),
+        el("span", `member-program-verdict is-${verdict}`, VERDICTS[verdict]),
+      );
+      list.append(row);
+    });
+    details.append(list);
+    return details;
+  }
+
   function historyList() {
     const past = Log.pastPrograms();
     if (!past.length) return el("p", "member-home-empty", "Aucun programme terminé ou abandonné pour l'instant.");
@@ -156,6 +241,7 @@
       head.append(el("h3", "", PROGRAMS[entry.program]?.name || entry.program), el("span", `history-state is-${completed ? "completed" : "abandoned"}`, completed ? "Terminé" : "Abandonné"));
       item.append(head, el("p", "history-dates", `Du ${formatDate(entry.since)} au ${formatDate(entry.until)}`));
       if (completed && entry.closedBy === "auto") item.append(el("p", "field-hint", "Clôturé automatiquement à la fin du plan."));
+      item.append(pastSessions(entry));
       list.append(item);
     });
     return list;
@@ -165,6 +251,8 @@
   function render(announce) {
     if (pillarsBody) pillarsBody.replaceChildren(...PILLARS.map(pillarSection));
     if (historyBody) historyBody.replaceChildren(historyList());
+    if (progressBody) progressBody.replaceChildren(progress());
+    if (recordsBody) recordsBody.replaceChildren(recordList());
     if (status && announce) status.textContent = "Tes programmes sont à jour.";
   }
 
