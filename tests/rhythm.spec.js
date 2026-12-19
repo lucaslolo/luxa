@@ -31,7 +31,10 @@ const DAYS = [
 ];
 
 const PAGES = {
-  physique: { url: "/physique.html", button: /Valider mon programme Physique/ },
+  physique: {
+    url: "/physique.html",
+    button: /Valider mon programme Musculation/,
+  },
   sbd: { url: "/force.html", button: /Valider mon bloc SBD/ },
   hyrox: { url: "/hyrox.html", button: /Valider mon programme HYROX/ },
 };

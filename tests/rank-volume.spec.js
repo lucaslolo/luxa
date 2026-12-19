@@ -187,7 +187,7 @@ test("Physique : les séries suivent le rang Force", async ({ page }) => {
   await seed(page, BRONZE);
   await page.goto("/physique.html");
   await page
-    .getByRole("button", { name: /Valider mon programme Physique/ })
+    .getByRole("button", { name: /Valider mon programme Musculation/ })
     .click();
   expect(await savedRank(page, "physique")).toBe("bronze");
   await expect(page.locator("[data-physique-program]")).toContainText(
@@ -202,7 +202,7 @@ test("Physique : sans records, le programme suit l'expérience du profil", async
   await seedStorage(page, { [PROFILE]: SAMPLE_PROFILE });
   await page.goto("/physique.html");
   await page
-    .getByRole("button", { name: /Valider mon programme Physique/ })
+    .getByRole("button", { name: /Valider mon programme Musculation/ })
     .click();
   expect(await savedRank(page, "physique")).toBeUndefined();
   await expect(page.locator("[data-physique-program]")).not.toContainText(

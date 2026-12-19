@@ -90,10 +90,10 @@ test.describe("Responsive", () => {
     const nav = page.locator(".nav");
     for (const name of [
       "Accueil",
-      "Entraînement",
-      "Nutrition",
-      "Mentalité",
-      "Mon Dashboard",
+      "Dashboard",
+      "Mes programmes",
+      "Historique",
+      "Profil",
     ]) {
       const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
       await link.scrollIntoViewIfNeeded();
@@ -105,7 +105,8 @@ test.describe("Responsive", () => {
     expect(fits).toBe(true);
   });
 
-  test("l'accueil : le lien Mentalité tient dans l'en-tête", async ({
+  // Membre : « Profil » est le dernier lien du menu.
+  test("l'accueil : le lien Profil tient dans l'en-tête", async ({
     page,
     isMobile,
   }) => {
@@ -114,10 +115,10 @@ test.describe("Responsive", () => {
     const nav = page.locator(".header .nav");
     if (isMobile) {
       await page.locator(".menu-toggle").click();
-      await expect(nav.getByRole("link", { name: /Mentalité$/ })).toBeVisible();
+      await expect(nav.getByRole("link", { name: /Profil$/ })).toBeVisible();
       return;
     }
-    await expect(nav.getByRole("link", { name: "Mentalité" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Profil" })).toBeVisible();
     const fits = await page.evaluate(() => {
       const header = document.querySelector(".header");
       const nav = document.querySelector(".header .nav");
@@ -130,7 +131,7 @@ test.describe("Responsive", () => {
   });
 
   // Tablette (761 à 960 px) : la navigation complète reste sur une ligne,
-  // dans les deux univers (4 rubriques, plus « Dashboard » pour un membre).
+  // dans les deux univers (4 rubriques pour le visiteur, 5 liens pour un membre).
   for (const [universe, mode] of [
     ["membre", "member"],
     ["visiteur", "fake"],
@@ -202,7 +203,7 @@ test.describe("Responsive", () => {
     await expect(
       page
         .getByRole("navigation", { name: "Navigation principale" })
-        .getByRole("link", { name: "Entraînement" }),
+        .getByRole("link", { name: "Mes programmes" }),
     ).toBeVisible();
   });
 });

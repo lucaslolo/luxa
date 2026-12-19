@@ -447,7 +447,7 @@ test.describe("Accueil : statistiques du programme", () => {
       { day: 1, feel: "trop-dur" },
     ]);
     await page.goto("/index.html");
-    const card = page.getByRole("article", { name: "Physique" });
+    const card = page.getByRole("article", { name: "Musculation" });
     await card.getByRole("button", { name: "Alléger la semaine 2" }).click();
     await expect(card).toContainText("La semaine 2 est allégée");
     await page.goto("/physique.html");

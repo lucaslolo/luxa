@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr" id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080908" />
+    <meta
+      name="description"
+      content="L'historique de tes programmes LUXA FIT : programmes terminés et abandonnés."
+    />
+    <meta name="robots" content="noindex" />
+    <title>Historique — LUXA FIT</title>
+    <link rel="canonical" href="https://luxa.lucaslolo1312.workers.dev/historique" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="LUXA FIT" />
+    <meta property="og:title" content="Historique — LUXA FIT" />
+    <meta property="og:description" content="L'historique de tes programmes LUXA FIT : programmes terminés et abandonnés." />
+    <meta property="og:url" content="https://luxa.lucaslolo1312.workers.dev/historique" />
+    <meta property="og:image" content="https://luxa.lucaslolo1312.workers.dev/assets/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="assets/luxa-logo.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
+    <script>
+      try {
+        if (sessionStorage.getItem("luxa-intro-seen")) document.documentElement.classList.add("intro-seen");
+        // Indice précoce (pas d'éclair de l'univers de l'auteur) : account-gate.js le confirme ou le retire.
+        var meta = JSON.parse(localStorage.getItem("luxa-fit-sync-meta-v1"));
+        if (meta && typeof meta.owner === "string" && meta.owner) document.documentElement.classList.add("is-member");
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="loader-mark">
+        <img src="assets/luxa-logo.webp" alt="" width="656" height="380" fetchpriority="high" />
+      </div>
+      <p class="loader-caption">CONSTRUIS TA MEILLEURE VERSION</p>
+      <div class="loader-track"><span></span></div>
+      <span class="loader-status">SBD · COURSE À PIED · HYROX</span>
+    </div>
+    <header class="header">
+      <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+        ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
+      <nav class="nav" aria-label="Navigation principale">
+        <a href="index.html">Accueil</a>
+        <div class="nav-group" data-visitor-only>
+          <a href="training.html">Entraînement</a>
+          <button class="nav-group-toggle" type="button" aria-label="Programmes d'entraînement" aria-expanded="false" aria-controls="menu-programmes"></button>
+          <div class="nav-programs" id="menu-programmes">
+            <a href="physique.html">Musculation</a>
+            <a href="force.html">Force SBD</a>
+            <a href="hyrox.html">HYROX</a>
+            <a href="course.html">Course à pied</a>
+            <a href="hybride.html">Hybride</a>
+          </div>
+        </div>
+        <a href="nutrition.html" data-visitor-only>Nutrition</a>
+        <a href="mentalite.html" data-visitor-only>Mentalité</a>
+        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
+        <a href="programmes.html" data-requires-account="menu" data-no-teaser>Mes programmes</a>
+        <a href="historique.html" data-requires-account="menu" data-no-teaser>Historique</a>
+        <a href="compte.html" data-requires-account="menu" data-no-teaser>Profil</a>
+      </nav>
+      <div class="header-account">
+        <a class="header-cta account-cta" href="compte.html" data-account-link aria-current="page"
+          ><span class="account-dot" aria-hidden="true"></span
+          ><span data-account-label>Mon compte</span></a
+        >
+      </div>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-label="Ouvrir le menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+    </header>
+        <main id="contenu">
+      <section class="detail-page-hero history-hero">
+        <p class="eyebrow"><span class="dot"></span> Espace membre</p>
+        <h1>MON<br /><em>HISTORIQUE.</em></h1>
+        <p>
+          Tes programmes terminés et abandonnés. Ils restent consultables ici :
+          pour recommencer, valide un nouveau programme.
+        </p>
+      </section>
+
+      <section class="dashboard-section history-section" aria-labelledby="history-past-title" data-requires-account="historique">
+        <h2 id="history-past-title">Programmes passés</h2>
+        <div data-history-past></div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
+            ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
+          /></a>
+          <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
+          <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Plan du site">
+          <div data-requires-account="menu" data-no-teaser>
+            <span class="footer-title">Mes programmes</span>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+          </div>
+          <div data-visitor-only>
+            <span class="footer-title">Mon parcours</span>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
+          </div>
+          <div data-visitor-only>
+            <span class="footer-title">Ce qui m'a aidé</span>
+            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
+          </div>
+          <div>
+            <span class="footer-title">Mon espace</span>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="dashboard.html">Dashboard</a><a href="compte.html">Mon compte</a>
+          </div>
+          <div>
+            <span class="footer-title">Réseaux</span>
+            <a href="https://www.instagram.com/luxa_fit_/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.tiktok.com/@luxa_fit_" target="_blank" rel="noopener noreferrer">TikTok</a><a href="https://www.youtube.com/@luxa_fit" target="_blank" rel="noopener noreferrer">YouTube</a>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>CONSTRUIS TA MEILLEURE VERSION.</span><span>© <span data-year>2026</span> LUXA FIT</span>
+        <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
+      </div>
+    </footer>
+    <script src="js/training-log.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/account.js"></script>
+    <script src="js/account-gate.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/member-programs.js"></script>
+  </body>
+</html>

@@ -107,15 +107,18 @@ if (navGroup && navGroupToggle) {
 const currentPage = (
   window.location.pathname.split("/").pop() || "index.html"
 ).replace(/\.html$/, "");
-// Les cinq programmes d'entraînement font partie de la rubrique Entraînement.
+// Les cinq programmes d'entraînement font partie de la rubrique Entraînement
+// (menu visiteur) ; avec Nutrition et Mentalité, de « Mes programmes » (menu membre).
 const TRAINING_PAGES = ["physique", "force", "course", "hyrox", "hybride"];
-header?.querySelectorAll(".nav a, .header-dashboard").forEach((link) => {
+const PROGRAM_PAGES = [...TRAINING_PAGES, "nutrition", "mentalite", "training"];
+header?.querySelectorAll(".nav a").forEach((link) => {
   if (link.hasAttribute("aria-current")) return;
   const href = link.getAttribute("href") || "";
   if (href.startsWith("#") || href.includes("#")) return;
   const page = href.split("/").pop().replace(/\.html$/, "") || "index";
   if (page === (currentPage || "index")) link.setAttribute("aria-current", "page");
   else if (page === "training" && TRAINING_PAGES.includes(currentPage)) link.setAttribute("aria-current", "true");
+  else if (page === "programmes" && PROGRAM_PAGES.includes(currentPage)) link.setAttribute("aria-current", "true");
 });
 
 // Section active sur la page d'accueil.

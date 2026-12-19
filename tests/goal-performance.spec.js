@@ -21,7 +21,7 @@ test("il se choisit au Dashboard et règle le programme Physique", async ({
   await expect.poll(() => remoteProfile(page)).toBe("performance");
   await page.goto("/physique.html");
   await page
-    .getByRole("button", { name: /Valider mon programme Physique/ })
+    .getByRole("button", { name: /Valider mon programme Musculation/ })
     .click();
   const program = page.locator("[data-physique-program]");
   await program.getByText("Comprendre mon programme").click();

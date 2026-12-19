@@ -66,7 +66,7 @@ test.describe("Pages et navigation", () => {
   });
 
   const PROGRAMS = {
-    Physique: /physique\.html$/,
+    Musculation: /physique\.html$/,
     "Force SBD": /force\.html$/,
     HYROX: /hyrox\.html$/,
     "Course à pied": /course\.html$/,
@@ -111,7 +111,7 @@ test.describe("Pages et navigation", () => {
     await toggle.focus();
     await page.keyboard.press("Enter");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await list.getByRole("link", { name: "Physique" }).focus();
+    await list.getByRole("link", { name: "Musculation" }).focus();
     await page.keyboard.press("Escape");
     await expect(list).toBeHidden();
     await expect(toggle).toBeFocused();

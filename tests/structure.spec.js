@@ -13,7 +13,7 @@ const EYEBROWS = [
   "Passer à l'action",
 ];
 const PAGES = [
-  ["physique", "Physique"],
+  ["physique", "Musculation"],
   ["force", "Force"],
   ["course", "Course"],
   ["hyrox", "HYROX"],
@@ -90,7 +90,10 @@ test.describe("Membre : ancre visiteur", () => {
     await page.goto("/physique.html#progression");
     await expect(page.locator(MEMBER)).toBeAttached();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Ton programme Physique." }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Ton programme Musculation.",
+      }),
     ).toBeVisible();
   });
 });

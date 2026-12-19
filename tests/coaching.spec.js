@@ -159,7 +159,7 @@ test.describe("Suivi des séances", () => {
     await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
     await page.goto("/physique.html");
     await page
-      .getByRole("button", { name: /Valider mon programme Physique/ })
+      .getByRole("button", { name: /Valider mon programme Musculation/ })
       .click();
     const program = page.locator("[data-physique-program]");
     const week = program.locator(".sbd-week-card:not([hidden])");
@@ -354,7 +354,7 @@ test.describe("Mobile : programmes en carrousel", () => {
     await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
     await page.goto("/physique.html");
     await page
-      .getByRole("button", { name: /Valider mon programme Physique/ })
+      .getByRole("button", { name: /Valider mon programme Musculation/ })
       .click();
     const week = page.locator(".sbd-week-card:not([hidden])");
     const days = week.locator('[data-mobile-carousel="program-days"]');

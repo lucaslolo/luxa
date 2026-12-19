@@ -53,23 +53,25 @@
         ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
-        <div class="nav-group">
+        <div class="nav-group" data-visitor-only>
           <a href="training.html">Entraînement</a>
           <button class="nav-group-toggle" type="button" aria-label="Programmes d'entraînement" aria-expanded="false" aria-controls="menu-programmes"></button>
           <div class="nav-programs" id="menu-programmes">
-            <a href="physique.html">Physique</a>
+            <a href="physique.html">Musculation</a>
             <a href="force.html">Force SBD</a>
             <a href="hyrox.html">HYROX</a>
             <a href="course.html">Course à pied</a>
             <a href="hybride.html">Hybride</a>
           </div>
         </div>
-        <a href="nutrition.html">Nutrition</a>
-        <a href="mentalite.html">Mentalité</a>
-        <a class="nav-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Mon Dashboard</a>
+        <a href="nutrition.html" data-visitor-only>Nutrition</a>
+        <a href="mentalite.html" data-visitor-only>Mentalité</a>
+        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
+        <a href="programmes.html" data-requires-account="menu" data-no-teaser>Mes programmes</a>
+        <a href="historique.html" data-requires-account="menu" data-no-teaser>Historique</a>
+        <a href="compte.html" data-requires-account="menu" data-no-teaser>Profil</a>
       </nav>
       <div class="header-account">
-        <a class="header-dashboard" href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a class="header-cta account-cta" href="compte.html" data-account-link
           ><span class="account-dot" aria-hidden="true"></span
           ><span data-account-label>Mon compte</span></a
@@ -685,16 +687,16 @@
             <a class="text-link coach-link" href="hybride.html#programme">Ouvrir mon programme Hybride <span>↗</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-carousel-short="Physique" data-carousel-label="Programme Physique" aria-labelledby="coach-physique-title">
+          <article class="dashboard-form coach-card" data-carousel-short="Musculation" data-carousel-label="Programme Musculation" aria-labelledby="coach-physique-title">
             <p class="eyebrow">Musculation</p>
-            <h3 id="coach-physique-title">Programme Physique</h3>
+            <h3 id="coach-physique-title">Programme Musculation</h3>
             <p class="field-hint">
               Programme construit à partir de ton profil (objectif, niveau,
               séances, matériel), en blocs de 4 semaines. Valide chaque séance
               pour adapter les répétitions et les charges.
             </p>
             <div class="coach-report" data-physique-report aria-live="polite"></div>
-            <a class="text-link coach-link" href="physique.html#programme">Ouvrir mon programme Physique <span>↗</span></a>
+            <a class="text-link coach-link" href="physique.html#programme">Ouvrir mon programme Musculation <span>↗</span></a>
           </article>
         </div>
         <p class="small-note">
@@ -746,11 +748,11 @@
         <nav class="footer-nav" aria-label="Plan du site">
           <div data-requires-account="menu" data-no-teaser>
             <span class="footer-title">Mes programmes</span>
-            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
-            <a href="physique.html">Physique</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>

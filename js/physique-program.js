@@ -607,7 +607,7 @@
               plan: cycle.plan,
               week: weekIndex,
               day: index,
-              title: `Physique · semaine ${weekIndex + 1} · jour ${index + 1}`,
+              title: `Musculation · semaine ${weekIndex + 1} · jour ${index + 1}`,
               items,
               steps: modeSteps(rows, items),
               intro: warmup(flags),
@@ -700,7 +700,7 @@
       Log.activate("physique", { ...settings, ...chosen });
       lock.render();
       render();
-      setStatus("Programme Physique validé et enregistré : modifier ton profil ne le change plus.", "success");
+      setStatus("Programme Musculation validé et enregistré : modifier ton profil ne le change plus.", "success");
       lock.reveal();
     });
   });

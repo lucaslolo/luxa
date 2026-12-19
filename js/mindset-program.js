@@ -2,6 +2,9 @@
 // js/mindset-data.js). Questionnaire : la priorité du membre, dont le thème
 // passe en semaine 1. Chaque semaine se valide avec « Valider ma semaine »
 // (actions cochées), enregistrée dans le journal (programme "mentalite").
+// Refonte (R-B) : Mentalité est « Bientôt disponible » pour un nouveau
+// programme. Un programme déjà validé reste affiché jusqu'à sa clôture ; le
+// questionnaire est gardé pour la réouverture (OPEN).
 (() => {
   const Mindset = window.LuxaMindset;
   const Log = window.LuxaTrainingLog;
@@ -16,6 +19,8 @@
   if (!Mindset || !Log || !Lock || !Tracker || !Picker || !questionnaire || !bar || !planEl) return;
 
   const PROGRAM = "mentalite";
+  const OPEN = false;
+  const intro = document.querySelector("[data-mindset-intro]");
   let viewedWeek = null;
 
   const el = (tag, className, text) => {
@@ -87,7 +92,8 @@
     plan: () => `mentalite-${Log.activeProgram(PROGRAM)?.since || todayISO()}`,
     onAbandon: (reason) => {
       render();
-      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Choisis ta priorité pour en créer un nouveau.`, "info");
+      const next = OPEN ? " Choisis ta priorité pour en créer un nouveau." : "";
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}.${next}`, "info");
     },
   });
 
@@ -146,6 +152,7 @@
     planEl.replaceChildren();
     const active = Log.activeProgram(PROGRAM);
     planEl.hidden = !active;
+    if (intro) intro.hidden = !OPEN && !active;
     if (!active) return;
     const keys = Mindset.order(active.settings.priority);
     const elapsed = Math.max(0, Math.floor(daysFrom(active.since, todayISO()) / 7));
@@ -176,7 +183,15 @@
     });
   }
 
-  buildQuestionnaire();
+  // À la place du questionnaire tant que Mentalité n'est pas rouverte.
+  function buildSoon() {
+    const soon = el("div", "programs-soon");
+    soon.append(el("p", "member-home-empty", "Bientôt disponible"), el("p", "field-hint", "Les programmes de préparation mentale arrivent bientôt sur LUXA FIT."));
+    questionnaire.append(soon);
+  }
+
+  if (OPEN) buildQuestionnaire();
+  else buildSoon();
   lock.render();
   render();
   window.addEventListener("luxafit:trainingchange", (event) => {

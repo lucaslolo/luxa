@@ -428,6 +428,8 @@ export const PAGES = [
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
   { path: "/mentalite.html", title: /Mentalité/ },
+  { path: "/programmes.html", title: /Mes programmes/ },
+  { path: "/historique.html", title: /Historique/ },
 ];
 
 /** Profil valide, au format de luxa-fit-profile-v1. */

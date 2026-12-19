@@ -84,19 +84,20 @@ test.describe("Accueil membre", () => {
     await expect(home.getByRole("group", { name: "Ma semaine" })).toBeHidden();
     const programs = home.locator("[data-member-programs]");
     await expect(programs.getByText("Choisis ton programme")).toBeVisible();
+    // Refonte (R-B) : les trois piliers, vers « Mes programmes » ; Mentalité
+    // est bientôt disponible, sans lien.
     const links = programs.getByRole("link");
-    await expect(links).toHaveCount(7);
-    for (const href of [
-      "physique.html#programme",
-      "force.html#programme",
-      "course.html#programme",
-      "hyrox.html#programme",
-      "hybride.html#programme",
-      "nutrition.html#programme",
-      "mentalite.html#programme",
+    await expect(links).toHaveCount(2);
+    for (const [name, href] of [
+      [/^Entraînement/, "programmes.html#entrainement"],
+      [/^Nutrition/, "programmes.html#nutrition"],
     ]) {
-      await expect(programs.locator(`a[href="${href}"]`)).toHaveCount(1);
+      await expect(programs.getByRole("link", { name })).toHaveAttribute(
+        "href",
+        href,
+      );
     }
+    await expect(programs.getByText("Bientôt disponible.")).toBeVisible();
   });
 
   test("programme en cours", async ({ page }) => {
@@ -106,7 +107,7 @@ test.describe("Accueil membre", () => {
       ]),
     });
     const home = await openHome(page);
-    const card = home.getByRole("article", { name: "Physique" });
+    const card = home.getByRole("article", { name: "Musculation" });
     await expect(card).toBeVisible();
     await expect(card).toContainText("Semaine 2");
     await expect(card).toContainText("1 séance validée cette semaine");
@@ -219,7 +220,7 @@ test.describe("Accueil membre", () => {
     const programs = home.locator("[data-member-programs]");
     await expect(programs.getByRole("article")).toHaveCount(2);
     await expect(
-      programs.getByRole("article", { name: "Physique" }),
+      programs.getByRole("article", { name: "Musculation" }),
     ).toContainText("Dernière séance : —");
     await expect(
       programs.getByRole("article", { name: "Hybride" }),
@@ -269,7 +270,7 @@ test.describe("Accueil membre", () => {
       [LOG_KEY]: log({ physique: { since: inDays(-2), settings: {} } }),
     });
     const home = await openHome(page);
-    const card = home.getByRole("article", { name: "Physique" });
+    const card = home.getByRole("article", { name: "Musculation" });
     await expect(card).toContainText("0 séance validée cette semaine");
     await page.evaluate(
       (entry) => {

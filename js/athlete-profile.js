@@ -382,7 +382,7 @@
         links.className = "profile-summary-links";
         links.setAttribute("aria-label", "Voir mes programmes adaptés");
         [
-          ["physique.html#programme", "Physique"],
+          ["physique.html#programme", "Musculation"],
           ["course.html#programme", "Course"],
           ["force.html#programme", "SBD"],
           ["hyrox.html#programme", "HYROX"],
