@@ -285,6 +285,20 @@ async function seedFormat3(page) {
       // Programme passé avec son motif et son auteur.
       Log.activate("nutrition", { mode: "maintien" });
       Log.close("nutrition", { reason: "completed", by: "member" });
+      // Format 4 : une réponse à une adaptation.
+      Log.answerAdaptation({
+        id: "sbd|p|load|bench|s-1",
+        program: "sbd",
+        plan: "p",
+        kind: "load",
+        target: "bench",
+        from: 80,
+        to: 82.5,
+        reason: "Toutes les séries réussies : +2,5 kg.",
+        on: "2027-01-05",
+        effective: "semaine 2",
+        answer: "accepted",
+      });
       // Champs écrits par les lots suivants (aucune fonction encore) : posés
       // tels qu'ils seront enregistrés, puis signalés comme une écriture du site.
       const log = JSON.parse(localStorage.getItem(key));
@@ -341,6 +355,9 @@ async function seedFormat3(page) {
   expect(full3.past).toMatchObject([
     { program: "nutrition", reason: "completed", closedBy: "member" },
   ]);
+  expect(full3.adaptations).toMatchObject([
+    { id: "sbd|p|load|bench|s-1", answer: "accepted" },
+  ]);
   return full3;
 }
 // Ce que le très vieil onglet écrit à partir d'un journal de format 3 : il
@@ -377,9 +394,10 @@ const FORMAT3_KEYS = [
   "pains",
   "painsResolved",
   "acks",
+  "adaptations",
 ];
 
-test.describe("Format 3 après un très vieil onglet", () => {
+test.describe("Formats 3 et 4 après un très vieil onglet", () => {
   test("même appareil : champs récents restaurés à l'ouverture de la page", async ({
     page,
   }) => {
@@ -389,6 +407,7 @@ test.describe("Format 3 après un très vieil onglet", () => {
     expect(old.programs.sbd.config).toBeUndefined();
     expect(old.past[0].reason).toBeUndefined();
     expect(old.assessments).toBeUndefined();
+    expect(old.adaptations).toBeUndefined();
     await page.evaluate(
       ([key, value]) => localStorage.setItem(key, value),
       [LOG, JSON.stringify(old)],

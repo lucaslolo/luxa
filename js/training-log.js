@@ -10,7 +10,7 @@
   // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
   // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
   // au lieu de l'effacer.
-  const FORMAT = 3;
+  const FORMAT = 4;
   // Copie de sécurité du journal (js/account.js).
   const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
@@ -382,6 +382,44 @@
     };
   }
 
+  // Adaptation proposée au membre et sa réponse (format 4, conception Musculation
+  // V2 § 11.2) : entrée immuable, identité = l'entrée entière. Plusieurs
+  // entrées peuvent porter le même `id` (même proposition, réponses sur
+  // plusieurs appareils) ; `resolves` tranche un conflit (§ 11.6).
+  const ADAPTATION_KINDS = ["load", "sets", "exercise", "volume", "priorities", "rank", "schedule"];
+  const ANSWERS = ["accepted", "declined"];
+  function adaptationValue(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+    if (typeof value === "string") return value.length <= 80 ? value : undefined;
+    if (Array.isArray(value)) return value.length <= 20 && value.every((entry) => typeof entry === "string" && entry.length <= 40) ? [...value] : undefined;
+    return undefined;
+  }
+  function normalizeAdaptation(value) {
+    if (!value || typeof value !== "object" || !isText(value.id, 160) || !PROGRAMS.includes(value.program) || !isText(value.plan, 80)) return null;
+    if (!ADAPTATION_KINDS.includes(value.kind) || !isText(value.target, 40) || !ANSWERS.includes(value.answer)) return null;
+    if (!isISODate(value.on) || !isDateTime(value.at) || !isText(value.reason, 240) || !isText(value.effective, 80)) return null;
+    if (value.resolves !== undefined && !isText(value.resolves, 160)) return null;
+    const from = adaptationValue(value.from);
+    const to = adaptationValue(value.to);
+    if (from === undefined || to === undefined) return null;
+    // Ordre des champs fixe : deux entrées identiques ont le même texte.
+    return {
+      id: value.id,
+      ...(value.resolves !== undefined ? { resolves: value.resolves } : {}),
+      program: value.program,
+      plan: value.plan,
+      kind: value.kind,
+      target: value.target,
+      from,
+      to,
+      reason: value.reason,
+      on: value.on,
+      effective: value.effective,
+      answer: value.answer,
+      at: value.at,
+    };
+  }
+
   // Record daté. `on` : jour de la performance ; `at` : moment où il est
   // devenu la base des programmes ; `previous` : ancien record (null si aucun).
   function normalizeRecord(value) {
@@ -422,7 +460,8 @@
   // terminés (past) et indicateurs physiologiques (vitals).
   // Format 3 : évaluations (assessments), douleurs (pains), douleurs résolues
   // (painsResolved : douleur -> date) et réponses du membre (acks : sujet -> date-heure).
-  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain };
+  // Format 4 : adaptations (jamais retirées, même en double d'un appareil à l'autre).
+  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain, adaptations: normalizeAdaptation };
   const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime, painsResolved: isISODate, acks: isDateTime };
   // Journal déjà lu, gardé tant que son texte n'a pas changé (autre onglet et
   // synchronisation compris) : il est consulté des centaines de fois par page.
@@ -792,6 +831,65 @@
     return true;
   }
 
+  // ---- Adaptations (format 4) -------------------------------------------------
+  // P-J ne fait que garder, fusionner et relire les réponses : les propositions
+  // sont calculées par les programmes (Musculation V2, à partir de P-2).
+  const sameEntry = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const byAnswerOrder = (a, b) => a.on.localeCompare(b.on) || a.effective.localeCompare(b.effective) || a.id.localeCompare(b.id) || a.at.localeCompare(b.at);
+  // Réponses enregistrées (copies), d'un programme et d'un bloc si précisés.
+  const adaptations = (program, plan) =>
+    readState()
+      .adaptations.filter((entry) => (!program || entry.program === program) && (!plan || entry.plan === plan))
+      .sort(byAnswerOrder)
+      .map((entry) => JSON.parse(JSON.stringify(entry)));
+  // Enregistre une réponse du membre (`at` = maintenant). Une entrée identique
+  // déjà présente n'est pas ajoutée une seconde fois. Renvoie l'entrée, ou
+  // null si elle est invalide.
+  function answerAdaptation(entry) {
+    const adaptation = normalizeAdaptation({ ...entry, at: new Date().toISOString() });
+    if (!adaptation) return null;
+    const state = readState();
+    if (!state.adaptations.some((known) => sameEntry(known, adaptation))) {
+      writeState({ ...state, adaptations: [...state.adaptations, adaptation] });
+      emit({ program: adaptation.program, adaptation: adaptation.id });
+    }
+    return JSON.parse(JSON.stringify(adaptation));
+  }
+  // Valeur la moins exigeante en cas de conflit (§ 11.6) : la plus basse pour
+  // une charge, des séries ou un volume ; l'allègement ou le report pour le
+  // calendrier ; le programme inchangé (`from`) pour le reste.
+  function leastDemanding(entries) {
+    const { kind, from } = entries[0];
+    const applied = entries.map((entry) => (entry.answer === "accepted" ? entry.to : entry.from));
+    if (["load", "sets", "volume"].includes(kind) && applied.every((value) => typeof value === "number")) return Math.min(...applied);
+    if (kind === "schedule") return entries.find((entry) => entry.answer === "accepted")?.to ?? from;
+    return from;
+  }
+  // Réponse en vigueur d'une proposition, identique sur tous les appareils et
+  // indépendante de leur heure (§ 11.6) : { answer, value, conflict, entries }.
+  // answer : "accepted", "declined" ou null (sans réponse, ou conflit) ;
+  // value : valeur à appliquer (null sans réponse).
+  function adaptationStatus(id) {
+    const all = readState().adaptations;
+    const entries = all.filter((entry) => entry.id === id && entry.resolves === undefined).sort(byAnswerOrder);
+    const choices = all.filter((entry) => entry.resolves === id).sort(byAnswerOrder);
+    const copy = (list) => list.map((entry) => JSON.parse(JSON.stringify(entry)));
+    if (!entries.length && !choices.length) return { answer: null, value: null, conflict: false, entries: [], choices: [] };
+    // Deux versions du moteur ont calculé autrement la même proposition (S8).
+    const content = (entry) => JSON.stringify({ ...entry, answer: undefined, at: undefined });
+    if (new Set(entries.map(content)).size > 1) console.warn("Adaptation : une même proposition enregistrée avec deux contenus différents.");
+    const decided = choices.length ? choices : entries;
+    const answers = [...new Set(decided.map((entry) => entry.answer))];
+    if (answers.length === 1) {
+      const last = decided.at(-1);
+      return { answer: answers[0], value: answers[0] === "accepted" ? last.to : last.from, conflict: false, entries: copy(entries), choices: copy(choices) };
+    }
+    return { answer: null, value: leastDemanding(decided), conflict: true, entries: copy(entries), choices: copy(choices) };
+  }
+  // Adaptation acceptée dépassée (S4) : sa valeur de départ n'est plus la
+  // valeur en cours. Elle reste dans l'historique, mais ne s'applique pas.
+  const isOutdatedAdaptation = (entry, current) => entry?.answer === "accepted" && JSON.stringify(entry.from) !== JSON.stringify(current);
+
   // ---- Indicateurs physiologiques ----------------------------------------------
   // Chaque mesure s'ajoute aux précédentes.
   const vitals = (kind) =>
@@ -1124,6 +1222,11 @@
     answerProgress,
     vitals,
     addVital,
+    adaptations,
+    answerAdaptation,
+    adaptationStatus,
+    isOutdatedAdaptation,
+    ADAPTATION_KINDS,
     removeVital,
     itemHistory,
     estimateOneRepMax,
