@@ -1,6 +1,9 @@
-// Moteur de calcul du programme Physique : comptage du volume par muscle.
+// Moteur de calcul du programme Physique (Musculation) : comptage du volume par
+// muscle et, depuis P-1 (Musculation V2), analyse d'une période, note et rang
+// général tirés de l'évaluation physique, suggestions de priorités.
 // Aucun affichage, aucune écriture : fonctions pures, qui ne modifient jamais
 // les objets reçus (les séances du journal sont partagées en mémoire).
+// Conception : docs/superpowers/specs/2026-12-17-physique-v2/conception.md.
 // Chargé après exercise-library.js. Règles : CLAUDE.md et README.md.
 (() => {
   const Exercises = window.LuxaExercises;
@@ -131,6 +134,13 @@
     if (item?.done !== undefined && typeof item.done !== "boolean") return null;
     const planned = item?.target?.sets;
     if (planned !== undefined && (!isSets(planned) || planned === 0)) return null;
+    // Séries notées une par une (format 3, actual.series) : seules celles qui
+    // ont au moins une répétition comptent.
+    const series = item?.actual?.series;
+    if (series !== undefined) {
+      if (!Array.isArray(series) || !series.length || !series.every((entry) => isReps(entry?.reps))) return null;
+      return series.filter((entry) => entry.reps > 0).length;
+    }
     // Mode séance : séries cochées, une par une.
     if (item?.setReps !== undefined) {
       if (!Array.isArray(item.setReps) || !item.setReps.every(isReps)) return null;
@@ -156,10 +166,10 @@
     const time = new Date(value).getTime();
     return Number.isNaN(time) ? null : time;
   }
-  function bound(value, name) {
+  function bound(value, name, fn = "loggedVolume") {
     if (value === undefined || value === null) return null;
     const time = instant(value);
-    if (time === null) throw new RangeError(`loggedVolume : date « ${name} » invalide.`);
+    if (time === null) throw new RangeError(`${fn} : date « ${name} » invalide.`);
     return time;
   }
 
@@ -167,13 +177,20 @@
   // programmes confondus. journal : le journal ({ sessions }) ou ses séances.
   // `ignored` : séances écartées (date invalide, pas d'exercices, en double).
   function loggedVolume(journal, { from, to } = {}) {
-    const sessions = Array.isArray(journal) ? journal : Array.isArray(journal?.sessions) ? journal.sessions : [];
-    const start = bound(from, "from");
-    const end = bound(to, "to");
-    if (start !== null && end !== null && start > end) throw new RangeError("loggedVolume : « from » est après « to ».");
     const totals = emptyTotals();
     const unknown = new Set();
     const invalid = new Map();
+    const { counted, ignored } = eachLogged(journal, from, to, "loggedVolume", unknown, invalid, (id, sets) => add(totals, id, sets));
+    return finish(totals, unknown, invalid, { sessions: counted, ignored });
+  }
+
+  // Parcourt les séances du journal de la période et appelle
+  // onSet(id, séries, indexDeSéance) pour chaque exercice en séries reconnu.
+  function eachLogged(journal, from, to, name, unknown, invalid, onSet) {
+    const sessions = Array.isArray(journal) ? journal : Array.isArray(journal?.sessions) ? journal.sessions : [];
+    const start = bound(from, "from", name);
+    const end = bound(to, "to", name);
+    if (start !== null && end !== null && start > end) throw new RangeError(`${name} : « from » est après « to ».`);
     const seen = new Set();
     let counted = 0;
     let ignored = 0;
@@ -186,6 +203,7 @@
         if (seen.has(session.id)) return (ignored += 1);
         seen.add(session.id);
       }
+      const index = counted;
       counted += 1;
       session.items.forEach((item) => {
         // Seuls les exercices en séries comptent ; course, temps et tours non.
@@ -194,11 +212,193 @@
         if (!id) return unknown.add(String(item.key));
         const sets = setsDone(item);
         if (sets === null) return flag(invalid, item.key, "données de séance");
-        add(totals, id, sets);
+        onSet(id, sets, index);
       });
     });
-    return finish(totals, unknown, invalid, { sessions: counted, ignored });
+    return { counted, ignored };
   }
 
-  window.LuxaPhysiqueEngine = Object.freeze({ MUSCLES, LABELS, resolve, contribution, plannedVolume, loggedVolume, setsDone });
+  // ---------------------------------------------------------------------------
+  // Musculation V2 (P-1) : les 11 groupes de l'évaluation physique.
+  // Les trois portions d'épaule restent suivies en interne (conception § 4.5).
+  const GROUPS = Object.freeze(["chest", "back", "shoulders", "biceps", "triceps", "forearms", "abs", "quads", "hamstrings", "glutes", "calves"]);
+  const GROUP_LABELS = Object.freeze({
+    chest: "Pectoraux",
+    back: "Dos",
+    shoulders: "Épaules",
+    biceps: "Biceps",
+    triceps: "Triceps",
+    forearms: "Avant-bras",
+    abs: "Abdominaux",
+    quads: "Quadriceps",
+    hamstrings: "Ischio-jambiers",
+    glutes: "Fessiers",
+    calves: "Mollets",
+  });
+  // Les 6 grands groupes : tous évalués = évaluation complète (§ 3.2).
+  const MAJOR_GROUPS = Object.freeze(["chest", "back", "shoulders", "quads", "hamstrings", "glutes"]);
+  const PORTIONS = Object.freeze({ frontDelts: "front", sideDelts: "side", rearDelts: "rear" });
+  const groupOf = (muscle) => (Object.hasOwn(PORTIONS, muscle) ? "shoulders" : muscle);
+  // Rangs de l'évaluation : niveau 1 (Bronze) à 6 (Chad), clés de performance.js.
+  const RANK_KEYS = Object.freeze(["bronze", "argent", "or", "elite", "champion", "chad"]);
+  // Priorités du profil (athlete-profile.js) → groupes V2 (§ 4.2).
+  const PROFILE_PRIORITIES = Object.freeze({
+    pectoraux: Object.freeze(["chest"]),
+    dos: Object.freeze(["back"]),
+    epaules: Object.freeze(["shoulders"]),
+    bras: Object.freeze(["biceps", "triceps"]),
+    quadriceps: Object.freeze(["quads"]),
+    "fessiers-ischios": Object.freeze(["glutes", "hamstrings"]),
+    abdos: Object.freeze(["abs"]),
+    mollets: Object.freeze(["calves"]),
+  });
+  // Avant-bras : ni programmés ni suggérés tant que leurs exercices dédiés ne
+  // sont pas validés (§ 4.3) ; ils comptent dans la note s'ils sont évalués.
+  const SUGGESTABLE = Object.freeze(GROUPS.filter((group) => group !== "forearms"));
+
+  // Analyse d'une période choisie par l'appelant (§ 6.5) : par groupe, séries
+  // directes, indirectes, total, fréquence (séances où le groupe a au moins une
+  // série principale) et séries directes par séance travaillée ; portions
+  // d'épaule. Aucune comparaison à des fourchettes (elles ne sont pas validées).
+  function analyzePeriod(journal, { from, to } = {}) {
+    if (from === undefined || from === null || to === undefined || to === null) throw new RangeError("analyzePeriod : « from » et « to » sont obligatoires.");
+    const totals = emptyTotals();
+    const unknown = new Set();
+    const invalid = new Map();
+    const trained = Object.fromEntries(GROUPS.map((group) => [group, new Set()]));
+    const { counted, ignored } = eachLogged(journal, from, to, "analyzePeriod", unknown, invalid, (id, sets, index) => {
+      add(totals, id, sets);
+      if (sets > 0) musclesOf(id)?.primary.forEach((muscle) => trained[groupOf(muscle)].add(index));
+    });
+    const groups = {};
+    GROUPS.forEach((group) => {
+      const parts = group === "shoulders" ? Object.keys(PORTIONS) : group === "forearms" ? [] : [group];
+      const direct = parts.reduce((sum, muscle) => sum + totals[muscle].direct, 0);
+      const indirect = parts.reduce((sum, muscle) => sum + totals[muscle].indirect, 0);
+      const frequency = trained[group].size;
+      groups[group] = Object.freeze({ direct, indirect, total: direct + indirect, frequency, perSession: frequency ? direct / frequency : 0 });
+    });
+    const portions = {};
+    Object.entries(PORTIONS).forEach(([muscle, name]) => {
+      const { direct, indirect } = totals[muscle];
+      portions[name] = Object.freeze({ direct, indirect, total: direct + indirect });
+    });
+    const base = finish(totals, unknown, invalid, { sessions: counted, ignored });
+    return Object.freeze({ groups: Object.freeze(groups), portions: Object.freeze(portions), unknown: base.unknown, invalid: base.invalid, sessions: counted, ignored });
+  }
+
+  // Note et rang d'une évaluation (§ 3.2), en nombres entiers :
+  // note = (moyenne − 1) × 2 au demi-point le plus proche, égalité vers le bas ;
+  // rang = moyenne arrondie à l'entier inférieur, seulement si l'évaluation est
+  // complète (les 6 grands groupes). Aucun groupe absent n'est compté.
+  function scoreAssessment(assessment) {
+    const levels = {};
+    GROUPS.forEach((group) => {
+      const level = assessment?.muscles?.[group];
+      if (Number.isInteger(level) && level >= 1 && level <= 6) levels[group] = level;
+    });
+    const count = Object.keys(levels).length;
+    if (!count) return Object.freeze({ valid: false, complete: false, groups: 0, overall: null, level: null, rank: null, missing: MAJOR_GROUPS });
+    const sum = Object.values(levels).reduce((total, level) => total + level, 0);
+    // Demi-points : 4 × (somme − nombre) / nombre ; arrondi, égalité vers le bas.
+    const halves = Math.ceil((8 * (sum - count) - count) / (2 * count));
+    const missing = MAJOR_GROUPS.filter((group) => !Object.hasOwn(levels, group));
+    const complete = missing.length === 0;
+    const level = complete ? Math.floor(sum / count) : null;
+    return Object.freeze({
+      valid: true,
+      complete,
+      groups: count,
+      // « || 0 » : tout au niveau 1 donne -0, affiché et comparé comme 0.
+      overall: (halves || 0) / 2,
+      level,
+      rank: level ? RANK_KEYS[level - 1] : null,
+      missing: Object.freeze(missing),
+    });
+  }
+
+  // Évaluations rangées de la plus ancienne à la plus récente : date (on), puis
+  // ordre d'enregistrement (at), puis identifiant (id), pour un ordre stable.
+  const text = (value) => (typeof value === "string" ? value : "");
+  const byRecent = (a, b) => text(a.on).localeCompare(text(b.on)) || text(a.at).localeCompare(text(b.at)) || text(a.id).localeCompare(text(b.id));
+  const assessmentsOf = (source) => (Array.isArray(source) ? source : Array.isArray(source?.assessments) ? source.assessments : []);
+
+  // Dernière évaluation complète (§ 3.2) : une incomplète plus récente ne la
+  // remplace pas. null s'il n'y en a aucune.
+  function latestComplete(source) {
+    const complete = assessmentsOf(source).filter((entry) => entry && typeof entry === "object" && scoreAssessment(entry).complete);
+    return complete.length ? complete.slice().sort(byRecent).at(-1) : null;
+  }
+
+  // Rang général (§ 3.2, § 3.4) : celui de la dernière évaluation complète,
+  // sinon Bronze provisoire. Indépendant des records et de l'ancienneté.
+  function generalRank(source) {
+    const latest = latestComplete(source);
+    if (!latest) return Object.freeze({ level: 1, rank: RANK_KEYS[0], provisional: true, overall: null, from: null });
+    const score = scoreAssessment(latest);
+    return Object.freeze({ level: score.level, rank: score.rank, provisional: false, overall: score.overall, from: Object.freeze({ id: latest.id, on: latest.on }) });
+  }
+
+  // Suggestions de priorités (§ 5.1, § 5.1.1) : au plus deux groupes, jamais
+  // enregistrés par le moteur. D'abord les groupes les moins développés de la
+  // dernière évaluation complète, sans départage inventé (égalités renvoyées
+  // dans `ties`), puis la priorité du profil s'il reste une place libre.
+  // `reason` : « aucune-evaluation-complete », « tous-egaux » ou null.
+  function suggestPriorities({ assessments, profilePriority } = {}) {
+    const latest = latestComplete(assessments);
+    const suggestions = [];
+    let ties = null;
+    let reason = null;
+    let from = null;
+    if (!latest) reason = "aucune-evaluation-complete";
+    else {
+      from = Object.freeze({ id: latest.id, on: latest.on });
+      const candidates = SUGGESTABLE.filter((group) => Number.isInteger(latest.muscles[group]) && latest.muscles[group] >= 1 && latest.muscles[group] <= 6);
+      const levels = [...new Set(candidates.map((group) => latest.muscles[group]))].sort((a, b) => a - b);
+      const at = (level) => candidates.filter((group) => latest.muscles[group] === level);
+      const fromEvaluation = (group) => Object.freeze({ group, source: "evaluation", on: latest.on });
+      if (candidates.length === 1) suggestions.push(fromEvaluation(candidates[0]));
+      else if (levels.length === 1) reason = "tous-egaux";
+      else {
+        const lowest = at(levels[0]);
+        if (lowest.length === 2) lowest.forEach((group) => suggestions.push(fromEvaluation(group)));
+        else if (lowest.length > 2) ties = Object.freeze({ place: 1, groups: Object.freeze(lowest) });
+        else {
+          suggestions.push(fromEvaluation(lowest[0]));
+          const next = at(levels[1]);
+          if (next.length === 1) suggestions.push(fromEvaluation(next[0]));
+          else ties = Object.freeze({ place: 2, groups: Object.freeze(next) });
+        }
+      }
+    }
+    // Les places laissées au choix du membre (égalités) ne sont pas comblées par le profil.
+    const free = ties ? 0 : 2 - suggestions.length;
+    const profile = Object.hasOwn(PROFILE_PRIORITIES, profilePriority) ? PROFILE_PRIORITIES[profilePriority] : [];
+    profile
+      .filter((group) => !suggestions.some((entry) => entry.group === group))
+      .slice(0, free)
+      .forEach((group) => suggestions.push(Object.freeze({ group, source: "profil" })));
+    return Object.freeze({ suggestions: Object.freeze(suggestions), ties, reason, from });
+  }
+
+  window.LuxaPhysiqueEngine = Object.freeze({
+    MUSCLES,
+    LABELS,
+    resolve,
+    contribution,
+    plannedVolume,
+    loggedVolume,
+    setsDone,
+    GROUPS,
+    GROUP_LABELS,
+    MAJOR_GROUPS,
+    RANK_KEYS,
+    PROFILE_PRIORITIES,
+    groupOf,
+    analyzePeriod,
+    scoreAssessment,
+    latestComplete,
+    generalRank,
+    suggestPriorities,
+  });
 })();
