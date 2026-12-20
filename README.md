@@ -37,7 +37,7 @@ Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`
 - `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil
 - `js/member-home.js` : accueil d'un membre connecté (objectif daté, rangs, programmes en cours et accès à la prochaine séance)
 - `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
-- `assets/luxa-logo.png` : logo transmis (source) ; `luxa-logo.webp` et `luxa-logo-sm.webp` sont les versions optimisées utilisées par le site
+- `assets/luxa-logo.png` : logo transmis, seule source du logo ; `luxa-logo-chrome.webp` (écran de chargement), `luxa-logo-chrome-sm.webp` (en-tête et pied de page), `og-image.jpg` et les icônes en sont tirés
 - `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
 - `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` : page d'erreur, installation mobile et référencement
 - `wrangler.jsonc`, `.assetsignore`, `_headers` : hébergement Cloudflare Workers (fichiers publiés, page 404, en-têtes de sécurité et cache)

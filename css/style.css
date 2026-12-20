@@ -196,7 +196,7 @@ h3 {
 
 .loader-mark {
   position: relative;
-  width: min(88vw, 940px);
+  width: min(78vw, 820px);
   display: grid;
   place-items: center;
   animation: mark-enter 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -222,7 +222,7 @@ h3 {
 
 .loader-caption {
   position: relative;
-  margin: 12px 0 36px;
+  margin: clamp(24px, 4vh, 40px) 0 36px;
   color: #e7f0d7;
   font: 600 clamp(12px, 1.6vw, 17px) / 1 var(--font);
   letter-spacing: clamp(5px, 1.1vw, 13px);
@@ -268,13 +268,17 @@ h3 {
 
 @media (max-width: 600px) {
   .loader-mark {
-    width: 96vw;
+    width: 90vw;
   }
 
   .loader-caption {
-    margin: 4px 0 28px;
-    letter-spacing: 4px;
-    text-indent: 4px;
+    margin: 22px 0 28px;
+    padding: 0 16px;
+    font-size: 11px;
+    line-height: 1.6;
+    letter-spacing: 3px;
+    text-indent: 3px;
+    text-align: center;
   }
 
   .loader-status {
