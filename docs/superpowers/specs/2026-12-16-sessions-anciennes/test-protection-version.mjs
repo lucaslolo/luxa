@@ -1,4 +1,5 @@
-// Teste protection-version-site.sql et son retour arrière sur un PostgreSQL 17
+// Teste protection-version-site.sql, sa vérification stricte et son retour
+// arrière sur un PostgreSQL 17
 // en mémoire (PGlite), après les 8 migrations du projet et le déclencheur
 // training_log_keep_format installé en production. Jamais de réseau, jamais
 // la base réelle.
@@ -128,11 +129,131 @@ await as(
 );
 const before = await snapshot();
 
+// Vérification stricte (protection-version-site-verification.sql) : résultat
+// de chaque contrôle, « ok » ou « échec », et son détail.
+const verify = async () =>
+  (await db.query(read("protection-version-site-verification.sql"))).rows.map(
+    (r) => [r.n, r.resultat, r.detail],
+  );
+const results = async () => (await verify()).map(([, resultat]) => resultat);
+// Une anomalie appliquée puis annulée : aucune trace pour la suite.
+const anomaly = async (sql, fn) => {
+  await db.exec("begin");
+  try {
+    await db.exec(sql);
+    await fn();
+  } finally {
+    await db.exec("rollback");
+  }
+};
+const preInstall = await verify();
+// Requête de test-protection-console.js (session_minutes = 31, hors contrainte),
+// pour chaque cas de la console : code d'erreur obtenu, jamais d'écriture.
+const consoleCodes = async () => {
+  const codes = [];
+  for (const client of [undefined, "2", "0"]) {
+    const data = await snapshot();
+    try {
+      await as(
+        A,
+        client,
+        "update public.profiles set session_minutes = 31 where id = $1",
+        [A],
+      );
+      codes.push("accepté");
+    } catch (error) {
+      codes.push(error.code);
+    }
+    assert.equal(await snapshot(), data);
+  }
+  return codes;
+};
+const preInstallConsole = await consoleCodes();
+
 await db.exec(read("protection-version-site.sql"));
 
 await check("installation : aucune donnée existante modifiée", async () => {
   assert.equal(await snapshot(), before);
 });
+
+await check(
+  "installation : lock_timeout local à la transaction, interruption sans trace",
+  async () => {
+    assert.match(
+      read("protection-version-site.sql"),
+      /\nbegin;\n\n(--[^\n]*\n)*set local lock_timeout = '5s';\n/,
+    );
+    // set local : le réglage s'arrête avec la transaction d'installation.
+    assert.equal((await one("show lock_timeout")).lock_timeout, "0");
+    // Une erreur en cours de script (ici, une table absente) : rien ne reste.
+    const other = new PGlite();
+    await other.exec(`
+      create role anon nologin; create role authenticated nologin;
+      create table public.profiles (id int); create table public.performances (id int);
+      create table public.hyrox_race_data (id int); create table public.training_goals (id int);
+      create table public.training_log (id int);
+    `);
+    await assert.rejects(
+      other.exec(read("protection-version-site.sql")),
+      /nutrition/,
+    );
+    await other.exec("rollback").catch(() => {});
+    assert.deepEqual(
+      (
+        await other.query(
+          "select (select count(*)::int from pg_trigger where tgname like '%require_current_client') as t, (select count(*)::int from pg_proc where proname = 'require_current_client') as f",
+        )
+      ).rows[0],
+      { t: 0, f: 0 },
+    );
+    await other.close();
+  },
+);
+
+await check(
+  "vérification stricte : avant installation, seuls les contrôles de la protection échouent",
+  async () => {
+    assert.deepEqual(
+      preInstall.map(([n, resultat]) => [n, resultat]),
+      [
+        [1, "échec"],
+        [2, "ok"],
+        [3, "ok"],
+        [4, "échec"],
+        [5, "échec"],
+        [6, "échec"],
+        [7, "ok"],
+      ],
+    );
+    assert.match(preInstall[0][2], /nutrition \(absente\)/);
+    assert.equal(preInstall[3][2], "fonction absente");
+  },
+);
+
+await check(
+  "test console : chaque requête est refusée, rien n'est écrit, cas distincts",
+  async () => {
+    assert.deepEqual(preInstallConsole, ["23514", "23514", "23514"]);
+    assert.deepEqual(await consoleCodes(), ["P0001", "23514", "P0001"]);
+  },
+);
+
+await check(
+  "vérification stricte : après installation, 7 contrôles ok, en lecture seule",
+  async () => {
+    // Dans une transaction en lecture seule, PostgreSQL refuserait toute écriture.
+    await db.exec("begin transaction read only");
+    try {
+      assert.equal((await verify()).length, 7);
+    } finally {
+      await db.exec("rollback");
+    }
+    assert.deepEqual(
+      await verify(),
+      [1, 2, 3, 4, 5, 6, 7].map((n) => [n, "ok", ""]),
+    );
+  },
+);
 
 await check(
   "site à jour : création, modification conditionnelle, upsert",
@@ -417,6 +538,86 @@ await check(
   },
 );
 
+await check(
+  "vérification stricte : chaque anomalie est nommée par son contrôle",
+  async () => {
+    const only = async (n, pattern) => {
+      const got = await verify();
+      for (const [m, resultat, text] of got)
+        if (m === n) {
+          assert.equal(resultat, "échec", `contrôle ${n}`);
+          assert.match(text, pattern);
+        } else assert.equal(resultat, "ok", `contrôle ${m} : ${text}`);
+    };
+    await anomaly(
+      "alter table public.nutrition disable trigger nutrition_require_current_client",
+      () => only(1, /^nutrition \(activation D, type 23/),
+    );
+    await anomaly(
+      "drop trigger profiles_require_current_client on public.profiles; create trigger profiles_require_current_client after insert or update on public.profiles for each row execute function public.require_current_client()",
+      () => only(1, /^profiles \(activation O, type 21/),
+    );
+    await anomaly(
+      "drop trigger training_log_require_current_client on public.training_log; create trigger training_log_require_current_client before insert or update or delete on public.training_log for each row execute function public.require_current_client()",
+      () => only(1, /^training_log \(activation O, type 31/),
+    );
+    await anomaly(
+      "drop trigger performances_require_current_client on public.performances",
+      () => only(1, /^performances \(absente\)$/),
+    );
+    await anomaly(
+      "drop trigger training_log_keep_format on public.training_log",
+      () => only(2, /^training_log_keep_format \(absent\)$/),
+    );
+    await anomaly(
+      "alter table public.performances disable trigger performances_log_history",
+      () =>
+        only(
+          2,
+          /^performances_log_history \(activation D, type 21 au lieu de 21/,
+        ),
+    );
+    await anomaly(
+      "create trigger intrus before delete on public.profiles for each row execute function public.set_updated_at()",
+      () => only(3, /^profiles\.intrus$/),
+    );
+    await anomaly(
+      "alter function public.require_current_client() security definer",
+      () => only(4, /SECURITY DEFINER/),
+    );
+    await anomaly(
+      "alter function public.require_current_client() set search_path = public",
+      () => only(4, /search_path=public/),
+    );
+    await anomaly(
+      "grant execute on function public.require_current_client() to anon",
+      () => only(5, /^anon$/),
+    );
+    await anomaly(
+      "grant execute on function public.require_current_client() to authenticated",
+      () => only(5, /^authenticated$/),
+    );
+    await anomaly(
+      "grant execute on function public.require_current_client() to public",
+      () => only(5, /^PUBLIC$/),
+    );
+    await anomaly(
+      read("protection-version-site.sql")
+        .replace("begin;", "")
+        .replace("commit;", "")
+        .replace("version::int < 1", "version::int < 2")
+        .replace(/create trigger[\s\S]*$/, ""),
+      () => only(6, /ne compare pas la version à 1/),
+    );
+    await anomaly(
+      "alter table public.nutrition disable row level security",
+      () => only(7, /^nutrition \(RLS désactivé\)$/),
+    );
+    // Toutes les anomalies ont été annulées.
+    assert.deepEqual(await results(), Array(7).fill("ok"));
+  },
+);
+
 const triggers = async () =>
   (
     await db.query(
@@ -447,6 +648,14 @@ await check(
       "update public.training_goals set data = '{\"b\":1}' where user_id = $1",
       [A],
     );
+  },
+);
+
+await check(
+  "vérification stricte : après retour arrière, les 8 déclencheurs d'avant sont intacts",
+  async () => {
+    assert.deepEqual(await verify(), preInstall);
+    assert.deepEqual(await consoleCodes(), ["23514", "23514", "23514"]);
   },
 );
 

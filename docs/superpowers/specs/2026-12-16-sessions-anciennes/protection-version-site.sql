@@ -26,6 +26,10 @@
 
 begin;
 
+-- Ne pas attendre indéfiniment si une écriture du site est en cours : au-delà
+-- de 5 secondes, erreur « lock timeout » et rien n'est installé.
+set local lock_timeout = '5s';
+
 create or replace function public.require_current_client()
 returns trigger
 language plpgsql
