@@ -239,8 +239,15 @@ await check(
 );
 
 await check(
-  "vérification stricte : après installation, 7 contrôles ok",
+  "vérification stricte : après installation, 7 contrôles ok, en lecture seule",
   async () => {
+    // Dans une transaction en lecture seule, PostgreSQL refuserait toute écriture.
+    await db.exec("begin transaction read only");
+    try {
+      assert.equal((await verify()).length, 7);
+    } finally {
+      await db.exec("rollback");
+    }
     assert.deepEqual(
       await verify(),
       [1, 2, 3, 4, 5, 6, 7].map((n) => [n, "ok", ""]),

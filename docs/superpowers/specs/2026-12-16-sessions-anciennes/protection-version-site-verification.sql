@@ -14,7 +14,10 @@
 --   19 = par ligne, BEFORE, UPDATE (set_updated_at, training_log_keep_format)
 --   21 = par ligne, AFTER, INSERT et UPDATE (performances_log_history)
 -- Activation (tgenabled) : « O » = actif ; « D » = désactivé.
--- N'écrit rien et ne lit aucune donnée des membres.
+-- Aucune écriture : une seule instruction SELECT, qui lit uniquement le
+-- catalogue de PostgreSQL (pg_trigger, pg_class, pg_proc, pg_roles). Ni INSERT,
+-- ni UPDATE, ni DELETE, ni modification du schéma. Ne lit aucune donnée des
+-- membres et ne demande aucune action sur le site.
 
 with
 protegees (table_name) as (
