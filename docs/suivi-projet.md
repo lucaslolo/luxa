@@ -14,20 +14,22 @@ Dernière mise à jour : 19 décembre 2026, lot R-D1.
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                                | État                                                           |
-| ---- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires               | Fusionné                                                       |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion        | Fusionné (PR #9)                                               |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                 | Fusionné (PR #10)                                              |
-| R-H1 | Historique : courbes, records, séances des programmes passés                           | PR #11, CI verte, fusion par le propriétaire                   |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)     | PR #12, vérification locale complète verte                     |
-| P-J  | Journal format 4 : historique des adaptations                                          | Branche `refonte/p-j-format-4`, empilée sur P-1                |
-| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)   | Branche `refonte/p-e-evaluation`, empilée sur P-J              |
-| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes | Branche `refonte/r-d-douleurs`, empilée sur P-E                |
-| P-2  | Nouveau générateur Musculation, questionnaire initial                                  | Bloqué : validation de P-J et des valeurs de `chiffrage-p2.md` |
-| P-3  | Charges série par série, RIR, adaptations                                              | Après P-2 et P-J                                               |
-| P-4  | Ordre des exercices modifiable                                                         | Après P-2                                                      |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                     | Après P-J                                                      |
+| Lot  | Contenu                                                                                               | État                                               |
+| ---- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires                              | Fusionné                                           |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion                       | Fusionné (PR #9)                                   |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                                | Fusionné (PR #10)                                  |
+| R-H1 | Historique : courbes, records, séances des programmes passés                                          | PR #11, CI verte, fusion par le propriétaire       |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)                    | PR #12, vérification locale complète verte         |
+| P-J  | Journal format 4 : historique des adaptations                                                         | Branche `refonte/p-j-format-4`, empilée sur P-1    |
+| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)                  | Branche `refonte/p-e-evaluation`, empilée sur P-J  |
+| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes                | Branche `refonte/r-d-douleurs`, empilée sur P-E    |
+| P-2a | Générateur Musculation V2 (calcul pur), tables Force partagées, empreintes `physique-1` et `sbd`      | Branche `refonte/p-2-generateur`, empilée sur R-D1 |
+| P-2b | Page Musculation : questionnaire (approche, priorités, technique), validation `physique-2`, affichage | À faire après P-2a                                 |
+| P-2c | Transition Force : plus de nouveau `sbd`, objectif daté SBD rattaché à l'approche Force               | À faire après P-2b                                 |
+| P-3  | Charges série par série, RIR, adaptations                                                             | Après P-2 et P-J                                   |
+| P-4  | Ordre des exercices modifiable                                                                        | Après P-2                                          |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                                    | Après P-J                                          |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -35,7 +37,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Sauvegarde vérifiée des 7 tables Supabase** : à faire avant toute intervention en écriture sur la base.
 - **`require_current_client`** (déclencheur qui refuse les écritures d'une ancienne version du site) : préparé dans `docs/superpowers/specs/2026-12-16-sessions-anciennes/`, non installé, recommandé.
-- **Valeurs à chiffrer** de la conception Musculation V2 (§ 17.3) : regroupées, avec leur justification, dans `docs/superpowers/specs/2026-12-17-physique-v2/chiffrage-p2.md` (V1 à V15, branche `refonte/p-2-chiffrage`). Bloquent P-2 et P-3.
+- **Valeurs à chiffrer** de la conception Musculation V2 : **toutes validées** le 20 décembre 2026 (V1 à V15, avec les précisions sur V9, V10, V13, V14, V15), dans `docs/superpowers/specs/2026-12-17-physique-v2/chiffrage-p2.md` (PR #14).
 - **Mise en ligne de P-J** (version 3 du site, journal format 4) : sauvegarde vérifiée des 7 tables avant la fusion ; `require_current_client` recommandé. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
 - **Logo chromé et icônes des piliers** : modifications non commitées sur `fix/logo-chrome` dans le dépôt principal, en pause ; leur PR devra aussi couvrir `programmes.html` et `historique.html`.
@@ -49,6 +51,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
 ## Journal des lots
+
+### P-2a — Générateur Musculation V2 (calcul pur)
+
+- **Fait** : empreintes des plans `physique-1` (3 profils) et `sbd` (débutant, expert, expert daté), relevées sur le code d'avant P-2 ; tables du programme Force sorties dans `js/sbd-tables.js` (`LuxaSbdTables`), mêmes plans ; `js/musculation-v2.js` (`LuxaMusculationV2.buildWeek`, `recommendedSessions`, `rir`, `forceLevel`). Aucune page ne charge encore le générateur : rien ne change pour les membres.
+- **Choix techniques** : séries directes calculées après le volume indirect déjà reçu (séries effectives, V5), 2 séries au moins pour qu'aucun grand groupe placé ne disparaisse ; exercices découpés en blocs de 4 séries au plus ; échauffement compté 10 min (borne haute de V9) ; montée en charge : 3 séries sur le SBD (échauffement existant du programme Force), 1 sur les autres mouvements de base ; Powerbuilding à 2 séances : squat et soulevé de terre alternent d'une semaine à l'autre (un seul SBD par séance, V1) ; niveau des exercices : débutant (ni évaluation complète ni record) = niveau 1, jamais l'ancienneté déclarée ; plafond V5 prioritaire sur le minimum des portions d'épaule (V3).
+- **Tests** : 21 tests unitaires du générateur ; 6 empreintes Playwright.
 
 ### P-1 — Moteur d'analyse Musculation V2
 
