@@ -9026,6 +9026,88 @@ body[class] .text-panel h2 em {
   color: #d8dbd2;
 }
 
+/* Historique (R-H1) : progression, records, séances d'un programme passé. */
+.history-section {
+  gap: clamp(40px, 5vw, 64px);
+}
+
+.history-block {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.history-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--line);
+  list-style: none;
+}
+
+.history-record {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--bg);
+}
+
+.history-record-name {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.history-record-value {
+  color: var(--lime);
+  font: 700 26px / 1 var(--display);
+}
+
+.history-record-meta {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.history-sessions summary {
+  width: fit-content;
+  color: var(--white);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.history-session-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-session {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .history-session {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .history-session-title {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
 @media (max-width: 760px) {
   .member-home-grid,
   .program-grid.member-home-choices {
