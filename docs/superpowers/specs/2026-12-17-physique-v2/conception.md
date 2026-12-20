@@ -228,7 +228,7 @@ Un seul groupe « Épaules » affiché ; trois portions suivies en interne : ant
 
 Règles :
 
-1. Volume « Épaules » = séries directes des trois portions + séries indirectes (section 6.4) **[retenu]**.
+1. Volume « Épaules » : une série compte **au plus 1** pour le groupe, même si elle sollicite plusieurs portions ; 1 si au moins une portion est en principal, sinon 0,5 si au moins une est en secondaire. Un développé militaire compte donc 1 série d'épaules, pas 1,5. Les trois portions restent suivies à part (V3, priorités) **[validé le 2026-12-20, remplace « somme des trois portions »]**.
 2. Au moins **une série directe de portion latérale et une de portion postérieure** par semaine, dès que les épaules sont prioritaires ou que la semaine compte 4 séances ou plus **[à chiffrer : seuil de 4 séances]**.
 3. Pas d'isolation antérieure ajoutée d'office (elle reçoit déjà beaucoup de volume indirect) **[retenu]**.
 
@@ -335,7 +335,7 @@ Ce que disent les sources : 10 séries ou plus par semaine font mieux que moins 
 - Une série compte **1** pour chaque muscle principal, **0,5** pour chaque muscle secondaire **[existant ; source : Pelland 2024]**.
 - Équilibre, cardio, mobilité, échauffement : 0.
 - Séance enregistrée : objectif atteint = séries prévues ; mode séance = séries cochées ; « Non fait » = 0 **[existant]**.
-- Ajouts **[retenu]** : avec `actual.series` (R-A), seules les séries dont `reps > 0` comptent ; `shoulders` = somme des trois portions ; `forearms` seulement depuis les exercices dédiés.
+- Ajouts **[retenu]** : avec `actual.series` (R-A), seules les séries dont `reps > 0` comptent ; `shoulders` : une série compte au plus 1 pour le groupe (section 4.5, règle 1, validée le 2026-12-20), les portions restant détaillées ; `forearms` seulement depuis les exercices dédiés.
 
 ### 6.5 Fréquence et période analysée [validé]
 

@@ -239,6 +239,22 @@
   const MAJOR_GROUPS = Object.freeze(["chest", "back", "shoulders", "quads", "hamstrings", "glutes"]);
   const PORTIONS = Object.freeze({ frontDelts: "front", sideDelts: "side", rearDelts: "rear" });
   const groupOf = (muscle) => (Object.hasOwn(PORTIONS, muscle) ? "shoulders" : muscle);
+  // Contribution d'une série par groupe : { groupe: 1 | 0,5 }. Une série compte
+  // au plus 1 pour un même groupe : 1 si au moins une de ses parties est en
+  // principal, sinon 0,5 si au moins une est en secondaire. Les trois portions
+  // d'épaule ne s'additionnent donc pas (un développé militaire compte 1 série
+  // d'épaules, pas 1,5) ; elles restent suivies à part (`contribution`).
+  // null si l'exercice est inconnu.
+  function groupContribution(exercise) {
+    const muscles = contribution(exercise);
+    if (!muscles) return null;
+    const out = {};
+    Object.entries(muscles).forEach(([muscle, value]) => {
+      const group = groupOf(muscle);
+      out[group] = Math.max(out[group] || 0, value);
+    });
+    return Object.freeze(out);
+  }
   // Rangs de l'évaluation : niveau 1 (Bronze) à 6 (Chad), clés de performance.js.
   const RANK_KEYS = Object.freeze(["bronze", "argent", "or", "elite", "champion", "chad"]);
   // Priorités du profil (athlete-profile.js) → groupes V2 (§ 4.2).
@@ -258,23 +274,29 @@
 
   // Analyse d'une période choisie par l'appelant (§ 6.5) : par groupe, séries
   // directes, indirectes, total, fréquence (séances où le groupe a au moins une
-  // série principale) et séries directes par séance travaillée ; portions
-  // d'épaule. Aucune comparaison à des fourchettes (elles ne sont pas validées).
+  // série principale) et séries directes par séance travaillée, une série
+  // comptant au plus 1 par groupe (`groupContribution`) ; portions d'épaule.
+  // Aucune comparaison à des fourchettes (elles ne sont pas validées).
   function analyzePeriod(journal, { from, to } = {}) {
     if (from === undefined || from === null || to === undefined || to === null) throw new RangeError("analyzePeriod : « from » et « to » sont obligatoires.");
     const totals = emptyTotals();
     const unknown = new Set();
     const invalid = new Map();
     const trained = Object.fromEntries(GROUPS.map((group) => [group, new Set()]));
+    const byGroup = Object.fromEntries(GROUPS.map((group) => [group, { direct: 0, indirect: 0 }]));
     const { counted, ignored } = eachLogged(journal, from, to, "analyzePeriod", unknown, invalid, (id, sets, index) => {
       add(totals, id, sets);
-      if (sets > 0) musclesOf(id)?.primary.forEach((muscle) => trained[groupOf(muscle)].add(index));
+      if (sets === 0) return;
+      Object.entries(groupContribution(id) || {}).forEach(([group, value]) => {
+        if (value === PRIMARY) {
+          byGroup[group].direct += sets;
+          trained[group].add(index);
+        } else byGroup[group].indirect += sets * value;
+      });
     });
     const groups = {};
     GROUPS.forEach((group) => {
-      const parts = group === "shoulders" ? Object.keys(PORTIONS) : group === "forearms" ? [] : [group];
-      const direct = parts.reduce((sum, muscle) => sum + totals[muscle].direct, 0);
-      const indirect = parts.reduce((sum, muscle) => sum + totals[muscle].indirect, 0);
+      const { direct, indirect } = byGroup[group];
       const frequency = trained[group].size;
       groups[group] = Object.freeze({ direct, indirect, total: direct + indirect, frequency, perSession: frequency ? direct / frequency : 0 });
     });
@@ -395,6 +417,7 @@
     RANK_KEYS,
     PROFILE_PRIORITIES,
     groupOf,
+    groupContribution,
     analyzePeriod,
     scoreAssessment,
     latestComplete,

@@ -41,9 +41,17 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Mise en ligne de P-J** (version 3 du site, journal format 4) : sauvegarde vérifiée des 7 tables avant la fusion ; `require_current_client` recommandé. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
 - **Logo chromé et icônes des piliers** : modifications non commitées sur `fix/logo-chrome` dans le dépôt principal, en pause ; leur PR devra aussi couvrir `programmes.html` et `historique.html`.
+- **Plafond V5 dépassé par les seules séries SBD** (générateur V2, voir « Bugs et limites connus ») : réduire des séries SBD modifierait la progression Powerbuilding à 3 séances et plus ; non corrigé sans décision du propriétaire.
 - **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production).
 
 ## Bugs et limites connus
+
+- **Générateur V2 : plafond V5 dépassé par les séries SBD, non résolu.** Relevé le 2026-12-20 sur 15 120 combinaisons (approches Hypertrophie et Powerbuilding × 6 rangs généraux × 7 rangs de force, sans rang compris × 2 à 6 séances × 30, 60 et 120 min × semaines 1 à 4 du bloc × 3 jeux de priorités) : **180 dépassements**, tous en Powerbuilding, rang de force Champion ou Chad (+1 série lourde, `RANK_VOLUME`), rang général Bronze ou Argent, 5 ou 6 séances, semaines 1 et 2 du bloc seulement. Dans chaque cas, les séries SBD lourdes atteignent à elles seules le total relevé (aucun autre exercice du groupe ne reste) :
+  - Bronze, 5 séances : quadriceps 12,5 pour un plafond de 12 (36 cas) ;
+  - Bronze, 6 séances : quadriceps 15 et fessiers 15 pour 12 (36 + 36 cas) ;
+  - Argent, 6 séances : quadriceps 15 et fessiers 15 pour 14 (36 + 36 cas).
+
+  Les 1 620 combinaisons du test unitaire (rang de force Or) ne dépassent jamais. Avant les corrections de P-2a, le même relevé comptait 588 dépassements. Corriger demanderait de réduire des séries SBD issues des tables Force, donc de changer la progression Powerbuilding à 3 séances et plus : en attente d'une décision du propriétaire.
 
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
 - `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe venue d'ailleurs ; le moteur P-1 la traite comme invalide et `addAssessment` (P-E) refuse de l'écrire. Le rendre plus strict reste à décider (une telle entrée disparaîtrait à la prochaine écriture).
@@ -55,8 +63,9 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ### P-2a — Générateur Musculation V2 (calcul pur)
 
 - **Fait** : empreintes des plans `physique-1` (3 profils) et `sbd` (débutant, expert, expert daté), relevées sur le code d'avant P-2 ; tables du programme Force sorties dans `js/sbd-tables.js` (`LuxaSbdTables`), mêmes plans ; `js/musculation-v2.js` (`LuxaMusculationV2.buildWeek`, `recommendedSessions`, `rir`, `forceLevel`). Aucune page ne charge encore le générateur : rien ne change pour les membres.
-- **Choix techniques** : séries directes calculées après le volume indirect déjà reçu (séries effectives, V5), 2 séries au moins pour qu'aucun grand groupe placé ne disparaisse ; exercices découpés en blocs de 4 séries au plus ; échauffement compté 10 min (borne haute de V9) ; montée en charge : 3 séries sur le SBD (échauffement existant du programme Force), 1 sur les autres mouvements de base ; Powerbuilding à 2 séances : squat et soulevé de terre alternent d'une semaine à l'autre (un seul SBD par séance, V1) ; niveau des exercices : débutant (ni évaluation complète ni record) = niveau 1, jamais l'ancienneté déclarée ; plafond V5 prioritaire sur le minimum des portions d'épaule (V3).
-- **Tests** : 21 tests unitaires du générateur ; 6 empreintes Playwright.
+- **Choix techniques** : séries directes calculées après le volume indirect déjà reçu (séries effectives, V5), 2 séries au moins pour qu'aucun grand groupe placé ne disparaisse ; exercices découpés en blocs de 4 séries au plus ; échauffement compté 10 min (borne haute de V9) ; montée en charge : 3 séries sur le SBD (échauffement existant du programme Force), 1 sur les autres mouvements de base ; Powerbuilding à 2 séances : squat et soulevé de terre alternent d'une semaine à l'autre (un seul SBD par séance, V1), celui qui ouvre le bloc change d'un bloc à l'autre et chacun suit sa propre progression (1er passage : ligne d'entrée, 2e : suivante ; semaine allégée pour celui de la semaine 4 ; la semaine la plus lourde n'est pas atteinte, compromis validé le 2026-12-20) ; volume : une série compte au plus 1 par groupe (portions d'épaule non additionnées, validé le 2026-12-20), même règle dans P-1 ; plafond V5 : un mouvement de base est retiré si un SBD travaille déjà le groupe en principal ; niveau des exercices : débutant (ni évaluation complète ni record) = niveau 1, jamais l'ancienneté déclarée ; plafond V5 prioritaire sur le minimum des portions d'épaule (V3).
+- **Tests** : 28 tests unitaires du générateur (dont plafond V5 sur 1 620 combinaisons, progression à 2 séances sur 8 semaines, même volume que P-1) ; 6 empreintes Playwright.
+- **Corrections du 2026-12-20** (validées par le propriétaire) : comptage d'une série au plus 1 par groupe dans le générateur et dans P-1 (`groupContribution`) ; progression propre à chaque mouvement à 2 séances en Powerbuilding ; plafond V5 : mouvement de base retiré si un SBD travaille déjà le groupe en principal (dépassement des fessiers à 6 séances, déjà présent avant).
 
 ### P-1 — Moteur d'analyse Musculation V2
 

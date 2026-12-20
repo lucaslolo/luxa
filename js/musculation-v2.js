@@ -134,14 +134,16 @@
   }
 
   // Travail SBD d'une séance : rôle « lourd » (Powerbuilding) ou rôle des tables Force.
-  function sbdItem(lift, role, ctx) {
+  // `step` : ligne des tables (0 à 3, 3 = semaine allégée), la semaine du bloc
+  // par défaut ; à 2 séances en Powerbuilding, celle du mouvement (liftStep).
+  function sbdItem(lift, role, ctx, step = ctx.weekInBlock) {
     const chosen = liftExercise(lift, ctx);
     if (!chosen) return null;
     ctx.used.add(chosen.id);
     const level = Tables.levels[ctx.level];
     const technique = ctx.technique.includes(lift);
     const actualRole = technique ? "technique" : role;
-    const row = level.roles[actualRole][ctx.weekInBlock];
+    const row = level.roles[actualRole][step];
     const extra = ctx.deload || !ctx.forceRank ? 0 : (Tables.RANK_VOLUME[ctx.forceRank]?.[actualRole === "heavy" ? "heavy" : "volume"] ?? 0);
     const sets = Math.max(1, row.sets + extra);
     const base = { id: chosen.id, lift, group: LIFT_GROUPS[lift][0], role: "sbd", sbdRole: actualRole, sets, rest: "2–3 min", ramp: RAMP_SETS_SBD };
@@ -152,7 +154,7 @@
     const max = Number(ctx.maxes?.[lift]);
     const free = chosen.substitute || !(max > 0);
     if (free) {
-      const sub = Tables.SUBSTITUTE_WEEKS[ctx.weekInBlock] || Tables.SUBSTITUTE_WEEKS[0];
+      const sub = Tables.SUBSTITUTE_WEEKS[step] || Tables.SUBSTITUTE_WEEKS[0];
       return { ...base, name, reps: String(sub.reps), rir: technique ? "3" : rir(PROFILES.powerbuilding.sbd.rir, { ...ctx.rirContext, rank: ctx.forceRank }), load: "charge libre", substitute: chosen.substitute, from: chosen.from, reason: chosen.reason };
     }
     // Approche Force : l'effort des tables Force (RPE), tel quel.
@@ -312,9 +314,15 @@
 
   // Mouvement SBD de chaque séance en Powerbuilding : un par séance (V1), les
   // trois dans la semaine dès 3 séances ; à 2 séances, squat et soulevé de terre
-  // alternent d'une semaine à l'autre. Squat et soulevé de terre lourds à 72 h.
-  function powerbuildingLifts(sessions, days, weekIndex) {
-    if (sessions === 2) return [weekIndex % 2 ? "deadlift" : "squat", "bench"];
+  // alternent d'une semaine à l'autre, celui qui ouvre le bloc changeant d'un
+  // bloc à l'autre (bloc = 4 semaines : S, D, S, D puis D, S, D, S). Squat et
+  // soulevé de terre lourds à 72 h.
+  function powerbuildingLifts(sessions, days, weekIndex, weekInBlock) {
+    if (sessions === 2) {
+      const opener = Math.floor(weekIndex / 4) % 2 ? "deadlift" : "squat";
+      const other = opener === "squat" ? "deadlift" : "squat";
+      return [weekInBlock % 2 ? other : opener, "bench"];
+    }
     // Toutes les répartitions équilibrées (chaque mouvement ⌊n/3⌋ ou ⌈n/3⌉ fois),
     // dans un ordre fixe ; la première qui écarte de 72 h les séances lourdes de
     // squat et de soulevé de terre, à défaut la première équilibrée.
@@ -329,6 +337,17 @@
       if (lower.every((day, i) => lower.slice(i + 1).every((other) => gap(day, other) >= GAP_HEAVY_LOWER))) return lifts;
     }
     return fallback;
+  }
+
+  // Ligne des tables d'un mouvement SBD. À 2 séances en Powerbuilding, squat et
+  // soulevé de terre n'ont que 2 semaines chacun par bloc : chacun suit sa propre
+  // progression, selon ses passages dans le bloc (1er passage : ligne d'entrée,
+  // 2e : ligne suivante), et la semaine allégée du bloc (semaine 4) est celle du
+  // mouvement qui la reçoit. La semaine la plus lourde n'est pas atteinte
+  // (compromis validé). Développé couché et autres cas : la semaine du bloc.
+  function liftStep(lift, ctx) {
+    if (ctx.approach !== "powerbuilding" || ctx.sessions !== 2 || lift === "bench") return ctx.weekInBlock;
+    return ctx.weekInBlock === 3 ? 3 : Math.floor(ctx.weekInBlock / 2);
   }
 
   // Place les grands groupes : 8 séries par séance de préférence, 10 au plus si
@@ -367,7 +386,7 @@
 
   function hypertrophySessions(ctx, notes) {
     const { targets } = weeklyTargets(ctx);
-    const lifts = ctx.approach === "powerbuilding" ? powerbuildingLifts(ctx.sessions, ctx.days, ctx.weekIndex) : [];
+    const lifts = ctx.approach === "powerbuilding" ? powerbuildingLifts(ctx.sessions, ctx.days, ctx.weekIndex, ctx.weekInBlock) : [];
     const plan = placeWeek(ctx, ctx.sessions, ctx.days, lifts);
     if (!plan) {
       notes.push({ kind: "too-few-sessions", text: "Pas assez de séances pour placer chaque grand groupe : ajoute une séance." });
@@ -378,7 +397,7 @@
 
     const sessionsOut = placement.slots.map((groups, index) => ({ index, day: ctx.days[index], groups: [...groups], items: [] }));
     lifts.forEach((lift, index) => {
-      const item = sbdItem(lift, "heavy", ctx);
+      const item = sbdItem(lift, "heavy", ctx, liftStep(lift, ctx));
       if (item) sessionsOut[index].items.push(item);
     });
     const all = () => sessionsOut.flatMap((session) => session.items);
@@ -434,6 +453,15 @@
         session.items.splice(session.items.indexOf(item), 1);
       }
       while (over(group) && mine("base").some((item) => item.sets > 2)) mine("base").find((item) => item.sets > 2).sets -= 1;
+      // Encore au-dessus (séries SBD des tables Force, jamais réduites ici) :
+      // mouvement de base retiré, seulement si un mouvement SBD travaille déjà
+      // le groupe en principal (V7 : aucun grand groupe absent de la semaine).
+      const bySbd = () => items().some((item) => item.role === "sbd" && Exercises.MUSCLES_BY_EXERCISE[item.id]?.primary.some((muscle) => Engine.groupOf(muscle) === group));
+      while (over(group) && mine("base").length > 0 && bySbd()) {
+        const item = mine("base").pop();
+        const session = sessionsOut.find((one) => one.items.includes(item));
+        session.items.splice(session.items.indexOf(item), 1);
+      }
     });
   }
 
@@ -458,13 +486,12 @@
     });
   }
 
-  // Séries effectives par groupe (1 en principal, 0,5 en secondaire ; § 6.4).
+  // Séries effectives par groupe (1 en principal, 0,5 en secondaire ; § 6.4),
+  // une série comptant au plus 1 par groupe : même règle que l'analyse P-1.
   function volumeOf(items) {
-    const result = Engine.plannedVolume([{ items: items.map((item) => ({ id: item.id, sets: item.sets })) }]);
     const groups = {};
-    Object.entries(result.muscles).forEach(([muscle, value]) => {
-      const group = Engine.groupOf(muscle);
-      if (group) groups[group] = (groups[group] || 0) + value.total;
+    items.forEach((item) => {
+      Object.entries(Engine.groupContribution(item.id) || {}).forEach(([group, value]) => (groups[group] = (groups[group] || 0) + value * item.sets));
     });
     return groups;
   }
@@ -608,7 +635,7 @@
     if (ctx.approach === "force") return 3;
     for (let sessions = 2; sessions <= 6; sessions += 1) {
       const days = sessionDays(sessions);
-      const lifts = ctx.approach === "powerbuilding" ? powerbuildingLifts(sessions, days, 0) : [];
+      const lifts = ctx.approach === "powerbuilding" ? powerbuildingLifts(sessions, days, 0, 0) : [];
       const plan = placeWeek(ctx, sessions, days, lifts);
       const prioritiesTwice = sessions < 3 || ctx.priorities.every((group) => plan?.placement.slots.filter((slot) => slot.includes(group)).length >= 2);
       if (plan && !plan.placement.forced && prioritiesTwice) return sessions;
