@@ -2,7 +2,16 @@
 
 Dossier de décision pour le propriétaire. La conception (`conception.md`, même dossier) est validée, sauf les valeurs de sa section 17.3, qu'aucun code ne doit utiliser avant accord. Ce dossier les reprend une par une : valeur proposée, ce sur quoi elle repose, ce qu'elle pilote et ce qui se passe si elle est mal choisie.
 
-**Aucune valeur n'est validée par ce document.** Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ».
+## Réponses du propriétaire
+
+| Valeur | Réponse (20 décembre 2026)                                                                                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V5     | **Validée.** Fourchettes conservées ; départ systématique au bas de la fourchette ; hausse seulement si récupération et performances le permettent ; les plafonds sont des limites, pas des objectifs. |
+| V7     | **Validée.** Nombre de grands groupes et de compléments conservé ; aucun grand groupe absent de la semaine.                                                                                            |
+| V12    | **Validée avec précision.** Valeurs conservées, échec jamais imposé ; les ajustements de prudence ne s'additionnent pas aveuglément (règle retenue ci-dessous, V12).                                   |
+| Autres | En attente.                                                                                                                                                                                            |
+
+**Les valeurs sans réponse ci-dessus ne sont pas validées.** Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ».
 
 Les deux sujets reportés par le propriétaire (exercices d'avant-bras, corrections anatomiques) ne sont pas repris ici.
 
@@ -120,6 +129,8 @@ Au plus **environ 10 séries effectives** par groupe et par séance.
 | Isolation                 | 0 – 2         | 0 – 1        | 1 – 2        |
 
 Avec : +1 RIR en Bronze et Argent ; +1 en semaine 1 du bloc ; +2 en semaine allégée (**existant**) ; plafond 3 hors profil prudent ; profil prudent 3 au minimum (**existant**). Échec jamais prescrit.
+
+**Règle retenue après la réponse du propriétaire (pas d'addition aveugle)** : quand plusieurs ajustements s'appliquent, seul le plus grand compte (Bronze en semaine 1 : +1, pas +2 ; semaine allégée : +2, quel que soit le rang). Le résultat reste plafonné à 3, et le profil prudent garde 3 au minimum.
 
 - **Repose sur** : un RIR plus fiable près de l'échec et chez les entraînés (Zourdos 2016, Helms 2016) ; la proximité de l'échec compte beaucoup pour l'hypertrophie, peu pour la force (Robinson 2024, Refalo 2023).
 
