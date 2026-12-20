@@ -4,12 +4,14 @@ Dossier de décision pour le propriétaire. La conception (`conception.md`, mêm
 
 ## Réponses du propriétaire
 
-| Valeur | Réponse (20 décembre 2026)                                                                                                                                                                             |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| V5     | **Validée.** Fourchettes conservées ; départ systématique au bas de la fourchette ; hausse seulement si récupération et performances le permettent ; les plafonds sont des limites, pas des objectifs. |
-| V7     | **Validée.** Nombre de grands groupes et de compléments conservé ; aucun grand groupe absent de la semaine.                                                                                            |
-| V12    | **Validée avec précision.** Valeurs conservées, échec jamais imposé ; les ajustements de prudence ne s'additionnent pas aveuglément (règle retenue ci-dessous, V12).                                   |
-| Autres | En attente.                                                                                                                                                                                            |
+| Valeur                                      | Réponse (20 décembre 2026)                                                                                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| V5                                          | **Validée.** Fourchettes conservées ; départ systématique au bas de la fourchette ; hausse seulement si récupération et performances le permettent ; les plafonds sont des limites, pas des objectifs. |
+| V7                                          | **Validée.** Nombre de grands groupes et de compléments conservé ; aucun grand groupe absent de la semaine.                                                                                            |
+| V12                                         | **Validée avec précision.** Valeurs conservées, échec jamais imposé ; les ajustements de prudence ne s'additionnent pas aveuglément (règle retenue ci-dessous, V12).                                   |
+| V4                                          | **Validée.**                                                                                                                                                                                           |
+| V6                                          | **Validée.**                                                                                                                                                                                           |
+| V1, V2, V3, V8, V9, V10, V11, V13, V14, V15 | **Validées avec modification**, modifications pas encore communiquées : non utilisables tant qu'elles ne sont pas précisées.                                                                           |
 
 **Les valeurs sans réponse ci-dessus ne sont pas validées.** Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ».
 
