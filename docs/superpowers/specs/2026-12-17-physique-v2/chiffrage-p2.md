@@ -41,18 +41,15 @@ Ces décisions remplacent les valeurs proposées plus bas, qui restent pour mém
   - Douleur : traitement distinct, adaptation dès le premier signalement.
 - **V15 — Tables expert** (validée avec modification) : Bronze et Argent → tables débutant ; Or, Elite, Champion et Chad → tables expert, après vérification de l'expérience et des performances.
 
-### Points à préciser avant leur implémentation
+### Précisions du propriétaire (20 décembre 2026)
 
-| Point                                                                                                                 | Question                                                                                                                                             | Lot |
-| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
-| V9                                                                                                                    | Durée retenue pour une transition ou une installation de matériel, et pour une série de montée en charge.                                            | P-2 |
-| V15                                                                                                                   | « Vérifier l'expérience » contredit la décision P-1 de ne pas utiliser l'ancienneté déclarée dans la logique V2. Quelles vérifications exactes ?     | P-2 |
-| V10                                                                                                                   | Quels signes de récupération réelle raccourcissent ou allongent un délai (proposition : ceux de V11 seulement) ?                                     | P-2 |
-| V13                                                                                                                   | Haut du corps : la proposition par défaut est-elle +2,5 kg, ou le membre choisit-il entre 1 et 2,5 kg ?                                              | P-3 |
-| V14                                                                                                                   | Signes de l'« exercice impossible » : seulement « 0 répétition à la charge prévue », les séances non réalisées et la douleur étant traitées à part ? | P-3 |
-| Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ». |
+- **V15** : tables expert à partir d'Or, **et** records enregistrés sur squat, développé couché et soulevé de terre. L'ancienneté déclarée n'intervient jamais.
+- **V9** : transitions et installation du matériel : **1 min par exercice**. Montée en charge : **45 s d'effort + 1 min de repos par série**, uniquement sur les mouvements de base.
+- **V10** : délais de 48 h / 72 h / 24 h conservés. Seuls les indicateurs de V11 peuvent les **prolonger**, jamais les raccourcir.
+- **V13** (P-3) : **+2,5 kg par défaut** sur les mouvements de base du haut du corps, incrément plus petit si nécessaire.
+- **V14** (P-3) : exercice impossible = **0 répétition complète à la charge prévue**. Séances non réalisées et douleurs traitées séparément.
 
-Les deux sujets reportés par le propriétaire (exercices d'avant-bras, corrections anatomiques) ne sont pas repris ici.
+Plus aucune valeur de ce dossier n'est en attente.
 
 ## Ce qui bloque quoi
 
