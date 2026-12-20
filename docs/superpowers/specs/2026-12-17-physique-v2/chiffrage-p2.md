@@ -2,18 +2,55 @@
 
 Dossier de décision pour le propriétaire. La conception (`conception.md`, même dossier) est validée, sauf les valeurs de sa section 17.3, qu'aucun code ne doit utiliser avant accord. Ce dossier les reprend une par une : valeur proposée, ce sur quoi elle repose, ce qu'elle pilote et ce qui se passe si elle est mal choisie.
 
-## Réponses du propriétaire
+## Décisions définitives du propriétaire (20 décembre 2026)
 
-| Valeur                                      | Réponse (20 décembre 2026)                                                                                                                                                                             |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| V5                                          | **Validée.** Fourchettes conservées ; départ systématique au bas de la fourchette ; hausse seulement si récupération et performances le permettent ; les plafonds sont des limites, pas des objectifs. |
-| V7                                          | **Validée.** Nombre de grands groupes et de compléments conservé ; aucun grand groupe absent de la semaine.                                                                                            |
-| V12                                         | **Validée avec précision.** Valeurs conservées, échec jamais imposé ; les ajustements de prudence ne s'additionnent pas aveuglément (règle retenue ci-dessous, V12).                                   |
-| V4                                          | **Validée.**                                                                                                                                                                                           |
-| V6                                          | **Validée.**                                                                                                                                                                                           |
-| V1, V2, V3, V8, V9, V10, V11, V13, V14, V15 | **Validées avec modification**, modifications pas encore communiquées : non utilisables tant qu'elles ne sont pas précisées.                                                                           |
+Ces décisions remplacent les valeurs proposées plus bas, qui restent pour mémoire (justifications et sources). En cas d'écart, **cette section fait foi**.
 
-**Les valeurs sans réponse ci-dessus ne sont pas validées.** Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ».
+- **V1 — Plages de répétitions** (validée avec modification)
+  - Powerbuilding : 1 mouvement SBD lourd par séance, 3–5 séries de 3–6 répétitions ; autres exercices 6–12.
+  - Hypertrophie : mouvements de base 6–12, autres exercices 6–15. Aucun SBD imposé.
+  - Force : tables existantes ; assistance 2–3 séries de 5–10.
+- **V2 — Profil prudent** (validée avec modification) : SBD en **8–12** répétitions ; RIR 3 au minimum ; aucun test de 1RM ; aucun échec prescrit.
+- **V3 — Portions d'épaule** (validée avec modification) : si épaules prioritaires ou à partir de 4 séances par semaine, au moins **2 séries directes par semaine** pour la portion latérale et pour la postérieure ; aucune série ajoutée si ce volume direct est déjà atteint.
+- **V4 — Priorité** : validée telle quelle.
+- **V5 — Volume** : validée telle quelle. Départ au bas de la fourchette ; hausse seulement si récupération et performances le permettent ; plafonds = limites, pas objectifs.
+- **V6 — Hausse du volume** : validée telle quelle.
+- **V7 — Organisation** : validée telle quelle. Aucun grand groupe absent de la semaine.
+- **V8 — Séries par muscle et par séance** (validée avec modification) : cible habituelle **6–8** séries effectives ; maximum indicatif 10 ; au-delà, répartir sur une autre séance lorsque c'est possible.
+- **V9 — Budget de durée** (validée avec modification)
+  - Série : 45 s pour le calcul prévisionnel.
+  - Repos : 2–3 min sur les mouvements de base, **60–120 s** en isolation.
+  - Échauffement général : 5–10 min.
+  - Séries de montée en charge comptées à part.
+  - Transitions et installation du matériel ajoutées au calcul.
+- **V10 — Récupération** (validée avec modification) : 48 h entre deux sollicitations principales du même grand groupe ; 72 h entre deux séances lourdes de squat ou de soulevé de terre ; 24 h pour les compléments. **Délais indicatifs**, adaptables selon la récupération réelle. Semaine allégée : semaine 4, 60 % des séries, +2 RIR.
+- **V11 — Fatigue** (validée avec modification)
+  - Une séance à effort 9–10 sans douleur : aucune modification immédiate, pas de hausse de charge à la séance suivante du groupe concerné.
+  - Deux séances consécutives à 9–10 : proposer une adaptation ou une semaine allégée.
+  - Bilan « trop dur » : proposer une adaptation.
+  - Douleur signalée : adapter immédiatement l'exercice concerné.
+- **V12 — RIR** : validée telle quelle. Quand plusieurs ajustements de prudence s'appliquent, seul le plus grand compte ; semaine allégée +2 ; plafond 3 ; profil prudent 3 au minimum ; échec jamais imposé.
+- **V13 — Progression des charges** (validée avec modification)
+  - Mouvements de base du haut du corps : +1 à 2,5 kg. Du bas du corps : +2,5 kg. Isolation : +1 à 2 kg.
+  - Hausse seulement si toutes les séries atteignent le haut de la plage au RIR demandé, technique correcte et sans douleur.
+  - Proposée au membre ; répétitions ramenées ensuite au bas de la plage.
+- **V14 — Échecs répétés** (validée avec modification)
+  - Deux séances consécutives échouées sur le même exercice : proposer une adaptation.
+  - Dans l'ordre : charge −7,5 %, puis une série en moins, puis un exercice moins exigeant. Une seule modification principale à la fois.
+  - Une séance non réalisée ne compte pas comme un échec.
+  - Douleur : traitement distinct, adaptation dès le premier signalement.
+- **V15 — Tables expert** (validée avec modification) : Bronze et Argent → tables débutant ; Or, Elite, Champion et Chad → tables expert, après vérification de l'expérience et des performances.
+
+### Points à préciser avant leur implémentation
+
+| Point                                                                                                                 | Question                                                                                                                                             | Lot |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
+| V9                                                                                                                    | Durée retenue pour une transition ou une installation de matériel, et pour une série de montée en charge.                                            | P-2 |
+| V15                                                                                                                   | « Vérifier l'expérience » contredit la décision P-1 de ne pas utiliser l'ancienneté déclarée dans la logique V2. Quelles vérifications exactes ?     | P-2 |
+| V10                                                                                                                   | Quels signes de récupération réelle raccourcissent ou allongent un délai (proposition : ceux de V11 seulement) ?                                     | P-2 |
+| V13                                                                                                                   | Haut du corps : la proposition par défaut est-elle +2,5 kg, ou le membre choisit-il entre 1 et 2,5 kg ?                                              | P-3 |
+| V14                                                                                                                   | Signes de l'« exercice impossible » : seulement « 0 répétition à la charge prévue », les séances non réalisées et la douleur étant traitées à part ? | P-3 |
+| Pour chacune, trois réponses possibles : « validée », « validée avec modification » (donner la valeur), « à revoir ». |
 
 Les deux sujets reportés par le propriétaire (exercices d'avant-bras, corrections anatomiques) ne sont pas repris ici.
 
