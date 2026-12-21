@@ -10135,7 +10135,9 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
     border-spacing: 4px;
   }
 
+  /* À la ligne si une police plus large ne laisse pas assez de place. */
   .week-board-controls {
+    flex-wrap: wrap;
     gap: 0;
   }
 
