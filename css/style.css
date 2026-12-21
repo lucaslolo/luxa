@@ -2236,12 +2236,7 @@ h2,
   }
 
   .social-arrow {
-    position: absolute;
-    top: 7px;
-    right: 7px;
-    width: 20px;
-    height: 20px;
-    font-size: 13px;
+    display: none;
   }
 
   .journey-card-top .card-number {

@@ -7,7 +7,7 @@ Dernière mise à jour : 21 décembre 2026, mise en ligne de la version 3 du sit
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- Version du site 3 (21 décembre 2026, PR #24), journal au format 3 (R-A).
+- Version du site 4 (flèches des réseaux sociaux retirées sur mobile), journal au format 3 (R-A). La version 3 (nouveau design) date du 21 décembre 2026, PR #24.
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1 et D-3 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -38,8 +38,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Décisions qui attendent le propriétaire
 
-- **Mise en ligne de la version 4** (PR #25 : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
-- **PR à fermer** : #21 et #23 (déjà en ligne avec #24), puis #13, #14, #15 et #17 (réunies dans #25).
+- **Mise en ligne de la version 5** (PR #25 : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Valeurs à chiffrer** de la conception Musculation V2 (§ 17.3) : fourchettes de volume, RIR, budget de séries, délais de récupération… Bloquent P-2 et la suite, pas P-1 ni P-J.
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
 - **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production).

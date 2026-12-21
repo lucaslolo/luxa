@@ -37,6 +37,20 @@ for (const width of [320, 768, 1024, 1280]) {
   });
 }
 
+test("accueil : pas de flèche sur les réseaux sociaux en mobile", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const arrows = page.locator(".social-arrow");
+  await expect(arrows).toHaveCount(3);
+  for (const width of [320, 390, 760]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const arrow of await arrows.all()) await expect(arrow).toBeHidden();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(arrows.first()).toBeVisible();
+});
+
 test("Mentalité : le titre tient à 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/mentalite.html");
