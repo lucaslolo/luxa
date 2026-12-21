@@ -2,48 +2,73 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 21 décembre 2026, mise en ligne de la version 3 du site.
+Dernière mise à jour : 21 décembre 2026, après la mise en ligne de la version 6 du site.
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- Version du site 5 (accueil : semaines types des quatre programmes, qui défilent ; flèches des réseaux sociaux retirées sur mobile), journal au format 3 (R-A). La version 3 (nouveau design) date du 21 décembre 2026, PR #24.
-- En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1 et D-3 (détail dans le tableau).
+- **Version du site 6**, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
+
+### Versions mises en ligne
+
+| Version | Contenu                                                                     | PR  | Date       |
+| ------- | --------------------------------------------------------------------------- | --- | ---------- |
+| 3       | Nouveau design, HYROX sur une page, programmes revus, temps des stations    | #24 | 21/12/2026 |
+| 4       | Flèches des réseaux sociaux retirées sur mobile                             | #26 | 21/12/2026 |
+| 5       | Accueil : semaines types des quatre programmes, qui défilent                | #27 | 21/12/2026 |
+| 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX | #31 | 21/12/2026 |
+| 7       | « Se déconnecter » dans l'en-tête                                           | #32 | à venir    |
+
+### PR ouvertes
+
+| PR  | Contenu                                                                 | Ce qui manque                                                                                   |
+| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| #32 | Version 7 : déconnexion dans l'en-tête, documentation à jour            | tests complets et vérification GitHub                                                           |
+| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon) | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                               |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29) | #29 d'abord                                                                                     |
+
+Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
 ## Lots
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                            | État                                                  |
-| ---- | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires           | Fusionné                                              |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion    | Fusionné (PR #9)                                      |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »             | Fusionné (PR #10)                                     |
-| R-H1 | Historique : courbes, records, séances des programmes passés                       | En ligne (PR #11)                                     |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées) | En ligne (PR #12)                                     |
-| P-J  | Journal format 4 : historique des adaptations                                      | PR #25 en brouillon (et #13)                          |
-| P-2  | Nouveau générateur Musculation, écran d'évaluation, questionnaire initial          | Après validation complète de P-J ; valeurs à chiffrer |
-| P-3  | Charges série par série, RIR, adaptations                                          | Après P-2 et P-J                                      |
-| P-4  | Ordre des exercices modifiable                                                     | Après P-2                                             |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                 | Après P-J                                             |
-| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils | En ligne (PR #24)                                     |
-| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »       | En ligne (PR #24)                                     |
-| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                        | En ligne (PR #24)                                     |
-| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                | En ligne (PR #24)                                     |
-| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                    | En ligne (PR #24)                                     |
-| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                | En ligne (PR #24)                                     |
-| T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | Branche `feat/stations-bilan-final`, version 6        |
-| D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | Branche `fix/deconnexion-en-tete`, version 7          |
+| Lot  | Contenu                                                                            | État                                                      |
+| ---- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires           | Fusionné                                                  |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion    | Fusionné (PR #9)                                          |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »             | Fusionné (PR #10)                                         |
+| R-H1 | Historique : courbes, records, séances des programmes passés                       | En ligne (PR #11)                                         |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées) | En ligne (PR #12)                                         |
+| P-J  | Journal format 4 : historique des adaptations                                      | PR #25 en brouillon                                       |
+| P-2  | Nouveau générateur Musculation, écran d'évaluation, questionnaire initial          | PR #25 (générateur, évaluation) et #29 (page), brouillons |
+| P-3  | Charges série par série, RIR, adaptations                                          | Après P-2 et P-J                                          |
+| P-4  | Ordre des exercices modifiable                                                     | Après P-2                                                 |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                 | Après P-J                                                 |
+| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils | En ligne (PR #24)                                         |
+| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »       | En ligne (PR #24)                                         |
+| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                        | En ligne (PR #24)                                         |
+| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                | En ligne (PR #24)                                         |
+| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                    | En ligne (PR #24)                                         |
+| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                | En ligne (PR #24)                                         |
+| D-5  | Accueil : semaines types des quatre programmes, flèches des réseaux retirées       | En ligne (PR #26 et #27)                                  |
+| T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | En ligne (PR #31)                                         |
+| D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | PR #32, version 7                                         |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
 ## Décisions qui attendent le propriétaire
 
 - **Mise en ligne de la PR #25** (version du site suivante : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
-- **Valeurs à chiffrer** de la conception Musculation V2 (§ 17.3) : fourchettes de volume, RIR, budget de séries, délais de récupération… Bloquent P-2 et la suite, pas P-1 ni P-J.
+- **Mentions légales et confidentialité (PR #28)** : nom ou raison sociale, adresse, e-mail de contact, responsable de la publication, région du serveur Supabase, date ; relecture par une personne compétente ; script SQL de suppression du compte à exécuter. À décider aussi : âge minimum à l'inscription, et faut-il redemander leur accord aux membres déjà inscrits (données de santé) ?
+- **Musculation V2 (PR #29)** : ajouter un second exercice de mollets ? Que faire du plafond de séries dépassé en Powerbuilding, rang Champion ou Chad, 5 ou 6 séances ?
+- **Valeurs chiffrées de Musculation V2** (V1 à V15) : validées le 20 décembre 2026, dans `chiffrage-p2.md` (PR #25).
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
-- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production).
+- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production). Accord donné le 21 décembre 2026 pour publier les PR entièrement vertes, sauf #25 et #28 à #30, qui attendent les points ci-dessus.
 
 ## Bugs et limites connus
 
@@ -51,7 +76,30 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe ; le moteur P-1 la traite comme invalide, l'écran d'évaluation (P-2) devra refuser de l'enregistrer.
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
+- Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
+
 ## Journal des lots
+
+### D-4 — « Se déconnecter » dans l'en-tête
+
+- **Demande** : retirer le bouton de la page Compte et le mettre à un endroit plus logique.
+- **Fait** : pour un membre, son nom dans l'en-tête ouvre « Mon compte » et « Se déconnecter », sur toutes les pages, au clavier aussi (Échap ferme). Rien ne change pour un visiteur. La confirmation avant d'effacer des données pas encore envoyées est gardée.
+- **Bug corrigé au passage** (T-1) : à l'ouverture du formulaire de résultat, le curseur pouvait être retiré du champ que le membre venait de toucher, sur un appareil lent.
+- **Documentation** : README réécrit au début (pages, scripts, documents), migrations et protection de la base notées comme installées, quatre pages d'entraînement au lieu de cinq.
+
+### T-1 — Résultat final, bilan et stations HYROX
+
+- **Demande** : analyser chaque station HYROX pour suivre la progression ; le dernier jour, écrire son résultat (Force, Course, HYROX avec stations et course) et lire un bilan du programme.
+- **Fait** : carte du dernier jour, bilan comparé à l'objectif et au niveau d'avant, ce qui a marché et la suite ; bilan gardé dans l'Historique ; « Ma progression par station » sur la page HYROX et dans l'Historique.
+- **Données** : aucun nouveau champ dans le journal ; séances des plans inchangées (empreintes identiques).
+- **Version du site** : 6.
+
+### D-5 — Semaines types de l'accueil
+
+- **Demande** : montrer une semaine type pour chaque programme, avec un défilement automatique.
+- **Fait** : quatre semaines, 7 secondes chacune ; pause au survol, hors de l'écran et après un choix du visiteur ; aucun défilement si le visiteur a demandé moins d'animations. Flèches des réseaux sociaux retirées sur mobile.
+- **À savoir** : ces semaines viennent de vrais programmes générés ; les mettre à jour si un programme change.
+- **Versions du site** : 4 et 5.
 
 ### D-3 — Identité « la semaine »
 
