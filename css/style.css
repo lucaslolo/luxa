@@ -500,8 +500,65 @@ h3 {
   border-color: var(--lime);
 }
 
+/* Menu du compte, ouvert par ce bouton (js/main.js). */
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 16px 40px #000000a0;
+}
+
+.account-menu[hidden] {
+  display: none;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-item:hover {
+  background: #ffffff12;
+}
+
+.account-menu-item:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.account-menu-hint,
+.account-menu-status {
+  margin: 0;
+  padding: 4px 12px 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.account-menu-status:empty {
+  display: none;
+}
+
 /* Zone du compte : bouton de compte (état de la synchronisation). */
 .header-account {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;

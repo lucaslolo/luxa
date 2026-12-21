@@ -34,6 +34,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | E-1  | Programmes HYROX et Course revus d'après les études (version 2)                    | En ligne (PR #24)                                     |
 | D-3  | Design : identité « la semaine », séances matin et soir côte à côte                | En ligne (PR #24)                                     |
 | T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | Branche `feat/stations-bilan-final`, version 6        |
+| D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | Branche `fix/deconnexion-en-tete`, version 7          |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 

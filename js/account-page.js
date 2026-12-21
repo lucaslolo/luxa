@@ -312,29 +312,6 @@
   });
 
   document.querySelector("[data-sync-now]").addEventListener("click", () => account.syncNow());
-  document.querySelector("[data-sign-out]").addEventListener("click", async () => {
-    const status = document.querySelector("[data-sign-out-status]");
-    setStatus(status, "", "info");
-    try {
-      await account.signOut();
-    } catch (error) {
-      // Des données manquent au compte : la déconnexion les effacerait.
-      const lost = error.unsynced;
-      if (!lost) {
-        setStatus(status, explain(error), "error");
-        return;
-      }
-      if (!window.confirm(`Pas encore enregistré dans ton compte : ${lost.join(", ")}. Si tu te déconnectes maintenant, ces modifications seront perdues. Te déconnecter quand même ?`)) {
-        setStatus(status, "Déconnexion annulée : vérifie ta connexion, puis synchronise.", "info");
-        return;
-      }
-      try {
-        await account.signOut({ force: true });
-      } catch (failure) {
-        setStatus(status, explain(failure), "error");
-      }
-    }
-  });
   document.querySelector("[data-delete-data]").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const status = document.querySelector("[data-delete-status]");
