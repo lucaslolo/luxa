@@ -48,7 +48,7 @@ test.describe("Semi-marathon et marathon", () => {
     page,
   }) => {
     await seedStorage(page, { [PERFORMANCE_KEY]: BASE });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const form = page.locator("[data-performance-form]");
     await selectDuration(form, "Marathon (42,2 km)", "1:30:00");
     await form
@@ -93,7 +93,7 @@ test.describe("Semi-marathon et marathon", () => {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       [PERFORMANCE_KEY]: BASE,
     });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="running"]');
     await card.getByLabel("Distance").selectOption("21");
     await selectDuration(card, "Chrono visé", "2:05:00");

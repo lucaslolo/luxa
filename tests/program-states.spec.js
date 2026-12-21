@@ -45,14 +45,14 @@ test.describe("fin d'un programme", () => {
   test("Hybride daté : actif pendant les 7 jours de grâce, puis terminé tout seul", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const form = page.locator("[data-program-questionnaire]");
     await selectDuration(form, "Temps HYROX visé", "1:20:00");
     await form.getByLabel("Distance course").selectOption("10");
     await selectDuration(form, "Chrono course visé", "45:00");
     await form.getByLabel("Date de la course").fill("2027-03-15");
     await form
-      .getByRole("button", { name: /Valider mon programme Hybride/ })
+      .getByRole("button", { name: /Valider mon programme HYROX/ })
       .click();
     await expect(page.locator(".sbd-week-card").first()).toBeAttached();
     const { end } = (await stored(page)).programs.hybrid.agenda;

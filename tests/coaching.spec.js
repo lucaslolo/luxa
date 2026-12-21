@@ -36,7 +36,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
     page,
   }) => {
     await page.goto("/dashboard.html");
-    await page.getByRole("link", { name: "03 · Améliorer" }).click();
+    await page.getByRole("link", { name: "Objectifs" }).click();
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("142.5");
     await card.getByLabel("Date visée").fill(inDays(84));
@@ -75,7 +75,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   test("un objectif irréaliste est signalé avec une explication", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("300");
     await card.getByLabel("Date visée").fill(inDays(28));
@@ -89,7 +89,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   });
 
   test("refuse une date trop proche", async ({ page }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="hyrox"]');
     await selectDuration(card, "Temps visé", "1:20:00");
     await card.getByLabel("Date de la course").fill(inDays(3));
@@ -104,7 +104,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   test("Dashboard : objectif Hybride enregistré avec verdict", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="hybrid"]');
     await selectDuration(card, "Temps HYROX visé", "1:20:00");
     await card.getByLabel("Distance").selectOption("10");
@@ -143,12 +143,12 @@ test.describe("Dashboard : améliorer mes performances", () => {
         programs: { hybrid: { since: inDays(0), settings: {} } },
       },
     });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="hybrid"]');
     await expect(card.locator('[data-goal-form="hybrid"]')).toBeHidden();
     await expect(
-      card.getByRole("link", { name: "page Hybride" }),
-    ).toHaveAttribute("href", "hybride.html#programme");
+      card.getByRole("link", { name: "page HYROX · 2 séances par jour" }),
+    ).toHaveAttribute("href", "hyrox.html?formule=2#programme");
   });
 });
 

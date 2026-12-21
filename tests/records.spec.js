@@ -26,7 +26,7 @@ const PAGES = {
   sbd: "force.html",
   running: "course.html",
   hyrox: "hyrox.html",
-  hybrid: "hybride.html",
+  hybrid: "hyrox.html?formule=2",
 };
 const SETTINGS = {
   physique: { duration: 60, days: 4 },
@@ -194,7 +194,7 @@ test.describe("Un record n'est jamais compté deux fois", () => {
       { date: hoursAgo(2), items: [strength("squat")] },
     ]);
     const before = (await readStorage(page, LOG)).sessions;
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const form = page.locator("[data-performance-form]");
     await form.getByLabel("Squat").fill("145");
     await form.getByLabel("Date de cette performance").fill(inDays(-3));

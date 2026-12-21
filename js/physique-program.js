@@ -593,7 +593,7 @@
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
         const rows = sessionRows(session, profile, flags, weekIndex);
         planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery", ...(session.focus === "upper" ? { load: "d" } : {}) });
-        block.append(el("h5", "", `Jour ${index + 1} · ${session.name}`));
+        block.append(el("h5", "", `Jour ${Log.dayNumber(weekIndex, index)} · ${session.name}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
           el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : warmup(flags)),
@@ -607,7 +607,7 @@
               plan: cycle.plan,
               week: weekIndex,
               day: index,
-              title: `Musculation · semaine ${weekIndex + 1} · jour ${index + 1}`,
+              title: `Musculation · semaine ${weekIndex + 1} · jour ${Log.dayNumber(weekIndex, index)}`,
               items,
               steps: modeSteps(rows, items),
               intro: warmup(flags),

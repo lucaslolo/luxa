@@ -1,4 +1,4 @@
-// Encart « adapté à ton profil » des pages Course, HYROX et Hybride :
+// Encart « adapté à ton profil » des pages Course et HYROX (deux formules) :
 // rappelle les précautions qui découlent du profil saisi dans le Dashboard.
 (() => {
   const Profile = window.LuxaAthleteProfile;
@@ -35,17 +35,17 @@
     hybride: (profile, flags) => {
       const tips = [];
       if (flags.knees)
-        tips.push("Hybride : remplace les fentes avec sac par des montées sur marche et les burpees broad jumps par des burpees sans saut ; garde les footings sur sol souple.");
+        tips.push("HYROX : remplace les fentes avec sac par des montées sur marche et les burpees broad jumps par des burpees sans saut ; garde les footings sur sol souple.");
       if (flags.lowerBack)
-        tips.push("Hybride : réduis la charge du soulevé de terre, du sled pull et du farmers carry, et garde le dos neutre.");
+        tips.push("HYROX : réduis la charge du soulevé de terre, du sled pull et du farmers carry, et garde le dos neutre.");
       if (flags.shoulders)
-        tips.push("Hybride : développé couché et wall balls en amplitude confortable, avec une balle plus légère si besoin.");
+        tips.push("HYROX : développé couché et wall balls en amplitude confortable, avec une balle plus légère si besoin.");
       if (flags.lowImpact || flags.heavy)
-        tips.push("Hybride : deux séances par jour, c'est beaucoup d'impacts ; remplace un footing par du vélo si une articulation réagit.");
+        tips.push("HYROX : deux séances par jour, c'est beaucoup d'impacts ; remplace un footing par du vélo si une articulation réagit.");
       if (flags.senior)
-        tips.push("Hybride : ce volume demande une excellente récupération ; ajoute un jour de repos dès que la fatigue s'installe.");
+        tips.push("HYROX : ce volume demande une excellente récupération ; ajoute un jour de repos dès que la fatigue s'installe.");
       if (flags.cardio)
-        tips.push("Hybride : ce programme est très intense ; obtiens un avis médical avant de commencer.");
+        tips.push("HYROX : ce programme est très intense ; obtiens un avis médical avant de commencer.");
       return tips;
     },
   };

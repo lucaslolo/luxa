@@ -1,0 +1,87 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+// Défauts d'affichage corrigés avec le lot D-3 : textes coupés, identifiants
+// en double, vitrine de « Mes programmes » non accessible au clavier.
+test.use({ realFonts: true });
+
+const cutTexts = (page, selector) =>
+  page
+    .locator(selector)
+    .evaluateAll((nodes) =>
+      nodes
+        .filter(
+          (node) => node.offsetWidth && node.scrollWidth > node.offsetWidth + 2,
+        )
+        .map((node) => node.textContent.trim()),
+    );
+
+for (const width of [320, 768, 1024, 1280]) {
+  test(`accueil : aucun titre ni réseau coupé à ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await cutTexts(
+        page,
+        ".pillar-row h3, .social-name, .social-card strong, .social-action",
+      ),
+    ).toEqual([]);
+  });
+}
+
+test("Mentalité : le titre tient à 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/mentalite.html");
+  await page.evaluate(() => document.fonts.ready);
+  expect(await cutTexts(page, "h1")).toEqual([]);
+});
+
+test.describe("membre", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("deux objectifs sur la même mesure gardent des identifiants uniques", async ({
+    page,
+  }) => {
+    const dates = { start: inDays(0), date: inDays(70) };
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": {
+        bench: 100,
+        squat: 140,
+        deadlift: 170,
+        fiveKm: "22:30",
+        tenKm: "47:00",
+        hyrox: "1:15:00",
+      },
+      "luxa-fit-goals-v1": {
+        hyrox: { time: 4400, ...dates },
+        hybrid: { hyroxTime: 4400, distance: 10, runTime: 2760, ...dates },
+      },
+    });
+    await page.goto("/dashboard.html#ameliorer");
+    const ids = await page
+      .locator(".coach-progress-label")
+      .evaluateAll((nodes) => nodes.map((node) => node.id));
+    expect(ids.length).toBeGreaterThan(2);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+test("Mes programmes : la vitrine défile au clavier sur mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/programmes.html");
+  await expect(page.locator(".account-gate-features")).toHaveAttribute(
+    "tabindex",
+    "0",
+  );
+});

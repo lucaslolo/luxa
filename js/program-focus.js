@@ -58,10 +58,9 @@
       select.value = String(week);
       select.dispatchEvent(new Event("change"));
     }
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "start", inline: "center", behavior: smooth ? "smooth" : "auto" });
+    window.LuxaScroll.to(target, { smooth: true });
   }
 
   function nextSession(weekGrid) {

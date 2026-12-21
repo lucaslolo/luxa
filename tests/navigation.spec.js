@@ -70,10 +70,9 @@ test.describe("Pages et navigation", () => {
     "Force SBD": /force\.html$/,
     HYROX: /hyrox\.html$/,
     "Course à pied": /course\.html$/,
-    Hybride: /hybride\.html$/,
   };
 
-  test("la liste « Entraînement » mène aux cinq programmes", async ({
+  test("la liste « Entraînement » mène aux quatre programmes", async ({
     page,
     isMobile,
   }) => {

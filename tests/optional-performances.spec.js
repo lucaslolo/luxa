@@ -37,7 +37,7 @@ const save = async (page) => {
 test("un seul chrono suffit : il est enregistré, classé et envoyé au compte", async ({
   page,
 }) => {
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
   await selectDuration(form, "5 km", "32:00");
   await save(page);
@@ -125,7 +125,7 @@ test("sans la migration, une performance incomplète reste sur l'appareil et est
   const warned = page.waitForEvent("console", (message) =>
     message.text().includes("20261213000000_optional_performances.sql"),
   );
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#saisie");
   await page.locator("[data-performance-form]").getByLabel("Squat").fill("80");
   await save(page);
   await warned;
@@ -186,7 +186,7 @@ test("HYROX : sans chrono HYROX, il est estimé d'après le 10 km, sans rang", a
 test("test de 12 minutes : il estime le niveau, sans rang, et part dans le compte", async ({
   page,
 }) => {
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
   await form.getByLabel("Distance parcourue en 12 minutes").fill("2000");
   await expect(form.locator("[data-run-test-result]")).toContainText(
@@ -205,7 +205,7 @@ test("test de 12 minutes : il estime le niveau, sans rang, et part dans le compt
 test("test de 12 minutes : une distance impossible est refusée", async ({
   page,
 }) => {
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
   await form.getByLabel("Distance parcourue en 12 minutes").fill("9000");
   await form
@@ -287,7 +287,7 @@ test("sans la colonne du test, le reste est envoyé et le test reste signalé", 
   const warned = page.waitForEvent("console", (message) =>
     message.text().includes("20261213010000_run_test.sql"),
   );
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
   await form.getByLabel("Squat").fill("80");
   await form.getByLabel("Distance parcourue en 12 minutes").fill("2000");

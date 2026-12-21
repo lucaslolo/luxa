@@ -28,14 +28,14 @@ const PAGES = {
   sbd: "force.html",
   running: "course.html",
   hyrox: "hyrox.html",
-  hybrid: "hybride.html",
+  hybrid: "hyrox.html?formule=2",
 };
 const NAMES = {
   physique: "Musculation",
   sbd: "Force",
   running: "Course",
   hyrox: "HYROX",
-  hybrid: "Hybride",
+  hybrid: "HYROX 2 séances par jour",
 };
 const OWN = {
   physique: { rank: "or", duration: 60 },
@@ -271,7 +271,7 @@ test("Hybride et Course actifs ensemble (deux appareils) : Course n'est pas comp
   const before = await stored(page);
   await page.goto("/index.html");
   await expect(agenda(page)).toContainText(
-    "Hybride contient déjà ta course et ton HYROX",
+    "Ton programme HYROX à 2 séances par jour contient déjà la course et les stations",
   );
   const week = await page.evaluate(() => window.LuxaProgramLoad.week());
   expect(week.programs).toEqual(["physique", "hybrid"]);
@@ -407,9 +407,9 @@ test("charge cumulée trop forte : compromis expliqué, semaine allégée au cho
   await expect(
     view.getByRole("button", { name: /Alléger Course/ }),
   ).toHaveCount(0);
-  // Course et HYROX : Hybride est proposé, sans rien imposer.
+  // Course et HYROX : la formule à 2 séances par jour est proposé, sans rien imposer.
   await expect(
-    view.getByRole("link", { name: /programme Hybride/ }),
+    view.getByRole("link", { name: /formule HYROX à 2 séances par jour/ }),
   ).toBeVisible();
   await view
     .getByRole("button", { name: "Alléger Musculation la semaine prochaine" })
