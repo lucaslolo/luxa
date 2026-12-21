@@ -9599,6 +9599,74 @@ body[class] .text-panel h2 em {
   line-height: 1.45;
 }
 
+/* Accueil visiteur : essai sans compte (js/program-trial.js). */
+.trial-form {
+  max-width: 760px;
+}
+
+.trial-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.trial-results {
+  margin-top: 42px;
+}
+
+.trial-results[hidden] {
+  display: none;
+}
+
+.trial-results > p {
+  max-width: 70ch;
+  color: var(--text-soft);
+}
+
+.trial-results h3:focus {
+  outline: none;
+}
+
+.trial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  margin: 22px 0 28px;
+}
+
+.trial-session {
+  padding: 18px;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.trial-session h4 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.trial-session ul {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trial-session li {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.trial-session li strong {
+  flex: none;
+  color: var(--white);
+}
+
 /* Questionnaire Musculation V2 (js/musculation-program.js) : approche,
    priorités, technique et rang. */
 .program-rhythm .field-hint[hidden],

@@ -234,6 +234,10 @@ Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page :
 - **Jours de repos** : les changer déplace les dates, pas le contenu des séances.
 - **Limite connue** : un seul exercice de mollets par type de matériel dans la bibliothèque ; en priorité, il peut compter jusqu'à 9 séries dans une séance.
 
+### Essai sans compte (js/program-trial.js)
+
+Accueil visiteur, section `#essai` : trois questions (but, séances, matériel), puis la première semaine calculée par le générateur Musculation V2 pour un débutant sans record. Aucune charge proposée ; rien n'est lu, enregistré ni envoyé. Suivre un programme demande toujours un compte.
+
 ### Adaptations et journal format 4 (lot P-J)
 
 Le journal garde, depuis le format 4, chaque réponse du membre à une adaptation de son programme (charge, séries, exercice, volume, priorités, rang, calendrier). Aucune page n'en propose encore : les premières propositions arriveront avec le nouveau générateur Musculation (P-2). Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 10 et 11.
