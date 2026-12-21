@@ -109,7 +109,7 @@
       });
     }
     // La course HYROX n'est pas une séance du programme.
-    if (program === "hyrox" && end && inRange(end)) out.push({ program, date: end, load: "j", done: false, event: true, race: true });
+    if (program === "hyrox" && end && inRange(end)) out.push({ program, date: end, load: "j", done: recorded.has(`${weeks - 1}|${Log.RACE_DAY}`), event: true, race: true });
     return out;
   }
 

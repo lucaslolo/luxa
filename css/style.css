@@ -10627,3 +10627,276 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
     display: none !important;
   }
 }
+
+/* Dernier jour d'un programme : résultat final et bilan (js/program-result.js). */
+.program-result {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.program-result-card,
+.program-debrief {
+  justify-items: stretch;
+}
+
+.program-result-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.program-result-splits {
+  min-width: 0;
+}
+
+/* Une course puis sa station, côte à côte. */
+@media (min-width: 700px) {
+  .program-result-splits .session-tracker-measures-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.program-debrief-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 28px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.program-debrief-results li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.program-debrief-name {
+  color: var(--white);
+}
+
+.program-debrief-value {
+  color: var(--white);
+  font: 700 clamp(40px, 6vw, 56px) / 1 var(--display);
+}
+
+.is-reached > .program-debrief-value {
+  color: var(--lime);
+}
+
+.program-debrief-text {
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.program-debrief-heading {
+  margin: 8px 0 0;
+  color: var(--white);
+  font: 700 17px / 1.2 var(--display);
+}
+
+.program-debrief-table .is-slower,
+.station-progress-change.is-worse {
+  color: #f2b84b;
+}
+
+.program-debrief-table .is-faster,
+.station-progress-change.is-better {
+  color: var(--lime);
+}
+
+.program-debrief-table {
+  width: 100%;
+  max-width: 760px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.program-debrief-table th,
+.program-debrief-table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.program-debrief-table th {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.program-debrief-table td:nth-child(-n + 2) {
+  color: var(--white);
+  font-weight: 700;
+}
+
+/* Mobile : une ligne par étape (temps, écart), le prévu et l'entraînement dessous. */
+@media (max-width: 480px) {
+  .program-debrief-table,
+  .program-debrief-table tbody {
+    display: block;
+  }
+
+  .program-debrief-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .program-debrief-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px 54px;
+    gap: 2px 6px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .program-debrief-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .program-debrief-table td:nth-child(2) {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(4) {
+    grid-area: 1 / 3;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(3) {
+    grid-area: 2 / 1;
+    font-size: 13px;
+  }
+
+  .program-debrief-table td:nth-child(5) {
+    grid-area: 2 / 2 / 3 / 4;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(3)::before,
+  .program-debrief-table td:nth-child(5)::before {
+    content: attr(data-label) " ";
+  }
+
+  .program-debrief-table td:nth-child(5)[data-empty] {
+    display: none;
+  }
+}
+
+.program-last-debrief {
+  margin-bottom: 18px;
+}
+
+/* Progression des stations HYROX (js/hyrox-stations.js). */
+.station-progress {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.history-block[hidden] {
+  display: none;
+}
+
+.history-block .station-progress {
+  margin-top: 0;
+}
+
+.station-progress h3,
+.station-progress p {
+  margin: 0;
+}
+
+.station-progress-findings {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.station-progress-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.station-progress-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.station-progress-summary,
+.station-progress-item.is-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(118px, auto);
+  align-items: center;
+  gap: 4px 18px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.station-progress-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.station-progress-summary::-webkit-details-marker {
+  display: none;
+}
+
+.station-progress-summary .station-progress-name::after {
+  content: " +";
+  color: var(--muted);
+}
+
+.station-progress-details[open] .station-progress-name::after {
+  content: " −";
+}
+
+.station-progress-summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.station-progress-name {
+  color: var(--white);
+}
+
+.station-progress-time {
+  color: var(--white);
+  font: 700 22px / 1 var(--display);
+  text-align: right;
+}
+
+.station-progress-change {
+  color: var(--text-soft);
+  font-size: 14px;
+  text-align: right;
+}
+
+.station-progress-item.is-empty .station-progress-name,
+.station-progress-item.is-empty .station-progress-time {
+  color: var(--muted);
+}
+
+.station-progress-details > :not(summary) {
+  max-width: 560px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 480px) {
+  .station-progress-summary,
+  .station-progress-item.is-empty {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .station-progress-change {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

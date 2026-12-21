@@ -287,7 +287,7 @@
   // Chiffres du plan en cours. Régularité : séances effectuées sur séances
   // prévues, semaines terminées seulement (null pendant la première).
   function planFigures(program, place) {
-    const all = Log.list(program, place.plan);
+    const all = Log.list(program, place.plan).filter((session) => !Log.isRaceDay(session));
     const sessions = all.filter(Log.isPerformed);
     const past = sessions.filter((session) => session.week < place.current);
     const plannedPast = place.counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
