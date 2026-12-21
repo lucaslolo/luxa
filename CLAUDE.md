@@ -237,6 +237,7 @@ tests/                  tests Playwright de bout en bout
 ### CSS
 
 - Une seule feuille : `css/style.css`. Polices Google Fonts (Barlow Condensed, DM Sans).
+- Pas de transition entre les pages (`@view-transition`) : elle fait planter WebKit (11 navigations sur 50 vers la même page, 0 sur 96 sans elle).
 - Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
 - Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.
 - Carrousels mobiles (≤ 760 px) : attribut `data-mobile-carousel` (`mobile-carousels.js`, initialisé aussi sur le contenu ajouté plus tard). Options : `data-mobile-carousel-start` (élément de départ) et `data-mobile-carousel-chips` (pastilles nommées par `data-carousel-short`, `data-carousel-label` et `data-carousel-done` sur chaque élément). Une piste doit rester en `position: relative` pour contenir les éléments en position absolue, sinon la page déborde en mobile. Une piste `<ul>`/`<ol>` garde son rôle de liste (pas de `role="region"`). Si la piste a déjà un `display: grid` plus loin dans la feuille (`.rank-ladder`, `.lesson-grid`…), forcer `display: flex` dans la règle mobile.

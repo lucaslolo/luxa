@@ -5580,16 +5580,6 @@ td > .duration-picker .duration-picker-unit {
   transform: none;
 }
 
-/* ----- Transitions entre les pages (navigateurs compatibles) ----- */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 260ms;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .loader-mark,
   .loader-mark img,
@@ -5630,10 +5620,6 @@ td > .duration-picker .duration-picker-unit {
   .text-link span,
   .circle-arrow {
     transition: none;
-  }
-
-  @view-transition {
-    navigation: none;
   }
 }
 
