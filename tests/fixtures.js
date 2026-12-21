@@ -505,6 +505,41 @@ export async function durationOf(scope, name) {
     : `${minutes}:${pad(seconds)}`;
 }
 
+/** Musculation : choisit l'approche, puis valide le programme (moteur V2). */
+export async function validateMusculation(page, approach = "Hypertrophie") {
+  await page.getByRole("radio", { name: new RegExp(`^${approach}`) }).check();
+  await page
+    .getByRole("button", { name: /Valider mon programme Musculation/ })
+    .click();
+}
+
+/** Musculation validée avant la V2 (moteur `physique-1`) : les réglages que
+ * l'ancien bouton enregistrait, d'après le profil et le questionnaire affiché. */
+export async function validateOldMusculation(page) {
+  await page.evaluate(() => {
+    const root = document.querySelector("[data-program-rhythm]");
+    const { profile } = window.LuxaAthleteProfile.load();
+    const { goal, experience, duration, equipment, priority } = profile;
+    const sessions = Number(root.querySelector("select").value);
+    const rest = [...root.querySelectorAll(".rest-day input")]
+      .flatMap((input, index) => (input.checked ? [index + 1] : []))
+      .join("");
+    const rank = window.luxaFitPerformance.getMemberRanks()?.strength;
+    window.LuxaTrainingLog.activate("physique", {
+      goal,
+      experience,
+      days: sessions,
+      duration,
+      equipment,
+      priority,
+      rhythm: root.querySelector("input[type=radio]:checked").value,
+      sessions,
+      rest,
+      ...(rank ? { rank } : {}),
+    });
+  });
+}
+
 /**
  * Remplit le questionnaire du programme Hybride (hybride.html) et le valide :
  * course HYROX dans `days` jours, temps et chrono visés choisis dans les

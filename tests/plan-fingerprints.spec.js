@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  validateOldMusculation,
   test,
   expect,
   seedStorage,
@@ -187,9 +188,7 @@ for (const [name, profile, records, expected] of [
       [profile, records],
     );
     await page.goto("/physique.html");
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
+    await validateOldMusculation(page);
     expect(await weeksFingerprint(page, "[data-physique-program]")).toBe(
       expected,
     );

@@ -1,4 +1,6 @@
 import {
+  validateMusculation,
+  validateOldMusculation,
   test,
   expect,
   seedStorage,
@@ -158,9 +160,7 @@ test.describe("Suivi des séances", () => {
   }) => {
     await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
     await page.goto("/physique.html");
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
+    await validateOldMusculation(page);
     const program = page.locator("[data-physique-program]");
     const week = program.locator(".sbd-week-card:not([hidden])");
     const session = week.locator(".custom-session").first();
@@ -353,9 +353,7 @@ test.describe("Mobile : programmes en carrousel", () => {
     test.skip(!isMobile, "Carrousel réservé aux écrans étroits.");
     await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
     await page.goto("/physique.html");
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
+    await validateMusculation(page);
     const week = page.locator(".sbd-week-card:not([hidden])");
     const days = week.locator('[data-mobile-carousel="program-days"]');
     await expect(days).toHaveAttribute("aria-roledescription", "carrousel");

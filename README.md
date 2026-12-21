@@ -223,6 +223,17 @@ Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page :
 - **Indépendance** : le rang général ne lit ni les records (niveau de force) ni l'ancienneté déclarée.
 - **Suggestions de priorités** (deux au plus, jamais enregistrées par le moteur) : les groupes les moins développés de la dernière évaluation complète. Deux au plus bas : tous deux ; plus de deux : présentés « à égalité », au choix du membre ; un seul : proposé, puis le niveau suivant (un groupe : proposé ; plusieurs : « à égalité » pour la seconde place) ; tous égaux : aucune. Un groupe non évalué n'est jamais candidat ; les avant-bras non plus tant que leurs exercices ne sont pas validés. La priorité du profil complète ensuite les places restées libres (pas celles laissées au choix du membre), avec sa source. Un record faible ne rend jamais un groupe candidat.
 
+### Programme Musculation V2 (js/musculation-program.js, lot P-2b)
+
+- **Nouveaux programmes seulement** : un programme validé avant garde l'ancien calcul (`physique-1`) jusqu'à sa fin, séances identiques.
+- **Questionnaire** : approche obligatoire (Powerbuilding, Hypertrophie, Force), deux muscles prioritaires au plus, mouvements maîtrisés (squat, développé couché, soulevé de terre ; non coché = version technique, plus légère), puis rythme et semaine. Rien n'est choisi à la place du membre : l'évaluation et le profil ne donnent que des suggestions.
+- **Séances conseillées** : « Conseillé : N séances » selon l'approche, le rang et les priorités ; le membre garde le choix. L'approche Force va de 2 à 5 séances.
+- **Volume** : rang général de la dernière évaluation complète, corrigé par le rythme (« Équilibré » : un cran en dessous ; « En douceur » : Bronze et règles de prudence). Sans évaluation : Bronze provisoire, signalé. Une priorité est travaillée au moins deux fois par semaine dès 3 séances.
+- **Charges** : pourcentage du record enregistré pour les trois mouvements, sinon charge libre. Ailleurs, la dernière charge notée est rappelée, sans hausse automatique (lot P-3).
+- **Séance réussie** : le bas de la fourchette de répétitions suffit.
+- **Jours de repos** : les changer déplace les dates, pas le contenu des séances.
+- **Limite connue** : un seul exercice de mollets par type de matériel dans la bibliothèque ; en priorité, il peut compter jusqu'à 9 séries dans une séance.
+
 ### Adaptations et journal format 4 (lot P-J)
 
 Le journal garde, depuis le format 4, chaque réponse du membre à une adaptation de son programme (charge, séries, exercice, volume, priorités, rang, calendrier). Aucune page n'en propose encore : les premières propositions arriveront avec le nouveau générateur Musculation (P-2). Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 10 et 11.

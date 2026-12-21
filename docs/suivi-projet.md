@@ -15,28 +15,28 @@ Dernière mise à jour : 21 décembre 2026, mise en ligne de la version 3 du sit
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                                               | État                         |
-| ---- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires                              | Fusionné                     |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion                       | Fusionné (PR #9)             |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                                | Fusionné (PR #10)            |
-| R-H1 | Historique : courbes, records, séances des programmes passés                                          | En ligne (PR #11)            |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)                    | En ligne (PR #12)            |
-| P-J  | Journal format 4 : historique des adaptations                                                         | PR #25 en brouillon (et #13) |
-| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)                  | PR #25 en brouillon (et #15) |
-| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes                | PR #25 en brouillon          |
-| P-2a | Générateur Musculation V2 (calcul pur), tables Force partagées, empreintes `physique-1` et `sbd`      | PR #25 en brouillon (et #17) |
-| P-2b | Page Musculation : questionnaire (approche, priorités, technique), validation `physique-2`, affichage | À faire après P-2a           |
-| P-2c | Transition Force : plus de nouveau `sbd`, objectif daté SBD rattaché à l'approche Force               | À faire après P-2b           |
-| P-3  | Charges série par série, RIR, adaptations                                                             | Après P-2 et P-J             |
-| P-4  | Ordre des exercices modifiable                                                                        | Après P-2                    |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                                    | Après P-J                    |
-| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils                    | En ligne (PR #24)            |
-| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »                          | En ligne (PR #24)            |
-| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                                           | En ligne (PR #24)            |
-| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                                   | En ligne (PR #24)            |
-| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                                       | En ligne (PR #24)            |
-| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                                   | En ligne (PR #24)            |
+| Lot  | Contenu                                                                                               | État                          |
+| ---- | ----------------------------------------------------------------------------------------------------- | ----------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires                              | Fusionné                      |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion                       | Fusionné (PR #9)              |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                                | Fusionné (PR #10)             |
+| R-H1 | Historique : courbes, records, séances des programmes passés                                          | En ligne (PR #11)             |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)                    | En ligne (PR #12)             |
+| P-J  | Journal format 4 : historique des adaptations                                                         | PR #25 en brouillon (et #13)  |
+| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)                  | PR #25 en brouillon (et #15)  |
+| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes                | PR #25 en brouillon           |
+| P-2a | Générateur Musculation V2 (calcul pur), tables Force partagées, empreintes `physique-1` et `sbd`      | PR #25 en brouillon (et #17)  |
+| P-2b | Page Musculation : questionnaire (approche, priorités, technique), validation `physique-2`, affichage | PR en brouillon, après la #25 |
+| P-2c | Transition Force : plus de nouveau `sbd`, objectif daté SBD rattaché à l'approche Force               | À faire après P-2b            |
+| P-3  | Charges série par série, RIR, adaptations                                                             | Après P-2 et P-J              |
+| P-4  | Ordre des exercices modifiable                                                                        | Après P-2                     |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                                    | Après P-J                     |
+| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils                    | En ligne (PR #24)             |
+| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »                          | En ligne (PR #24)             |
+| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                                           | En ligne (PR #24)             |
+| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                                   | En ligne (PR #24)             |
+| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                                       | En ligne (PR #24)             |
+| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                                   | En ligne (PR #24)             |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -110,6 +110,14 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Choix à confirmer** : seuil de 10 %, bornes 50 % à 150 %, jamais de raccourcissement après une douleur.
 - **Données** : aucun nouveau champ dans le journal (format inchangé) ; les séances déjà enregistrées gardent leur titre.
 - **Empreintes des plans** : valeurs d'origine inchangées, seuls les numéros de jour sont ramenés à la semaine avant le calcul.
+
+### P-2b — Page Musculation V2
+
+- **Fait** : questionnaire (approche, priorités, mouvements maîtrisés), séances conseillées, validation `physique-2`, affichage des quatre semaines. Les programmes déjà validés gardent l'ancien calcul ; empreintes inchangées.
+- **Corrections du générateur** : une priorité passe toujours au moins deux fois par semaine dès 3 séances (V4), quitte à avoir trois grands groupes dans une séance (V7) ; deux variantes d'un exercice plutôt qu'un seul très long quand la bibliothèque le permet.
+- **Choix techniques** : jours de la répartition figés à la validation ; rang figé pour tout le programme ; le bas de la fourchette suffit pour réussir une séance ; durée du cardio et de l'équilibre retirée du temps donné au générateur.
+- **À décider** : ajouter un second exercice de mollets (aujourd'hui un seul par matériel, jusqu'à 9 séries dans une séance) ; dépassements du plafond en Powerbuilding, Champion et Chad, 5 à 6 séances (déjà signalés en P-2a).
+- **Reste** : changement de rang ou de priorités au début d'un bloc (adaptations), hausses de charge proposées (P-3), transition de Force (P-2c).
 
 ### P-2a — Générateur Musculation V2 (calcul pur)
 

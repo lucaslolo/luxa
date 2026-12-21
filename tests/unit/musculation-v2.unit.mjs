@@ -738,3 +738,27 @@ test("montées en charge : 3 avant chaque SBD, 1 avant les autres mouvements de 
     assert.equal(total, byGroup[group] ?? 0, group),
   );
 });
+
+test("une priorité est travaillée au moins deux fois dès 3 séances", () => {
+  for (const approach of ["hypertrophie", "powerbuilding"])
+    for (const generalRank of RANKS)
+      for (const sessions of [3, 4, 5, 6])
+        for (const group of [...MAJORS, "calves", "biceps", "triceps", "abs"]) {
+          const plan = week({
+            approach,
+            generalRank,
+            sessions,
+            priorities: [group],
+            minutes: 90,
+            maxes: MAXES,
+            forceRank: "or",
+          });
+          const times = plan.sessions.filter((session) =>
+            primaryGroups(session).has(group),
+          ).length;
+          assert.ok(
+            times >= 2,
+            `${approach} ${generalRank} ${sessions} ${group}: ${times}`,
+          );
+        }
+});

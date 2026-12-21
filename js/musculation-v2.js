@@ -254,8 +254,11 @@
     for (let i = 0; i < pieces && left > 0; i += 1) {
       const share = Math.ceil(left / (pieces - i));
       const pattern = order[Math.min(i, order.length - 1)];
-      const { exercise, replaced } = Exercises.pick(pattern, ctx.pickProfile, ctx.flags, ctx.used);
+      let { exercise, replaced } = Exercises.pick(pattern, ctx.pickProfile, ctx.flags, ctx.used);
       if (!exercise) continue;
+      // Variantes déjà toutes faites dans la semaine : en reprendre une autre que
+      // celle de cette séance, plutôt que d'allonger le même exercice.
+      if (items.some((item) => item.id === exercise.id)) ({ exercise, replaced } = Exercises.pick(pattern, ctx.pickProfile, ctx.flags, new Set(items.map((item) => item.id))));
       // Plus aucune variante libre : les séries rejoignent l'exercice déjà choisi.
       const same = items.find((item) => item.id === exercise.id);
       if (same) {
@@ -361,8 +364,11 @@
     const fixed = lifts.map((lift) => [LIFT_GROUPS[lift][0]]);
     let best = null;
     for (const perSession of [SESSION_TARGET, SESSION_MAX, Infinity, null]) {
+      // Dernier recours : une séance par groupe, pour qu'aucun ne manque. Jamais
+      // préféré à un plan qui garde les priorités deux fois (V4) : trois grands
+      // groupes dans une séance sont permis si besoin (V7).
+      if (perSession === null && best) break;
       const appearances = {};
-      // Dernier recours : une séance par groupe, pour qu'aucun ne manque.
       order.forEach((group) => (appearances[group] = perSession === null ? 1 : appearancesFor(targets[group], ctx.priorities.includes(group), sessions, perSession)));
       const placement = placeMajors({ order, appearances, sessions, days, maxPerSession: maxMajors, fixed });
       if (placement && (!best || (best.placement.forced && !placement.forced))) best = { placement, appearances, order };
