@@ -3,6 +3,8 @@
 // docs/superpowers/specs/2026-12-17-physique-v2/conception.md, § 3.2, 4, 5.1.1, 6.4, 6.5, 15.2.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
 import { loadScripts } from "./load-scripts.mjs";
 
 const window = loadScripts("exercise-library", "physique-engine");
@@ -95,7 +97,7 @@ test("analyzePeriod : période obligatoire, choisie par l'appelant", () => {
   });
 });
 
-test("analyzePeriod : épaules = somme des trois portions, portions détaillées", () => {
+test("analyzePeriod : une série compte au plus 1 pour les épaules, portions détaillées", () => {
   const journal = [
     session("2026-12-01", [
       strength("ohp", 3),
@@ -108,22 +110,125 @@ test("analyzePeriod : épaules = somme des trois portions, portions détaillées
     from: "2026-12-01",
     to: "2026-12-08",
   });
-  // ohp : antérieur 3 direct, latéral 1,5 indirect ; latéral 2 ; postérieur 2 ;
-  // développé couché : antérieur 2 indirect.
+  // Portions, inchangées : ohp = antérieur 3 direct, latéral 1,5 indirect ;
+  // latéral 2 ; postérieur 2 ; développé couché : antérieur 2 indirect.
   assert.deepEqual(plain(result.portions), {
     front: { direct: 3, indirect: 2, total: 5 },
     side: { direct: 2, indirect: 1.5, total: 3.5 },
     rear: { direct: 2, indirect: 0, total: 2 },
   });
+  // Groupe : ohp 3 (et non 4,5), latéral 2, postérieur 2, développé couché 2 indirect.
   assert.deepEqual(plain(result.groups.shoulders), {
     direct: 7,
-    indirect: 3.5,
-    total: 10.5,
+    indirect: 2,
+    total: 9,
     frequency: 1,
     perSession: 7,
   });
 });
 
+test("analyzePeriod : les quatre développés épaules comptent 1 série d'épaules par série", () => {
+  for (const key of ["ohp", "db-ohp", "pike-pushup", "band-ohp"]) {
+    const result = P.analyzePeriod(
+      [session("2026-12-01", [strength(key, 3)])],
+      { from: "2026-12-01", to: "2026-12-08" },
+    );
+    assert.deepEqual(
+      plain(result.groups.shoulders),
+      { direct: 3, indirect: 0, total: 3, frequency: 1, perSession: 3 },
+      key,
+    );
+    // Suivi des portions : antérieure en principal, latérale en secondaire.
+    assert.deepEqual(
+      plain(result.portions),
+      {
+        front: { direct: 3, indirect: 0, total: 3 },
+        side: { direct: 0, indirect: 1.5, total: 1.5 },
+        rear: { direct: 0, indirect: 0, total: 0 },
+      },
+      key,
+    );
+    assert.deepEqual(plain(P.groupContribution(key)), {
+      shoulders: 1,
+      triceps: 0.5,
+    });
+    // Le volume par portion (plannedVolume) reste détaillé.
+    const planned = P.plannedVolume([{ items: [{ id: key, sets: 3 }] }]);
+    assert.equal(planned.muscles.frontDelts.direct, 3, key);
+    assert.equal(planned.muscles.sideDelts.indirect, 1.5, key);
+  }
+});
+
+test("groupContribution : jamais plus de 1 par groupe, 0,5 pour plusieurs portions en secondaire", () => {
+  // Bibliothèque fictive, chargée à part : aucun exercice réel n'a deux
+  // portions en secondaire seulement.
+  const fake = vm.createContext({
+    window: {
+      LuxaExercises: {
+        LIBRARY: [
+          { id: "two-secondary", name: "Deux secondaires" },
+          { id: "two-primary", name: "Deux principales" },
+        ],
+        find: (id) => ["two-secondary", "two-primary"].includes(id),
+        MUSCLES_BY_EXERCISE: {
+          "two-secondary": {
+            primary: ["back"],
+            secondary: ["sideDelts", "rearDelts"],
+          },
+          "two-primary": {
+            primary: ["frontDelts", "sideDelts"],
+            secondary: ["rearDelts"],
+          },
+        },
+      },
+    },
+  });
+  vm.runInContext(
+    readFileSync(
+      new URL("../../js/physique-engine.js", import.meta.url),
+      "utf8",
+    ),
+    fake,
+  );
+  const engine = fake.window.LuxaPhysiqueEngine;
+  assert.deepEqual(plain(engine.groupContribution("two-secondary")), {
+    back: 1,
+    shoulders: 0.5,
+  });
+  assert.deepEqual(plain(engine.groupContribution("two-primary")), {
+    shoulders: 1,
+  });
+  const strengthOf = (key) => ({
+    key,
+    kind: "strength",
+    done: true,
+    target: { sets: 4, reps: 8 },
+    actual: {},
+  });
+  const result = engine.analyzePeriod(
+    [
+      {
+        id: "a",
+        date: "2026-12-01",
+        items: [strengthOf("two-secondary"), strengthOf("two-primary")],
+      },
+    ],
+    { from: "2026-12-01", to: "2026-12-08" },
+  );
+  assert.deepEqual(plain(result.groups.shoulders), {
+    direct: 4,
+    indirect: 2,
+    total: 6,
+    frequency: 1,
+    perSession: 4,
+  });
+  assert.deepEqual(plain(result.portions), {
+    front: { direct: 4, indirect: 0, total: 4 },
+    side: { direct: 4, indirect: 2, total: 6 },
+    rear: { direct: 0, indirect: 4, total: 4 },
+  });
+  assert.equal(engine.groupContribution("inconnu"), null);
+});
 test("analyzePeriod : fréquence = séances avec au moins une série principale, une fois par séance", () => {
   const journal = [
     // Deux exercices de pectoraux dans la même séance : une seule séance.

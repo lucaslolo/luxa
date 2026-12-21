@@ -6499,6 +6499,258 @@ html:has(.session-mode[open]) {
   color: var(--white);
 }
 
+/* Dashboard : évaluation physique (silhouette de face et de dos, un niveau
+   de Bronze à Chad par groupe, couleurs des rangs). */
+.assessment-summary {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.assessment-summary p {
+  margin: 0;
+}
+
+.assessment-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.assessment-summary-title {
+  color: var(--white);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.assessment-rank {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.assessment-note,
+.assessment-legend {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.assessment-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.9fr) 1.1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.assessment-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.assessment-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.assessment-figure svg {
+  width: 100%;
+  max-height: 420px;
+}
+
+.assessment-figure figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.body-neutral {
+  fill: #1b1e19;
+  stroke: #2c3128;
+  stroke-width: 1;
+}
+
+.body-zone {
+  fill: #242922;
+  stroke: #3a4034;
+  stroke-width: 1;
+  cursor: pointer;
+  transition: fill 0.2s ease;
+}
+
+.body-zone:hover {
+  stroke: var(--white);
+}
+
+.body-zone[data-level="1"] { fill: #d8955a; }
+.body-zone[data-level="2"] { fill: #c8d0d5; }
+.body-zone[data-level="3"] { fill: #e2bd43; }
+.body-zone[data-level="4"] { fill: #a9c5ff; }
+.body-zone[data-level="5"] { fill: var(--training-accent); }
+.body-zone[data-level="6"] { fill: #f07c61; }
+
+.assessment-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.assessment-groups .assessment-legend {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.assessment-group {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  background: #0d0f0c;
+  color: var(--white);
+  font-size: 14px;
+}
+
+.assessment-group[data-level="1"] { border-left-color: #d8955a; }
+.assessment-group[data-level="2"] { border-left-color: #c8d0d5; }
+.assessment-group[data-level="3"] { border-left-color: #e2bd43; }
+.assessment-group[data-level="4"] { border-left-color: #a9c5ff; }
+.assessment-group[data-level="5"] { border-left-color: var(--training-accent); }
+.assessment-group[data-level="6"] { border-left-color: #f07c61; }
+
+.assessment-group-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.assessment-tag {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.assessment-preview {
+  margin: 18px 0 0;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.assessment-date {
+  max-width: 240px;
+}
+
+.assessment-history {
+  margin-top: 18px;
+}
+
+.assessment-detail {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .assessment-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .assessment-map {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body-zone {
+    transition: none;
+  }
+}
+
+/* Dashboard : douleurs déclarées. */
+.pain-medical {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-left: 3px solid #f07c61;
+  background: #1a1210;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.pain-legacy {
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pain-legacy-title {
+  margin: 0 0 10px;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.pain-legacy-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pain-legacy-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  color: var(--white);
+}
+
+.pain-comment {
+  grid-column: 1 / -1;
+}
+
+.pain-comment textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: #0d0f0c;
+  color: var(--white);
+  font: inherit;
+  resize: vertical;
+}
+
+.pain-count {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pain-text {
+  color: var(--white);
+  overflow-wrap: anywhere;
+}
+
+.pain-warning {
+  color: #f07c61;
+  font-size: 13px;
+}
+
 /* Course : allure (min/km) ou vitesse (km/h), au choix. */
 .session-tracker-unit {
   display: flex;

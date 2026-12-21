@@ -110,3 +110,122 @@ test("HYROX daté : plan inchangé", async ({ page }) => {
     "661790c8a96dc1c49cf8f7a7080b8d5d7116beb7a0a020f1721d335e16203769",
   );
 });
+
+// Empreintes des plans Musculation (moteur `physique-1`) et Force (`sbd`),
+// relevées avant le générateur V2 (lot P-2, conception § 14.2) : un programme
+// validé avec l'ancien moteur doit garder exactement les mêmes séances.
+async function weeksFingerprint(page, selector) {
+  const results = page.locator(selector);
+  await expect(results.locator(".sbd-week-card").first()).toBeAttached();
+  const text = await results.locator(".sbd-week-card").evaluateAll((cards) =>
+    cards
+      // Jours ramenés à leur rang dans la semaine, comme planFingerprint.
+      .map((card, week) =>
+        card.textContent
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(
+            /(jour |J)(\d+)/gi,
+            (_, word, number) => `${word}${Number(number) - 7 * week}`,
+          ),
+      )
+      .join("\n"),
+  );
+  expect(await results.locator(".sbd-week-card").count()).toBeGreaterThan(3);
+  expect(text.length).toBeGreaterThan(2000);
+  return createHash("sha256").update(text).digest("hex");
+}
+
+for (const [name, profile, records, expected] of [
+  [
+    "Musculation, rang Force",
+    SAMPLE_PROFILE,
+    RECORDS,
+    "ead91428b10e5d86f60f1450bb886801251c17f22fe0db2939ed74fdf8fe599e",
+  ],
+  [
+    "Musculation sans records, haltères, 45 min, force",
+    {
+      ...SAMPLE_PROFILE,
+      goal: "force",
+      equipment: "halteres",
+      duration: 45,
+      days: 3,
+    },
+    null,
+    "7b22071f593f5c90da97b88bb54d76885bab19738bccda8ff9003af5edd0d3ba",
+  ],
+  [
+    "Musculation sans records, maison, prudence",
+    {
+      ...SAMPLE_PROFILE,
+      age: 64,
+      goal: "sante",
+      experience: "debutant",
+      equipment: "maison",
+      limitations: ["genoux"],
+    },
+    null,
+    "8b8f6796f172228aef321020c9ce195ce616dbf737626007a40d04e8890717c3",
+  ],
+]) {
+  test(`${name} : plan inchangé`, async ({ page }) => {
+    // Remplace le profil et les records du beforeEach (seedStorage n'écrase pas).
+    await page.addInitScript(
+      ([profileValue, recordsValue]) => {
+        localStorage.setItem(
+          "luxa-fit-profile-v1",
+          JSON.stringify(profileValue),
+        );
+        if (recordsValue) {
+          localStorage.setItem(
+            "luxa-fit-performance-v1",
+            JSON.stringify(recordsValue),
+          );
+        } else localStorage.removeItem("luxa-fit-performance-v1");
+      },
+      [profile, records],
+    );
+    await page.goto("/physique.html");
+    await page
+      .getByRole("button", { name: /Valider mon programme Musculation/ })
+      .click();
+    expect(await weeksFingerprint(page, "[data-physique-program]")).toBe(
+      expected,
+    );
+  });
+}
+
+for (const [name, level, goal, expected] of [
+  [
+    "Force débutant",
+    "beginner",
+    false,
+    "2958f5cd471b5fe9b1a707c15d50d972a2f0ca59db5c76d38e7efd3d84a73ac8",
+  ],
+  [
+    "Force expert",
+    "expert",
+    false,
+    "ebf3999cc798fd2d3d4b4c732cf15494a696dabed7784c6747750f475764ff77",
+  ],
+  [
+    "Force expert daté",
+    "expert",
+    true,
+    "3e91cee63d9eaee452d0685ad0b3c293a98fb0fda154768c5f69311027b1002a",
+  ],
+]) {
+  test(`${name} : plan inchangé`, async ({ page }) => {
+    await page.goto("/force.html");
+    await page.locator("#sbd-level").selectOption(level);
+    if (goal) {
+      await page.locator("#sbd-goal-squat").fill("150");
+      await page.locator("#sbd-goal-bench").fill("105");
+      await page.locator("#sbd-goal-deadlift").fill("190");
+      await page.locator("#sbd-goal-date").fill(RACE_DAY);
+    }
+    await page.getByRole("button", { name: /Valider mon bloc/ }).click();
+    expect(await weeksFingerprint(page, "#sbd-program-results")).toBe(expected);
+  });
+}
