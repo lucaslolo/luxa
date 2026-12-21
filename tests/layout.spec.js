@@ -47,6 +47,20 @@ test("Mentalité : le titre tient à 320 px", async ({ page }) => {
 test.describe("membre", () => {
   test.use({ supabaseMode: "member" });
 
+  test("accueil : les titres des piliers tiennent à 768 px", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 800 });
+    await page.goto("/");
+    await expect(
+      page.locator(".member-home-choices .program-card h3").first(),
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await cutTexts(page, ".member-home-choices .program-card h3"),
+    ).toEqual([]);
+  });
+
   test("deux objectifs sur la même mesure gardent des identifiants uniques", async ({
     page,
   }) => {

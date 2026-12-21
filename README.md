@@ -215,13 +215,39 @@ Fondation de la refonte de Physique. Le moteur n'est encore chargé par aucune p
 
 Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page : rien ne change à l'écran. Conception validée : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`.
 
-- **11 groupes** (clés de l'évaluation du journal) : pectoraux, dos, épaules, biceps, triceps, avant-bras, abdominaux, quadriceps, ischio-jambiers, fessiers, mollets. Les **épaules** additionnent les trois portions (antérieure, latérale, postérieure), détaillées à part. Les **avant-bras** n'ont aucun volume tant qu'aucun exercice dédié n'est validé ; aucun volume ne leur est attribué depuis d'autres exercices.
+- **11 groupes** (clés de l'évaluation du journal) : pectoraux, dos, épaules, biceps, triceps, avant-bras, abdominaux, quadriceps, ischio-jambiers, fessiers, mollets. Une série compte **au plus 1** pour un même groupe : 1 si au moins une de ses parties est en principal, sinon 0,5. Les trois portions d'épaule (antérieure, latérale, postérieure) ne s'additionnent donc pas (un développé militaire compte 1 série d'épaules, pas 1,5) et restent détaillées à part. Le générateur V2 compte de la même façon. Les **avant-bras** n'ont aucun volume tant qu'aucun exercice dédié n'est validé ; aucun volume ne leur est attribué depuis d'autres exercices.
 - **Période** : l'appelant donne toujours le début (inclus) et la fin (exclue) ; le moteur ne choisit aucun calendrier. Par groupe : séries directes, indirectes, total, **fréquence** (séances où le groupe reçoit au moins une série où il est muscle principal, comptée une fois par séance) et séries directes par séance travaillée. Aucune comparaison à des fourchettes de volume : elles ne sont pas encore validées.
 - **Séries notées une par une** (`actual.series`) : seules celles qui ont au moins une répétition comptent.
 - **Note générale** : (moyenne des niveaux − 1) × 2, sur tous les groupes évalués, au demi-point le plus proche ; une égalité exacte va au demi-point inférieur (4,25 → 4,0 ; 4,75 → 4,5). Calcul exact en nombres entiers.
 - **Rang général** : moyenne des niveaux arrondie à l'entier inférieur (Chad seulement si tous les groupes évalués sont au niveau 6). Il exige une évaluation **complète** : les 6 grands groupes (pectoraux, dos, épaules, quadriceps, ischio-jambiers, fessiers) évalués. Une évaluation incomplète a une note, pas de rang ; une évaluation sans aucun groupe est invalide. Le rang retenu est celui de la **dernière évaluation complète** (une incomplète plus récente ne la remplace pas), rangées par date, puis moment d'enregistrement, puis identifiant. Sans évaluation complète : **Bronze provisoire**.
 - **Indépendance** : le rang général ne lit ni les records (niveau de force) ni l'ancienneté déclarée.
 - **Suggestions de priorités** (deux au plus, jamais enregistrées par le moteur) : les groupes les moins développés de la dernière évaluation complète. Deux au plus bas : tous deux ; plus de deux : présentés « à égalité », au choix du membre ; un seul : proposé, puis le niveau suivant (un groupe : proposé ; plusieurs : « à égalité » pour la seconde place) ; tous égaux : aucune. Un groupe non évalué n'est jamais candidat ; les avant-bras non plus tant que leurs exercices ne sont pas validés. La priorité du profil complète ensuite les places restées libres (pas celles laissées au choix du membre), avec sa source. Un record faible ne rend jamais un groupe candidat.
+
+### Adaptations et journal format 4 (lot P-J)
+
+Le journal garde, depuis le format 4, chaque réponse du membre à une adaptation de son programme (charge, séries, exercice, volume, priorités, rang, calendrier). Aucune page n'en propose encore : les premières propositions arriveront avec le nouveau générateur Musculation (P-2). Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 10 et 11.
+
+- **Tout est gardé** : une réponse est enregistrée avec l'ancienne et la nouvelle valeur, la raison montrée, la date et le moment de la réponse. Elle n'est jamais modifiée ni supprimée ; une correction est une nouvelle réponse.
+- **Deux appareils** : les réponses des deux côtés sont réunies. La même réponse donnée deux fois reste lisible une fois ; deux réponses différentes forment un **conflit** : le programme applique la valeur la moins exigeante (la charge, les séries ou le volume le plus bas, l'allègement du calendrier, ou rien de changé pour un exercice, des priorités ou un rang) jusqu'à ce que le membre choisisse. L'heure des appareils ne décide jamais.
+- **Anciennes données** : un journal de format 3 est lu tel quel ; il passe en format 4 à sa prochaine écriture, sans rien transformer (hausses de fin de bloc et semaines allégées restent telles quelles). Un onglet resté sur la version précédente ne réécrit pas un journal de format 4 et demande de recharger la page.
+
+### Évaluation physique (Dashboard, lot P-E)
+
+Section « Mon évaluation physique » du Dashboard (`js/physique-assessment.js`). Le membre note le développement de chaque groupe musculaire de 1 (Bronze) à 6 (Chad), ou le laisse « Non évalué ». Conception : `docs/superpowers/specs/2026-12-17-physique-v2/conception.md`, § 3.2.
+
+- **Note générale** : (moyenne des niveaux − 1) × 2, au demi-point le plus proche (égalité vers le bas), calculée sur les seuls groupes évalués. **Rang général** : moyenne arrondie à l'entier inférieur, seulement si les 6 grands groupes (pectoraux, dos, épaules, quadriceps, ischio-jambiers, fessiers) sont évalués.
+- **Évaluation incomplète** : enregistrée avec sa note, mais sans rang ; elle ne remplace pas la dernière évaluation complète. Sans évaluation complète, le rang général est Bronze provisoire. Une évaluation sans aucun groupe est refusée.
+- **Suivi** : chaque évaluation s'ajoute aux précédentes (journal, liste `assessments`, synchronisée avec le compte) ; le formulaire repart de la dernière ; une réévaluation est conseillée un mois après.
+- Le rang général n'est pas encore utilisé par les programmes : il le sera par le nouveau générateur Musculation (P-2). Il ne remplace jamais le niveau de force, tiré des records.
+
+### Douleurs (Dashboard, lot R-D1)
+
+Section « Mes douleurs » du Dashboard (`js/pains.js`). Conception : R-0 § 3.6 (branche `refonte/r-0-conception`).
+
+- **Zones** : genoux, bas du dos, épaules, coudes ou poignets, hanches, et « Autre ». Une douleur active d'une zone articulaire a **le même effet** que la limitation du profil correspondante, dans les cinq programmes d'entraînement (`LuxaAthleteProfile.flags`). « Autre » n'exclut aucun exercice d'office et demande un avis médical.
+- **Aucun diagnostic** : un message fixe invite à consulter si la douleur dure, s'aggrave, réveille la nuit ou s'accompagne d'un gonflement ou d'un engourdissement ; il est renforcé après 7 jours. L'intensité n'est pas demandée. Le commentaire (500 caractères au plus) n'est lu par aucun calcul.
+- **Fin** : « Je n'ai plus mal » clôt la douleur à la date du jour ; elle reste dans « Douleurs passées ». Rien n'est supprimé.
+- **Anciennes limitations** : présentées une seule fois au membre, qui garde (elles deviennent des douleurs suivies) ou retire chacune. Le problème cardiaque ou de tension reste une déclaration de santé du profil.
 
 ### Mode séance (js/session-mode.js)
 

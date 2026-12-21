@@ -401,12 +401,6 @@ export const test = base.extend({
           expected404 &&
           error.startsWith("console.error") &&
           /status of 404/.test(error)
-        ) &&
-        // Chromium interrompt la transition entre pages (@view-transition
-        // dans style.css) quand un test renavigue en moins de 260 ms.
-        // Propre à l'automatisation, sans effet pour un visiteur.
-        !/^pageerror: Transition was aborted because of invalid state/.test(
-          error,
         ),
     );
     expect(unexpected, "aucune erreur JavaScript").toEqual([]);
