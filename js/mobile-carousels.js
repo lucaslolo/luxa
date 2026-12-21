@@ -130,8 +130,18 @@
         if (index === activeIndex) dot.setAttribute("aria-current", "true");
         else dot.removeAttribute("aria-current");
       });
+      fitHeight(items[activeIndex]);
       previous.disabled = activeIndex === 0;
       next.disabled = activeIndex === items.length - 1;
+    }
+
+    // Séances d'une semaine : la piste prend la hauteur du jour affiché, sinon
+    // un jour court laisse un grand vide sous lui.
+    const fits = track.dataset.mobileCarousel === "program-days";
+    function fitHeight(item) {
+      if (!fits) return;
+      const height = mobileViewport.matches && item.offsetHeight ? `${item.offsetHeight + 16}px` : "";
+      if (track.style.height !== height) track.style.height = height;
     }
 
     function scrollTo(index) {
@@ -179,6 +189,11 @@
     );
     window.requestAnimationFrame(centerMiddleItem);
     updateControls();
+
+    if (fits && "ResizeObserver" in window) {
+      const sizes = new ResizeObserver(() => fitHeight(items[currentIndex()]));
+      items.forEach((item) => sizes.observe(item));
+    }
 
     // Piste masquée au départ (semaine non affichée) : on se place sur
     // l'élément de départ dès qu'elle devient visible.

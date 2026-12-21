@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080908" />
+    <meta name="theme-color" content="#0d0f11" />
     <meta
       name="description"
       content="LUXA FIT : de débutant à athlète hybride, mon parcours en musculation, force, course et HYROX. Ma méthode, proposée en programmes adaptés à ton profil, gratuits avec un compte."
@@ -175,29 +175,32 @@
             >
           </div>
         </div>
-        <div class="hero-visual" aria-label="Repères de mon parcours sportif">
-          <div class="visual-orbit orbit-one"></div>
-          <div class="visual-orbit orbit-two"></div>
-          <div class="visual-core">
-            <span>LXF</span><small>ATHLETE<br />IN PROGRESS</small>
-          </div>
-          <div class="visual-stamp stamp-strength">
-            <small>STRENGTH</small
-            ><strong data-performance-display="bench">135</strong
-            ><em>KG · BENCH</em>
-          </div>
-          <div class="visual-stamp stamp-running">
-            <small>RUNNING</small
-            ><strong>5 → 42</strong
-            ><em>DU 5 KM AU MARATHON</em>
-          </div>
-          <div class="visual-stamp stamp-hybrid">
-            <small data-performance-rank-label="hyrox">HYROX · RANG OR</small
-            ><strong data-performance-display="hyroxShort">1H32</strong
-            ><em>ROAD TO 1H</em>
-          </div>
-          <div class="visual-bottom">DISCIPLINE / REPEAT / EVOLVE</div>
-        </div>
+        <figure class="week-board" aria-labelledby="week-board-title">
+          <figcaption id="week-board-title">Une semaine type du programme HYROX</figcaption>
+          <table>
+            <thead>
+              <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Matin, course</th><th scope="col">Soir, salle</th></tr>
+            </thead>
+            <tbody>
+              <tr class="is-hard"><th scope="row">Lun</th><td class="is-run"><strong>VMA</strong> 5 × 1000 m</td><td class="is-gym"><strong>Force jambes</strong> Squat et traîneaux</td></tr>
+              <tr><th scope="row">Mar</th><td class="is-run"><strong>Footing</strong> 40 min faciles</td><td class="is-gym"><strong>Moteur</strong> Ergos et haut du corps</td></tr>
+              <tr class="is-hard"><th scope="row">Mer</th><td class="is-run"><strong>Seuil</strong> 3 × 2 km</td><td class="is-gym"><strong>Chaîne postérieure</strong> Soulevé de terre</td></tr>
+              <tr><th scope="row">Jeu</th><td class="is-run"><strong>Footing</strong> 35 min faciles</td><td class="is-gym"><strong>Lacunes</strong> Tes stations faibles</td></tr>
+              <tr class="is-hard"><th scope="row">Ven</th><td class="is-run is-easy"><strong>Activation</strong> 25 min</td><td class="is-gym"><strong>Tours hybrides</strong> 1 km + station</td></tr>
+              <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 10 facile</td><td class="is-rest"><strong>Mobilité</strong> 30 min</td></tr>
+            </tbody>
+          </table>
+        </figure>
+        <ul class="hero-records" aria-label="Repères de mon parcours sportif">
+          <li class="stamp-strength">
+            <strong data-performance-display="bench">135</strong> kg au développé couché
+          </li>
+          <li class="stamp-running"><strong>5 → 42</strong> du 5 km au marathon</li>
+          <li>
+            <strong data-performance-display="hyroxShort">1H32</strong>
+            <span data-performance-rank-label="hyrox">HYROX · RANG OR</span>
+          </li>
+        </ul>
       </section>
       <section data-visitor-only class="programs-home section" id="programmes" aria-labelledby="programmes-title">
         <div class="section-heading">
@@ -220,24 +223,28 @@
 
         <div class="program-grid" data-mobile-carousel="programs" data-mobile-carousel-start="0" aria-label="Les quatre programmes">
           <a class="program-card" href="physique.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i class="is-gym"></i><i></i><i></i></span>
             <h3>Musculation</h3>
             <p>Musculation par split adapté à tes séances, muscle prioritaire et double progression.</p>
             <span class="program-card-meta">4 semaines · 2 à 6 séances</span>
             <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="force.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i></i></span>
             <h3>Force SBD</h3>
             <p>Squat, développé couché, soulevé de terre : charges calculées sur tes 1RM et RPE cible.</p>
             <span class="program-card-meta">4 semaines · 3 ou 4 séances</span>
             <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="course.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-run"></i><i></i><i class="is-run"></i><i></i><i class="is-run"></i><i class="is-run"></i><i></i></span>
             <h3>Course</h3>
             <p>Allures personnalisées à partir de tes chronos, du 5 km au marathon, jusqu'à la date de ta course.</p>
             <span class="program-card-meta">Plan par semaines · allures VDOT</span>
             <span class="program-card-link">Commencer <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="hyrox.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i></i></span>
             <h3>HYROX</h3>
             <p>Course, force et stations combinées, avec l'analyse de tes splits. Une séance par jour, ou deux : course le matin, salle le soir.</p>
             <span class="program-card-meta">8 semaines ou jusqu'à ta course</span>

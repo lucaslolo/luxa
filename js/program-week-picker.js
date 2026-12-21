@@ -69,6 +69,69 @@
     return { element: picker, showWeek };
   }
 
+  // ---- Vue de la semaine (ordinateur) -------------------------------------------
+  // Une colonne par jour, une ligne par séance : la course en bleu, la salle en
+  // vert. Chaque jour mène à sa séance. Sur mobile, les pastilles du carrousel
+  // (js/mobile-carousels.js) jouent ce rôle : la feuille de style masque la vue.
+  const RUN = /VMA|Seuil|Footing|Sortie longue|Activation|Course|Endurance|Intervalles|Fraction|Tempo|Allure|Rappel d'allure|Test final|Marche|HYROX/i;
+  const REST = /Mobilité|Repos/i;
+  const GYM = /Force|Moteur|Chaîne|Lacunes|Tours|Simulation|lacunes/;
+  function disciplineOf(title) {
+    if (REST.test(title)) return "rest";
+    if (/jour de course|HYROX · |Tours hybrides|Simulation/i.test(title)) return "both";
+    if (GYM.test(title)) return "gym";
+    return RUN.test(title) ? "run" : "gym";
+  }
+  const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+  function weekOverview(card) {
+    const days = Array.from(card.querySelectorAll(".custom-session"));
+    if (days.length < 2) return null;
+    const nav = document.createElement("nav");
+    nav.className = "week-strip";
+    nav.setAttribute("aria-label", "Vue de la semaine");
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    days.forEach((day) => {
+      // La même couleur dans la séance détaillée que dans la vue.
+      day.querySelectorAll(".hybrid-moment").forEach((slot) => {
+        slot.dataset.discipline = disciplineOf(slot.querySelector("h6")?.textContent ?? "");
+      });
+      const heading = day.querySelector("h5")?.textContent.trim() ?? "";
+      const [name, ...rest] = heading.split(" · ");
+      const titles = Array.from(day.querySelectorAll("h6"), (title) => title.textContent.trim());
+      if (!titles.length) titles.push(rest.join(" · ") || name);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "week-strip-day";
+      const date = day.dataset.sessionDate;
+      if (date === today) button.setAttribute("aria-current", "date");
+      const trackers = Array.from(day.querySelectorAll(".session-tracker"));
+      const done = trackers.length > 0 && trackers.every((tracker) => tracker.matches(".is-logged:not(.is-absent)"));
+      if (done) button.classList.add("is-done");
+      const label = document.createElement("span");
+      label.className = "week-strip-name";
+      label.textContent = date ? cap(new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })) : name;
+      button.append(label);
+      titles.forEach((title) => {
+        const session = document.createElement("span");
+        session.className = "week-strip-session";
+        session.dataset.discipline = disciplineOf(title);
+        session.textContent = title.replace(/^(Matin|Soir) · /, "");
+        button.append(session);
+      });
+      button.setAttribute("aria-label", `${name}${date === today ? " (aujourd'hui)" : ""} : ${titles.join(", ")}${done ? ", validé" : ""}. Aller à ce jour`);
+      button.addEventListener("click", () => {
+        const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        day.tabIndex = -1;
+        day.focus({ preventScroll: true });
+        day.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+      });
+      nav.append(button);
+    });
+    return nav;
+  }
+
   // options.initial : semaine affichée au départ (la semaine en cours du plan) ;
   // options.onChange : appelé à chaque changement de semaine.
   function enhance(weekGrid, options = {}) {
@@ -82,10 +145,14 @@
       const phaseName = phase ? phase.textContent.trim() : "";
       return `Semaine ${index + 1}${phaseName ? ` · ${phaseName}` : ""}`;
     });
+    let overview = null;
     const control = createControl(weekLabels, (selectedIndex) => {
       cards.forEach((card, cardIndex) => {
         card.hidden = cardIndex !== selectedIndex;
       });
+      overview?.remove();
+      overview = weekOverview(cards[selectedIndex]);
+      if (overview) control.element.after(overview);
       if (typeof options.onChange === "function") options.onChange(selectedIndex);
     });
 

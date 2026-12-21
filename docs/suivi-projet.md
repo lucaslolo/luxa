@@ -31,6 +31,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                        | Branche `refonte/r-c-hyrox-unique`                        |
 | S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                | Branche `feat/temps-stations-jours`                       |
 | E-1  | Programmes HYROX et Course revus d'après les études (version 2)                    | Branche `feat/programmes-recherche`                       |
+| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                | Branche `refonte/d-3-design`                              |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -50,6 +51,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
 ## Journal des lots
+
+### D-3 — Identité « la semaine »
+
+- **Demande** : une nette progression du design.
+- **Fait** : couleurs accordées au logo chromé, une couleur par discipline (course bleue, salle lime) ; semaine type sur l'accueil visiteur ; pictogramme de semaine sur les cartes et les pages programmes ; vue cliquable de la semaine dans les programmes ; matin et soir côte à côte sur ordinateur ; prochaine séance sur fond lime ; tableaux allégés ; sur mobile, plus de vide sous une séance courte ni de libellé coupé.
+- **Inchangé** : textes du récit, menus, données, calculs et séances.
 
 ### E-1 — Programmes fondés sur la recherche
 
