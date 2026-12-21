@@ -111,3 +111,71 @@ test("l'accueil visiteur montre une semaine type, course le matin et salle le so
   ).toBeVisible();
   await expect(table.getByRole("rowheader")).toHaveCount(6);
 });
+
+test.describe("semaines types de l'accueil", () => {
+  const board = (page) =>
+    page.getByRole("figure", { name: /Une semaine type/ });
+  const choice = (page, name) => board(page).getByRole("button", { name });
+  // Termine tout de suite la barre de 7 secondes du programme affiché.
+  const finishTimer = (page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((item) => item.animationName === "week-board-timer")
+        .forEach((item) => item.finish()),
+    );
+
+  test("les quatre programmes se suivent seuls, puis recommencent", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const [name, header] of [
+      ["HYROX", "Soir, salle"],
+      ["Course", "Allure"],
+      ["Force SBD", "Barre principale"],
+      ["Musculation", "Exercices clés"],
+      ["HYROX", "Soir, salle"],
+    ]) {
+      await expect(choice(page, name)).toHaveAttribute("aria-pressed", "true");
+      await expect(board(page).getByRole("table")).toHaveCount(1);
+      await expect(
+        board(page).getByRole("columnheader", { name: header }),
+      ).toBeVisible();
+      await expect(board(page).getByRole("rowheader")).toHaveCount(6);
+      await finishTimer(page);
+    }
+  });
+
+  test("choisir un programme arrête le défilement, qui peut reprendre", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await choice(page, "Force SBD").click();
+    await finishTimer(page);
+    await expect(choice(page, "Force SBD")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await choice(page, /Reprendre/).click();
+    await expect(choice(page, /Mettre en pause/)).toBeVisible();
+    await finishTimer(page);
+    await expect(choice(page, "Musculation")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("sans animation : rien ne défile, les boutons suffisent", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(choice(page, /pause/)).toBeHidden();
+    await finishTimer(page);
+    await expect(choice(page, "HYROX")).toHaveAttribute("aria-pressed", "true");
+    await choice(page, "Course").click();
+    await expect(
+      board(page).getByRole("columnheader", { name: "Allure" }),
+    ).toBeVisible();
+  });
+});

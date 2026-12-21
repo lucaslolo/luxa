@@ -51,6 +51,44 @@ test("accueil : pas de flèche sur les réseaux sociaux en mobile", async ({
   await expect(arrows.first()).toBeVisible();
 });
 
+for (const width of [320, 390, 768, 1024, 1280]) {
+  test(`accueil : les semaines types tiennent à ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await cutTexts(
+        page,
+        ".week-board td, .week-board td strong, .week-board th, .week-board button, .week-board-controls",
+      ),
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
+// Le rendu des polices varie d'un système à l'autre (GitHub : texte plus large).
+test("accueil : les boutons des semaines types passent à la ligne si le texte est plus large", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({
+    content: ".week-board-controls button { letter-spacing: 0.8px; }",
+  });
+  expect(
+    await cutTexts(page, ".week-board button, .week-board-controls"),
+  ).toEqual([]);
+});
+
 test("Mentalité : le titre tient à 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/mentalite.html");

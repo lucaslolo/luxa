@@ -237,6 +237,7 @@ tests/                  tests Playwright de bout en bout
 ### CSS
 
 - Une seule feuille : `css/style.css`. Polices Google Fonts (Barlow Condensed, DM Sans).
+- Accueil visiteur, semaines types (`[data-week-board]`, `js/week-board.js`, IIFE sans globale) : quatre tableaux superposés, un seul visible (`is-active`) ; la barre CSS de 7 secondes sous le programme affiché sert d'horloge (`animationend`). En pause au survol, hors de l'écran et après un choix du visiteur ; aucun défilement avec `prefers-reduced-motion`. Les séances viennent de vraies semaines générées par les programmes : les mettre à jour si un programme change.
 - Pas de transition entre les pages (`@view-transition`) : elle fait planter WebKit (11 navigations sur 50 vers la même page, 0 sur 96 sans elle).
 - Les animations d'apparition (`[data-reveal]`) sont désactivées si `prefers-reduced-motion` est actif.
 - Pas de préprocesseur. On ne crée pas de nouvelle feuille sans raison forte.

@@ -9886,13 +9886,161 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   background: var(--run);
 }
 
-.week-board .is-hard .is-gym {
+.week-board .is-hard .is-gym:not(.is-easy) {
   background: var(--gym);
 }
 
 .week-board .is-hard td:not(.is-easy),
 .week-board .is-hard td:not(.is-easy) strong {
   color: #0d0f11;
+}
+
+/* Semaines types : quatre tableaux superposés, un seul visible. Ils gardent tous
+   leur place : la page ne bouge pas quand le programme change. */
+.week-board-weeks {
+  display: grid;
+}
+
+.week-board-weeks table {
+  grid-area: 1 / 1;
+  align-self: start;
+  visibility: hidden;
+}
+
+.week-board-weeks table.is-active {
+  visibility: visible;
+}
+
+.week-board caption {
+  padding: 8px 6px 0;
+  caption-side: bottom;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.week-board-controls {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.week-board-controls[hidden] {
+  display: none;
+}
+
+.week-board-controls button {
+  position: relative;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-soft);
+  font: 700 18px / 1 var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.week-board-controls button:hover,
+.week-board-controls button[aria-pressed="true"] {
+  color: var(--white);
+}
+
+.week-board-controls button[aria-pressed="true"] {
+  background: var(--panel-high);
+}
+
+.week-board-controls button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--lime);
+  transform-origin: left;
+}
+
+.week-board-controls .week-board-pause {
+  display: none;
+  flex: 0 0 44px;
+  margin-left: auto;
+  padding: 0;
+}
+
+.week-board-pause span {
+  display: block;
+  width: 12px;
+  height: 14px;
+  margin: auto;
+  border: solid currentcolor;
+  border-width: 0 4px;
+}
+
+.is-paused .week-board-pause span {
+  border-color: transparent transparent transparent currentcolor;
+  border-width: 7px 0 7px 12px;
+  width: 0;
+  height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .week-board-controls .week-board-pause {
+    display: block;
+  }
+
+  /* 7 secondes par programme : js/week-board.js attend la fin de cette barre. */
+  .week-board-controls button[aria-pressed="true"]::after {
+    animation: week-board-timer 7s linear both;
+  }
+
+  .week-board.is-paused button::after,
+  .week-board.is-offscreen button::after,
+  .week-board:has(.week-board-weeks:hover) button::after {
+    animation-play-state: paused;
+  }
+
+  .week-board.is-paused .week-board-controls button::after {
+    animation: none;
+  }
+
+  .week-board-weeks .is-active tbody tr {
+    animation: week-board-row 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .week-board-weeks .is-active tbody tr:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .week-board-weeks .is-active tbody tr:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .week-board-weeks .is-active tbody tr:nth-child(4) {
+    animation-delay: 135ms;
+  }
+
+  .week-board-weeks .is-active tbody tr:nth-child(5) {
+    animation-delay: 180ms;
+  }
+
+  .week-board-weeks .is-active tbody tr:nth-child(6) {
+    animation-delay: 225ms;
+  }
+}
+
+@keyframes week-board-timer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes week-board-row {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
 .hero-records {
@@ -9935,6 +10083,18 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 
   .week-board table {
     border-spacing: 4px;
+  }
+
+  /* À la ligne si une police plus large ne laisse pas assez de place. */
+  .week-board-controls {
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .week-board-controls button {
+    flex: 1 1 auto;
+    padding: 0 5px;
+    font-size: 16px;
   }
 
   .week-board tr > :first-child {

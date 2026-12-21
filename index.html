@@ -175,21 +175,73 @@
             >
           </div>
         </div>
-        <figure class="week-board" aria-labelledby="week-board-title">
-          <figcaption id="week-board-title">Une semaine type du programme HYROX</figcaption>
-          <table>
-            <thead>
-              <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Matin, course</th><th scope="col">Soir, salle</th></tr>
-            </thead>
-            <tbody>
-              <tr class="is-hard"><th scope="row">Lun</th><td class="is-run"><strong>VMA</strong> 5 × 1000 m</td><td class="is-gym"><strong>Force jambes</strong> Squat et traîneaux</td></tr>
-              <tr><th scope="row">Mar</th><td class="is-run"><strong>Footing</strong> 40 min faciles</td><td class="is-gym"><strong>Moteur</strong> Ergos et haut du corps</td></tr>
-              <tr class="is-hard"><th scope="row">Mer</th><td class="is-run is-easy"><strong>Footing</strong> 30 min faciles</td><td class="is-gym"><strong>Chaîne postérieure</strong> Soulevé de terre</td></tr>
-              <tr><th scope="row">Jeu</th><td class="is-run"><strong>Footing</strong> 35 min faciles</td><td class="is-gym"><strong>Lacunes</strong> Tes stations faibles</td></tr>
-              <tr class="is-hard"><th scope="row">Ven</th><td class="is-run is-easy"><strong>Activation</strong> 25 min</td><td class="is-gym"><strong>Tours hybrides</strong> 1 km + station</td></tr>
-              <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 10 facile</td><td class="is-rest"><strong>Mobilité</strong> 30 min</td></tr>
-            </tbody>
-          </table>
+        <figure class="week-board" data-week-board aria-labelledby="week-board-title">
+          <figcaption id="week-board-title">Une semaine type, programme par programme</figcaption>
+          <div class="week-board-controls" role="group" aria-label="Choisir un programme" data-week-controls hidden>
+            <button type="button" data-week-show="hyrox" aria-pressed="true">HYROX</button>
+            <button type="button" data-week-show="course" aria-pressed="false">Course</button>
+            <button type="button" data-week-show="force" aria-pressed="false">Force SBD</button>
+            <button type="button" data-week-show="musculation" aria-pressed="false">Musculation</button>
+            <button type="button" class="week-board-pause" data-week-pause aria-label="Mettre en pause le défilement des semaines"><span aria-hidden="true"></span></button>
+          </div>
+          <div class="week-board-weeks">
+            <table class="is-active" data-week="hyrox">
+              <caption>HYROX : exemple à deux séances par jour</caption>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Matin, course</th><th scope="col">Soir, salle</th></tr>
+              </thead>
+              <tbody>
+                <tr class="is-hard"><th scope="row">Lun</th><td class="is-run"><strong>VMA</strong> 5 × 1000 m</td><td class="is-gym"><strong>Force jambes</strong> Squat et traîneaux</td></tr>
+                <tr><th scope="row">Mar</th><td class="is-run"><strong>Footing</strong> 40 min faciles</td><td class="is-gym"><strong>Moteur</strong> Ergos et haut du corps</td></tr>
+                <tr class="is-hard"><th scope="row">Mer</th><td class="is-run is-easy"><strong>Footing</strong> 30 min faciles</td><td class="is-gym"><strong>Chaîne postérieure</strong> Soulevé de terre</td></tr>
+                <tr><th scope="row">Jeu</th><td class="is-run"><strong>Footing</strong> 35 min faciles</td><td class="is-gym"><strong>Lacunes</strong> Tes stations faibles</td></tr>
+                <tr class="is-hard"><th scope="row">Ven</th><td class="is-run is-easy"><strong>Activation</strong> 25 min</td><td class="is-gym"><strong>Tours hybrides</strong> 1 km + station</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 10 facile</td><td class="is-rest"><strong>Mobilité</strong> 30 min</td></tr>
+              </tbody>
+            </table>
+            <table data-week="course">
+              <caption>Course à pied : exemple pour un 10 km en 47 min, 5 séances</caption>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Allure</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Lun</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
+                <tr class="is-hard"><th scope="row">Mar</th><td class="is-run"><strong>Intervalles</strong> 40 min, 7 km</td><td class="is-run is-easy"><strong>4:25/km</strong> Sur les blocs rapides</td></tr>
+                <tr><th scope="row">Mer</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Récupération</td></tr>
+                <tr><th scope="row">Jeu</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
+                <tr><th scope="row">Ven</th><td class="is-run"><strong>Footing</strong> 42 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 25, 14 km</td><td class="is-run"><strong>6:04/km</strong> Endurance</td></tr>
+              </tbody>
+            </table>
+            <table data-week="force">
+              <caption>Force SBD : exemple à 4 séances, en % de ton maximum</caption>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Barre principale</th><th scope="col">Ensuite</th></tr>
+              </thead>
+              <tbody>
+                <tr class="is-hard"><th scope="row">Lun</th><td class="is-gym"><strong>Squat lourd</strong> 4 × 4 à 77,5 %</td><td class="is-gym is-easy"><strong>Développé couché</strong> 4 × 6 à 67,5 %</td></tr>
+                <tr class="is-hard"><th scope="row">Mar</th><td class="is-gym"><strong>Soulevé lourd</strong> 4 × 4 à 77,5 %</td><td class="is-gym is-easy"><strong>Développé technique</strong> 3 × 4 avec pause</td></tr>
+                <tr><th scope="row">Mer</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
+                <tr class="is-hard"><th scope="row">Jeu</th><td class="is-gym"><strong>Développé lourd</strong> 4 × 4 à 77,5 %</td><td class="is-gym is-easy"><strong>Squat technique</strong> 3 × 4 avec pause</td></tr>
+                <tr><th scope="row">Ven</th><td class="is-gym"><strong>Soulevé volume</strong> 4 × 6 à 67,5 %</td><td class="is-gym"><strong>Squat, développé</strong> 4 × 6 à 67,5 %</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
+              </tbody>
+            </table>
+            <table data-week="musculation">
+              <caption>Musculation : exemple à 5 séances d'une heure</caption>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Exercices clés</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Lun</th><td class="is-gym"><strong>Haut du corps</strong> 3 × 8</td><td class="is-gym"><strong>Développé couché</strong> Rowing, tractions</td></tr>
+                <tr><th scope="row">Mar</th><td class="is-gym"><strong>Bas du corps</strong> 3 × 8</td><td class="is-gym"><strong>Squat</strong> Soulevé de terre, fentes</td></tr>
+                <tr><th scope="row">Mer</th><td class="is-gym"><strong>Poussée</strong> 3 × 8</td><td class="is-gym"><strong>Développé haltères</strong> Épaules, triceps</td></tr>
+                <tr><th scope="row">Jeu</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
+                <tr><th scope="row">Ven</th><td class="is-gym"><strong>Tirage</strong> 3 × 8</td><td class="is-gym"><strong>Tirage vertical</strong> Rowing, biceps</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-gym"><strong>Jambes</strong> 3 × 8</td><td class="is-gym"><strong>Soulevé roumain</strong> Goblet squat, mollets</td></tr>
+              </tbody>
+            </table>
+          </div>
         </figure>
         <ul class="hero-records" aria-label="Repères de mon parcours sportif">
           <li class="stamp-strength">
@@ -895,6 +947,7 @@
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/rank-levelup.js"></script>
+    <script src="js/week-board.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-rhythm.js"></script>
