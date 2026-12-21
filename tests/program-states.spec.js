@@ -1,4 +1,5 @@
 import {
+  validateMusculation,
   test,
   expect,
   seedStorage,
@@ -89,7 +90,7 @@ test.describe("fin d'un programme", () => {
     page,
   }) => {
     await page.goto("/physique.html");
-    await page.getByRole("button", { name: /Valider mon programme/ }).click();
+    await validateMusculation(page);
     const finish = page.getByRole("button", {
       name: "J'ai terminé ce programme",
     });
@@ -117,7 +118,7 @@ test.describe("fin d'un programme", () => {
     page,
   }) => {
     await page.goto("/physique.html");
-    await page.getByRole("button", { name: /Valider mon programme/ }).click();
+    await validateMusculation(page);
     await page.getByRole("button", { name: "Abandonner le programme" }).click();
     await page.getByRole("button", { name: "Oui, abandonner" }).click();
     await expect(page.getByText(/^Programme abandonné\./)).toBeVisible();
@@ -130,7 +131,7 @@ test.describe("fin d'un programme", () => {
     page,
   }) => {
     await page.goto("/physique.html");
-    await page.getByRole("button", { name: /Valider mon programme/ }).click();
+    await validateMusculation(page);
     await page.evaluate(() =>
       window.LuxaTrainingLog.activate("nutrition", { mode: "maintien" }),
     );
