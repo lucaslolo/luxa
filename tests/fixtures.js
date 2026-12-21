@@ -505,6 +505,14 @@ export async function durationOf(scope, name) {
     : `${minutes}:${pad(seconds)}`;
 }
 
+/** Se déconnecte par le menu du compte, dans l'en-tête de toutes les pages. */
+export async function signOut(page) {
+  const button = page.getByRole("button", { name: "Se déconnecter" });
+  if (!(await button.isVisible()))
+    await page.locator("[data-account-link]").click();
+  await button.click();
+}
+
 /**
  * Remplit le questionnaire du programme Hybride (hybride.html) et le valide :
  * course HYROX dans `days` jours, temps et chrono visés choisis dans les

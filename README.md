@@ -1,47 +1,77 @@
-# LUXA FIT — Refonte 2027 (maquette de l’interface)
+# LUXA FIT
 
-Première base visuelle responsive construite autour du cahier des charges : trois piliers (Nutrition, Entraînement, Mentalité), récit personnel, préparation HYROX et espace formations.
+Site personnel de coaching sportif, en français : musculation, force (SBD), course à pied et HYROX, avec nutrition et mentalité.
 
-## Lancer le prototype
+- **En ligne** : <https://luxa.lucaslolo1312.workers.dev> (Cloudflare Workers).
+- **Visiteur** : le parcours et les records de l'auteur, et la semaine type de chaque programme.
+- **Membre connecté** : son profil, ses records, ses objectifs datés, des programmes qui s'adaptent à ses séances, son historique. Les données sont synchronisées avec Supabase.
 
-Ouvrir `index.html` dans un navigateur. Aucun serveur ni package n'est nécessaire pour consulter la maquette.
+Le site est entièrement statique : ni framework, ni étape de construction.
 
-Pour développer (Node.js requis) :
+## Où trouver quoi
+
+| Document                                                                           | Contenu                                                                  |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes         |
+| [`CLAUDE.md`](CLAUDE.md)                                                           | règles de travail, architecture, données, sécurité, tests                |
+| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente     |
+| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                    |
+| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction |
+
+## Lancer le site en local
+
+Node.js est nécessaire.
 
 ```sh
 npm install           # outils de développement uniquement
 npm run serve         # http://localhost:4173
-npm run check         # ESLint + Prettier + tests unitaires + tests Playwright
-npm run test:unit     # tests unitaires des calculs seuls (node:test, quelques secondes)
+npm run lint          # ESLint
+npm run format:check  # Prettier
+npm run test:unit     # calculs seuls (node:test, quelques secondes)
+npx playwright test --project=chromium --workers=2   # un navigateur
 ```
 
-Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`.
+Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` et `mobile-safari`. `npm run check` lance tout en même temps et peut saturer la mémoire de la machine. Les tests n'atteignent jamais la vraie base.
 
-## Fichiers
+## Pages
 
-- `index.html` : structure et sections de la page d'accueil
-- `physique.html` : construire du muscle (principes en texte, sans chiffres de poids)
-- `nutrition.html` : approche personnelle de la nutrition pour un visiteur ; pour un membre, le programme Nutrition (cible du jour, menu de 4 repas, pesées)
-- `js/nutrition-data.js`, `nutrition-science.js`, `meal-library.js`, `nutrition-preferences.js`, `nutrition-program.js` : données, calculs, plats, préférences du Dashboard et page du programme Nutrition
-- `assets/plats/` : photos des plats (une par plat, voir « Photos des plats »)
-- `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation pour un visiteur ; pour un membre, « Bientôt disponible » (un programme Mentalité déjà validé reste affiché : 6 semaines, un thème par semaine)
-- `programmes.html` : « Mes programmes » du membre, par pilier (programme en cours ou catégories à choisir)
-- `historique.html` : programmes terminés et abandonnés du membre
-- `js/member-programs.js` : rendu de ces deux pages
-- `js/mindset-data.js`, `mindset-program.js` : contenu (leçons, actions, vidéos) et page du programme Mentalité
-- `hybride.html` : ancienne adresse du programme Hybride, redirige vers `hyrox.html?formule=2`
-- `force.html` et `course.html` : parcours détaillés en force et en course
-- `training.html` : pour un visiteur, le hub Physique, Force SBD, Course et HYROX, avec des générateurs adaptés aux repères et un détail semaine par semaine
-- `dashboard.html` : saisie des performances (chacune est facultative ; chaque programme indique celles dont il a besoin), suivi des rangs et des progressions
-- `css/style.css` : identité visuelle sombre / lime et responsive
-- `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil
-- `js/member-home.js` : accueil d'un membre connecté (objectif daté, rangs, programmes en cours et accès à la prochaine séance)
-- `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
-- `assets/luxa-logo.png` : logo transmis, seule source du logo ; `luxa-logo-chrome.webp` (écran de chargement), `luxa-logo-chrome-sm.webp` (en-tête et pied de page), `og-image.jpg` et les icônes en sont tirés
-- `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
-- `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` : page d'erreur, installation mobile et référencement
-- `wrangler.jsonc`, `.assetsignore`, `_headers` : hébergement Cloudflare Workers (fichiers publiés, page 404, en-têtes de sécurité et cache)
-- `assets/founder-training.jpeg` : photo de sport transmise
+| Page                                        | Visiteur                                                               | Membre                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `index.html`                                | récit, programmes et semaines types qui défilent toutes les 7 secondes | son programme, sa prochaine séance, son objectif, ses rangs                                        |
+| `training.html`                             | présentation des programmes d'entraînement                             | les quatre programmes                                                                              |
+| `physique.html` (Musculation), `force.html` | parcours de l'auteur                                                   | le programme, ses séances et leur validation                                                       |
+| `course.html`, `hyrox.html`                 | parcours de l'auteur                                                   | de même ; HYROX propose 1 ou 2 séances par jour, l'analyse des temps et la progression par station |
+| `nutrition.html`                            | approche personnelle                                                   | cible du jour, menu de 4 repas, pesées                                                             |
+| `mentalite.html`                            | repères personnels                                                     | « Bientôt disponible » (un programme déjà validé reste affiché)                                    |
+| `programmes.html`                           | vitrine                                                                | « Mes programmes » : en cours, ou à choisir ; bouton « Abandonner »                                |
+| `dashboard.html`                            | vitrine                                                                | profil, records, objectifs, alimentation, temps HYROX, indicateurs physiologiques, courbes         |
+| `historique.html`                           | vitrine                                                                | courbes, records, stations HYROX, programmes passés et leur bilan                                  |
+| `compte.html`                               | connexion et inscription                                               | identité, synchronisation, effacement des données                                                  |
+| `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html` | de même                                                                                            |
+
+L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre « Mon compte » et « Se déconnecter ».
+
+## Scripts (`js/`)
+
+Le détail des modules et de leur ordre de chargement est dans `CLAUDE.md`.
+
+- **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
+- **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan).
+- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
+- **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
+- **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
+- **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `supabase-config.js`.
+- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
+
+## Autres fichiers
+
+- `css/style.css` : la seule feuille de style (sombre et lime ; course en bleu, salle en lime).
+- `assets/luxa-logo.png` : seule source du logo ; `luxa-logo-chrome.webp`, `luxa-logo-chrome-sm.webp`, `og-image.jpg` et les icônes en sont tirés.
+- `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
+- `supabase/migrations/` : schéma de la base.
+- `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
+
+**Vocabulaire** : dans ce document, « Physique » désigne le programme affiché « Musculation », « SBD » le programme Force, et « Hybride » la formule HYROX à 2 séances par jour. Avec Course et HYROX (1 séance par jour), cela fait cinq programmes d'entraînement sur quatre pages.
 
 ## Comment les programmes sont construits
 
@@ -361,7 +391,7 @@ Deux univers : le visiteur découvre celui de l'auteur (récit, records, pages E
 Pour activer les comptes :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés). Exécuter ensuite `supabase/migrations/20261207000000_goals_training_log.sql` : il crée `training_goals` et `training_log`, pour synchroniser les objectifs et les séances validées (sans lui, ils restent sur l'appareil). Puis `supabase/migrations/20261207010000_half_marathon_marathon.sql` : il ajoute les records semi-marathon et marathon (facultatifs) aux performances et à leur historique. Enfin `supabase/migrations/20261209000000_nutrition.sql` : il crée la table `nutrition` (allergies, régime, pesées, plats changés) ; sans lui, la nutrition reste sur l'appareil et le reste continue de se synchroniser. Exécuter aussi `supabase/migrations/20261212000000_goal_performance.sql` (objectif « Augmenter mes performances ») et `supabase/migrations/20261213000000_optional_performances.sql` (performances facultatives une par une : sans lui, des performances incomplètes restent sur l'appareil), puis `supabase/migrations/20261213010000_run_test.sql` (test de 12 minutes : sans lui, son résultat reste sur l'appareil).
+2. Dans **SQL Editor**, exécuter les fichiers de `supabase/migrations/` **dans l'ordre de leur date**. Ils créent les tables `profiles`, `performances`, `performance_history`, `hyrox_race_data`, `training_goals`, `training_log` et `nutrition` ; chaque utilisateur n'accède qu'à ses propres lignes (RLS). S'il en manque un, les données concernées restent sur l'appareil et le site le signale. Deux protections contre les anciens onglets s'ajoutent ensuite : `docs/superpowers/specs/2026-12-14-historique-sportif/` (format du journal) et `docs/superpowers/specs/2026-12-16-sessions-anciennes/` (version du site). **En production, tout est déjà en place** (vérifié le 21 décembre 2026).
 3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
    - mettre `https://luxa.lucaslolo1312.workers.dev` en _Site URL_ ;
@@ -374,10 +404,11 @@ Fonctionnement :
 - Ensuite, chaque modification est synchronisée automatiquement. Deux appareils utilisés en même temps ne s'écrasent plus : séances, programmes, objectifs, pesées et allergies sont réunis (une séance annulée reste annulée) ; pour le profil, les performances et les temps HYROX, la dernière modification gagne (d'après l'heure de l'appareil).
 - **Envoi conditionnel** : l'appareil ne remplace une ligne du compte que si elle n'a pas changé depuis qu'il l'a lue (même membre, même `updated_at`). Si un autre appareil a écrit entre-temps, rien n'est écrasé : l'appareil relit le compte, refait la fusion (ou le départage), puis renvoie, 3 fois au plus. Après trois échecs, ses modifications restent sur l'appareil, signalées « à envoyer », et repartent à la synchronisation suivante.
 - **Données effacées depuis un autre appareil** (« Effacer mes données en ligne ») : un appareil qui les avait déjà synchronisées ne les renvoie jamais. Il garde sa copie et le signale sur la page Compte ; seule une déconnexion confirmée l'efface. Le site ne distingue pas un effacement volontaire d'une perte côté serveur : toute disparition est traitée comme volontaire.
-- Limites : la protection repose sur le déclencheur `set_updated_at` (heure du serveur, à la microseconde) et sur le verrouillage de ligne de PostgreSQL ; elle n'a été vérifiée qu'avec le faux Supabase des tests, pas contre une vraie instance. Un appareil resté sur une version antérieure du site écrit encore sans condition : recharger le site sur tous les appareils après une mise en ligne.
-- **Nouvelle version du site** : un onglet resté ouvert compare sa version (`APP_VERSION` dans `js/account.js`) à `/version.json` et affiche « Une nouvelle version de LUXA FIT est disponible… » avec un bouton « Actualiser ». Rien n'est rechargé sans le membre ; avant d'actualiser, le site envoie ce qui attend et dit honnêtement ce qui n'est pas encore dans le compte ou qu'une séance est en cours. Aucune déconnexion, aucune donnée effacée. **À chaque mise en ligne, augmenter le numéro dans `js/account.js` et `version.json`.** Une protection côté base (refus des écritures d'une version trop ancienne) est préparée mais pas installée : `docs/superpowers/specs/2026-12-16-sessions-anciennes/`.
+- Limites : la protection repose sur le déclencheur `set_updated_at` (heure du serveur, à la microseconde) et sur le verrouillage de ligne de PostgreSQL ; elle n'a été vérifiée qu'avec le faux Supabase des tests, pas contre une vraie instance. Une version du site antérieure à cette règle écrirait sans condition : la base refuse maintenant ses écritures (« Nouvelle version du site », ci-dessous).
+- **Nouvelle version du site** : un onglet resté ouvert compare sa version (`APP_VERSION` dans `js/account.js`) à `/version.json` et affiche « Une nouvelle version de LUXA FIT est disponible… » avec un bouton « Actualiser ». Rien n'est rechargé sans le membre ; avant d'actualiser, le site envoie ce qui attend et dit honnêtement ce qui n'est pas encore dans le compte ou qu'une séance est en cours. Aucune déconnexion, aucune donnée effacée. **À chaque mise en ligne, augmenter le numéro dans `js/account.js` et `version.json`.** Côté base, une protection refuse les écritures d'une version trop ancienne ; elle est installée depuis le 20 décembre 2026 (`docs/superpowers/specs/2026-12-16-sessions-anciennes/`).
 - Ce qui n'a pas pu être envoyé est nommé sur la page Compte (« Synchronisation incomplète »), puis renvoyé au retour du réseau.
 - Chaque changement de record est historisé côté serveur.
+- « Se déconnecter » se trouve dans l'en-tête de toutes les pages : toucher son nom ouvre un petit menu (« Mon compte », « Se déconnecter »).
 - À la déconnexion, les modifications en attente sont envoyées, puis toutes les données d'entraînement sont effacées de l'appareil ; elles reviennent à la connexion suivante. Si l'envoi échoue, une confirmation est demandée. Si la session expire toute seule, seul ce qui n'a pas été envoyé reste sur l'appareil, pour le même compte.
 
 Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
@@ -386,6 +417,9 @@ Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne s
 
 Le site est publié sur `https://luxa.lucaslolo1312.workers.dev`. Seuls les fichiers autorisés dans `.assetsignore` sont mis en ligne. Pour vérifier en local avec le runtime Cloudflare : `npx wrangler dev`.
 
-## À valider avant publication
+Chaque fusion dans `main` met le site en ligne en une à deux minutes. Avant chaque mise en ligne, augmenter ensemble le numéro de `js/account.js` (`APP_VERSION`) et de `version.json`.
 
-Les paiements, vidéos privées et la gestion des formations ne sont pas encore connectés. Les indicateurs affichés sont des objectifs éditoriaux et doivent être validés avant publication.
+## Pas encore disponible
+
+- Paiements, vidéos privées et formations.
+- Mentions légales, page de confidentialité et suppression complète du compte : prêtes, en attente d'informations du propriétaire (`docs/suivi-projet.md`).

@@ -1,6 +1,6 @@
 # Protection côté base contre les anciennes versions du site
 
-**État : préparé et testé sur PostgreSQL local (PGlite). Non installé en production.**
+**État : installé et vérifié en production le 20 décembre 2026 (13:00:35 UTC).** Testé avant cela sur PostgreSQL local (PGlite). Le reste de ce document date de la préparation.
 
 ## Problème
 
@@ -55,6 +55,6 @@ node test-protection-version.mjs <dossier temporaire>
 ## Limites
 
 - **L'en-tête est fourni par le navigateur, donc falsifiable.** Un membre ne peut de toute façon écrire que ses propres lignes (RLS). C'est une protection contre un ancien code, pas contre un attaquant.
-- **Jamais testé contre une vraie instance Supabase.** PGlite reproduit PostgreSQL, pas PostgREST : le passage de l'en-tête jusqu'à `request.headers` vient de la documentation de PostgREST (en-têtes en JSON, noms en minuscules). `test-protection-console.js` le vérifie en production, juste après l'installation, sans rien écrire. Le navigateur est autorisé à l'envoyer : vérifié sur le serveur de production par une requête préalable `OPTIONS`, sans données.
+- **Tests automatiques sur PGlite seulement.** La production n'a été contrôlée qu'à l'installation (vérification stricte et test console). PGlite reproduit PostgreSQL, pas PostgREST : le passage de l'en-tête jusqu'à `request.headers` vient de la documentation de PostgREST (en-têtes en JSON, noms en minuscules). `test-protection-console.js` le vérifie en production, juste après l'installation, sans rien écrire. Le navigateur est autorisé à l'envoyer : vérifié sur le serveur de production par une requête préalable `OPTIONS`, sans données.
 - **Relever la version minimale** demande une nouvelle migration (`create or replace function`). À réserver aux changements qui rendent une ancienne version dangereuse.
 - **Une session du lot S** (sans en-tête) sera refusée elle aussi après l'installation. Ses données restent sur l'appareil jusqu'au rechargement. Le lot S n'a pas de bandeau : il affiche seulement l'erreur sur la page Compte.

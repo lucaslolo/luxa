@@ -1,5 +1,9 @@
 # Installer `require_current_client` : procédure pas à pas
 
+> **Déjà fait** : installé et vérifié en production le 20 décembre 2026 (13:00:35 UTC). **Ne pas relancer l'installation.**
+> Cette procédure reste utile pour le retour arrière (section 7) ou une nouvelle base. Les états décrits
+> ci-dessous (« le déclencheur n'est pas installé »…) sont ceux d'avant l'installation.
+
 À suivre par le propriétaire, dans le SQL Editor de Supabase. Rien n'est automatisé, et aucun outil
 du dépôt n'exécute ce SQL. Contexte et limites : [`protection-version-site.md`](protection-version-site.md).
 

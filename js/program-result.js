@@ -572,7 +572,10 @@
     container.prepend(box);
     if (focusAfter) {
       focusAfter = false;
-      window.requestAnimationFrame(() => container.querySelector("[data-program-result] h3")?.focus());
+      window.requestAnimationFrame(() => {
+        // Le membre a déjà touché un champ : ne pas lui retirer le curseur.
+        if (!document.activeElement?.closest("[data-program-result] form")) container.querySelector("[data-program-result] h3")?.focus();
+      });
     }
   }
 

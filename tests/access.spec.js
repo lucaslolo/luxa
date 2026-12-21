@@ -5,6 +5,7 @@ import {
   inDays,
   SAMPLE_PROFILE,
   durationOf,
+  signOut,
 } from "./fixtures.js";
 
 // Clés effacées de l'appareil à la déconnexion (voir js/account.js).
@@ -227,7 +228,7 @@ test.describe("Espace membre : connecté", () => {
       },
     });
     await page.goto("/compte.html");
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await signOut(page);
     await expect(
       page.locator('[data-account-view="signed-out"]'),
     ).toBeVisible();

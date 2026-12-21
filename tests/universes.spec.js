@@ -1,4 +1,4 @@
-import { test, expect, seedStorage, PAGES } from "./fixtures.js";
+import { test, expect, seedStorage, signOut, PAGES } from "./fixtures.js";
 
 // Deux univers : le visiteur découvre celui de l'auteur ([data-visitor-only]),
 // le membre ne voit que le sien ([data-requires-account]).
@@ -214,10 +214,40 @@ test.describe("Univers membre", () => {
     await expect(brand.getByText(/de débutant à athlète hybride/)).toBeHidden();
   });
 
+  test("menu du compte : sur toutes les pages, au clavier, sans déborder", async ({
+    page,
+  }) => {
+    await page.goto("/programmes.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const account = page.locator("[data-account-link]");
+    const leave = page.getByRole("button", { name: "Se déconnecter" });
+    await expect(leave).toBeHidden();
+    await account.click();
+    await expect(account).toHaveAttribute("aria-expanded", "true");
+    await expect(leave).toBeVisible();
+    const box = await page.locator(".account-menu").boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await page.keyboard.press("Escape");
+    await expect(leave).toBeHidden();
+    await expect(account).toBeFocused();
+
+    await account.click();
+    await page
+      .locator(".account-menu")
+      .getByRole("link", { name: "Mon compte" })
+      .click();
+    await expect(page).toHaveURL(/compte/);
+    // Le bouton n'est plus dans la page.
+    await expect(
+      page.locator("main").getByRole("button", { name: "Se déconnecter" }),
+    ).toHaveCount(0);
+  });
+
   test("déconnexion : l'univers de l'auteur revient", async ({ page }) => {
     await page.goto("/compte.html");
     await expect(page.locator(MEMBER)).toBeAttached();
-    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await signOut(page);
     await expect(
       page.locator('[data-account-view="signed-out"]'),
     ).toBeVisible();
