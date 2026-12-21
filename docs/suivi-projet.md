@@ -76,7 +76,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : une nette progression du design.
 - **Fait** : couleurs accordées au logo chromé, une couleur par discipline (course bleue, salle lime) ; semaine type sur l'accueil visiteur ; pictogramme de semaine sur les cartes et les pages programmes ; vue cliquable de la semaine dans les programmes ; matin et soir côte à côte sur ordinateur ; prochaine séance sur fond lime ; tableaux allégés ; sur mobile, plus de vide sous une séance courte ni de libellé coupé.
-- **Bugs corrigés au passage** : titres et réseaux coupés selon la largeur, identifiants en double au Dashboard, vitrine de « Mes programmes » inaccessible au clavier sur mobile.
+- **Bugs corrigés au passage** : titres et réseaux coupés selon la largeur, identifiants en double au Dashboard, vitrine de « Mes programmes » inaccessible au clavier sur mobile ; plantage de WebKit causé par la transition entre pages, supprimée.
 - **Inchangé** : textes du récit, menus, données, calculs et séances.
 - **Version du site** : 3 (`APP_VERSION` et `version.json`).
 
