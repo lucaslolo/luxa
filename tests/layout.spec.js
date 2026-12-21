@@ -51,6 +51,29 @@ test("accueil : pas de flèche sur les réseaux sociaux en mobile", async ({
   await expect(arrows.first()).toBeVisible();
 });
 
+for (const width of [320, 390, 768, 1024, 1280]) {
+  test(`accueil : les semaines types tiennent à ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await cutTexts(
+        page,
+        ".week-board td, .week-board td strong, .week-board th, .week-board button, .week-board-controls",
+      ),
+    ).toEqual([]);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
 test("Mentalité : le titre tient à 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/mentalite.html");
