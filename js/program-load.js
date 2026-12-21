@@ -414,7 +414,7 @@
     const both = ["running", "hyrox"].every((key) => items.some(({ program }) => program === key));
     if (both) {
       const line = el("p", "", "Course et HYROX se recoupent : un seul programme peut préparer les deux. ");
-      line.append(link("Voir le programme Hybride", "hybride.html#programme"));
+      line.append(link("Voir la formule HYROX à 2 séances par jour", "hyrox.html?formule=2#programme"));
       nodes.push(line);
     }
     return nodes;
@@ -447,7 +447,7 @@
 
   function duplicateNode(duplicates) {
     const names = enumerate(duplicates.map((program) => NAMES[program]));
-    const line = el("p", "", `Hybride contient déjà ta course et ton HYROX : ${names} ${duplicates.length > 1 ? "ne sont pas comptés" : "n'est pas compté"} en plus. Garde l'un ou l'autre, tes séances validées restent dans ton historique. `);
+    const line = el("p", "", `Ton programme HYROX à 2 séances par jour contient déjà la course et les stations : ${names} ${duplicates.length > 1 ? "ne sont pas comptés" : "n'est pas compté"} en plus. Garde l'un ou l'autre, tes séances validées restent dans ton historique. `);
     duplicates.forEach((program) => line.append(link(`Ouvrir ${NAMES[program]}`, `${PAGES[program]}#programme`), " "));
     return line;
   }

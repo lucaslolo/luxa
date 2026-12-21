@@ -391,7 +391,7 @@ test.describe("Mode séance", () => {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-performance-v1": PERFORMANCE,
     });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { rank: "chad" });
     // Séance qui contient des tours « 1 km + station ».
     const slot = page

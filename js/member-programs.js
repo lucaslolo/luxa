@@ -29,7 +29,7 @@
     sbd: { name: "Force (SBD)", page: "force.html" },
     running: { name: "Course à pied", page: "course.html" },
     hyrox: { name: "HYROX", page: "hyrox.html" },
-    hybrid: { name: "HYROX", page: "hybride.html" },
+    hybrid: { name: "HYROX", page: "hyrox.html?formule=2" },
     nutrition: { name: "Nutrition", page: "nutrition.html" },
     mentalite: { name: "Mentalité", page: "mentalite.html" },
   };
@@ -45,8 +45,7 @@
       { name: "Musculation", text: "Hypertrophie et force : des séances construites pour toi.", page: "physique.html" },
       { name: "Force (SBD)", text: "Squat, développé couché, soulevé de terre, jusqu'à ta date.", page: "force.html" },
       { name: "Course à pied", text: "Du 5 km au marathon, à partir de tes chronos.", page: "course.html" },
-      { name: "HYROX", text: "1 séance par jour : stations et course.", page: "hyrox.html" },
-      { name: "HYROX", text: "2 séances par jour : course le matin, salle le soir.", page: "hybride.html" },
+      { name: "HYROX", text: "Course, force et stations, à 1 ou 2 séances par jour.", page: "hyrox.html" },
     ],
     nutrition: [
       { name: "Sèche", text: "Perdre du gras en gardant ta force.", page: "nutrition.html" },

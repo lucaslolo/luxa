@@ -690,7 +690,7 @@
     tableWrap.className = "sbd-table-wrap";
     const table = document.createElement("table");
     table.className = "sbd-program-table custom-program-table";
-    table.setAttribute("aria-label", `Course semaine ${week.weekNumber}, jour ${index + 1}`);
+    table.setAttribute("aria-label", `Course semaine ${week.weekNumber}, jour ${Log.dayNumber(week.index, index)}`);
     const head = document.createElement("thead");
     const headerRow = document.createElement("tr");
     headings.forEach((label) => {
@@ -1002,7 +1002,7 @@
         const block = document.createElement("section");
         block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
         planned.push({ week: week.index, day: index, date: dates[index] ?? null, title: workout.type, hard: workout.role !== "easy" });
-        block.append(createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`));
+        block.append(createTextElement("h5", "", `Jour ${Log.dayNumber(week.index, index)} · ${workout.type}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
           createTextElement("p", "custom-session-warmup", workout.description),
@@ -1015,7 +1015,7 @@
               plan: cycle.plan,
               week: week.index,
               day: index,
-              title: `Course · semaine ${week.weekNumber} · jour ${index + 1}`,
+              title: `Course · semaine ${week.weekNumber} · jour ${Log.dayNumber(week.index, index)}`,
               items: [
                 {
                   key: `run-${workout.role}`,
@@ -1182,16 +1182,16 @@
         const block = createTextElement("section", `custom-session${kind === "walk" ? " is-recovery" : ""}`, "");
         planned.push({ week: weekIndex, day, date: dates[day], title: workout.type, hard: false });
         block.append(
-          createTextElement("h5", "", `Jour ${day + 1} · ${workout.type}`),
+          createTextElement("h5", "", `Jour ${Log.dayNumber(weekIndex, day)} · ${workout.type}`),
           Tracker.dateLine(dates[day], block),
           createTextElement("p", "custom-session-warmup", workout.description),
-          easyTable(`Course semaine ${weekIndex + 1}, jour ${day + 1}`, { Séance: workout.type, Contenu: workout.content, "Durée totale": `${workout.minutes} min`, Effort: "Facile" }),
+          easyTable(`Course semaine ${weekIndex + 1}, jour ${Log.dayNumber(weekIndex, day)}`, { Séance: workout.type, Contenu: workout.content, "Durée totale": `${workout.minutes} min`, Effort: "Facile" }),
           Tracker.create({
             program: "running",
             plan: cycle.plan,
             week: weekIndex,
             day,
-            title: `Course · semaine ${weekIndex + 1} · jour ${day + 1}`,
+            title: `Course · semaine ${weekIndex + 1} · jour ${Log.dayNumber(weekIndex, day)}`,
             items: [{ key: kind === "walk" ? "easy-walk" : "easy-run", label: `${workout.type} · ${workout.content}`, kind: "check", target: {} }],
           }),
         );
@@ -1239,7 +1239,7 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (Log.activeProgram("hybrid")) {
-      setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
+      setStatus("Ton programme HYROX contient déjà la course : abandonne-le d'abord.", "error");
       return;
     }
     const refused = lock.refusal();
@@ -1426,7 +1426,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "running",
     checklist: [
-      { label: "Aucun programme Hybride en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
+      { label: "Aucun programme HYROX à 2 séances par jour en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hyrox.html?formule=2#programme", action: "Abandonner ce programme" },
       {
         label: "Un chrono de course, ou le test de 12 minutes",
         done: hasRunTimes,

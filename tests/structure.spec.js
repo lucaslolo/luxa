@@ -17,7 +17,6 @@ const PAGES = [
   ["force", "Force"],
   ["course", "Course"],
   ["hyrox", "HYROX"],
-  ["hybride", "Hybride"],
 ];
 
 const visibleEyebrows = async (page) =>
@@ -98,7 +97,7 @@ test.describe("Membre : ancre visiteur", () => {
   });
 });
 
-test.describe("Récits HYROX et Hybride", () => {
+test.describe("Récit HYROX", () => {
   test.use({ supabaseMode: "fake" });
 
   test("hyrox : parcours", async ({ page }) => {
@@ -112,11 +111,12 @@ test.describe("Récits HYROX et Hybride", () => {
     }
   });
 
-  test("hybride : parcours", async ({ page }) => {
-    await page.goto("/hybride.html");
+  test("hyrox : l'histoire des deux séances par jour y est aussi", async ({
+    page,
+  }) => {
+    await page.goto("/hyrox.html");
     await expect(page.locator(VISITOR)).toBeAttached();
     const story = page.locator("#progression");
-    await expect(story).toBeVisible();
     for (const fact of ["4 ans de salle", "le matin", "le soir", "Elite 15"]) {
       await expect(story).toContainText(fact);
     }

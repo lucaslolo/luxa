@@ -22,7 +22,6 @@ const HTML_PAGES = [
   "force",
   "course",
   "hyrox",
-  "hybride",
   "nutrition",
   "mentalite",
   "dashboard",
@@ -185,8 +184,7 @@ test.describe("Mes programmes", () => {
       [/^Musculation/, "physique.html#programme"],
       [/^Force \(SBD\)/, "force.html#programme"],
       [/^Course à pied/, "course.html#programme"],
-      [/^HYROX 1 séance par jour/, "hyrox.html#programme"],
-      [/^HYROX 2 séances par jour/, "hybride.html#programme"],
+      [/^HYROX .*1 ou 2 séances par jour/, "hyrox.html#programme"],
     ]) {
       await expect(choices.getByRole("link", { name })).toHaveAttribute(
         "href",
@@ -230,7 +228,7 @@ test.describe("Mes programmes", () => {
     );
     await expect(
       card.getByRole("link", { name: /Voir mon programme/ }),
-    ).toHaveAttribute("href", "hybride.html#programme");
+    ).toHaveAttribute("href", "hyrox.html?formule=2#programme");
     // Pas de catalogue tant qu'un programme est en cours : on le clôture d'abord.
     await expect(training.getByRole("navigation")).toHaveCount(0);
     await expect(training).toContainText(

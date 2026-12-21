@@ -377,7 +377,7 @@ test.describe("Programme hybride : page", () => {
   });
 
   test("génère le plan : deux séances par jour", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const results = page.locator("#hybrid-program-results");
     await expect(results).toBeHidden();
     await validateHybrid(page, { days: 70 });
@@ -407,7 +407,7 @@ test.describe("Programme hybride : page", () => {
   test("matin et soir : blocs distincts, intensité et écart conseillé", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { rank: "chad", days: 70 });
     const days = page
       .locator("#hybrid-program-results .sbd-week-card.is-current")
@@ -435,7 +435,7 @@ test.describe("Programme hybride : page", () => {
   });
 
   test("valider la séance du soir adapte la suite", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const results = page.locator("#hybrid-program-results");
     const squatWeek2 = () =>
@@ -488,7 +488,7 @@ test.describe("Programme hybride : page", () => {
   // Valide la séance du soir du jour 1 en manquant `missed` objectifs
   // (null = tous), puis renvoie le bloc de validation.
   async function saveEvening(page, missed) {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     // Première séance de la semaine en cours avec au moins deux objectifs.
     const trackers = page
@@ -591,7 +591,7 @@ test.describe("Programme hybride : page", () => {
   });
 
   test("allures : la VMA est plus rapide que le seuil", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { rank: "chad", days: 70 });
     const days = page
       .locator("#hybrid-program-results .sbd-week-card")
@@ -619,7 +619,7 @@ test.describe("Programme hybride : page", () => {
   test("plan de 3 semaines : simulation puis affûtage, sans semaine allégée", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 14 });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
     await expect(cards).toHaveCount(3);
@@ -637,7 +637,7 @@ test.describe("Programme hybride : page", () => {
       page,
     }) => {
       const days = 28 + extra;
-      await page.goto("/hybride.html");
+      await page.goto("/hyrox.html?formule=2");
       await validateHybrid(page, { days });
       const last = page
         .locator("#hybrid-program-results .sbd-week-card")
@@ -662,7 +662,7 @@ test.describe("Programme hybride : page", () => {
   }
 
   test("allure HYROX : jamais plus rapide que le seuil", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     // 1:10:00 visé : à la dernière semaine de charge, la demi-allure
     // (4200 × 0,5 / 8 ≈ 4:23/km) est plus rapide que le seuil du VDOT de
     // 45:00 : l'allure HYROX est alors bornée au seuil.
@@ -703,7 +703,7 @@ test.describe("Programme hybride : page", () => {
   test("questionnaire : une saisie en cours survit à une mise à jour des performances", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const form = page.locator("[data-program-questionnaire]");
     await selectDuration(form, "Temps HYROX visé", "1:18:00");
     await page.evaluate(() => {
@@ -722,7 +722,7 @@ test.describe("Programme hybride : page", () => {
   test("affûtage : activation et jour de course sans « Matin » ni « Soir »", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 14 });
     const taper = page
       .locator("#hybrid-program-results .sbd-week-card")
@@ -738,7 +738,7 @@ test.describe("Programme hybride : page", () => {
   });
 
   test("déconnexion : le plan disparaît sans erreur", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const results = page.locator("#hybrid-program-results");
     await expect(results).toBeVisible();
@@ -757,7 +757,7 @@ test.describe("Programme hybride : page", () => {
       testInfo.project.name !== "mobile-chrome",
       "Carrousel vérifié sur mobile-chrome.",
     );
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const week = () => page.locator(".sbd-week-card:not([hidden])");
     for (let day = 1; day <= 6; day += 1) {
@@ -793,7 +793,7 @@ test.describe("Programme hybride : page", () => {
 // plan n'est généré et la liste dit ce qui manque.
 test.describe("Programme hybride : prérequis", () => {
   test("sans chrono HYROX, pas de plan", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const checklist = page.locator("[data-program-checklist]");
     await expect(checklist.getByText(/chrono HYROX.*à faire/)).toBeAttached();
     await validateHybrid(page, { days: 70 });
@@ -830,7 +830,7 @@ test.describe("Programme hybride : exclusivité avec Course et HYROX", () => {
       "luxa-fit-performance-v1": RECORDS,
       "luxa-fit-training-log-v1": logWith("running"),
     });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const checklist = page.locator("[data-program-checklist]");
     await expect(
       checklist.getByText(/Aucun programme Course ou HYROX en cours.*à faire/),
@@ -842,34 +842,34 @@ test.describe("Programme hybride : exclusivité avec Course et HYROX", () => {
     const status = page.locator("[data-hybrid-status]");
     await expect(status).toHaveAttribute("data-state", "error");
     await expect(status).toHaveText(
-      "Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Course.",
+      "La formule à 2 séances par jour contient déjà la course et le HYROX : abandonne d'abord Course.",
     );
     expect(await programsOf(page)).toEqual(["running"]);
     expect(await hybridGoalOf(page)).toBeNull();
     await expect(page.locator("#hybrid-program-results")).toBeHidden();
   });
 
-  test("refusé si HYROX est actif", async ({ page }) => {
-    await seedStorage(page, {
-      "luxa-fit-performance-v1": RECORDS,
-      "luxa-fit-training-log-v1": logWith("hyrox"),
+  // Page unique (fusion HYROX / Hybride) : le programme en cours impose sa
+  // formule, l'autre ne peut pas être validée.
+  for (const [program, asked, results] of [
+    ["hyrox", 2, "#hyrox-program-results"],
+    ["hybrid", 1, "#hybrid-program-results"],
+  ]) {
+    test(`${program} actif : sa formule s'affiche, même en demandant l'autre`, async ({
+      page,
+    }) => {
+      await seedStorage(page, {
+        "luxa-fit-performance-v1": RECORDS,
+        "luxa-fit-training-log-v1": logWith(program),
+      });
+      await page.goto(`/hyrox.html?formule=${asked}`);
+      await expect(page.locator(results)).toBeAttached();
+      await expect(page.locator(".hyrox-program-results")).toHaveCount(1);
+      await expect(page.locator("[data-hyrox-formulas]")).toBeHidden();
+      await expect(page.locator("[data-program-questionnaire]")).toBeHidden();
+      expect(await programsOf(page)).toEqual([program]);
     });
-    await page.goto("/hybride.html");
-    await expect(
-      page
-        .locator("[data-program-checklist]")
-        .getByRole("link", { name: /Abandonner ce programme/ }),
-    ).toHaveAttribute("href", "hyrox.html#programme");
-    await validateHybrid(page, { days: 70 });
-    const status = page.locator("[data-hybrid-status]");
-    await expect(status).toHaveAttribute("data-state", "error");
-    await expect(status).toHaveText(
-      "Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord HYROX.",
-    );
-    expect(await programsOf(page)).toEqual(["hyrox"]);
-    expect(await hybridGoalOf(page)).toBeNull();
-    await expect(page.locator("#hybrid-program-results")).toBeHidden();
-  });
+  }
 
   test("Course refusée si Hybride est actif", async ({ page }) => {
     await seedStorage(page, {
@@ -879,11 +879,13 @@ test.describe("Programme hybride : exclusivité avec Course et HYROX", () => {
     await page.goto("/course.html");
     const checklist = page.locator("[data-program-checklist]");
     await expect(
-      checklist.getByText(/Aucun programme Hybride en cours.*à faire/),
+      checklist.getByText(
+        /Aucun programme HYROX à 2 séances par jour en cours.*à faire/,
+      ),
     ).toBeAttached();
     await expect(
       checklist.getByRole("link", { name: /Abandonner/ }),
-    ).toHaveAttribute("href", "hybride.html#programme");
+    ).toHaveAttribute("href", "hyrox.html?formule=2#programme");
     const form = page.locator("[data-running-form]");
     await form.getByLabel("Distance visée").selectOption("10");
     await selectDuration(form, "Temps visé", "45:00");
@@ -894,29 +896,7 @@ test.describe("Programme hybride : exclusivité avec Course et HYROX", () => {
     const status = page.locator("[data-running-status]");
     await expect(status).toHaveAttribute("data-state", "error");
     await expect(status).toHaveText(
-      "Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.",
-    );
-    expect(await programsOf(page)).toEqual(["hybrid"]);
-  });
-
-  test("HYROX refusé si Hybride est actif", async ({ page }) => {
-    await seedStorage(page, {
-      "luxa-fit-performance-v1": RECORDS,
-      "luxa-fit-training-log-v1": logWith("hybrid"),
-    });
-    await page.goto("/hyrox.html");
-    await expect(
-      page
-        .locator("[data-program-checklist]")
-        .getByText(/Aucun programme Hybride en cours.*à faire/),
-    ).toBeAttached();
-    await page
-      .getByRole("button", { name: /Valider mon programme HYROX/ })
-      .click();
-    const status = page.locator("[data-hyrox-status]");
-    await expect(status).toHaveAttribute("data-state", "error");
-    await expect(status).toHaveText(
-      "Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.",
+      "Ton programme HYROX contient déjà la course : abandonne-le d'abord.",
     );
     expect(await programsOf(page)).toEqual(["hybrid"]);
   });
@@ -948,7 +928,7 @@ test.describe("Programme hybride : corrections", () => {
   test("sortie longue courue lentement : les allures ne bougent pas", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const before = await vmaPaceOf(page, 1);
     expect(before).toBeGreaterThan(0);
@@ -997,7 +977,7 @@ test.describe("Programme hybride : corrections", () => {
       "luxa-fit-performance-v1": RECORDS,
       "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, sex: "femme" },
     });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const form = page.locator("[data-program-questionnaire]");
     await expect(form.getByLabel("Catégorie")).toHaveValue("women");
     await form.getByLabel("Catégorie").selectOption("men");
@@ -1024,7 +1004,7 @@ test.describe("Programme hybride : corrections", () => {
   test("plan de 4 semaines : la semaine 2 reste sous le pic", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     // La course tombe le dernier jour de la dernière semaine : 3 × 7 + 6 jours.
     await validateHybrid(page, { rank: "chad", days: 27 });
     const cards = page.locator("#hybrid-program-results .sbd-week-card");
@@ -1053,7 +1033,7 @@ test.describe("Programme hybride : corrections", () => {
       "luxa-fit-performance-v1": RECORDS,
       "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, age: 62 },
     });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const results = page.locator("#hybrid-program-results");
     await expect(results).toBeVisible();
@@ -1070,7 +1050,7 @@ test.describe("Programme hybride : corrections", () => {
   test("validation : le formulaire se construit à l'ouverture et garde la saisie", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const results = page.locator("#hybrid-program-results");
     // Aucun champ tant qu'aucune séance n'est ouverte.
@@ -1112,7 +1092,7 @@ test.describe("Programme hybride : corrections", () => {
   });
 
   test("semaine de simulation : traîneaux sans surcharge", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 14 });
     const simulation = page
       .locator("#hybrid-program-results .sbd-week-card")
@@ -1167,7 +1147,7 @@ test.describe("Programme hybride : temps cibles", () => {
   test("cible irréaliste : semaine 1 au niveau actuel, dernière semaine de charge à la cible", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     await expect(
       page.locator("#hybrid-program-results .sbd-week-card"),
@@ -1183,7 +1163,7 @@ test.describe("Programme hybride : temps cibles", () => {
   });
 
   test("simulation au temps visé", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { ...IRREALISTIC, rank: "chad" });
     const results = page.locator("#hybrid-program-results");
     const simulation = results.locator(".sbd-week-card").nth(9);
@@ -1195,13 +1175,13 @@ test.describe("Programme hybride : temps cibles", () => {
   test("bandeau de faisabilité : annonce le temps visé, pas la projection", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const feasibility = page.locator(
       "#hybrid-program-results .goal-feasibility",
     );
     await expect(feasibility).toContainText(
-      "Le programme Hybride vise quand même 1:10:00.",
+      "Ton programme vise quand même 1:10:00.",
     );
     await expect(feasibility).not.toContainText("Le programme vise");
     await expect(feasibility).not.toContainText("pour cette course");
@@ -1210,7 +1190,7 @@ test.describe("Programme hybride : temps cibles", () => {
   });
 
   test("progression monotone", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { ...IRREALISTIC, rank: "chad" });
     let previous = Infinity;
     for (const weekIndex of BUILD_WEEKS) {
@@ -1230,7 +1210,7 @@ test.describe("Programme hybride : temps cibles", () => {
   }) => {
     // Gabarits 0,1,2,allégée,4,5,5,allégée,simulation,affûtage : la dernière
     // semaine de charge est l'index 6 (l'allégée qui suit n'en est pas une).
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { rank: "chad", ...IRREALISTIC, days: 70 });
     await expect(
       page.locator("#hybrid-program-results .sbd-week-card"),
@@ -1248,7 +1228,7 @@ test.describe("Programme hybride : temps cibles", () => {
   test("cible déjà atteinte : les allures restent au niveau actuel", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, {
       rank: "chad",
       days: 77,
@@ -1267,7 +1247,7 @@ test.describe("Programme hybride : temps cibles", () => {
   });
 
   test("plan de 3 semaines : semaine 1 à la cible", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { ...IRREALISTIC, days: 14 });
     await expect(
       page.locator("#hybrid-program-results .sbd-week-card"),
@@ -1288,7 +1268,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
     page.getByRole("dialog", { name: "Objectif très ambitieux" });
 
   test("pop-up : objectif irréaliste", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1315,7 +1295,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   });
 
   test("pop-up : une fois par session", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1330,7 +1310,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   test("pop-up : texte atteignable au clavier seulement s'il défile", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     await expect(dialogOf(page)).toBeVisible();
     const state = await page
@@ -1345,7 +1325,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   test("pop-up : fermée par Échap, pas de retour dans la session", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1361,7 +1341,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   test("pop-up : course irréaliste → allures jamais tenues", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toContainText("des allures que tu n'as jamais tenues");
@@ -1371,7 +1351,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   test("pop-up : HYROX seul irréaliste → temps jamais réalisés", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, {
       days: 77,
       hyroxTime: "1:10:00",
@@ -1393,7 +1373,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   test("pop-up : rouverte à l'ouverture tant qu'elle n'a pas été fermée", async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     await expect(dialogOf(page)).toBeVisible();
     await page.reload();
@@ -1401,7 +1381,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   });
 
   test("pop-up : objectif réaliste", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, REALISTIC);
     const results = page.locator("#hybrid-program-results");
     await expect(results).toBeVisible();
@@ -1414,7 +1394,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
 
   test("pop-up : mouvement réduit", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1432,7 +1412,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
 
   test("pop-up : animée sans mouvement réduit", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1443,7 +1423,7 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
   });
 
   test("pop-up : déconnexion", async ({ page }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
@@ -1536,7 +1516,7 @@ test.describe("Programme hybride : ça devient trop dur", () => {
 
   // Plan irréaliste validé, pop-up fermée.
   async function start(page) {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
     const dialog = page.getByRole("dialog", {
       name: "Objectif très ambitieux",
@@ -1604,7 +1584,7 @@ test.describe("Programme hybride : ça devient trop dur", () => {
     // Le bandeau de faisabilité annonce la cible adaptée.
     await expect(
       page.locator("#hybrid-program-results .goal-feasibility"),
-    ).toContainText(`Le programme Hybride adapté vise ${adaptedClock}.`);
+    ).toContainText(`Le programme adapté vise ${adaptedClock}.`);
     await expect(
       banner.getByRole("button", { name: "Revenir à mes temps cibles" }),
     ).toBeFocused();

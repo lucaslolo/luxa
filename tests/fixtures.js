@@ -423,7 +423,7 @@ export const PAGES = [
   { path: "/force.html", title: /Programme force SBD/ },
   { path: "/course.html", title: /Plan de course/ },
   { path: "/hyrox.html", title: /Préparation HYROX/ },
-  { path: "/hybride.html", title: /Programme Hybride/ },
+  { path: "/hyrox.html?formule=2", title: /Préparation HYROX/ },
   { path: "/dashboard.html", title: /Dashboard performances/ },
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
@@ -532,7 +532,7 @@ export async function validateHybrid(
   await selectDuration(form, "Chrono course visé", runTime);
   await form.getByLabel("Date de la course").fill(inDays(days));
   await form
-    .getByRole("button", { name: /Valider mon programme Hybride/ })
+    .getByRole("button", { name: /Valider mon programme HYROX/ })
     .click();
   // Rang imposé (sinon celui des records) : "chad" donne la semaine complète.
   if (rank)

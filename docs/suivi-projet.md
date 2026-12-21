@@ -28,6 +28,8 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                 | Après P-J                                                 |
 | D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils | PR ouverte, empilée sur `fix/logo-chrome` (PR #19)        |
 | D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »       | Branche `refonte/d-2-menu-abandon`                        |
+| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                        | Branche `refonte/r-c-hyrox-unique`                        |
+| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                | Branche `feat/temps-stations-jours`                       |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -48,6 +50,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### R-C — HYROX et Hybride réunis
+
+- **Demande** : une seule structure, en gardant les fonctions utiles d'Hybride.
+- **Fait** : page `hyrox.html` unique avec « Combien de séances par jour ? » ; toutes les fonctions d'Hybride sont dans la formule à 2 séances (double objectif, temps cibles, alerte « trop dur », verdicts, une séance par jour possible). Quatre programmes d'entraînement au lieu de cinq dans les menus et les cartes ; l'ancienne adresse redirige.
+- **Données** : clés `hyrox` et `hybrid` inchangées, aucune migration ; empreintes des plans identiques.
+
 ### D-2 — Menu membre et bouton « Abandonner »
 
 - **Menu** : Accueil, Mes programmes, Dashboard, Historique. « Profil » est retiré : il menait à la même page que le bouton de compte.
@@ -58,6 +66,14 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : en-têtes courts sur les pages du membre ; Dashboard affiché une rubrique à la fois (liens profonds et bouton Retour compris) ; temps HYROX repliés ; accueil du membre qui commence par son programme ; programmes juste après le héros sur l'accueil visiteur ; deux gris de texte plus lisibles au lieu d'une quarantaine ; texte de 12 px au minimum ; points de carrousel de 24 px.
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
+
+### S-1 — Temps des stations et numéro des jours
+
+- **Demande** : pouvoir noter le temps réel d'une station et voir le programme s'adapter en cas de gros écart ; « Jour 8 » au début de la semaine 2.
+- **Fait** : temps réel possible même avec « Objectif atteint » et pour chaque station des tours hybrides et simulations ; écart de 10 % ou plus appliqué dès la séance suivante, dans les deux sens ; explication sur la ligne de la station ; jours numérotés en continu dans les cinq programmes.
+- **Choix à confirmer** : seuil de 10 %, bornes 50 % à 150 %, jamais de raccourcissement après une douleur.
+- **Données** : aucun nouveau champ dans le journal (format inchangé) ; les séances déjà enregistrées gardent leur titre.
+- **Empreintes des plans** : valeurs d'origine inchangées, seuls les numéros de jour sont ramenés à la semaine avant le calcul.
 
 ### P-1 — Moteur d'analyse Musculation V2
 

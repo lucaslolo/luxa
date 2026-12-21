@@ -11,8 +11,8 @@
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
 
   const KINDS = ["sbd", "running", "hyrox", "hybrid"];
-  const PROGRAM_LABELS = { physique: "Musculation", sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "Hybride", nutrition: "Nutrition" };
-  const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme", hybrid: "hybride.html#programme" };
+  const PROGRAM_LABELS = { physique: "Musculation", sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "HYROX · 2 séances par jour", nutrition: "Nutrition" };
+  const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme", hybrid: "hyrox.html?formule=2#programme" };
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -28,7 +28,7 @@
   const skippedCount = (count) => `${count} séance${count > 1 ? "s" : ""} non effectuée${count > 1 ? "s" : ""}`;
   function sessionParts(all) {
     const sessions = all.filter(Log.isPerformed);
-    const items = sessions.flatMap((session) => session.items);
+    const items = sessions.flatMap(Log.goalsOf);
     const parts = [sessionCount(sessions.length)];
     if (items.length) parts.push(`${percent(items.filter((item) => item.done).length / items.length)} des objectifs atteints`);
     if (all.length > sessions.length) parts.push(skippedCount(all.length - sessions.length));

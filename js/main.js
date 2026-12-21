@@ -107,9 +107,9 @@ if (navGroup && navGroupToggle) {
 const currentPage = (
   window.location.pathname.split("/").pop() || "index.html"
 ).replace(/\.html$/, "");
-// Les cinq programmes d'entraînement font partie de la rubrique Entraînement
+// Les pages des programmes d'entraînement font partie de la rubrique Entraînement
 // (menu visiteur) ; avec Nutrition et Mentalité, de « Mes programmes » (menu membre).
-const TRAINING_PAGES = ["physique", "force", "course", "hyrox", "hybride"];
+const TRAINING_PAGES = ["physique", "force", "course", "hyrox"];
 const PROGRAM_PAGES = [...TRAINING_PAGES, "nutrition", "mentalite", "training"];
 header?.querySelectorAll(".nav a").forEach((link) => {
   if (link.hasAttribute("aria-current")) return;

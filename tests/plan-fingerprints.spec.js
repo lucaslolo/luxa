@@ -31,13 +31,23 @@ const RECORDS = {
 async function planFingerprint(page, selector) {
   const results = page.locator(selector);
   await expect(results.locator(".sbd-week-card").first()).toBeAttached();
-  const text = await results
-    .locator(".sbd-week-card")
-    .evaluateAll((cards) =>
-      cards
-        .map((card) => card.textContent.replace(/\s+/g, " ").trim())
-        .join("\n"),
-    );
+  const text = await results.locator(".sbd-week-card").evaluateAll((cards) =>
+    cards
+      .map((card, week) =>
+        card.textContent
+          .replace(/\s+/g, " ")
+          .trim()
+          // Les jours se suivent d'une semaine à l'autre (la semaine 2
+          // commence au jour 8, pastille « J8 », demande du propriétaire, 2026-12-21). Ils
+          // sont ramenés à leur rang dans la semaine : tout le reste du plan
+          // doit donner l'empreinte d'origine.
+          .replace(
+            /(jour |J)(\d+)/gi,
+            (_, word, number) => `${word}${Number(number) - 7 * week}`,
+          ),
+      )
+      .join("\n"),
+  );
   // Le plan doit être complet : plusieurs semaines, chacune avec ses séances.
   expect(await results.locator(".sbd-week-card").count()).toBeGreaterThan(4);
   expect(text.length).toBeGreaterThan(5000);
@@ -59,7 +69,7 @@ for (const [perDay, expected] of [
   test(`Hybride, ${perDay} séance(s) par jour : plan inchangé`, async ({
     page,
   }) => {
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     const form = page.locator("[data-program-questionnaire]");
     await form.locator("[data-hybrid-per-day]").selectOption(perDay);
     await selectDuration(form, "Temps HYROX visé", "1:20:00");
@@ -67,7 +77,7 @@ for (const [perDay, expected] of [
     await selectDuration(form, "Chrono course visé", "45:00");
     await form.getByLabel("Date de la course").fill(RACE_DAY);
     await form
-      .getByRole("button", { name: /Valider mon programme Hybride/ })
+      .getByRole("button", { name: /Valider mon programme HYROX/ })
       .click();
     expect(await planFingerprint(page, "#hybrid-program-results")).toBe(
       expected,

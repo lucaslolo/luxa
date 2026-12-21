@@ -149,7 +149,7 @@ test.describe("Responsive", () => {
             "Largeur de tablette vérifiée sur les projets desktop.",
           );
           await page.setViewportSize({ width, height: 900 });
-          for (const path of ["/index.html", "/hybride.html"]) {
+          for (const path of ["/index.html", "/hyrox.html?formule=2"]) {
             await page.goto(path);
             await expect(
               page.locator(

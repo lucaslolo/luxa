@@ -93,7 +93,7 @@ test.describe("Accueil visiteur", () => {
     }
     await expect(section.getByText(/gratuit/i).first()).toBeVisible();
     const actions = section.locator(".program-card-link");
-    await expect(actions).toHaveCount(5);
+    await expect(actions).toHaveCount(4);
     for (const text of await actions.allTextContents()) {
       expect(text.replace("→", "").trim()).toBe("Commencer");
     }

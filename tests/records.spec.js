@@ -26,7 +26,7 @@ const PAGES = {
   sbd: "force.html",
   running: "course.html",
   hyrox: "hyrox.html",
-  hybrid: "hybride.html",
+  hybrid: "hyrox.html?formule=2",
 };
 const SETTINGS = {
   physique: { duration: 60, days: 4 },

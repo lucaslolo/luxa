@@ -147,8 +147,8 @@ test.describe("Dashboard : améliorer mes performances", () => {
     const card = page.locator('[data-goal-card="hybrid"]');
     await expect(card.locator('[data-goal-form="hybrid"]')).toBeHidden();
     await expect(
-      card.getByRole("link", { name: "page Hybride" }),
-    ).toHaveAttribute("href", "hybride.html#programme");
+      card.getByRole("link", { name: "page HYROX · 2 séances par jour" }),
+    ).toHaveAttribute("href", "hyrox.html?formule=2#programme");
   });
 });
 

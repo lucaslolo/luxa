@@ -223,7 +223,7 @@ test.describe("Accueil membre", () => {
       programs.getByRole("article", { name: "Musculation" }),
     ).toContainText("Dernière séance : —");
     await expect(
-      programs.getByRole("article", { name: "Hybride" }),
+      programs.getByRole("article", { name: "HYROX" }),
     ).toContainText("0 séance validée cette semaine");
     const goal = home.getByRole("article", { name: "Mon objectif" });
     await expect(goal).toContainText("Aucun objectif daté");

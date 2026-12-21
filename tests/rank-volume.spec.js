@@ -77,7 +77,7 @@ for (const [rank, sessions] of [
     page,
   }) => {
     await seed(page, CHAMPION);
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, {
       rank,
       hyroxTime: "1:09:00",
@@ -94,7 +94,7 @@ test("Hybride : le rang le plus bas entre Course et HYROX est retenu", async ({
   page,
 }) => {
   await seed(page, { ...CHAMPION, hyrox: "1:50:00" });
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await validateHybrid(page, { hyroxTime: "1:45:00", runTime: "39:00" });
   expect(await savedRank(page, "hybrid")).toBe("argent");
   await expect(page.locator("#hybrid-program-results")).toContainText(
@@ -106,7 +106,7 @@ test("Hybride Bronze : VMA et seuil alternent, stations faibles dans le Moteur",
   page,
 }) => {
   await seed(page, BRONZE);
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await validateHybrid(page, { hyroxTime: "2:05:00", runTime: "1:08:00" });
   expect(await savedRank(page, "hybrid")).toBe("bronze");
   const weeks = page.locator(".sbd-week-card");
@@ -141,7 +141,7 @@ test("Hybride déjà validé sans rang : rien ne change", async ({ page }) => {
       },
     },
   });
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await expect(trackers(firstWeek(page))).toHaveCount(12);
   await expect(page.locator("#hybrid-program-results")).not.toContainText(
     "pour ton rang",

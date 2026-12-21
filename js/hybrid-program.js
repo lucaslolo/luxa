@@ -1,4 +1,5 @@
-// Programme Hybride : course le matin, salle le soir, jusqu'à une course
+// Programme HYROX, formule 2 séances par jour (clé « hybrid », ancien programme
+// Hybride) : course le matin, salle le soir, jusqu'à une course
 // HYROX datée. Le plus exigeant des programmes LUXA FIT.
 // 1. Point de départ : chronos 5 km / 10 km (VDOT, allures Daniels), 1RM
 //    squat / développé couché / soulevé de terre et chrono HYROX du Dashboard.
@@ -12,6 +13,8 @@
 //    station et tours hybrides (journal js/training-log.js, programme "hybrid").
 (() => {
   const results = document.getElementById("hybrid-program-results");
+  // Autre formule affichée (js/hyrox-formula.js) : rien à faire.
+  if (!results) return;
   const status = document.querySelector("[data-hybrid-status]");
   const divisionInput = document.querySelector("[data-hybrid-division]");
   const genderInput = document.querySelector("[data-hybrid-gender]");
@@ -35,7 +38,6 @@
   let currentPlan = null;
 
   if (
-    !results ||
     !status ||
     !(divisionInput instanceof HTMLSelectElement) ||
     !(genderInput instanceof HTMLSelectElement) ||
@@ -251,7 +253,7 @@
   }
   function missingMessage(missing) {
     const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} et ${missing[missing.length - 1]}` : missing[0];
-    return `Enregistre ${list} dans le Dashboard pour générer ton programme Hybride : il part de tes données, jamais de valeurs par défaut.`;
+    return `Enregistre ${list} dans le Dashboard pour générer ton programme HYROX : il part de tes données, jamais de valeurs par défaut.`;
   }
 
   function readProfile() {
@@ -368,8 +370,8 @@
       textElement("p", "goal-verdict", `${assessment.label} · ${Goals.formatDate(goal.date)} · ${schedule.weeks} semaines`),
     );
     const aim = adapted
-      ? ` Le programme Hybride adapté vise ${clock(raceTarget)}.`
-      : ` Le programme Hybride vise quand même ${clock(raceTarget)}.`;
+      ? ` Le programme adapté vise ${clock(raceTarget)}.`
+      : ` Ton programme vise quand même ${clock(raceTarget)}.`;
     const list = document.createElement("ul");
     assessment.messages
       .map((message) => message.replace(PROJECTION_SENTENCE, aim))
@@ -660,7 +662,7 @@
       return false;
     }
     if (!goal) {
-      setStatus("Objectif Hybride introuvable : abandonne le programme puis refais le questionnaire.", "error");
+      setStatus("Objectif introuvable : abandonne le programme puis refais le questionnaire.", "error");
       return false;
     }
     const assessment = Goals.assess("hybrid", goal, records);
@@ -806,17 +808,41 @@
       const kg = Number.parseFloat(weights[key]);
       return `${formatWeight(roundTo(kg * 1.15, 2.5))} kg (course + 15 %)`;
     }
+    const stationFactor = (key, weekIndex) => (Log && adapted(weekIndex) ? Log.timeAdjustment("hybrid", `station-${key}`).factor : 1);
+    // Station d'un tour hybride ou d'une simulation : même ajustement, et un
+    // temps facultatif à noter dans la validation.
+    function roundStation(key, share, dose, weekIndex) {
+      const factor = stationFactor(key, weekIndex);
+      const seconds = splitsFor(weekIndex)[key] * share * factor;
+      const { name, half } = STATIONS[key];
+      return {
+        name,
+        dose,
+        intensity: `${weightFor(key)}en ${clock(seconds)}`,
+        rest: "—",
+        note: Tracker ? Tracker.timeNote(factor) : "",
+        track: {
+          key: `station-${key}`,
+          label: `${name} · ${share === 1 ? "station complète" : half} · prévu ${clock(seconds)}`,
+          kind: "time",
+          optional: true,
+          target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
+        },
+      };
+    }
+
     // Travail ciblé d'une station : fractions de la distance de course, au
     // temps visé, ajusté à tes temps réels des dernières séances.
     function stationRow(key, sets, weekIndex, rest = "60 s") {
       const station = STATIONS[key];
-      const factor = adapted(weekIndex) ? Log.timeAdjustment("hybrid", `station-${key}`).factor : 1;
+      const factor = stationFactor(key, weekIndex);
       const seconds = (splitsFor(weekIndex)[key] / 4) * 0.95 * factor;
       return {
         name: station.name,
         dose: `${sets} × ${station.quarter}`,
         intensity: `${weightFor(key)}en ${clock(seconds)}`,
         rest,
+        note: Tracker.timeNote(factor),
         track: {
           key: `station-${key}`,
           label: `${station.name} · ${sets} × ${station.quarter} en ${clock(seconds)}`,
@@ -844,7 +870,6 @@
       const range = (min, max) => Math.round(min + (max - min) * step);
       const percent = (min, max) => roundTo(min + (max - min) * step, 2.5) - (kind === "build" || kind === "simulation" ? 0 : 10);
       const p = pacesFor(weekIndex);
-      const splits = splitsFor(weekIndex);
       const weekHyrox = targetsFor(weekIndex).hyroxTime;
       const light = kind === "deload" || kind === "taper";
       // Surcharge des traîneaux : semaines de charge seulement, jamais avec un profil prudent.
@@ -983,7 +1008,7 @@
             intro: `Simulation ${laps < 8 ? `partielle (${laps} tours sur 8)` : "complète"} dans l'ordre de course : roxzone rapide, note tes temps.`,
             rows: [
               { name: "Simulation", dose: `${laps} × (1 km + station)`, intensity: `${laps < 8 ? "" : `objectif ${clock(weekHyrox)} · `}course à ${pace(p.hyrox)}`, rest: "Sans pause", track: { key: "hybrid-simulation", label: `Simulation · ${laps} tours`, kind: "rounds", target: { rounds: laps } } },
-              ...STATION_KEYS.slice(0, laps).map((key) => ({ name: STATIONS[key].name, dose: "Station complète", intensity: `${weightFor(key)}en ${clock(splits[key])}`, rest: "—" })),
+              ...STATION_KEYS.slice(0, laps).map((key) => roundStation(key, 1, "Station complète", weekIndex)),
             ],
           };
         } else {
@@ -996,7 +1021,7 @@
             intro: "Enchaîne sans pause, stations dans l'ordre de tes lacunes.",
             rows: [
               { name: "Tours hybrides", dose: `${rounds} × (1 km + station)`, intensity: `1 km à ${pace(p.hyrox)} + station`, rest: "Sans pause", track: { key: "hybrid-rounds", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
-              ...picks.map((key) => ({ name: STATIONS[key].name, dose: STATIONS[key].half, intensity: `${weightFor(key)}en ${clock(splits[key] / 2)}`, rest: "—" })),
+              ...picks.map((key) => roundStation(key, 0.5, STATIONS[key].half, weekIndex)),
             ],
           };
         }
@@ -1151,7 +1176,7 @@
           "sbd-week-meta",
           week.kind === "taper"
             ? "Volume réduit de moitié, rappels d'allure courts, puis la course."
-            : `${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : dayLine(week.types)}${dayCount === 6 ? " · jour 7 repos complet" : ` · ${7 - dayCount} jours de repos`}.`,
+            : `${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? "Volume réduit de 40 %, charges allégées" : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
         ),
       );
       const sessionGrid = document.createElement("div");
@@ -1170,7 +1195,7 @@
         const dayHead = document.createElement("div");
         dayHead.className = "hybrid-day-head";
         dayHead.append(
-          textElement("h5", "", `Jour ${dayIndex + 1}${raceDay ? " · Course" : ""}`),
+          textElement("h5", "", `Jour ${Log.dayNumber(weekIndex, dayIndex)}${raceDay ? " · Course" : ""}`),
           textElement("p", "hybrid-day-tag", dayTag(sessions, type, week.kind)),
         );
         block.append(dayHead);
@@ -1205,14 +1230,14 @@
           slot.append(
             head,
             textElement("p", "custom-session-warmup", session.intro),
-            sessionTable(`Hybride semaine ${weekIndex + 1}, jour ${dayIndex + 1}${moment ? `, ${moment}` : ""}`, session.rows),
+            sessionTable(`HYROX semaine ${weekIndex + 1}, jour ${Log.dayNumber(weekIndex, dayIndex)}${moment ? `, ${moment}` : ""}`, session.rows),
             Tracker.create({
               program: "hybrid",
               verdict: true,
               plan: schedule.plan,
               week: weekIndex,
               day: 2 * dayIndex + part,
-              title: `Hybride · semaine ${weekIndex + 1} · jour ${dayIndex + 1}${moment ? ` · ${moment}` : ""}`,
+              title: `HYROX · semaine ${weekIndex + 1} · jour ${Log.dayNumber(weekIndex, dayIndex)}${moment ? ` · ${moment}` : ""}`,
               items: session.rows.filter((row) => row.track).map((row) => row.track),
               steps: session.rows.map((row) => ({ name: row.name, dose: row.dose, detail: row.intensity, rest: row.rest, note: row.note, item: row.track })),
               intro: session.intro,
@@ -1334,7 +1359,7 @@
   validateButton.addEventListener("click", () => {
     const conflict = conflictingProgram();
     if (conflict) {
-      setStatus(`Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord ${conflict.name}.`, "error");
+      setStatus(`La formule à 2 séances par jour contient déjà la course et le HYROX : abandonne d'abord ${conflict.name}.`, "error");
       return;
     }
     const refused = lock.refusal();
@@ -1389,7 +1414,7 @@
       lock.render();
       if (!renderProgram()) return;
       setStatus(
-        `Programme Hybride validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
+        `Programme HYROX validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
         "success",
       );
       lock.reveal();
@@ -1433,7 +1458,7 @@
   } else if (!lock.isActive()) {
     const missing = missingPrerequisites(savedRecords());
     setStatus(
-      missing.length ? missingMessage(missing) : "Remplis le questionnaire puis valide ton programme Hybride.",
+      missing.length ? missingMessage(missing) : "Remplis le questionnaire puis valide ton programme HYROX.",
       "info",
     );
   }

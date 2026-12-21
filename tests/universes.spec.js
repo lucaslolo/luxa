@@ -97,7 +97,7 @@ test.describe("Univers membre", () => {
     "/force.html",
     "/course.html",
     "/hyrox.html",
-    "/hybride.html",
+    "/hyrox.html?formule=2",
   ]) {
     test(`membre : aucun marqueur du récit de l'auteur sur ${path}`, async ({
       page,
@@ -157,7 +157,7 @@ test.describe("Univers membre", () => {
     await expect(page).toHaveURL(/dashboard\.html$/);
   });
 
-  test("membre : Entraînement présente ses cinq programmes", async ({
+  test("membre : Entraînement présente ses quatre programmes", async ({
     page,
   }) => {
     await page.goto("/training.html");
@@ -177,7 +177,6 @@ test.describe("Univers membre", () => {
       ["Force SBD", "force.html#programme"],
       ["Course", "course.html#programme"],
       ["HYROX", "hyrox.html#programme"],
-      ["Hybride", "hybride.html#programme"],
     ]) {
       await expect(
         programs.getByRole("link", {

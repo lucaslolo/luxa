@@ -267,7 +267,7 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
     },
     {
       name: "Hybride",
-      path: "/hybride.html",
+      path: "/hyrox.html?formule=2",
       program: "hybrid",
       results: "#hybrid-program-results",
       validate: validateHybrid,

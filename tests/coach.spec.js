@@ -38,7 +38,7 @@ const PAGES = {
   sbd: "force.html",
   running: "course.html",
   hyrox: "hyrox.html",
-  hybrid: "hybride.html",
+  hybrid: "hyrox.html?formule=2",
 };
 const SETTINGS = {
   physique: { rank: "champion", duration: 60, days: 4 },
@@ -520,7 +520,7 @@ test("Hybride : validation par le questionnaire, calendrier enregistré", async 
     [PERFORMANCE]: CHAMPION,
     [PROFILE]: SAMPLE_PROFILE,
   });
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await validateHybrid(page);
   const agenda = await page.evaluate(
     () => window.LuxaTrainingLog.activeProgram("hybrid").agenda,

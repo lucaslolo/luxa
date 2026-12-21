@@ -2141,13 +2141,8 @@ h2,
   background: var(--line);
 }
 
-/* Cinq programmes : trois puis deux cartes, sans case vide. */
+/* Quatre programmes : deux rangées de deux cartes, sans case vide. */
 .program-grid > .program-card {
-  grid-column: span 2;
-}
-
-.program-grid > .program-card:nth-child(4):nth-last-child(2),
-.program-grid > .program-card:nth-child(5):last-child {
   grid-column: span 3;
 }
 
@@ -2283,17 +2278,6 @@ h2,
 
 .programs-home .section-heading {
   margin-bottom: 0;
-}
-
-@media (max-width: 1000px) {
-  .program-grid > .program-card,
-  .program-grid > .program-card:nth-child(4):nth-last-child(2) {
-    grid-column: span 3;
-  }
-
-  .program-grid > .program-card:nth-child(5):last-child {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 850px) {
@@ -6639,6 +6623,25 @@ html:has(.session-mode[open]) {
   font-size: 12px;
 }
 
+/* Temps des stations d'un tour hybride ou d'une simulation. */
+.session-tracker-stations {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.session-tracker-stations[hidden] {
+  display: none;
+}
+
+.session-tracker-stations legend {
+  padding: 0 0 6px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Nouveau record proposé après une séance. */
 .session-records {
   display: grid;
@@ -8997,6 +9000,26 @@ body[class] .text-panel h2 em {
   border-color: #ff6b5e;
   background: #ff6b5e;
   color: #120402;
+}
+
+/* HYROX : choix de la formule (js/hyrox-formula.js), aspect des cartes de rythme. */
+.hyrox-formulas {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.hyrox-formulas[hidden] {
+  display: none;
+}
+
+.hyrox-formulas h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.hyrox-formulas a.rhythm-option[aria-current] {
+  border-color: var(--lime);
 }
 
 .program-grid.programs-catalog {
