@@ -147,9 +147,10 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
   linkFor.forEach((_, section) => observer.observe(section));
 }
 
-// Onglets du Dashboard : l'onglet de la section affichée est mis en avant et
-// ramené dans la barre (défilement horizontal sur mobile). Le fondu de droite
-// disparaît quand le dernier onglet est visible.
+// Rubriques du Dashboard : une seule affichée à la fois, choisie par l'ancre de
+// l'adresse (#saisie…), donc par un lien, un favori ou le bouton Retour. Une
+// ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
+// cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
 const subnav = document.querySelector(".dashboard-subnav");
 if (subnav) {
   const tabs = [...subnav.querySelectorAll('a[href^="#"]')];
@@ -161,43 +162,49 @@ if (subnav) {
   subnav.addEventListener("scroll", updateEnd, { passive: true });
   window.addEventListener("resize", updateEnd);
   updateEnd();
-  // Onglet actif : la dernière section dont le haut a passé le tiers de
-  // l'écran. Au-dessus de la première section, aucun onglet n'est actif.
-  const targets = tabs
+  const panels = tabs
     .map((tab) => ({ tab, section: document.querySelector(tab.getAttribute("href")) }))
     .filter(({ section }) => section);
-  let current = null;
-  let pending = false;
-  const updateActive = () => {
-    pending = false;
-    const line = window.innerHeight / 3;
-    let active = null;
-    targets.forEach((target) => {
-      const rect = target.section.getBoundingClientRect();
-      if (rect.height && rect.top <= line) active = target.tab;
+  const anchor = () => {
+    const id = window.location.hash.slice(1);
+    return id ? document.getElementById(id) : null;
+  };
+  const show = (active) => {
+    panels.forEach(({ tab, section }) => {
+      const isActive = section === active.section;
+      section.classList.toggle("is-tab-hidden", !isActive);
+      if (isActive) tab.setAttribute("aria-current", "true");
+      else tab.removeAttribute("aria-current");
     });
-    if (active === current) return;
-    current = active;
-    tabs.forEach((tab) => tab.removeAttribute("aria-current"));
-    if (!active) {
-      subnav.scrollTo({ left: 0, behavior: "auto" });
-      return;
-    }
-    active.setAttribute("aria-current", "location");
-    const left = active.offsetLeft - (subnav.clientWidth - active.offsetWidth) / 2;
+    const left = active.tab.offsetLeft - (subnav.clientWidth - active.tab.offsetWidth) / 2;
     subnav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
   };
-  window.addEventListener(
-    "scroll",
-    () => {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(updateActive);
-    },
-    { passive: true },
-  );
-  window.addEventListener("load", updateActive);
-  updateActive();
+  const openAnchor = (moved) => {
+    const target = anchor();
+    const active = panels.find(({ section }) => target && section.contains(target));
+    // Une ancre hors des rubriques (#contenu) ne change pas celle affichée.
+    if (!active) {
+      if (!moved || !window.location.hash) show(panels[0]);
+      return;
+    }
+    const focused = document.activeElement;
+    show(active);
+    target.querySelectorAll(":scope > details").forEach((details) => {
+      details.open = true;
+    });
+    if (!moved) return;
+    // Le navigateur n'a pas pu rejoindre l'ancre : elle était masquée.
+    if (target !== active.section || subnav.getBoundingClientRect().top < 0 || active.section.getBoundingClientRect().top < 0) {
+      target.scrollIntoView({ block: "start", behavior: "auto" });
+    }
+    // Lien suivi depuis une rubrique qui vient d'être masquée : le focus suit.
+    if (focused?.closest(".is-tab-hidden")) {
+      active.section.tabIndex = -1;
+      active.section.focus({ preventScroll: true });
+    }
+  };
+  window.addEventListener("hashchange", () => openAnchor(true));
+  openAnchor(false);
 }
 
 // Ombre de l'en-tête au défilement.

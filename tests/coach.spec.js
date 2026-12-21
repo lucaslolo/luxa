@@ -484,7 +484,7 @@ test.describe("Accueil : statistiques du programme", () => {
 test("Dashboard : courbes de force tirées des séances validées", async ({
   page,
 }) => {
-  await page.goto("/dashboard.html");
+  await page.goto("/dashboard.html#ameliorer");
   const charts = page.locator("[data-coach-charts]");
   await expect(charts).toContainText("Valide tes séances");
   await page.evaluate(() => {

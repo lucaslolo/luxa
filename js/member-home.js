@@ -458,8 +458,9 @@
     const body = isNutrition ? nutritionLines(active) : isMindset ? mindsetLines(active, week, sessions) : place ? [lastLine] : [count, lastLine];
     const progress = program.goal ? planProgress(goals[program.goal]) : null;
     if (progress) body.unshift(progress);
-    if (isTraining) body.push(...trainingBlocks(program, goals));
+    // L'action d'abord, les statistiques ensuite.
     card.append(el("p", "eyebrow", "Programme en cours"), heading, head, ...body, actions);
+    if (isTraining) card.append(...trainingBlocks(program, goals));
     return card;
   }
 

@@ -88,43 +88,24 @@
     </header>
     <main id="contenu">
       <section class="detail-page-hero dashboard-hero">
-        <p class="eyebrow"><span class="dot"></span> Mes repères · mon suivi</p>
-        <h1>MES PERFORMANCES<br /><em>À JOUR.</em></h1>
+        <h1>Mon Dashboard</h1>
         <p>
-          Renseigne ton profil pour que les programmes s'adaptent à ton âge, à
-          ton objectif et à tes douleurs, puis mets à jour tes repères SBD, tes
-          chronos et tes temps HYROX.
+          Tout ce dont tes programmes ont besoin : ton profil, tes
+          performances et tes objectifs. Une rubrique à la fois.
         </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#profil"
-            >Compléter mon profil <span>↓</span></a
-          >
-          <a class="text-link" href="#saisie"
-            >Mettre à jour mes performances <span>↘</span></a
-          >
-          <a class="text-link" href="#ameliorer"
-            >Améliorer mes performances <span>↘</span></a
-          >
-          <a class="text-link" href="hyrox.html#analyse-temps"
-            >Analyse HYROX <span>↗</span></a
-          >
-        </div>
       </section>
 
       <nav class="dashboard-subnav" aria-label="Sections du dashboard" data-requires-account="dashboard">
-        <a href="#profil">01 · Profil</a>
-        <a href="#saisie">02 · Performances</a>
-        <a href="#ameliorer">03 · Améliorer</a>
-        <a href="#physiologie">04 · Physiologie</a>
-        <a href="#hyrox-performance">HYROX</a>
-        <a href="compte.html">Mon compte</a>
+        <a href="#profil">Profil</a>
+        <a href="#saisie">Performances</a>
+        <a href="#ameliorer">Objectifs</a>
+        <a href="#physiologie">Physiologie</a>
       </nav>
 
       <section class="dashboard-section" id="profil" data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mon profil</p>
-            <h2>Un programme<br /><em>à ta mesure.</em></h2>
+            <h2>Mon profil</h2>
           </div>
           <p class="section-intro">
             Ces informations servent à choisir les exercices, le volume et
@@ -290,8 +271,7 @@
       <section class="dashboard-section" id="saisie" data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mes performances</p>
-            <h2>Mes repères<br /><em>actuels.</em></h2>
+            <h2>Mes performances</h2>
           </div>
           <p class="section-intro">
             Renseigne ce que tu connais : chaque performance est facultative.
@@ -448,8 +428,8 @@
                 >
               </label>
               <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
-              <div class="hyrox-splits dashboard-times" data-hyrox-times>
-                <h3>Temps de course et de stations</h3>
+              <details class="hyrox-splits dashboard-times" data-hyrox-times>
+                <summary>Temps de course et de stations <span>Facultatif</span></summary>
                 <p class="field-hint hyrox-edit-hint">
                   Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
                   connais pas un split; l'analyse indiquera qu'il manque au
@@ -495,7 +475,8 @@
                   role="status"
                   aria-live="polite"
                 ></p>
-              </div>
+                <a class="text-link" href="hyrox.html#analyse-temps">Voir mon analyse HYROX <span aria-hidden="true">↗</span></a>
+              </details>
             </fieldset>
             <label class="performance-field performance-date"
               >Date de cette performance
@@ -536,8 +517,7 @@
       >
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Améliorer mes performances</p>
-            <h2 id="ameliorer-title">Un objectif.<br /><em>Une date.</em></h2>
+            <h2 id="ameliorer-title">Mes objectifs</h2>
           </div>
           <p class="section-intro">
             Fixe ta barre, ton chrono ou ton temps HYROX avec une date. LUXA FIT
@@ -709,8 +689,7 @@
       <section class="dashboard-section" id="physiologie" aria-labelledby="physiologie-title" data-vitals data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mes indicateurs physiologiques</p>
-            <h2 id="physiologie-title">Tes seuils.<br /><em>Dans le temps.</em></h2>
+            <h2 id="physiologie-title">Mes seuils</h2>
           </div>
           <p class="section-intro">
             Facultatif. Note ce que tu as mesuré, dans l&#39;unité de ta mesure :

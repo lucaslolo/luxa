@@ -55,17 +55,22 @@ test.describe("Espace membre : visiteur non connecté", () => {
     // Aucune section privée n'est visible.
     await expect(page.locator("[data-performance-form]")).toBeHidden();
     await expect(page.locator("#profil")).toBeHidden();
-    await expect(page.locator("#ameliorer")).toBeHidden();
+    // Une seule rubrique à la fois : chacune est vérifiée par son adresse.
+    for (const id of ["saisie", "ameliorer", "physiologie"]) {
+      await page.goto(`/dashboard.html#${id}`);
+      await expect(page.locator(`#${id}`)).not.toHaveClass(/is-tab-hidden/);
+      await expect(page.locator(`#${id}`)).toBeHidden();
+    }
   });
 
   test("un lien vers une section réservée mène à la vitrine", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/physique.html");
     await page
       .locator(".hero-actions")
       .first()
-      .getByRole("link", { name: /Compléter mon profil/ })
+      .getByRole("link", { name: /Commencer mon programme/ })
       .click();
     await expect(page.locator("#account-gate-title")).toBeFocused();
   });
@@ -161,7 +166,7 @@ test.describe("Espace membre : connecté", () => {
   test("sans données, le Dashboard est vide : aucune valeur par défaut", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const form = page.locator("[data-performance-form]");
     await expect(form).toBeVisible();
     expect(await durationOf(form, "10 km")).toBe("0:00");
@@ -175,7 +180,7 @@ test.describe("Espace membre : connecté", () => {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-performance-v1": VISITOR_PERFORMANCE,
     });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("105");
     await card.getByLabel("Date visée").fill(inDays(84));

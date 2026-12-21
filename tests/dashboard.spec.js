@@ -67,7 +67,7 @@ test.describe("Dashboard : profil d'entraînement", () => {
 
 test.describe("Dashboard : performances", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
   });
 
   test("enregistre les records et les chronos", async ({ page }) => {

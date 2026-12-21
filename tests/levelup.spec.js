@@ -53,7 +53,7 @@ test.describe("Passage de rang : membre", () => {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-performance-v1": PERFORMANCE,
     });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const ranks = page.locator("[data-member-ranks]");
     const strength = ranks.locator('[data-member-rank="strength"]');
     await expect(strength.getByRole("img")).toHaveAccessibleName(
@@ -84,7 +84,7 @@ test.describe("Passage de rang : membre", () => {
   test("sans données, mes rangs invitent à renseigner mes repères", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const ranks = page.locator("[data-member-ranks]");
     await expect(ranks).toContainText(
       "Renseigne tes trois 1RM pour être classé.",

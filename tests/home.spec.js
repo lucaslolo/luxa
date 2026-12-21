@@ -22,10 +22,10 @@ test.describe("Accueil visiteur", () => {
         .map((section) => section.id),
     );
     expect(ids).toEqual([
+      "programmes",
       "transformation",
       "parcours",
       "piliers",
-      "programmes",
       "hyrox",
       "youtube",
     ]);

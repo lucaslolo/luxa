@@ -256,7 +256,7 @@ test.describe("Accueil membre", () => {
     ).toHaveAccessibleName("Rang Force : Argent");
     const onHome = await rankNames(ranks);
 
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const dashboard = page.locator("[data-member-ranks]");
     await expect(
       dashboard.locator('[data-member-rank="strength"]').getByRole("img"),
