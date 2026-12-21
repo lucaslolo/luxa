@@ -1107,12 +1107,12 @@ test.describe("Programme hybride : corrections", () => {
 
 // Le plan vise les temps cibles : montée linéaire du niveau actuel (semaine 1)
 // jusqu'à la cible (dernière semaine de charge, ni simulation ni affûtage).
-// Plan de 11 semaines (77 jours) : gabarits 0,1,2,allégée,4,5,5,allégée,4,
-// simulation, affûtage ; dernière semaine de charge = index 8.
+// Plan de 11 semaines (77 jours) : gabarits 0,1,2,allégée,4,5,5,5,simulation
+// et deux semaines d'affûtage ; dernière semaine de charge = index 7.
 const IRREALISTIC = { days: 77, hyroxTime: "1:10:00", runTime: "38:00" };
 const REALISTIC = { days: 70, hyroxTime: "1:24:00", runTime: "46:30" };
-const BUILD_WEEKS = [0, 1, 2, 4, 5, 6, 8];
-const LAST_LOAD = 8;
+const BUILD_WEEKS = [0, 1, 2, 4, 5, 6, 7];
+const LAST_LOAD = 7;
 
 // Allure de la première ligne de la séance du matin (jour `dayIndex`), ou
 // du soir avec `table` = 1.
@@ -1166,7 +1166,7 @@ test.describe("Programme hybride : temps cibles", () => {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { ...IRREALISTIC, rank: "chad" });
     const results = page.locator("#hybrid-program-results");
-    const simulation = results.locator(".sbd-week-card").nth(9);
+    const simulation = results.locator(".sbd-week-card").nth(8);
     await expect(simulation).toContainText("Simulation");
     await expect(simulation).toContainText("1:10:00");
     await expect(results).not.toContainText("plan 1:");
@@ -1272,15 +1272,15 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
     await validateHybrid(page, IRREALISTIC);
     const dialog = dialogOf(page);
     await expect(dialog).toBeVisible();
-    // Gain d'allure 10 km par semaine, sur 8 semaines de montée.
+    // Gain d'allure 10 km par semaine, sur 7 semaines de montée.
     const runGain = await page.evaluate((lastLoad) => {
       const science = window.LuxaTrainingScience;
       const tenKm = (s) => science.predict(science.vdot(10000, s), 10000) / 10;
       return Math.round((tenKm(47 * 60 + 15) - tenKm(38 * 60)) / lastLoad);
     }, LAST_LOAD);
     await expect(dialog).toContainText(`−${runGain} s/km par semaine`);
-    // HYROX : (5100 − 4200) / 8 = 112,5 s ≈ 1 min 53 par semaine.
-    await expect(dialog).toContainText("−1 min 53 par semaine");
+    // HYROX : (5100 − 4200) / 7 ≈ 129 s ≈ 2 min 09 par semaine.
+    await expect(dialog).toContainText("−2 min 09 par semaine");
     await expect(
       dialog.getByRole("button", { name: "J'ai compris" }),
     ).toBeFocused();

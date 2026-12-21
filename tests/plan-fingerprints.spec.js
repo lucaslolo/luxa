@@ -54,6 +54,18 @@ async function planFingerprint(page, selector) {
   return createHash("sha256").update(text).digest("hex");
 }
 
+// Programme validé avant la version 2 du calcul : sans `config.engine`. Il doit
+// garder son plan, au caractère près.
+async function asOldProgram(page) {
+  await page.evaluate(() => {
+    const key = "luxa-fit-training-log-v1";
+    const log = JSON.parse(localStorage.getItem(key));
+    Object.values(log.programs).forEach((active) => delete active.config);
+    localStorage.setItem(key, JSON.stringify(log));
+  });
+  await page.reload();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(TODAY);
   await seedStorage(page, {
@@ -79,6 +91,7 @@ for (const [perDay, expected] of [
     await form
       .getByRole("button", { name: /Valider mon programme HYROX/ })
       .click();
+    await asOldProgram(page);
     expect(await planFingerprint(page, "#hybrid-program-results")).toBe(
       expected,
     );
@@ -92,6 +105,7 @@ test("HYROX daté : plan inchangé", async ({ page }) => {
   await page
     .getByRole("button", { name: /Valider mon programme HYROX/ })
     .click();
+  await asOldProgram(page);
   expect(await planFingerprint(page, "#hyrox-program-results")).toBe(
     "661790c8a96dc1c49cf8f7a7080b8d5d7116beb7a0a020f1721d335e16203769",
   );

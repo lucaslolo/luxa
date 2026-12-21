@@ -30,6 +30,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »       | Branche `refonte/d-2-menu-abandon`                        |
 | R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                        | Branche `refonte/r-c-hyrox-unique`                        |
 | S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                | Branche `feat/temps-stations-jours`                       |
+| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                    | Branche `feat/programmes-recherche`                       |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -49,6 +50,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
 ## Journal des lots
+
+### E-1 — Programmes fondés sur la recherche
+
+- **Demande** : améliorer les programmes d'après des recherches, surtout HYROX : course le matin, salle le soir.
+- **Fait** : HYROX à deux séances par jour du jour 1 au jour 5 pour tous les rangs ; affûtage de deux semaines et simulation avancée ; charges plus lourdes et sauts courts ; affûtage de deux semaines sur 10 km et semi. Force était déjà conforme ; Musculation attend P-2b.
+- **Programmes en cours** : inchangés (version du calcul enregistrée à la validation) ; empreintes d'origine conservées.
+- **Confirmé par le propriétaire (2026-12-21)** : 11 séances par semaine dès Bronze dans la formule à deux séances par jour.
 
 ### R-C — HYROX et Hybride réunis
 

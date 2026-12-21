@@ -66,10 +66,10 @@ test("rangs du membre : les mêmes que « Mes rangs », Bronze sous le premier s
 });
 
 for (const [rank, sessions] of [
-  ["bronze", 7],
-  ["argent", 8],
-  ["or", 9],
-  ["elite", 11],
+  ["bronze", 11],
+  ["argent", 11],
+  ["or", 12],
+  ["elite", 12],
   ["champion", 12],
   ["chad", 12],
 ]) {
@@ -102,7 +102,7 @@ test("Hybride : le rang le plus bas entre Course et HYROX est retenu", async ({
   );
 });
 
-test("Hybride Bronze : VMA et seuil alternent, stations faibles dans le Moteur", async ({
+test("Hybride Bronze : VMA et seuil alternent, footing le matin du jour 3, séance Lacunes", async ({
   page,
 }) => {
   await seed(page, BRONZE);
@@ -115,7 +115,7 @@ test("Hybride Bronze : VMA et seuil alternent, stations faibles dans le Moteur",
   await expect(weeks.nth(1)).toContainText("Répétitions 2 km");
   await expect(weeks.nth(1)).not.toContainText("Fractions 1000 m");
   await expect(weeks.nth(0)).toContainText(
-    "Tes lacunes d'abord (Wall Balls et Sled Push)",
+    "Technique d'abord, puis le temps visé : Wall Balls et Sled Push",
   );
 });
 

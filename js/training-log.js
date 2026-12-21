@@ -524,7 +524,9 @@
   // Valide un programme : ses réglages sont figés et son bloc démarre aujourd'hui.
   // Refusé si un autre programme du même pilier est actif : le membre le
   // clôture d'abord, il n'est jamais remplacé d'office (R-0 § 3.4).
-  function activate(program, settings = {}) {
+  // `config` : données du moteur (dont `engine`, version du calcul), jamais
+  // relues comme des réglages du questionnaire.
+  function activate(program, settings = {}, config = {}) {
     if (!PROGRAMS.includes(program)) throw new Error("Programme inconnu.");
     const state = readState();
     const other = activeInPillar(program, state.programs);
@@ -533,6 +535,8 @@
     }
     const since = localISO(new Date());
     const active = { since, settings: normalizeSettings(settings) };
+    const engine = normalizeConfig(config);
+    if (Object.keys(engine).length) active.config = engine;
     writeState({
       ...state,
       starts: { ...state.starts, [program]: since },

@@ -98,6 +98,37 @@ Les cinq programmes d'entraînement dosent leur volume selon le rang actuel du m
 - **Force** (rang Force) : niveau proposé « Débutant » jusqu'à Argent, « Intermédiaire et avancé » à partir d'Or (modifiable). Séries lourdes / volume / renforcement : Bronze −1 / −1 / −1, Argent 0 / 0 / −1, Or inchangé, Elite 0 / +1 / 0, Champion +1 / +1 / 0, Chad +1 / +1 / +1, hors semaine de décharge.
 - **Physique** (rang Force) : séries des mouvements de base / isolation : Bronze −1 / −1, Argent 0 / −1, Or inchangé, Elite +1 / 0, Champion et Chad +1 / +1 (séries ajoutées seulement à partir de 60 min) ; une répétition en réserve de plus jusqu'à Argent, une de moins en Chad. Sans records, l'expérience du profil suffit.
 
+### Version 2 des plans et sources
+
+Les programmes HYROX (les deux formules) et Course validés depuis cette révision portent `config.engine` = `hybrid-2`, `hyrox-2` ou `running-2`. **Un programme validé avant garde exactement son plan** (vérifié par `tests/plan-fingerprints.spec.js`) ; pour profiter du nouveau contenu, il faut valider un nouveau programme. Force et Physique ne changent pas. Les règles décrites plus haut restent valables, sauf :
+
+- **HYROX, 2 séances par jour : course le matin, salle le soir, les cinq premiers jours, à tous les rangs.** De Bronze à Or, un footing court s'ajoute les matins qui étaient vides et la séance « Lacunes » les soirs vides (11 séances en Bronze et Argent, 12 à partir d'Or, au lieu de 7 à 11). Avec une seule séance par jour, VMA et seuil alternent à tous les rangs et les lacunes passent dans « Moteur ».
+
+| Course du matin (début → pic) | Bronze    | Argent    | Or          | Elite et plus |
+| ----------------------------- | --------- | --------- | ----------- | ------------- |
+| Footing jour 2 (min)          | 20 → 30   | 30 → 40   | 35 → 50     | inchangé      |
+| Footing jour 3 (min)          | 20 → 25   | 20 → 30   | 25 → 35     | seuil         |
+| Activation jour 5 (min)       | 20        | 20        | 25          | 30            |
+| Squat (% 1RM)                 | 70 → 77,5 | 72,5 → 80 | 77,5 → 82,5 | 80 → 85       |
+
+- **Affûtage** (HYROX, 10 km et semi ; plans d'au moins 8 semaines) : deux semaines au lieu d'une. HYROX : volume −40 % puis −60 %, allures inchangées, charges presque inchangées, plus de stations les deux derniers jours. Course : 75 % du volume, puis une semaine de course réduite de moitié (course non réductible) ; la séance rapide reste, plus courte.
+- **Simulation** environ deux semaines avant la course au lieu d'une, dans une semaine à −25 % de volume. Une semaine allégée qui tomberait juste avant devient une semaine de charge.
+- **Tours hybrides** : lacunes d'abord, puis, en seconde moitié de préparation, stations dans l'ordre de la course, en alternant début (depuis le SkiErg) et fin (jusqu'aux wall balls).
+- **Sauts pogo** (3 × 10) avant le squat les semaines de charge, à partir d'Argent ; jamais avec un profil prudent ou à faible impact, ni « En douceur ».
+- **Sortie longue** (HYROX, 2 séances par jour) : jamais plus de 10 % de plus que la semaine de charge précédente.
+- **HYROX, 1 séance par jour** avec course datée : mêmes affûtage et simulation, soulevé de terre +5 points de %, pas d'exercice secondaire pendant l'affûtage.
+
+Ce que disent les études, et leurs limites :
+
+- HYROX, 11 athlètes loisir : environ 60 % du temps en course ; le temps final suit la VO2max (ρ = −0,71) et le volume d'endurance (ρ = −0,68), pas la force de préhension ni le volume de musculation. Petit groupe : des liens, pas des preuves de cause. [Brandt 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11994925/)
+- Affûtage, 14 études d'endurance : meilleurs effets sur 8 à 14 jours, avec 41 à 60 % de volume en moins et la même intensité. [Wang 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/)
+- Économie de course, 31 études : effet des charges lourdes (≥ 80 %), plus grand encore associées à d'autres méthodes comme les sauts. [Llanos-Lagos 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11052887/)
+- Course et musculation le même jour : chez les sportifs entraînés, la gêne sur la force des jambes n'apparaît que si les deux sont faites dans la même séance. L'écart de 4 à 6 h du site est une marge de prudence. [Petré 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8053170/)
+- Blessures, environ 5 200 coureurs : une sortie plus longue de plus de 10 % que la plus longue des 30 derniers jours est associée à plus de blessures. Étude d'observation. [Frandsen 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/)
+- Powerlifting : les athlètes réduisent le volume (souvent de 40 à 60 %) avant l'épreuve et gardent l'intensité, sans protocole prouvé ; Force le fait déjà. [Travis 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7552788/)
+
+Le nombre exact de fractions, de séries et de minutes par rang, la semaine de simulation à −25 % et l'alternance des stations sont des choix d'entraînement du site, pas des résultats d'études.
+
 ### Objectifs et suivi intelligent
 
 - **Objectifs** (Dashboard → « Objectifs », ou directement sur chaque page) : barre visée en SBD, distance et chrono en course, temps final en HYROX, double objectif HYROX + course en Hybride, chacun avec une date (entre 7 jours et 24 semaines). Un seul enregistrement est partagé par le Dashboard et les pages.

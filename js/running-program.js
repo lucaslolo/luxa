@@ -211,6 +211,10 @@
     const rank = savedRank(weekIndex);
     return RANK_VOLUME[choice.chosen ? Rhythm.rankFor(choice, rank) : rank] ?? DEFAULT_VOLUME;
   };
+  // Version du calcul, enregistrée à la validation : un programme d'avant la
+  // révision fondée sur les études (README « Sources ») garde son plan.
+  const ENGINE = "running-2";
+  const modern = () => Log.configOf("running", activePlan.active).engine === ENGINE;
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
@@ -226,8 +230,9 @@
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
       const isFinal = weekNumber === numberOfWeeks;
-      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %).
-      const isTaper = distance === 42 && !isFinal && numberOfWeeks >= 6 && weekNumber === numberOfWeeks - 1;
+      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %). Calcul
+      // 2 : aussi sur 10 km et semi, à partir de 8 semaines.
+      const isTaper = !isFinal && weekNumber === numberOfWeeks - 1 && ((distance === 42 && numberOfWeeks >= 6) || (modern() && distance >= 10 && numberOfWeeks >= 8));
       const isDeload = !isFinal && !isTaper && weekNumber % deloadEvery === 0;
       let totalKm;
 
@@ -241,7 +246,7 @@
         // marathon).
         const minimumOtherRunsKm = Math.max(0, frequency - 1) * (isLong(distance) ? 4 : 1.5);
         totalKm = Math.max(
-          heldVolume * 0.7,
+          heldVolume * (modern() ? 0.5 : 0.7),
           testSessionKm + minimumOtherRunsKm,
         );
       } else if (isDeload) {
@@ -273,7 +278,7 @@
     return roundDistance(distanceKm + (isLong(distance) ? 1 : 2.5));
   }
 
-  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber) {
+  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber, isTaper) {
     const rolesByFrequency = {
       2: [
         { type: "quality", weight: 0.42 },
@@ -323,7 +328,13 @@
       });
     }
 
-    if (isDeload) {
+    if (isTaper && modern()) {
+      // Affûtage du calcul 2 : la séance rapide reste, plus courte ; seul le
+      // tempo devient un footing.
+      roles.forEach((role) => {
+        if (role.type === "tempo") role.type = "easy";
+      });
+    } else if (isDeload) {
       roles.forEach((role) => {
         if (role.type === "quality" || role.type === "tempo") {
           role.type = "easy";
@@ -579,6 +590,7 @@
       week.isDeload,
       context.distance,
       week.weekNumber,
+      week.isTaper,
     );
     // Durée réelle de la séance, dans le cas le plus lent : avec ou sans fin à
     // allure course, et avec la partie au seuil la plus courte (10 minutes).
@@ -1340,7 +1352,7 @@
         dateInput.focus();
         return;
       }
-      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen });
+      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen }, { engine: ENGINE });
       lock.render();
       const schedule = runSchedule(goal);
       const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);

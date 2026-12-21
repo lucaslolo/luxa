@@ -159,11 +159,30 @@
     { phase: "Affûtage", deload: true, interval: 400, pace: "target", squat: [3, 3, 65], bench: 60 },
   ];
 
+  // Calcul 2 (programmes validés depuis la révision fondée sur les études,
+  // README « Sources ») : l'affûtage baisse le volume, pas l'intensité.
+  const ENGINE = "hyrox-2";
+  const WEEKS_2 = [
+    ...WEEKS.slice(0, 7),
+    { ...WEEKS[7], race: true, squat: [2, 3, 80], bench: 70 },
+    { phase: "Affûtage", deload: false, taper: true, interval: 1000, pace: "target", squat: [2, 3, 82.5], bench: 72.5 },
+  ];
+  // Premier palier d'affûtage : 60 % des plus grosses semaines du rang.
+  const taperValue = (values) => Math.max(1, Math.round(Math.max(...values) * 0.6));
+
   // Modèle de semaine (index dans WEEKS) pour un plan de N semaines : les
   // deux dernières sont la simulation et l'affûtage ; avant, des vagues de
   // 4 semaines (3 de charge + 1 allégée). Pour 8 semaines : 0 à 7 dans l'ordre.
-  function planTemplates(count) {
+  // Calcul 2, course datée à partir de 8 semaines : la simulation recule d'une
+  // semaine et l'affûtage dure deux semaines (8 puis 7).
+  function planTemplates(count, modern) {
     const total = Math.max(3, count);
+    if (modern && total >= 8) {
+      const plan = [...planTemplates(total - 1).slice(0, -1), 8, 7];
+      // Pas de semaine allégée juste avant : elle ferait quatre semaines légères.
+      if (plan[total - 4] === 3) plan[total - 4] = 5;
+      return plan;
+    }
     return Array.from({ length: total }, (_, index) => {
       if (index === total - 1) return 7;
       if (index === total - 2) return 6;
@@ -532,6 +551,9 @@
     const sessionCount = Math.min(6, Math.max(4, firstLevel.sessions));
     // Plan daté : la course a lieu le lendemain de la dernière séance d'affûtage.
     const schedule = target.goal ? Rhythm.schedule(target.goal, 3, 24, choice, Log.dayOffsets(sessionCount).at(-1) + 1) : null;
+    // Version du calcul, enregistrée à la validation : un programme d'avant la
+    // révision, ou sans date de course, garde son plan.
+    const modern = Boolean(schedule) && Log.configOf("hyrox", active).engine === ENGINE;
     const cycle = schedule
       ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
       : Log.cycle("hyrox", WEEKS.length);
@@ -545,7 +567,8 @@
     const levelFor = (weekIndex) => {
       const rank = rankFor(weekIndex) ?? target.rank.key;
       const base = LEVELS[choice.chosen ? Rhythm.rankFor(choice, rank) : rank];
-      return { ...base, count: choice.sessions ?? base.sessions, ...(easy ? { rpe: "5–6" } : {}) };
+      const taper = Object.fromEntries(["intervalReps", "hybridRounds", "longRun", "gapSets"].map((key) => [key, [...base[key], taperValue(base[key])]]));
+      return { ...base, ...taper, count: choice.sessions ?? base.sessions, ...(easy ? { rpe: "5–6" } : {}) };
     };
     const memberRank = rankFor(cycle.current);
     const level = levelFor(cycle.current);
@@ -673,10 +696,10 @@
     }
 
     // ----- Calendrier : 8 semaines, ou jusqu'à la date de course -----
-    const weeks = planTemplates(schedule ? schedule.weeks : WEEKS.length).map((template, index) => {
-      const week = { ...WEEKS[template], template };
+    const weeks = planTemplates(schedule ? schedule.weeks : WEEKS.length, modern).map((template, index) => {
+      const week = { ...(modern ? WEEKS_2 : WEEKS)[template], template };
       // Allégées à la demande du membre (jamais la simulation ni l'affûtage).
-      return { ...week, light: !week.deload && template !== 6 && Log.isLight(active, cycle.plan, index) };
+      return { ...week, light: !week.deload && !week.taper && template !== 6 && Log.isLight(active, cycle.plan, index) };
     });
     const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
     const speed = Log ? Log.speedAdjustment("hyrox", undefined, [...Goals.runBaseKeys([5, 10], savedRecords()), "hyrox"]) : { factor: 1, samples: 0 };
@@ -824,15 +847,17 @@
     function strengthSession(weekIndex, week) {
       const [sets, reps, pct] = week.squat;
       const level = levelFor(weekIndex);
-      const squatSets = lighten(week, squatLimiter && !week.deload ? sets + 1 : sets);
+      const squatSets = lighten(week, squatLimiter && !week.deload && !week.taper ? sets + 1 : sets);
       const squatPct = squatLimiter && !week.deload ? pct + 2.5 : pct;
-      const benchSets = lighten(week, benchLimiter && !week.deload ? 4 : 3);
+      const benchSets = week.taper || week.race ? 2 : lighten(week, benchLimiter && !week.deload ? 4 : 3);
       const benchReps = benchLimiter ? 6 : 5;
       const rows = [
         liftRow("squat", "Squat", squatSets, reps, performance.squatMax, squatPct, weekIndex),
         liftRow("bench", "Développé couché", benchSets, benchReps, performance.benchMax, week.bench + (benchLimiter ? 0 : 2.5), weekIndex),
-        liftRow("deadlift", "Soulevé de terre", lighten(week, 3), 5, performance.deadliftMax, week.bench, weekIndex),
+        liftRow("deadlift", "Soulevé de terre", week.taper || week.race ? 2 : lighten(week, 3), 5, performance.deadliftMax, week.bench + (modern && !week.deload ? 5 : 0), weekIndex),
       ];
+      // Affûtage : seulement les mouvements principaux.
+      if (week.taper || week.race) return { name: "Force", focus: "Squat · développé couché", intro: "Échauffement 10 min. Peu de séries, charges presque inchangées : tu gardes la force sans la fatigue.", rows };
       if (squatLimiter) rows.push({ name: "Fentes bulgares", dose: "3 × 8 / jambe", intensity: "RPE 7", rest: "90 s", track: { key: "bulgarian", label: "Fentes bulgares · 3 × 8", kind: "strength", target: { sets: 3, reps: 8 } } });
       else rows.push({ name: "Step-ups lestés", dose: "3 × 10 / jambe", intensity: "Rythme rapide", rest: "60 s", track: { key: "step-ups", label: "Step-ups lestés · 3 × 10", kind: "strength", target: { sets: 3, reps: 10 } } });
       if (benchLimiter) rows.push({ name: "Pompes", dose: "3 × max − 2", intensity: "Strictes", rest: "60 s" });
@@ -850,7 +875,7 @@
       const level = levelFor(weekIndex);
       // En douceur : jamais plus vite que l'allure 10 km, sans répétition ajoutée.
       const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
-      let reps = level.intervalReps[week.template] + (runningLimiter && !week.deload && !easy ? 1 : 0);
+      let reps = level.intervalReps[week.template] + (runningLimiter && !week.deload && !week.taper && !easy ? 1 : 0);
       if (week.pace === "fiveKm") reps = Math.min(reps, level.sessions + 2);
       reps = lighten(week, reps, 2);
       const rest = week.interval >= 1000 ? "2 min" : week.interval >= 800 ? "90 s" : "200 m trottinés";
@@ -880,9 +905,11 @@
         };
       }
       let rounds = lighten(week, level.hybridRounds[week.template]);
+      // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
+      if (week.race) rounds = Math.min(rounds, 2);
       if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
       const picks = Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
-      const runPace = week.deload ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
+      const runPace = week.deload && !week.race ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
       return {
         name: "HYROX",
         focus: "Course + lacunes",
@@ -895,7 +922,7 @@
     }
 
     function longRun(weekIndex, week) {
-      const minutes = lighten(week, levelFor(weekIndex).longRun[week.template] + (runningLimiter && !week.deload && !easy ? 10 : 0));
+      const minutes = lighten(week, levelFor(weekIndex).longRun[week.template] + (runningLimiter && !week.deload && !week.taper && !easy ? 10 : 0));
       return {
         name: "Endurance",
         focus: "Facile",
@@ -914,7 +941,7 @@
       if (week.deload) {
         return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: "30 min", intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", "Footing · 30 min", "easy", weekIndex, "Vitesse moyenne") }] };
       }
-      const n = lighten(week, 3 + Math.floor(week.template / 3), 2);
+      const n = week.taper ? 2 : lighten(week, 3 + Math.floor(week.template / 3), 2);
       return {
         name: "Course",
         focus: "Allure HYROX",
@@ -966,7 +993,7 @@
     weeks.forEach((week, index) => {
       const level = levelFor(index);
       const card = document.createElement("article");
-      card.className = `sbd-week-card${week.deload ? " is-deload" : ""}${index === cycle.current ? " is-current" : ""}`;
+      card.className = `sbd-week-card${week.deload || week.taper ? " is-deload" : ""}${index === cycle.current ? " is-current" : ""}`;
       // Par ordre d'importance : avec 2 séances, la force puis le HYROX ; la
       // course, la sortie longue, les lacunes et l'allure de course s'ajoutent.
       const builders = [strengthSession, ...(level.count >= 3 ? [runSession] : []), hybridSession, longRun, gapSession, racePaceSession];
@@ -977,7 +1004,7 @@
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
@@ -1220,7 +1247,7 @@
     const settings = { target: targetSelect.value, rank: memberRank(), ...answers };
     window.LuxaProgramLoad.check({ program: "hyrox", settings, trigger: validateButton }, (chosen) => {
       if (!saveGoalFromForm()) return;
-      Log.activate("hyrox", { ...settings, ...chosen });
+      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE });
       lock.render();
       renderProgram(currentPerformance);
       setStatus(
