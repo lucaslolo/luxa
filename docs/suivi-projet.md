@@ -2,51 +2,50 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 19 décembre 2026, lot R-D1.
+Dernière mise à jour : 21 décembre 2026, mise en ligne de la version 3 du site.
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- Version du site 2, journal au format 3 (R-A).
-- En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »).
+- Version du site 3 (21 décembre 2026, PR #24), journal au format 3 (R-A).
+- En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1 et D-3 (détail dans le tableau).
+- `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
 ## Lots
 
 Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → P-J → P-2 → P-3 → P-4, puis R-H2 (historique complet).
 
-| Lot  | Contenu                                                                                               | État                                               |
-| ---- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires                              | Fusionné                                           |
-| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion                       | Fusionné (PR #9)                                   |
-| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                                | Fusionné (PR #10)                                  |
-| R-H1 | Historique : courbes, records, séances des programmes passés                                          | PR #11, CI verte, fusion par le propriétaire       |
-| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)                    | PR #12, vérification locale complète verte         |
-| P-J  | Journal format 4 : historique des adaptations                                                         | Branche `refonte/p-j-format-4`, empilée sur P-1    |
-| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)                  | Branche `refonte/p-e-evaluation`, empilée sur P-J  |
-| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes                | Branche `refonte/r-d-douleurs`, empilée sur P-E    |
-| P-2a | Générateur Musculation V2 (calcul pur), tables Force partagées, empreintes `physique-1` et `sbd`      | Branche `refonte/p-2-generateur`, empilée sur R-D1 |
-| P-2b | Page Musculation : questionnaire (approche, priorités, technique), validation `physique-2`, affichage | À faire après P-2a                                 |
-| P-2c | Transition Force : plus de nouveau `sbd`, objectif daté SBD rattaché à l'approche Force               | À faire après P-2b                                 |
-| P-3  | Charges série par série, RIR, adaptations                                                             | Après P-2 et P-J                                   |
-| P-4  | Ordre des exercices modifiable                                                                        | Après P-2                                          |
-| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                                    | Après P-J                                          |
-| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils                    | PR ouverte, empilée sur `fix/logo-chrome` (PR #19) |
-| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »                          | Branche `refonte/d-2-menu-abandon`                 |
-| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                                           | Branche `refonte/r-c-hyrox-unique`                 |
-| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                                   | Branche `feat/temps-stations-jours`                |
-| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                                       | Branche `feat/programmes-recherche`                |
-| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                                   | Branche `refonte/d-3-design`                       |
+| Lot  | Contenu                                                                                               | État                         |
+| ---- | ----------------------------------------------------------------------------------------------------- | ---------------------------- |
+| #7   | Moteur de volume par muscle (`js/physique-engine.js`) et tests unitaires                              | Fusionné                     |
+| R-A  | Journal format 3 : piliers, un programme d'entraînement actif, clôtures, fusion                       | Fusionné (PR #9)             |
+| R-B  | Navigation membre, « Mes programmes », « Historique », « Musculation »                                | Fusionné (PR #10)            |
+| R-H1 | Historique : courbes, records, séances des programmes passés                                          | En ligne (PR #11)            |
+| P-1  | Moteur d'analyse Musculation V2 (période, note, rang général, priorités suggérées)                    | En ligne (PR #12)            |
+| P-J  | Journal format 4 : historique des adaptations                                                         | PR #25 en brouillon (et #13) |
+| P-E  | Écran « Mon évaluation physique » du Dashboard (sorti de P-2, sans valeur à valider)                  | PR #25 en brouillon (et #15) |
+| R-D1 | « Mes douleurs » du Dashboard, douleurs actives = limitations dans tous les programmes                | PR #25 en brouillon          |
+| P-2a | Générateur Musculation V2 (calcul pur), tables Force partagées, empreintes `physique-1` et `sbd`      | PR #25 en brouillon (et #17) |
+| P-2b | Page Musculation : questionnaire (approche, priorités, technique), validation `physique-2`, affichage | À faire après P-2a           |
+| P-2c | Transition Force : plus de nouveau `sbd`, objectif daté SBD rattaché à l'approche Force               | À faire après P-2b           |
+| P-3  | Charges série par série, RIR, adaptations                                                             | Après P-2 et P-J             |
+| P-4  | Ordre des exercices modifiable                                                                        | Après P-2                    |
+| R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                                    | Après P-J                    |
+| D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils                    | En ligne (PR #24)            |
+| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »                          | En ligne (PR #24)            |
+| R-C  | HYROX et Hybride réunis : une page, 1 ou 2 séances par jour                                           | En ligne (PR #24)            |
+| S-1  | Temps réels des stations et « Jour 8 » en semaine 2                                                   | En ligne (PR #24)            |
+| E-1  | Programmes HYROX et Course revus d'après les études (version 2)                                       | En ligne (PR #24)            |
+| D-3  | Design : identité « la semaine », séances matin et soir côte à côte                                   | En ligne (PR #24)            |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
 ## Décisions qui attendent le propriétaire
 
-- **Sauvegarde vérifiée des 7 tables Supabase** : à faire avant toute intervention en écriture sur la base.
-- **`require_current_client`** (déclencheur qui refuse les écritures d'une ancienne version du site) : préparé dans `docs/superpowers/specs/2026-12-16-sessions-anciennes/`, non installé, recommandé.
+- **Mise en ligne de la version 4** (PR #25 : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
+- **PR à fermer** : #21 et #23 (déjà en ligne avec #24), puis #13, #14, #15 et #17 (réunies dans #25).
 - **Valeurs à chiffrer** de la conception Musculation V2 : **toutes validées** le 20 décembre 2026 (V1 à V15, avec les précisions sur V9, V10, V13, V14, V15), dans `docs/superpowers/specs/2026-12-17-physique-v2/chiffrage-p2.md` (PR #14).
-- **Mise en ligne de P-J** (version 3 du site, journal format 4) : sauvegarde vérifiée des 7 tables avant la fusion ; `require_current_client` recommandé. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
-- **Logo chromé et icônes des piliers** : modifications non commitées sur `fix/logo-chrome` dans le dépôt principal, en pause ; leur PR devra aussi couvrir `programmes.html` et `historique.html`.
 - **Plafond V5 dépassé par les seules séries SBD** (générateur V2, voir « Bugs et limites connus ») : réduire des séries SBD modifierait la progression Powerbuilding à 3 séances et plus ; non corrigé sans décision du propriétaire.
 - **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production).
 
