@@ -73,6 +73,60 @@ test.describe("Dashboard : rubriques", () => {
     });
   }
 
+  // À l'ouverture du compte, les rubriques sont toutes visibles un instant, puis
+  // main.js en masque trois : la page change de hauteur après le défilement, et
+  // Safari ne corrige pas la position. Ici, un bloc ajouté puis retiré au-dessus
+  // de la cible reproduit ce changement à coup sûr.
+  const offset = async (page, hash) => {
+    const bar = await tabs(page).boundingBox();
+    const box = await page.locator(hash).boundingBox();
+    return Math.round(box.y - (bar.y + bar.height));
+  };
+
+  test("la cible reste en place quand la page change de hauteur", async ({
+    page,
+  }) => {
+    const hash = "#hyrox-performance";
+    await page.goto("/dashboard.html" + hash);
+    await expect.poll(() => offset(page, hash)).toBeLessThan(80);
+    await page.evaluate(() => {
+      const block = document.createElement("div");
+      block.id = "bloc-test";
+      block.style.height = "900px";
+      document.querySelector("#saisie").prepend(block);
+    });
+    await expect.poll(() => offset(page, hash)).toBeLessThan(80);
+    await page.evaluate(() => document.querySelector("#bloc-test").remove());
+    await expect.poll(() => offset(page, hash)).toBeGreaterThanOrEqual(-1);
+    expect(await offset(page, hash)).toBeLessThan(80);
+  });
+
+  test("un geste du membre libère la page : elle n'est plus ramenée à l'ancre", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html#hyrox-performance");
+    await expect(page.locator("#hyrox-performance")).toBeInViewport();
+    await page.keyboard.press("Shift");
+    await page.evaluate(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      document.body.append(
+        Object.assign(document.createElement("div"), {
+          style: "height: 300px",
+        }),
+      );
+    });
+    // Le réalignement, s'il avait lieu, viendrait dans les deux images suivantes.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(resolve)),
+          ),
+        ),
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test("les temps HYROX sont repliés, et ouverts par leur lien", async ({
     page,
   }) => {

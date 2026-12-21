@@ -122,10 +122,9 @@
       });
       button.setAttribute("aria-label", `${name}${date === today ? " (aujourd'hui)" : ""} : ${titles.join(", ")}${done ? ", validé" : ""}. Aller à ce jour`);
       button.addEventListener("click", () => {
-        const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         day.tabIndex = -1;
         day.focus({ preventScroll: true });
-        day.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "auto" });
+        window.LuxaScroll.to(day, { smooth: true });
       });
       nav.append(button);
     });
