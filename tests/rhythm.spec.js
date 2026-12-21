@@ -1,4 +1,6 @@
 import {
+  validateMusculation,
+  validateOldMusculation,
   test,
   expect,
   seedStorage,
@@ -39,6 +41,11 @@ const PAGES = {
   hyrox: { url: "/hyrox.html", button: /Valider mon programme HYROX/ },
 };
 
+// Musculation (moteur physique-2) demande aussi une approche.
+const validate = (page, program) =>
+  program === "physique"
+    ? validateMusculation(page)
+    : page.getByRole("button", { name: PAGES[program].button }).click();
 const form = (page) => page.locator("[data-program-questionnaire]");
 const pickRhythm = (page, name) =>
   form(page)
@@ -69,7 +76,7 @@ const sessionDays = (page) =>
     ),
   );
 
-for (const [program, { url, button }] of Object.entries(PAGES)) {
+for (const [program, { url }] of Object.entries(PAGES)) {
   test(`${program} : un Chad choisit 3 séances et ses jours de repos`, async ({
     page,
   }) => {
@@ -77,7 +84,7 @@ for (const [program, { url, button }] of Object.entries(PAGES)) {
     await page.goto(url);
     await form(page).getByLabel("Séances par semaine").selectOption("3");
     await rest(page, ["Mercredi", "Samedi", "Dimanche"]);
-    await page.getByRole("button", { name: button }).click();
+    await validate(page, program);
     expect(await settings(page, program)).toMatchObject({
       rhythm: "performance",
       sessions: 3,
@@ -151,7 +158,7 @@ test("trop de jours de repos : message, rien n'est validé", async ({
   await form(page).getByLabel("Séances par semaine").selectOption("5");
   await rest(page, ["Lundi", "Mardi", "Mercredi"]);
   await expect(form(page)).toContainText("garde 2 jours de repos au plus");
-  await page.getByRole("button", { name: PAGES.physique.button }).click();
+  await validateMusculation(page);
   await expect(form(page)).toBeVisible();
   await expect(page.locator("[data-program-lock]")).toBeHidden();
   await form(page)
@@ -198,7 +205,9 @@ for (const program of ["physique", "sbd"]) {
     await page.goto(PAGES[program].url);
     await pickRhythm(page, "En douceur");
     await form(page).getByLabel("Séances par semaine").selectOption("4");
-    await page.getByRole("button", { name: PAGES[program].button }).click();
+    // Ancien moteur : le rang Force y dose les séries (V2 : musculation.spec.js).
+    if (program === "physique") await validateOldMusculation(page);
+    else await validate(page, program);
     const sets = [await totalSets(page)];
     await expect(page.locator(".sbd-program-results")).toContainText(
       "Rythme « En douceur »",
@@ -314,7 +323,7 @@ test("les jours de repos se changent en cours de programme", async ({
   await seed(page);
   await page.goto("/physique.html");
   await form(page).getByLabel("Séances par semaine").selectOption("3");
-  await page.getByRole("button", { name: PAGES.physique.button }).click();
+  await validateMusculation(page);
   const bar = page.locator("[data-program-lock]");
   await expect(bar).toContainText("Aucun jour de repos imposé");
   const title = page.locator(".sbd-week-card h5").first();

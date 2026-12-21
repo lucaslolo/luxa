@@ -1,4 +1,10 @@
-import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
+import {
+  validateOldMusculation,
+  test,
+  expect,
+  seedStorage,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 // Objectif principal « Augmenter mes performances ».
 test.use({ supabaseMode: "member" });
@@ -20,9 +26,7 @@ test("il se choisit au Dashboard et règle le programme Physique", async ({
   await chooseGoal(page);
   await expect.poll(() => remoteProfile(page)).toBe("performance");
   await page.goto("/physique.html");
-  await page
-    .getByRole("button", { name: /Valider mon programme Musculation/ })
-    .click();
+  await validateOldMusculation(page);
   const program = page.locator("[data-physique-program]");
   await program.getByText("Comprendre mon programme").click();
   await expect(

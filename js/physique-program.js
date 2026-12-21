@@ -1,5 +1,6 @@
-// Générateur du programme musculation personnalisé (page Physique).
-// Les séances sont construites à partir du profil enregistré dans le Dashboard.
+// Page Musculation : ancien générateur (moteur `physique-1`, programmes validés
+// avant la V2, jamais modifié) et affichage commun aux deux moteurs. Les nouveaux
+// programmes utilisent le moteur `physique-2` (js/musculation-program.js).
 (() => {
   const Profile = window.LuxaAthleteProfile;
   const Exercises = window.LuxaExercises;
@@ -13,6 +14,7 @@
   const Tracker = window.LuxaSessionTracker;
   const Coach = window.LuxaProgramCoach;
   const Rhythm = window.LuxaProgramRhythm;
+  const Musculation = window.LuxaMusculation;
   let cycle = { plan: "bloc", current: 0 };
   // Programme validé, lu une fois par rendu.
   let active = null;
@@ -20,9 +22,9 @@
   let choice = Rhythm.read(null);
   let viewedWeek = null;
 
-  if (!Profile || !Exercises || !weekPicker || !container || !Log || !Coach || !Rhythm || !(validateButton instanceof HTMLButtonElement) || !status) {
+  if (!Profile || !Exercises || !weekPicker || !container || !Log || !Coach || !Rhythm || !Musculation || !(validateButton instanceof HTMLButtonElement) || !status) {
     throw new Error(
-      "Le programme Physique nécessite le profil, le journal, le bilan de la semaine, le rythme, la bibliothèque d'exercices, le sélecteur de semaine et son bouton de validation.",
+      "Le programme Physique nécessite le profil, le journal, le bilan de la semaine, le rythme, le questionnaire Musculation, la bibliothèque d'exercices, le sélecteur de semaine et son bouton de validation.",
     );
   }
 
@@ -422,6 +424,7 @@
     });
   }
 
+  const effortOf = (values) => values.effort ?? `${values.rir} reps en réserve`;
   const dose = ({ sets, reps, load }) => `${sets} × ${reps}${load ? ` à ${formatKg(load)}` : ""}`;
 
   function trackerItems(rows) {
@@ -432,7 +435,7 @@
             label: `${row.exercise.name} · ${dose(row.values)}`,
             kind: "strength",
             logLoad: row.logLoad,
-            target: { sets: row.values.sets, reps: row.values.reps, rir: row.values.rir, ...(row.values.load ? { load: row.values.load } : {}) },
+            target: { sets: row.values.sets, reps: row.values.low ?? row.values.reps, ...(Number.isFinite(row.values.rir) ? { rir: row.values.rir } : {}), ...(row.values.load ? { load: row.values.load } : {}) },
           }
         : { key: row.exercise.id, label: `${row.exercise.name} · ${row.timed.text}`, kind: "check", target: {} },
     );
@@ -443,7 +446,7 @@
     rows.map(({ exercise, base, values, timed, note }, index) => ({
       name: exercise.name,
       dose: values ? dose(values) : timed.text,
-      detail: values ? `${values.rir} reps en réserve` : timed.effort,
+      detail: values ? effortOf(values) : timed.effort,
       rest: values ? base.rest : timed.rest,
       note,
       item: items[index],
@@ -478,7 +481,7 @@
         cells.push(
           [dose(values), headings[1]],
           [base.rest, headings[2]],
-          [`${values.rir} reps en réserve`, headings[3]],
+          [effortOf(values), headings[3]],
         );
       } else {
         cells.push([timed.text, headings[1]], [timed.rest, headings[2]], [timed.effort, headings[3]]);
@@ -512,6 +515,33 @@
     return strip;
   }
 
+  // ---- Moteur `physique-2` : semaines du générateur V2, au format commun ------
+  // Équilibre (60 ans et plus) et cardio selon l'objectif, comme dans l'ancien
+  // programme : leur durée est retirée du temps donné au générateur.
+  function musculationWeeks(profile, flags) {
+    const extras = [...(flags.senior ? ["balance"] : []), ...(GOALS[profile.goal].cardio ? ["cardio"] : [])]
+      .map((pattern) => Exercises.pick(pattern, profile, flags).exercise)
+      .filter(Boolean)
+      .map((exercise) => ({ exercise, priority: false, timed: timedPrescription(exercise, profile, flags), note: "" }));
+    const minutes = extras.reduce((left, { exercise }) => left - (exercise.type === "cardio" ? 15 : 5), profile.duration);
+    const weeks = Musculation.weeks({
+      active,
+      profile,
+      flags,
+      choice,
+      cycle,
+      minutes,
+      isLight: (weekIndex) => Log.isLight(active, cycle.plan, weekIndex),
+      lighten: Coach.lighten,
+      hasLoad: (exercise) => hasLoad(exercise, profile),
+      timed: (exercise) => timedPrescription(exercise, profile, flags),
+    });
+    return weeks.map((week) => ({
+      ...week,
+      sessions: week.sessions.map((session) => ({ ...session, minutes: session.minutes + profile.duration - minutes, rows: [...session.rows, ...extras] })),
+    }));
+  }
+
   function render() {
     if (notice) Profile.renderNotice(notice);
     // Seul un programme validé s'affiche.
@@ -527,33 +557,56 @@
     active = Log.activeProgram("physique");
     choice = Rhythm.read(active);
 
-    const { sessions, replacements } = buildSessions(profile, flags);
+    // Séances par semaine : les mêmes d'une semaine à l'autre (`physique-1`) ou
+    // celles du générateur V2.
+    const v2 = Musculation.isV2(active) ? musculationWeeks(profile, flags) : null;
+    const { sessions: fixedSessions, replacements } = v2
+      ? { sessions: v2[0].sessions, replacements: [...new Map(v2.flatMap(({ swaps }) => swaps).map((swap) => [`${swap.from}|${swap.to}`, swap])).values()] }
+      : buildSessions(profile, flags);
+    const sessionsOf = (weekIndex) => (v2 ? v2[weekIndex].sessions : fixedSessions);
     const goal = GOALS[profile.goal];
-    const volume = Rhythm.volumeText(choice, savedRank(cycle.current), "Force");
+    const volume = v2 ? Rhythm.volumeText(choice, Musculation.summary(active).provisional ? null : Musculation.summary(active).rank, "général") : Rhythm.volumeText(choice, savedRank(cycle.current), "Force");
     container.replaceChildren();
 
     const heading = el("div", "sbd-result-heading");
     heading.append(
-      el("h3", "", `${Profile.OPTIONS.goal[profile.goal]} · ${sessions.length} séance${sessions.length > 1 ? "s" : ""} par semaine`),
+      el("h3", "", `${v2 ? Musculation.summary(active).title : Profile.OPTIONS.goal[profile.goal]} · ${fixedSessions.length} séance${fixedSessions.length > 1 ? "s" : ""} par semaine`),
       el(
         "p",
         "",
-        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${volume ? ` ${volume}.` : ""}${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
+        v2
+          ? `${Musculation.summary(active).text} ${Musculation.summary(active).priorities} ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${volume ? ` ${volume}.` : ""}`
+          : `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${volume ? ` ${volume}.` : ""}${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
       ),
     );
+    if (v2 && Musculation.summary(active).provisional) {
+      const provisional = el("p", "", "Rang général provisoire : Bronze, le volume le plus prudent. ");
+      const link = el("a", "text-link", "Fais ton évaluation physique");
+      link.href = "dashboard.html#evaluation";
+      provisional.append(link, document.createTextNode(" pour que ton prochain programme parte de ton vrai niveau."));
+      heading.append(provisional);
+    }
     container.append(heading);
 
     // Règles de progression communes à toutes les séances.
     const method = el("div", "program-swaps program-method");
     method.append(el("p", "eyebrow", "Comment progresser"));
     const rules = el("ul");
-    [
+    (v2
+      ? [
+          "Double progression : garde la même charge et ajoute des répétitions. Quand toutes tes séries atteignent le haut de la fourchette, monte un peu : 2,5 kg sur les gros mouvements, 1 à 2 kg sur l'isolation.",
+          "Répétitions en réserve : arrête la série quand il te reste le nombre indiqué. L'échec n'est jamais demandé.",
+          "Tempo : descente contrôlée en 2 à 3 secondes, sans rebond. Une répétition « trichée » ne compte pas.",
+          "Repos : plus long sur les mouvements de base, plus court sur l'isolation.",
+          "Note ta charge à chaque séance : le programme te rappelle la dernière.",
+        ]
+      : [
       "Double progression : garde la même charge tant que tu n'atteins pas le haut de la fourchette sur toutes les séries, puis ajoute la plus petite charge possible (2,5 kg sur les gros mouvements, 1–2 kg sur l'isolation).",
       "Tempo : descente contrôlée en 2–3 secondes, pas de rebond, montée franche. Une répétition « trichée » ne compte pas.",
       "Répétitions en réserve (RIR) : arrête la série quand il t'en reste le nombre indiqué en vrai, pas par fatigue mentale.",
       "Repos : respecte celui indiqué pour chaque exercice ; plus long sur les mouvements de base, plus court sur l'isolation.",
       "Note ta charge à chaque séance : le programme te rappelle la dernière et te propose la suivante.",
-    ].forEach((text) => rules.append(el("li", "", text)));
+    ]).forEach((text) => rules.append(el("li", "", text)));
     method.append(rules);
     const infos = [method];
 
@@ -567,12 +620,22 @@
           el("s", "", swap.from),
           document.createTextNode(" → "),
           el("strong", "", swap.to),
-          el("span", "", ` (${swap.reason})`),
+          ...(swap.reason ? [el("span", "", ` (${swap.reason})`)] : []),
         );
         list.append(li);
       });
       swaps.append(list);
       infos.push(swaps);
+    }
+
+    // Ce que le générateur n'a pas pu faire (temps, matériel, séances).
+    const remarks = v2 ? v2[1].notes : [];
+    if (remarks.length) {
+      const box = el("div", "program-swaps");
+      const list = el("ul");
+      remarks.forEach((text) => list.append(el("li", "", text)));
+      box.append(el("p", "eyebrow", "À savoir sur ton programme"), list);
+      infos.push(box);
     }
 
     container.append(infoStrip(infos));
@@ -588,15 +651,16 @@
       );
       const sessionGrid = el("div", "custom-session-list");
       // Dates réelles : la semaine 1 commence le jour du départ du bloc.
+      const sessions = sessionsOf(weekIndex);
       const dates = cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex, count: sessions.length }) : [];
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
-        const rows = sessionRows(session, profile, flags, weekIndex);
+        const rows = session.rows ?? sessionRows(session, profile, flags, weekIndex);
         planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery", ...(session.focus === "upper" ? { load: "d" } : {}) });
         block.append(el("h5", "", `Jour ${Log.dayNumber(weekIndex, index)} · ${session.name}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
-          el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : warmup(flags)),
+          el("p", "custom-session-warmup", session.kind === "recovery" ? "Séance de récupération active, sans essoufflement important." : `${warmup(flags)}${session.minutes ? ` Durée estimée : ${session.minutes} min.` : ""}`),
           renderTable(session, rows, weekIndex),
         );
         if (Tracker) {
@@ -634,12 +698,13 @@
           plan: cycle.plan,
           start: cycle.start,
           end: null,
-          counts: WEEKS.map(() => sessions.length),
+          counts: WEEKS.map((week, index) => sessionsOf(index).length),
           fixed: WEEKS.flatMap((week, index) => (week.deload ? [index] : [])),
         },
         sessions: planned,
         rank: {
-          member: choice.easy ? null : (window.luxaFitPerformance?.getMemberRanks()?.strength ?? null),
+          // V2 : un rang ne change jamais en cours de bloc (conception § 3.4).
+          member: choice.easy || v2 ? null : (window.luxaFitPerformance?.getMemberRanks()?.strength ?? null),
           from: Coach.nextWeekStart({ start: cycle.start, current: cycle.current, weeks: WEEKS.length, end: null }),
         },
       }),
@@ -663,12 +728,20 @@
         href: "dashboard.html#profil",
         action: "Compléter mon profil",
       },
+      {
+        label: "Ton évaluation physique : elle fixe ton nombre de séries",
+        done: () => !window.LuxaPhysiqueEngine.generalRank(Log.assessments()).provisional,
+        href: "dashboard.html#evaluation",
+        action: "Faire mon évaluation",
+        optional: true,
+      },
     ],
-    lastStep: "Choisis ton rythme, tes séances et tes jours de repos, puis valide ton programme.",
+    lastStep: "Choisis ton approche, tes priorités et ta semaine, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => cycle.plan,
     onAbandon: (reason) => {
+      approachForm.reset();
       questions.reset();
       render();
       setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Mets à jour ton profil si besoin, puis valide un nouveau programme.`, "info");
@@ -676,8 +749,12 @@
   });
 
   // Séances proposées : celles du profil, 3 au plus en douceur.
-  const questions = Rhythm.form({
+  // Le nombre conseillé suit l'approche et les priorités, donc le premier questionnaire.
+  let questions = null;
+  const approachForm = Musculation.questionnaire({ onChange: () => questions?.refresh() });
+  questions = Rhythm.form({
     counts: [2, 3, 4, 5, 6],
+    advice: (rhythm) => approachForm.advice(rhythm),
     suggest: (rhythm) => (rhythm === "douceur" ? Math.min(3, Profile.load().profile.days) : Profile.load().profile.days),
   });
 
@@ -694,10 +771,16 @@
     }
     const answers = questions.values();
     if (!answers) return;
+    const training = approachForm.values(answers.sessions);
+    if (!training) {
+      setStatus("Il manque une réponse au questionnaire : regarde le message en rouge.", "error");
+      return;
+    }
     const rank = window.luxaFitPerformance?.getMemberRanks()?.strength;
     const settings = { ...Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])), ...answers, days: answers.sessions, ...(rank ? { rank } : {}) };
     window.LuxaProgramLoad.check({ program: "physique", settings, trigger: validateButton }, (chosen) => {
-      Log.activate("physique", { ...settings, ...chosen });
+      const validated = { ...settings, ...chosen };
+      Log.activate("physique", validated, Musculation.configFor(training, validated));
       lock.render();
       render();
       setStatus("Programme Musculation validé et enregistré : modifier ton profil ne le change plus.", "success");

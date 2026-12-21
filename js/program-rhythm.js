@@ -196,7 +196,8 @@
   //   counts : nombres de séances possibles ; suggest(rythme) : nombre proposé
   //   countLabel, unit : libellé de la liste et « Jours » / « Séances »
   //   onChange(rythme) : appelé au départ et à chaque changement de rythme
-  function form({ counts, suggest, countLabel = "Séances par semaine", countWord = "séance", onChange = () => {} }) {
+  //   advice(rythme) : phrase « Conseillé : … » sous la liste (Musculation seulement)
+  function form({ counts, suggest, countLabel = "Séances par semaine", countWord = "séance", onChange = () => {}, advice = null }) {
     const root = document.querySelector("[data-program-rhythm]");
     if (!root) throw new Error("Le questionnaire du programme nécessite la zone [data-program-rhythm].");
     root.classList.add("program-rhythm");
@@ -237,7 +238,8 @@
       touched.count = true;
       picker.update();
     });
-    daysSet.append(el("legend", "", "Ma semaine"), field, picker.box);
+    const advised = advice ? el("p", "field-hint rhythm-advice") : null;
+    daysSet.append(el("legend", "", "Ma semaine"), field, ...(advised ? [advised] : []), picker.box);
     root.replaceChildren(rhythmSet, daysSet);
 
     const rhythm = () => radios.find((input) => input.checked)?.value ?? "performance";
@@ -247,6 +249,10 @@
         select.value = String(counts.includes(wanted) ? wanted : counts[0]);
       }
       picker.update();
+      if (advised) {
+        advised.textContent = advice(rhythm());
+        advised.hidden = !advised.textContent;
+      }
       onChange(rhythm());
     }
     // Propositions recalculées (profil, rang ou niveau modifié).

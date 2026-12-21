@@ -1,7 +1,13 @@
 // Dashboard · « Mes douleurs » (lot R-D1, R-0 § 3.6) : déclaration, effet sur
 // les programmes (comme une limitation du profil), « Autre » sans exclusion,
 // douleur close, anciennes limitations présentées au membre, synchronisation.
-import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
+import {
+  validateMusculation,
+  test,
+  expect,
+  seedStorage,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 const KEY = "luxa-fit-training-log-v1";
 const PROFILE_KEY = "luxa-fit-profile-v1";
@@ -167,9 +173,7 @@ test("Musculation : une douleur déclarée remplace les exercices comme une limi
 }) => {
   await seedStorage(page, { [PROFILE_KEY]: SAMPLE_PROFILE });
   await page.goto("/physique.html");
-  await page
-    .getByRole("button", { name: /Valider mon programme Musculation/ })
-    .click();
+  await validateMusculation(page);
   const program = page.locator("[data-physique-program]");
   await expect(program.getByText("Semaine 1", { exact: true })).toBeVisible();
   await expect(program).not.toContainText("Exercices remplacés pour toi");

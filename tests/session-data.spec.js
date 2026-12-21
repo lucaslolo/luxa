@@ -1,4 +1,5 @@
 import {
+  validateMusculation,
   test,
   expect,
   seedStorage,
@@ -445,9 +446,7 @@ test.describe("Aucune séance perdue", () => {
     const [before] = (await readLog(page)).sessions;
     await page.getByRole("button", { name: "Abandonner le programme" }).click();
     await page.getByRole("button", { name: "Oui, abandonner" }).click();
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
+    await validateMusculation(page);
     // Le nouveau programme repart de zéro…
     await expect(page.locator(".session-tracker.is-logged")).toHaveCount(0);
     const log = await readLog(page);

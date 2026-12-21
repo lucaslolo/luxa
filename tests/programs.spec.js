@@ -1,4 +1,5 @@
 import {
+  validateMusculation,
   test,
   expect,
   seedStorage,
@@ -139,9 +140,7 @@ test.describe("Générateurs de programmes", () => {
     await page.goto("/physique.html");
     const program = page.locator("[data-physique-program]");
     await expect(program).toBeHidden();
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
+    await validateMusculation(page);
     await expect(program).toBeVisible();
     await expect(program.getByText("Semaine 1", { exact: true })).toBeVisible();
     // 4 séances par semaine dans le profil.
@@ -227,10 +226,7 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
       path: "/physique.html",
       program: "physique",
       results: "[data-physique-program]",
-      validate: async (page) =>
-        page
-          .getByRole("button", { name: /Valider mon programme Musculation/ })
-          .click(),
+      validate: validateMusculation,
     },
     {
       name: "Force SBD",
