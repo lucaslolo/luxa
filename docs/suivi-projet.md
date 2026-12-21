@@ -111,6 +111,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Données** : aucun nouveau champ dans le journal (format inchangé) ; les séances déjà enregistrées gardent leur titre.
 - **Empreintes des plans** : valeurs d'origine inchangées, seuls les numéros de jour sont ramenés à la semaine avant le calcul.
 
+### A-1 — Essai sans compte
+
+- **Fait** : sur l'accueil visiteur, trois questions puis une première semaine de musculation. Rien n'est enregistré ; les programmes suivis restent réservés aux membres.
+- **Dépend de** : P-2b (générateur chargé par une page).
+
 ### P-2b — Page Musculation V2
 
 - **Fait** : questionnaire (approche, priorités, mouvements maîtrisés), séances conseillées, validation `physique-2`, affichage des quatre semaines. Les programmes déjà validés gardent l'ancien calcul ; empreintes inchangées.

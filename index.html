@@ -266,6 +266,45 @@
         </div>
       </section>
 
+      <section data-visitor-only class="trial section" id="essai" aria-labelledby="essai-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Sans compte</p>
+            <h2 id="essai-title">Trois questions.<br /><em>Ta première semaine.</em></h2>
+          </div>
+          <p>Réponds et vois tout de suite à quoi ressemblerait ta semaine de musculation. Rien n'est enregistré.</p>
+        </div>
+        <form class="trial-form" data-trial-form>
+          <fieldset class="performance-fieldset">
+            <legend>Que veux-tu ?</legend>
+            <div class="rhythm-options">
+            <label class="rhythm-option"><input type="radio" name="approach" value="hypertrophie" checked /><span class="rhythm-option-text"><strong>Prendre du muscle</strong><small>Tout le corps, en séries de 6 à 15 répétitions.</small></span></label>
+            <label class="rhythm-option"><input type="radio" name="approach" value="force" /><span class="rhythm-option-text"><strong>Devenir plus fort</strong><small>Squat, développé couché et soulevé de terre d'abord.</small></span></label>
+            <label class="rhythm-option"><input type="radio" name="approach" value="powerbuilding" /><span class="rhythm-option-text"><strong>Les deux</strong><small>Un mouvement lourd, puis du volume.</small></span></label>
+            </div>
+          </fieldset>
+          <div class="trial-fields">
+            <label class="performance-field">Séances par semaine
+              <select class="sbd-level-select" name="sessions">
+                <option value="2">2 séances</option>
+                <option value="3" selected>3 séances</option>
+                <option value="4">4 séances</option>
+                <option value="5">5 séances</option>
+              </select>
+            </label>
+            <label class="performance-field">Matériel
+              <select class="sbd-level-select" name="equipment">
+                <option value="salle" selected>Salle de sport complète</option>
+                <option value="halteres">Haltères et banc</option>
+                <option value="maison">Poids du corps et élastiques</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn btn-primary" type="submit">Voir ma première semaine</button>
+        </form>
+        <div class="trial-results" data-trial-results hidden></div>
+      </section>
+
       <section
         data-visitor-only
         class="detail-columns transformation"
@@ -898,5 +937,10 @@
     <script src="js/training-charts.js"></script>
     <script src="js/member-home.js"></script>
     <script src="js/mobile-carousels.js"></script>
+    <script src="js/exercise-library.js" defer></script>
+    <script src="js/physique-engine.js" defer></script>
+    <script src="js/sbd-tables.js" defer></script>
+    <script src="js/musculation-v2.js" defer></script>
+    <script src="js/program-trial.js" defer></script>
   </body>
 </html>

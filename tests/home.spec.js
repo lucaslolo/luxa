@@ -23,6 +23,7 @@ test.describe("Accueil visiteur", () => {
     );
     expect(ids).toEqual([
       "programmes",
+      "essai",
       "transformation",
       "parcours",
       "piliers",
