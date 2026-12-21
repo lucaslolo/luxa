@@ -5297,6 +5297,7 @@ td > .duration-picker .duration-picker-unit {
 
 .legal-page a {
   color: var(--white);
+  text-decoration: underline;
 }
 
 .legal-page mark {
