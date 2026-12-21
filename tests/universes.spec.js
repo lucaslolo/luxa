@@ -26,12 +26,7 @@ test.describe("Univers visiteur", () => {
     for (const name of ["Accueil", "Entraînement", "Nutrition", "Mentalité"]) {
       await expect(navLink(page, name)).toBeVisible();
     }
-    for (const name of [
-      "Dashboard",
-      "Mes programmes",
-      "Historique",
-      "Profil",
-    ]) {
+    for (const name of ["Mes programmes", "Dashboard", "Historique"]) {
       await expect(navLink(page, name)).toBeHidden();
     }
     // Aucune vitrine sur l'accueil : rien n'y est réservé aux membres.
@@ -131,17 +126,16 @@ test.describe("Univers membre", () => {
     // à l'espace du membre ; les programmes sont dans « Mes programmes ».
     const expected = {
       Accueil: "index.html",
-      Dashboard: "dashboard.html",
       "Mes programmes": "programmes.html",
+      Dashboard: "dashboard.html",
       Historique: "historique.html",
-      Profil: "compte.html",
     };
     for (const [name, href] of Object.entries(expected)) {
       await expect(
         nav.getByRole("link", { name, exact: true }),
       ).toHaveAttribute("href", href);
     }
-    await expect(nav.getByRole("link")).toHaveCount(5);
+    await expect(nav.getByRole("link")).toHaveCount(4);
     // Le Dashboard est marqué sur sa page.
     await expect(
       nav.getByRole("link", { name: "Dashboard", exact: true }),

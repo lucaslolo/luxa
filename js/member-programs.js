@@ -4,8 +4,9 @@
 // programme, les catégories du pilier. L'historique (R-H1) réunit les courbes
 // de progression (LuxaTrainingCharts), les records datés et les programmes
 // passés (terminés ou abandonnés) avec leurs séances : consultables, jamais
-// reprenables. Aucune donnée propre : tout vient de LuxaTrainingLog. Changer de programme se
-// fait sur la page du programme (« J'ai terminé ce programme », « Abandonner »).
+// reprenables. Aucune donnée propre : tout vient de LuxaTrainingLog. Un programme
+// s'abandonne ici (avec confirmation) ou sur sa page, qui propose aussi
+// « J'ai terminé ce programme ».
 (() => {
   const pillarsBody = document.querySelector("[data-programs-pillars]");
   const historyBody = document.querySelector("[data-history-past]");
@@ -15,6 +16,12 @@
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Mes programmes et l'historique nécessitent js/training-log.js.");
   const status = document.querySelector("[data-programs-status]");
+  // Programmes dont l'objectif daté est effacé avec eux (mes programmes seulement).
+  const Goals = window.LuxaGoals;
+  const GOAL_PROGRAMS = ["sbd", "running", "hyrox", "hybrid"];
+  if (pillarsBody && !Goals) throw new Error("Mes programmes nécessite js/training-goals.js.");
+  // Confirmation d'abandon ouverte : la fin d'une synchronisation ne la referme pas.
+  let confirming = false;
 
   // Clé du journal (jamais renommée) -> nom affiché et page.
   const PROGRAMS = {
@@ -52,13 +59,13 @@
       key: "entrainement",
       title: "Entraînement",
       intro: "Un programme d'entraînement à la fois.",
-      change: "Pour en changer, termine-le ou abandonne-le depuis sa page, puis choisis le suivant ici.",
+      change: "Pour en changer, termine-le depuis sa page ou abandonne-le ici, puis choisis le suivant.",
     },
     {
       key: "nutrition",
       title: "Nutrition",
       intro: "Ton plan alimentaire, en parallèle de ton entraînement.",
-      change: "Pour changer d'objectif, termine ou abandonne ce plan depuis sa page, puis valide le nouveau.",
+      change: "Pour changer d'objectif, termine ce plan depuis sa page ou abandonne-le ici, puis valide le nouveau.",
     },
     { key: "mentalite", title: "Mentalité", intro: "Ta préparation mentale.", change: "" },
   ];
@@ -85,6 +92,51 @@
     return FORMULAS[program] || "";
   }
 
+  // Confirmation de l'abandon, comme sur la page du programme
+  // (js/program-lock.js) : l'objectif daté du programme part avec lui.
+  function abandonConfirm({ program, name, plan, actions, abandon }) {
+    const box = el("div", "program-lock-confirm");
+    box.hidden = true;
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", `Confirmer l'abandon du programme ${name}`);
+    const yes = el("button", "btn btn-outline programs-abandon", "Oui, abandonner");
+    yes.type = "button";
+    const no = el("button", "btn btn-outline", "Garder mon programme");
+    no.type = "button";
+    const choices = el("div", "program-lock-actions");
+    choices.append(no, yes);
+    box.append(
+      el("p", "", `Abandonner ton programme ${name} ? Il reste consultable dans ton historique, et tu pourras en créer un nouveau.`),
+      choices,
+    );
+    const toggle = (open) => {
+      confirming = open;
+      actions.hidden = open;
+      box.hidden = !open;
+      (open ? no : abandon).focus();
+    };
+    abandon.addEventListener("click", () => toggle(true));
+    no.addEventListener("click", () => toggle(false));
+    yes.addEventListener("click", () => {
+      confirming = false;
+      try {
+        Log.abandon(program, plan);
+        if (GOAL_PROGRAMS.includes(program) && Goals.load(program)) Goals.clear(program);
+      } catch (error) {
+        console.warn("Programme non abandonné.", error);
+        if (status) status.textContent = "Le programme n'a pas pu être abandonné. Réessaie.";
+        return;
+      }
+      if (status) status.textContent = `Programme ${name} abandonné. Il reste dans ton historique.`;
+      const title = document.getElementById(`pillar-${Log.pillarOf(program)}`);
+      if (title) {
+        title.tabIndex = -1;
+        title.focus();
+      }
+    });
+    return box;
+  }
+
   function activeCard(program, active) {
     const { name, page } = PROGRAMS[program];
     const card = el("article", "dashboard-form coach-card member-program programs-active");
@@ -100,8 +152,10 @@
     const go = el("a", "btn btn-primary", "Voir mon programme ");
     go.href = `${page}#programme`;
     go.append(arrow("↗"));
-    actions.append(go);
-    card.append(actions);
+    const abandon = el("button", "btn btn-outline programs-abandon", "Abandonner le programme");
+    abandon.type = "button";
+    actions.append(go, abandon);
+    card.append(actions, abandonConfirm({ program, name, plan: active.agenda?.plan, actions, abandon }));
     return card;
   }
 
@@ -259,7 +313,9 @@
   // Programme arrivé au bout (date de fin) : clôturé avant l'affichage.
   Log.settle();
   render(false);
-  window.addEventListener("luxafit:accountchange", () => render(false));
+  window.addEventListener("luxafit:accountchange", () => {
+    if (!confirming) render(false);
+  });
   window.addEventListener("luxafit:trainingchange", () => render(true));
   // Données distantes ou autre onglet (key: null : tout a changé).
   window.addEventListener("storage", () => render(false));

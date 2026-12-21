@@ -27,6 +27,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | P-4  | Ordre des exercices modifiable                                                     | Après P-2                                                 |
 | R-H2 | Historique complet (évaluations, chronos de circuits, adaptations)                 | Après P-J                                                 |
 | D-1  | Design : en-têtes courts, Dashboard par rubriques, programmes en tête des accueils | PR ouverte, empilée sur `fix/logo-chrome` (PR #19)        |
+| D-2  | Menu membre plus simple, bouton rouge « Abandonner » dans « Mes programmes »       | Branche `refonte/d-2-menu-abandon`                        |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -46,6 +47,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
 
 ## Journal des lots
+
+### D-2 — Menu membre et bouton « Abandonner »
+
+- **Menu** : Accueil, Mes programmes, Dashboard, Historique. « Profil » est retiré : il menait à la même page que le bouton de compte.
+- **Abandonner** : bouton rouge à droite de chaque programme en cours, avec confirmation ; l'objectif daté du programme est effacé avec lui, comme sur sa page.
 
 ### D-1 — Design et structure plus simples
 

@@ -78,7 +78,7 @@ test.describe("Responsive", () => {
     await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
   });
 
-  test("menu mobile membre : les 5 liens sont atteignables, sans débordement", async ({
+  test("menu mobile membre : les 4 liens sont atteignables, sans débordement", async ({
     page,
     isMobile,
   }) => {
@@ -90,10 +90,9 @@ test.describe("Responsive", () => {
     const nav = page.locator(".nav");
     for (const name of [
       "Accueil",
-      "Dashboard",
       "Mes programmes",
+      "Dashboard",
       "Historique",
-      "Profil",
     ]) {
       const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
       await link.scrollIntoViewIfNeeded();
@@ -105,8 +104,8 @@ test.describe("Responsive", () => {
     expect(fits).toBe(true);
   });
 
-  // Membre : « Profil » est le dernier lien du menu.
-  test("l'accueil : le lien Profil tient dans l'en-tête", async ({
+  // Membre : « Historique » est le dernier lien du menu.
+  test("l'accueil : le lien Historique tient dans l'en-tête", async ({
     page,
     isMobile,
   }) => {
@@ -115,10 +114,12 @@ test.describe("Responsive", () => {
     const nav = page.locator(".header .nav");
     if (isMobile) {
       await page.locator(".menu-toggle").click();
-      await expect(nav.getByRole("link", { name: /Profil$/ })).toBeVisible();
+      await expect(
+        nav.getByRole("link", { name: /Historique$/ }),
+      ).toBeVisible();
       return;
     }
-    await expect(nav.getByRole("link", { name: "Profil" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Historique" })).toBeVisible();
     const fits = await page.evaluate(() => {
       const header = document.querySelector(".header");
       const nav = document.querySelector(".header .nav");
@@ -131,7 +132,7 @@ test.describe("Responsive", () => {
   });
 
   // Tablette (761 à 960 px) : la navigation complète reste sur une ligne,
-  // dans les deux univers (4 rubriques pour le visiteur, 5 liens pour un membre).
+  // dans les deux univers (4 rubriques pour le visiteur, 4 liens pour un membre).
   for (const [universe, mode] of [
     ["membre", "member"],
     ["visiteur", "fake"],

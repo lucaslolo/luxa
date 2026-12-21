@@ -1,8 +1,8 @@
 import { test, expect, seedStorage, inDays } from "./fixtures.js";
 
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
-// Le menu membre (Accueil, Dashboard, Mes programmes, Historique, Profil)
-// remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
+// Le menu membre (Accueil, Mes programmes, Dashboard, Historique ; le profil est
+// dans le bouton de compte) remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
 // programme en cours au plus par pilier, et les programmes passés restent
 // consultables.
 
@@ -11,10 +11,9 @@ const MEMBER = 'html[data-account="member"]';
 const VISITOR = 'html[data-account="visitor"]';
 const MEMBER_MENU = {
   Accueil: "index.html",
-  Dashboard: "dashboard.html",
   "Mes programmes": "programmes.html",
+  Dashboard: "dashboard.html",
   Historique: "historique.html",
-  Profil: "compte.html",
 };
 const HTML_PAGES = [
   "index",
@@ -36,7 +35,7 @@ const openMenu = async (page, isMobile) => {
   if (isMobile)
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
 };
-// En mobile, une flèche décorative précède le libellé (« → Profil »).
+// En mobile, une flèche décorative précède le libellé (« → Historique »).
 const menuLinks = (page) =>
   page.locator(".nav").getByRole("link").filter({ visible: true });
 
@@ -52,7 +51,7 @@ test.describe("menu membre", () => {
       await expect(page.locator(MEMBER)).toBeAttached();
       await openMenu(page, isMobile);
       const links = menuLinks(page);
-      await expect(links).toHaveCount(5);
+      await expect(links).toHaveCount(4);
       const names = Object.keys(MEMBER_MENU);
       for (const [index, name] of names.entries()) {
         await expect(links.nth(index)).toHaveText(new RegExp(`${name}$`));
@@ -67,6 +66,12 @@ test.describe("menu membre", () => {
           .locator(".header-account")
           .getByRole("link", { name: "Dashboard" }),
       ).toHaveCount(0);
+      // Le profil a un seul accès : le bouton de compte, toujours visible.
+      await expect(
+        page
+          .locator(".header-account")
+          .getByRole("link", { name: /^Mon compte/ }),
+      ).toHaveAttribute("href", "compte.html");
     });
   }
 
@@ -79,13 +84,13 @@ test.describe("menu membre", () => {
     await expect(page.locator(MEMBER)).toBeAttached();
     await openMenu(page, isMobile);
     const links = menuLinks(page);
-    await expect(links).toHaveCount(5);
+    await expect(links).toHaveCount(4);
     for (const [index, href] of Object.values(MEMBER_MENU).entries()) {
       await expect(links.nth(index)).toHaveAttribute("href", `/${href}`);
     }
   });
 
-  test("page courante marquée : Profil sur Mon compte, Mes programmes sur un programme", async ({
+  test("page courante marquée : bouton de compte sur le profil, Mes programmes sur un programme", async ({
     page,
   }) => {
     const link = (name) =>
@@ -94,7 +99,8 @@ test.describe("menu membre", () => {
         includeHidden: true,
       });
     await page.goto("/compte.html");
-    await expect(link("Profil")).toHaveAttribute("aria-current", "page");
+    const account = page.locator("[data-account-link]");
+    await expect(account).toHaveAttribute("aria-current", "page");
     for (const slug of ["physique", "nutrition", "mentalite"]) {
       await page.goto(`/${slug}.html`);
       await expect(link("Mes programmes")).toHaveAttribute(
@@ -104,6 +110,7 @@ test.describe("menu membre", () => {
     }
     await page.goto("/historique.html");
     await expect(link("Historique")).toHaveAttribute("aria-current", "page");
+    await expect(account).not.toHaveAttribute("aria-current", "page");
   });
 
   test("le menu mobile mène à « Mes programmes »", async ({
@@ -139,12 +146,7 @@ test.describe("menu visiteur", () => {
           .getByRole("link", { name: new RegExp(`${name}$`) }),
       ).toBeVisible();
     }
-    for (const name of [
-      "Dashboard",
-      "Mes programmes",
-      "Historique",
-      "Profil",
-    ]) {
+    for (const name of ["Mes programmes", "Dashboard", "Historique"]) {
       await expect(
         page
           .locator(".nav")
@@ -232,7 +234,7 @@ test.describe("Mes programmes", () => {
     // Pas de catalogue tant qu'un programme est en cours : on le clôture d'abord.
     await expect(training.getByRole("navigation")).toHaveCount(0);
     await expect(training).toContainText(
-      "termine-le ou abandonne-le depuis sa page",
+      "termine-le depuis sa page ou abandonne-le ici",
     );
     const nutrition = page.getByRole("region", { name: "Nutrition" });
     const plan = nutrition.getByRole("article", { name: "Nutrition" });
@@ -533,5 +535,79 @@ test.describe("Historique : progression, records et séances", () => {
     const progress = page.getByRole("region", { name: "Ma progression" });
     await expect(progress.locator(".progress-chart-grid-box")).toBeVisible();
     await expect(progress).not.toContainText("Aucune courbe");
+  });
+});
+
+test.describe("Mes programmes : abandonner", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("bouton rouge à droite, confirmation, programme rangé et objectif effacé", async ({
+    page,
+    isMobile,
+  }) => {
+    const today = inDays(0);
+    await seedStorage(page, {
+      ...journal({
+        programs: {
+          hybrid: { since: inDays(-14), settings: { perDay: 2 } },
+          nutrition: { since: inDays(-3), settings: { mode: "seche" } },
+        },
+      }),
+      "luxa-fit-goals-v1": {
+        hybrid: {
+          hyroxTime: 4400,
+          distance: 10,
+          runTime: 2760,
+          start: inDays(-14),
+          date: inDays(70),
+        },
+      },
+    });
+    await page.goto("/programmes.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const training = page.getByRole("region", { name: "Entraînement" });
+    const abandon = training.getByRole("button", {
+      name: "Abandonner le programme",
+    });
+    await expect(abandon).toHaveCSS("color", "rgb(255, 138, 127)");
+    if (!isMobile) {
+      const [go, red] = await Promise.all([
+        training
+          .getByRole("link", { name: /Voir mon programme/ })
+          .boundingBox(),
+        abandon.boundingBox(),
+      ]);
+      expect(red.x).toBeGreaterThan(go.x + go.width);
+    }
+
+    // Renoncer ne change rien.
+    await abandon.click();
+    await training
+      .getByRole("button", { name: "Garder mon programme" })
+      .click();
+    await expect(abandon).toBeFocused();
+
+    await abandon.click();
+    await training.getByRole("button", { name: "Oui, abandonner" }).click();
+    await expect(
+      training.getByRole("navigation", { name: /Choisir un programme/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(
+      "Programme HYROX abandonné. Il reste dans ton historique.",
+    );
+    const stored = await page.evaluate(() => ({
+      log: JSON.parse(localStorage.getItem("luxa-fit-training-log-v1")),
+      goals: JSON.parse(localStorage.getItem("luxa-fit-goals-v1")),
+    }));
+    // Nutrition continue ; seul l'entraînement est rangé dans l'historique.
+    expect(Object.keys(stored.log.programs)).toEqual(["nutrition"]);
+    expect(stored.log.past).toHaveLength(1);
+    expect(stored.log.past[0]).toMatchObject({
+      program: "hybrid",
+      until: today,
+      reason: "abandoned",
+      closedBy: "member",
+    });
+    expect(stored.goals.hybrid).toBeNull();
   });
 });

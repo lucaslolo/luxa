@@ -8979,6 +8979,26 @@ body[class] .text-panel h2 em {
   line-height: 1.5;
 }
 
+/* Abandonner : en rouge, à droite de la carte, puis confirmation. */
+.programs-active .coach-actions {
+  justify-content: space-between;
+}
+
+.programs-active .coach-actions[hidden] {
+  display: none;
+}
+
+.programs-abandon {
+  border-color: #ff6b5e;
+  color: #ff8a7f;
+}
+
+.programs-abandon:hover {
+  border-color: #ff6b5e;
+  background: #ff6b5e;
+  color: #120402;
+}
+
 .program-grid.programs-catalog {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   margin-top: 4px;
