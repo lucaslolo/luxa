@@ -386,7 +386,6 @@
           ["course.html#programme", "Course"],
           ["force.html#programme", "SBD"],
           ["hyrox.html#programme", "HYROX"],
-          ["hybride.html#programme", "Hybride"],
         ].forEach(([href, label]) => {
           const link = document.createElement("a");
           link.href = href;

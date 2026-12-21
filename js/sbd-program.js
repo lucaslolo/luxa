@@ -621,10 +621,11 @@
       const dates =
         Log && cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex, count: daySessions.length, final: cycle.final || null }) : [];
       daySessions.forEach((session, dayIndex) => {
+        const dayName = `Jour ${Log.dayNumber(weekIndex, dayIndex)}`;
         const block = document.createElement("section");
         block.className = "custom-session";
         planned.push({ week: weekIndex, day: dayIndex, date: dates[dayIndex] ?? null, title: session.name, hard: true, load: session.load });
-        block.append(createTextElement("h5", "", `${session.day} · ${session.name}`));
+        block.append(createTextElement("h5", "", `${dayName} · ${session.name}`));
         if (Tracker && dates[dayIndex]) block.append(Tracker.dateLine(dates[dayIndex], block));
         block.append(
           createTextElement(
@@ -632,7 +633,7 @@
             "custom-session-warmup",
             WARMUP,
           ),
-          sessionTable(`SBD semaine ${weekIndex + 1}, ${session.day}`, session.rows),
+          sessionTable(`SBD semaine ${weekIndex + 1}, ${dayName}`, session.rows),
         );
         if (Tracker) {
           const items = session.rows.map((row) => ({
@@ -648,7 +649,7 @@
               plan: cycle.plan,
               week: weekIndex,
               day: dayIndex,
-              title: `SBD · semaine ${weekIndex + 1} · ${session.day.toLowerCase()}`,
+              title: `SBD · semaine ${weekIndex + 1} · ${dayName.toLowerCase()}`,
               items,
               // Repos du mode séance : 3 min sur les mouvements principaux,
               // 90 s en renforcement.

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080908" />
+    <meta name="theme-color" content="#0d0f11" />
     <meta
       name="description"
       content="Choisis ton programme LUXA FIT : musculation, force SBD, course à pied ou HYROX. Des séances adaptées à ton profil, ton niveau et tes repères."
@@ -25,7 +25,7 @@
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="image" href="assets/luxa-logo.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="assets/luxa-logo-chrome.webp" fetchpriority="high" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
     <script>
       try {
@@ -41,7 +41,7 @@
     <a class="skip-link" href="#contenu">Aller au contenu</a>
     <div class="loader" id="loader" aria-hidden="true">
       <div class="loader-mark">
-        <img src="assets/luxa-logo.webp" alt="" width="656" height="380" fetchpriority="high" />
+        <img src="assets/luxa-logo-chrome.webp" alt="" width="960" height="526" fetchpriority="high" />
       </div>
       <p class="loader-caption">CONSTRUIS TA MEILLEURE VERSION</p>
       <div class="loader-track"><span></span></div>
@@ -49,7 +49,7 @@
     </div>
     <header class="header">
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
-        ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
+        ><img src="assets/luxa-logo-chrome-sm.webp" alt="LUXA FIT" width="360" height="197" /></a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
         <div class="nav-group" data-visitor-only>
@@ -60,15 +60,13 @@
             <a href="force.html">Force SBD</a>
             <a href="hyrox.html">HYROX</a>
             <a href="course.html">Course à pied</a>
-            <a href="hybride.html">Hybride</a>
           </div>
         </div>
         <a href="nutrition.html" data-visitor-only>Nutrition</a>
         <a href="mentalite.html" data-visitor-only>Mentalité</a>
-        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a href="programmes.html" data-requires-account="menu" data-no-teaser>Mes programmes</a>
+        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a href="historique.html" data-requires-account="menu" data-no-teaser>Historique</a>
-        <a href="compte.html" data-requires-account="menu" data-no-teaser>Profil</a>
       </nav>
       <div class="header-account">
         <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -87,7 +85,6 @@
     </header>
     <main id="contenu">
       <section class="detail-page-hero member-training" data-requires-account="menu" data-no-teaser aria-labelledby="member-training-title">
-        <p class="eyebrow"><span class="dot"></span> Entraînement</p>
         <h1 id="member-training-title">Tes programmes d'entraînement.</h1>
         <p>
           Ouvre un programme, réponds au questionnaire et valide-le : chaque
@@ -98,35 +95,33 @@
         </div>
       </section>
       <section class="text-panel member-training-programs" data-requires-account="menu" data-no-teaser aria-label="Programmes d'entraînement">
-        <div class="program-grid" data-mobile-carousel="programs" data-mobile-carousel-start="0" aria-label="Tes cinq programmes d'entraînement">
+        <div class="program-grid" data-mobile-carousel="programs" data-mobile-carousel-start="0" aria-label="Tes quatre programmes d'entraînement">
           <a class="program-card" href="physique.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i class="is-gym"></i><i></i><i></i></span>
             <h3>Musculation</h3>
             <p>Musculation par split adapté à tes séances, muscle prioritaire et double progression.</p>
             <span class="program-card-meta">4 semaines · 2 à 6 séances</span>
             <span class="program-card-link">Ouvrir <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="force.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i></i></span>
             <h3>Force SBD</h3>
             <p>Squat, développé couché, soulevé de terre : charges calculées sur tes 1RM et RPE cible.</p>
             <span class="program-card-meta">4 semaines · 3 ou 4 séances</span>
             <span class="program-card-link">Ouvrir <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="course.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-run"></i><i></i><i class="is-run"></i><i></i><i class="is-run"></i><i class="is-run"></i><i></i></span>
             <h3>Course</h3>
             <p>Allures personnalisées à partir de tes chronos, du 5 km au marathon, jusqu'à la date de ta course.</p>
             <span class="program-card-meta">Plan par semaines · allures VDOT</span>
             <span class="program-card-link">Ouvrir <span aria-hidden="true">→</span></span>
           </a>
           <a class="program-card" href="hyrox.html#programme">
+            <span class="week-glyph" aria-hidden="true"><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i></i></span>
             <h3>HYROX</h3>
-            <p>Course, force et stations combinées, avec l'analyse de tes splits de course.</p>
-            <span class="program-card-meta">8 semaines · 4 séances</span>
-            <span class="program-card-link">Ouvrir <span aria-hidden="true">→</span></span>
-          </a>
-          <a class="program-card" href="hybride.html#programme">
-            <h3>Hybride</h3>
-            <p>Course le matin, salle le soir, jusqu'à la date de ta course HYROX : le programme le plus exigeant.</p>
-            <span class="program-card-meta">Jusqu'à ta course · 2 séances par jour</span>
+            <p>Course, force et stations combinées, avec l'analyse de tes splits. Une séance par jour, ou deux : course le matin, salle le soir.</p>
+            <span class="program-card-meta">8 semaines ou jusqu'à ta course</span>
             <span class="program-card-link">Ouvrir <span aria-hidden="true">→</span></span>
           </a>
         </div>
@@ -185,9 +180,8 @@
         >
           <a class="sport-program sport-program-link" href="physique.html">
             <div class="sport-program-summary">
-              <span class="sport-program-number">01</span>
               <span class="sport-program-copy"
-                ><span class="sport-program-kicker">PHYSIQUE · MUSCULATION</span
+                ><span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i class="is-gym"></i><i></i><i></i></span><span class="sport-program-kicker">PHYSIQUE · MUSCULATION</span
                 ><strong>Construire un physique</strong
                 ><span class="sport-program-description"
                   >Un programme construit selon ton objectif, ton âge, tes douleurs et le muscle à prioriser.</span
@@ -201,9 +195,8 @@
 
           <a class="sport-program sport-program-link" href="force.html">
             <div class="sport-program-summary">
-              <span class="sport-program-number">02</span>
               <span class="sport-program-copy"
-                ><span class="sport-program-kicker">FORCE · SBD</span
+                ><span class="week-glyph" aria-hidden="true"><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i class="is-gym"></i><i></i><i></i></span><span class="sport-program-kicker">FORCE · SBD</span
                 ><strong>Squat · Bench · Deadlift</strong
                 ><span class="sport-program-description"
                   >Progresser sur les trois mouvements de force athlétique.</span
@@ -217,9 +210,8 @@
 
           <a class="sport-program sport-program-link" href="course.html">
             <div class="sport-program-summary">
-              <span class="sport-program-number">03</span>
               <span class="sport-program-copy"
-                ><span class="sport-program-kicker">ENDURANCE · RUNNING</span
+                ><span class="week-glyph" aria-hidden="true"><i class="is-run"></i><i></i><i class="is-run"></i><i></i><i class="is-run"></i><i class="is-run"></i><i></i></span><span class="sport-program-kicker">ENDURANCE · RUNNING</span
                 ><strong>Course à pied</strong
                 ><span class="sport-program-description"
                   >Améliorer mon endurance et faire tomber mes chronos.</span
@@ -233,14 +225,13 @@
 
           <a class="sport-program sport-program-link" href="hyrox.html">
             <div class="sport-program-summary">
-              <span class="sport-program-number">04</span>
               <span class="sport-program-copy"
-                ><span class="sport-program-kicker">HYBRIDE · HYROX</span
+                ><span class="week-glyph" aria-hidden="true"><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i class="is-both"></i><i></i></span><span class="sport-program-kicker">HYBRIDE · HYROX</span
                 ><strong>HYROX</strong
                 ><span class="sport-program-description"
                   >Enchaîner course et stations pour devenir un athlète
                   hybride.</span
-                ><span class="sport-program-meta">Bloc 8 semaines · 4 séances · Solo ou Doubles</span></span
+                ><span class="sport-program-meta">1 ou 2 séances par jour · Solo ou Doubles</span></span
               >
               <span class="sport-program-toggle"
                 ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
@@ -248,21 +239,6 @@
             </div>
           </a>
 
-          <a class="sport-program sport-program-link" href="hybride.html">
-            <div class="sport-program-summary">
-              <span class="sport-program-number">05</span>
-              <span class="sport-program-copy"
-                ><span class="sport-program-kicker">HYBRIDE · COURSE + SALLE</span
-                ><strong>Hybride</strong
-                ><span class="sport-program-description"
-                  >Course le matin, salle le soir, jusqu'à ta course HYROX.</span
-                ><span class="sport-program-meta">Jusqu'à ta course · 2 séances par jour</span></span
-              >
-              <span class="sport-program-toggle"
-                ><span>Ouvrir la page</span><b aria-hidden="true">↗</b></span
-              >
-            </div>
-          </a>
         </div>
       </section>
 
@@ -280,7 +256,7 @@
       <div class="footer-top">
         <div class="footer-brand">
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
-            ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
+            ><img src="assets/luxa-logo-chrome-sm.webp" alt="LUXA FIT" width="360" height="197" loading="lazy" decoding="async"
           /></a>
           <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
           <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
@@ -288,11 +264,11 @@
         <nav class="footer-nav" aria-label="Plan du site">
           <div data-requires-account="menu" data-no-teaser>
             <span class="footer-title">Mes programmes</span>
-            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="nutrition.html">Nutrition</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
-            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>

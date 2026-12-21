@@ -211,6 +211,10 @@
     const rank = savedRank(weekIndex);
     return RANK_VOLUME[choice.chosen ? Rhythm.rankFor(choice, rank) : rank] ?? DEFAULT_VOLUME;
   };
+  // Version du calcul, enregistrée à la validation : un programme d'avant la
+  // révision fondée sur les études (README « Sources ») garde son plan.
+  const ENGINE = "running-2";
+  const modern = () => Log.configOf("running", activePlan.active).engine === ENGINE;
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
@@ -226,8 +230,9 @@
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
       const isFinal = weekNumber === numberOfWeeks;
-      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %).
-      const isTaper = distance === 42 && !isFinal && numberOfWeeks >= 6 && weekNumber === numberOfWeeks - 1;
+      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %). Calcul
+      // 2 : aussi sur 10 km et semi, à partir de 8 semaines.
+      const isTaper = !isFinal && weekNumber === numberOfWeeks - 1 && ((distance === 42 && numberOfWeeks >= 6) || (modern() && distance >= 10 && numberOfWeeks >= 8));
       const isDeload = !isFinal && !isTaper && weekNumber % deloadEvery === 0;
       let totalKm;
 
@@ -241,7 +246,7 @@
         // marathon).
         const minimumOtherRunsKm = Math.max(0, frequency - 1) * (isLong(distance) ? 4 : 1.5);
         totalKm = Math.max(
-          heldVolume * 0.7,
+          heldVolume * (modern() ? 0.5 : 0.7),
           testSessionKm + minimumOtherRunsKm,
         );
       } else if (isDeload) {
@@ -273,7 +278,7 @@
     return roundDistance(distanceKm + (isLong(distance) ? 1 : 2.5));
   }
 
-  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber) {
+  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber, isTaper) {
     const rolesByFrequency = {
       2: [
         { type: "quality", weight: 0.42 },
@@ -323,7 +328,13 @@
       });
     }
 
-    if (isDeload) {
+    if (isTaper && modern()) {
+      // Affûtage du calcul 2 : la séance rapide reste, plus courte ; seul le
+      // tempo devient un footing.
+      roles.forEach((role) => {
+        if (role.type === "tempo") role.type = "easy";
+      });
+    } else if (isDeload) {
       roles.forEach((role) => {
         if (role.type === "quality" || role.type === "tempo") {
           role.type = "easy";
@@ -579,6 +590,7 @@
       week.isDeload,
       context.distance,
       week.weekNumber,
+      week.isTaper,
     );
     // Durée réelle de la séance, dans le cas le plus lent : avec ou sans fin à
     // allure course, et avec la partie au seuil la plus courte (10 minutes).
@@ -690,7 +702,7 @@
     tableWrap.className = "sbd-table-wrap";
     const table = document.createElement("table");
     table.className = "sbd-program-table custom-program-table";
-    table.setAttribute("aria-label", `Course semaine ${week.weekNumber}, jour ${index + 1}`);
+    table.setAttribute("aria-label", `Course semaine ${week.weekNumber}, jour ${Log.dayNumber(week.index, index)}`);
     const head = document.createElement("thead");
     const headerRow = document.createElement("tr");
     headings.forEach((label) => {
@@ -1002,7 +1014,7 @@
         const block = document.createElement("section");
         block.className = `custom-session${workout.role.endsWith("easy") ? " is-recovery" : ""}`;
         planned.push({ week: week.index, day: index, date: dates[index] ?? null, title: workout.type, hard: workout.role !== "easy" });
-        block.append(createTextElement("h5", "", `Jour ${index + 1} · ${workout.type}`));
+        block.append(createTextElement("h5", "", `Jour ${Log.dayNumber(week.index, index)} · ${workout.type}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
         block.append(
           createTextElement("p", "custom-session-warmup", workout.description),
@@ -1015,7 +1027,7 @@
               plan: cycle.plan,
               week: week.index,
               day: index,
-              title: `Course · semaine ${week.weekNumber} · jour ${index + 1}`,
+              title: `Course · semaine ${week.weekNumber} · jour ${Log.dayNumber(week.index, index)}`,
               items: [
                 {
                   key: `run-${workout.role}`,
@@ -1182,16 +1194,16 @@
         const block = createTextElement("section", `custom-session${kind === "walk" ? " is-recovery" : ""}`, "");
         planned.push({ week: weekIndex, day, date: dates[day], title: workout.type, hard: false });
         block.append(
-          createTextElement("h5", "", `Jour ${day + 1} · ${workout.type}`),
+          createTextElement("h5", "", `Jour ${Log.dayNumber(weekIndex, day)} · ${workout.type}`),
           Tracker.dateLine(dates[day], block),
           createTextElement("p", "custom-session-warmup", workout.description),
-          easyTable(`Course semaine ${weekIndex + 1}, jour ${day + 1}`, { Séance: workout.type, Contenu: workout.content, "Durée totale": `${workout.minutes} min`, Effort: "Facile" }),
+          easyTable(`Course semaine ${weekIndex + 1}, jour ${Log.dayNumber(weekIndex, day)}`, { Séance: workout.type, Contenu: workout.content, "Durée totale": `${workout.minutes} min`, Effort: "Facile" }),
           Tracker.create({
             program: "running",
             plan: cycle.plan,
             week: weekIndex,
             day,
-            title: `Course · semaine ${weekIndex + 1} · jour ${day + 1}`,
+            title: `Course · semaine ${weekIndex + 1} · jour ${Log.dayNumber(weekIndex, day)}`,
             items: [{ key: kind === "walk" ? "easy-walk" : "easy-run", label: `${workout.type} · ${workout.content}`, kind: "check", target: {} }],
           }),
         );
@@ -1239,7 +1251,7 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (Log.activeProgram("hybrid")) {
-      setStatus("Le programme Hybride remplace les programmes Course et HYROX : abandonne d'abord Hybride.", "error");
+      setStatus("Ton programme HYROX contient déjà la course : abandonne-le d'abord.", "error");
       return;
     }
     const refused = lock.refusal();
@@ -1340,7 +1352,7 @@
         dateInput.focus();
         return;
       }
-      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen });
+      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen }, { engine: ENGINE });
       lock.render();
       const schedule = runSchedule(goal);
       const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
@@ -1426,7 +1438,7 @@
   const lock = window.LuxaProgramLock.bind({
     program: "running",
     checklist: [
-      { label: "Aucun programme Hybride en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hybride.html#programme", action: "Abandonner ce programme" },
+      { label: "Aucun programme HYROX à 2 séances par jour en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hyrox.html?formule=2#programme", action: "Abandonner ce programme" },
       {
         label: "Un chrono de course, ou le test de 12 minutes",
         done: hasRunTimes,

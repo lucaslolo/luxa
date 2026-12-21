@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#080908" />
+    <meta name="theme-color" content="#0d0f11" />
     <meta
       name="description"
       content="Renseigne ton profil (âge, objectif, douleurs) et tes performances SBD, course et HYROX pour personnaliser tes programmes LUXA FIT."
@@ -26,7 +26,7 @@
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="image" href="assets/luxa-logo.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="assets/luxa-logo-chrome.webp" fetchpriority="high" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" />
     <script>
       try {
@@ -42,7 +42,7 @@
     <a class="skip-link" href="#contenu">Aller au contenu</a>
     <div class="loader" id="loader" aria-hidden="true">
       <div class="loader-mark">
-        <img src="assets/luxa-logo.webp" alt="" width="656" height="380" fetchpriority="high" />
+        <img src="assets/luxa-logo-chrome.webp" alt="" width="960" height="526" fetchpriority="high" />
       </div>
       <p class="loader-caption">CONSTRUIS TA MEILLEURE VERSION</p>
       <div class="loader-track"><span></span></div>
@@ -50,7 +50,7 @@
     </div>
     <header class="header">
       <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
-        ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" /></a>
+        ><img src="assets/luxa-logo-chrome-sm.webp" alt="LUXA FIT" width="360" height="197" /></a>
       <nav class="nav" aria-label="Navigation principale">
         <a href="index.html">Accueil</a>
         <div class="nav-group" data-visitor-only>
@@ -61,15 +61,13 @@
             <a href="force.html">Force SBD</a>
             <a href="hyrox.html">HYROX</a>
             <a href="course.html">Course à pied</a>
-            <a href="hybride.html">Hybride</a>
           </div>
         </div>
         <a href="nutrition.html" data-visitor-only>Nutrition</a>
         <a href="mentalite.html" data-visitor-only>Mentalité</a>
-        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a href="programmes.html" data-requires-account="menu" data-no-teaser>Mes programmes</a>
+        <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Dashboard</a>
         <a href="historique.html" data-requires-account="menu" data-no-teaser>Historique</a>
-        <a href="compte.html" data-requires-account="menu" data-no-teaser>Profil</a>
       </nav>
       <div class="header-account">
         <a class="header-cta account-cta" href="compte.html" data-account-link
@@ -88,43 +86,24 @@
     </header>
     <main id="contenu">
       <section class="detail-page-hero dashboard-hero">
-        <p class="eyebrow"><span class="dot"></span> Mes repères · mon suivi</p>
-        <h1>MES PERFORMANCES<br /><em>À JOUR.</em></h1>
+        <h1>Mon Dashboard</h1>
         <p>
-          Renseigne ton profil pour que les programmes s'adaptent à ton âge, à
-          ton objectif et à tes douleurs, puis mets à jour tes repères SBD, tes
-          chronos et tes temps HYROX.
+          Tout ce dont tes programmes ont besoin : ton profil, tes
+          performances et tes objectifs. Une rubrique à la fois.
         </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#profil"
-            >Compléter mon profil <span>↓</span></a
-          >
-          <a class="text-link" href="#saisie"
-            >Mettre à jour mes performances <span>↘</span></a
-          >
-          <a class="text-link" href="#ameliorer"
-            >Améliorer mes performances <span>↘</span></a
-          >
-          <a class="text-link" href="hyrox.html#analyse-temps"
-            >Analyse HYROX <span>↗</span></a
-          >
-        </div>
       </section>
 
       <nav class="dashboard-subnav" aria-label="Sections du dashboard" data-requires-account="dashboard">
-        <a href="#profil">01 · Profil</a>
-        <a href="#saisie">02 · Performances</a>
-        <a href="#ameliorer">03 · Améliorer</a>
-        <a href="#physiologie">04 · Physiologie</a>
-        <a href="#hyrox-performance">HYROX</a>
-        <a href="compte.html">Mon compte</a>
+        <a href="#profil">Profil</a>
+        <a href="#saisie">Performances</a>
+        <a href="#ameliorer">Objectifs</a>
+        <a href="#physiologie">Physiologie</a>
       </nav>
 
       <section class="dashboard-section" id="profil" data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mon profil</p>
-            <h2>Un programme<br /><em>à ta mesure.</em></h2>
+            <h2>Mon profil</h2>
           </div>
           <p class="section-intro">
             Ces informations servent à choisir les exercices, le volume et
@@ -290,8 +269,7 @@
       <section class="dashboard-section" id="saisie" data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mes performances</p>
-            <h2>Mes repères<br /><em>actuels.</em></h2>
+            <h2>Mes performances</h2>
           </div>
           <p class="section-intro">
             Renseigne ce que tu connais : chaque performance est facultative.
@@ -448,8 +426,8 @@
                 >
               </label>
               <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
-              <div class="hyrox-splits dashboard-times" data-hyrox-times>
-                <h3>Temps de course et de stations</h3>
+              <details class="hyrox-splits dashboard-times" data-hyrox-times>
+                <summary>Temps de course et de stations <span>Facultatif</span></summary>
                 <p class="field-hint hyrox-edit-hint">
                   Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
                   connais pas un split; l'analyse indiquera qu'il manque au
@@ -495,7 +473,8 @@
                   role="status"
                   aria-live="polite"
                 ></p>
-              </div>
+                <a class="text-link" href="hyrox.html#analyse-temps">Voir mon analyse HYROX <span aria-hidden="true">↗</span></a>
+              </details>
             </fieldset>
             <label class="performance-field performance-date"
               >Date de cette performance
@@ -536,8 +515,7 @@
       >
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Améliorer mes performances</p>
-            <h2 id="ameliorer-title">Un objectif.<br /><em>Une date.</em></h2>
+            <h2 id="ameliorer-title">Mes objectifs</h2>
           </div>
           <p class="section-intro">
             Fixe ta barre, ton chrono ou ton temps HYROX avec une date. LUXA FIT
@@ -649,9 +627,9 @@
             <a class="text-link coach-link" href="hyrox.html#programme">Ouvrir mon programme HYROX <span>↗</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-goal-card="hybrid" data-carousel-short="Hybride" data-carousel-label="Objectif Hybride" aria-labelledby="coach-hybrid-title">
+          <article class="dashboard-form coach-card" data-goal-card="hybrid" data-carousel-short="HYROX 2/j" data-carousel-label="Objectif HYROX, 2 séances par jour" aria-labelledby="coach-hybrid-title">
             <p class="eyebrow">Course le matin, salle le soir</p>
-            <h3 id="coach-hybrid-title">Objectif Hybride</h3>
+            <h3 id="coach-hybrid-title">HYROX · 2 séances par jour</h3>
             <form data-goal-form="hybrid" novalidate>
               <fieldset class="performance-fieldset">
                 <legend>HYROX et course visés <span>DATE DE COMPÉTITION</span></legend>
@@ -684,7 +662,7 @@
               <p class="dashboard-status" data-goal-status role="status" aria-live="polite"></p>
             </form>
             <div class="coach-report" data-goal-report aria-live="polite"></div>
-            <a class="text-link coach-link" href="hybride.html#programme">Ouvrir mon programme Hybride <span>↗</span></a>
+            <a class="text-link coach-link" href="hyrox.html?formule=2#programme">Ouvrir mon programme HYROX <span>↗</span></a>
           </article>
 
           <article class="dashboard-form coach-card" data-carousel-short="Musculation" data-carousel-label="Programme Musculation" aria-labelledby="coach-physique-title">
@@ -709,8 +687,7 @@
       <section class="dashboard-section" id="physiologie" aria-labelledby="physiologie-title" data-vitals data-requires-account="dashboard">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Mes indicateurs physiologiques</p>
-            <h2 id="physiologie-title">Tes seuils.<br /><em>Dans le temps.</em></h2>
+            <h2 id="physiologie-title">Mes seuils</h2>
           </div>
           <p class="section-intro">
             Facultatif. Note ce que tu as mesuré, dans l&#39;unité de ta mesure :
@@ -740,7 +717,7 @@
       <div class="footer-top">
         <div class="footer-brand">
           <a class="brand" href="index.html" aria-label="LUXA FIT — Accueil"
-            ><img src="assets/luxa-logo-sm.webp" alt="LUXA FIT" width="320" height="185" loading="lazy" decoding="async"
+            ><img src="assets/luxa-logo-chrome-sm.webp" alt="LUXA FIT" width="360" height="197" loading="lazy" decoding="async"
           /></a>
           <p data-visitor-only>Mon parcours, de débutant à athlète hybride : force, course, HYROX. La méthode qui m'y a mené, proposée en programmes.</p>
           <p data-requires-account="menu" data-no-teaser>Ton espace LUXA FIT : tes objectifs, tes programmes, tes séances.</p>
@@ -748,11 +725,11 @@
         <nav class="footer-nav" aria-label="Plan du site">
           <div data-requires-account="menu" data-no-teaser>
             <span class="footer-title">Mes programmes</span>
-            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a><a href="nutrition.html">Nutrition</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="nutrition.html">Nutrition</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Mon parcours</span>
-            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a><a href="hybride.html">Hybride</a>
+            <a href="physique.html">Musculation</a><a href="force.html">Force</a><a href="course.html">Course</a><a href="hyrox.html">HYROX</a>
           </div>
           <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>

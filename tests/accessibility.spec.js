@@ -11,23 +11,12 @@ import { test, expect, PAGES } from "./fixtures.js";
 
 const REGLES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-// Défauts connus au 20/12/2026 (relevés sur chromium et mobile-safari).
+// Défauts connus au 21/12/2026 (relevés sur chromium et mobile-safari).
 // `html` : texte qui doit figurer dans le code HTML de l'élément signalé ;
 // `cible` : texte qui doit figurer dans son sélecteur ; `page` : page concernée.
 const CONNUS = [
-  // Pastilles des carrousels mobiles : cible tactile sous 24 px.
-  { regle: "target-size", html: "mobile-carousel-dot" },
-  // Unités grisées des listes de durée et textes d'aide de HYROX / Hybride : contraste trop faible.
-  { regle: "color-contrast", html: "duration-picker-unit" },
-  { regle: "color-contrast", html: "field-hint" },
-  { regle: "color-contrast", html: 'id="hyrox-goal-hint"' },
-  { regle: "color-contrast", html: "data-hyrox-sbd-status" },
-  // Unité grisée des champs de performance (ex. pénalité burpees HYROX) : contraste trop faible.
-  { regle: "color-contrast", cible: ".performance-input-wrap" },
   // Liens Instagram / TikTok / YouTube de l'accueil : nom accessible sans le texte visible.
   { regle: "label-content-name-mismatch", html: "social-" },
-  // Liste défilante de « Mes programmes » en mobile : non atteignable au clavier.
-  { regle: "scrollable-region-focusable", page: "/programmes.html" },
 ];
 
 const estConnu = (regle, page, noeud) =>

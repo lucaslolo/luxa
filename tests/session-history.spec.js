@@ -24,7 +24,7 @@ const PROGRAMS = {
   sbd: { page: "force.html", settings: { level: "expert" } },
   running: { page: "course.html", settings: {} },
   hyrox: { page: "hyrox.html", settings: { target: "chad" } },
-  hybrid: { page: "hybride.html", settings: {} },
+  hybrid: { page: "hyrox.html?formule=2", settings: {} },
   mentalite: { page: "mentalite.html", settings: { priority: "sommeil" } },
 };
 const TRAINING = ["physique", "sbd", "running", "hyrox", "hybrid"];

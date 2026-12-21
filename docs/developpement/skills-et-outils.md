@@ -77,11 +77,7 @@ Restent permis : pousser une branche de travail, `git reset --soft`, `git clean 
 
 - Dépendance de développement : `@axe-core/playwright` ^4.14.1 (licence MPL-2.0, éditée par Deque, le mainteneur d'axe). Aucune dépendance d'exécution : rien n'est chargé par le site.
 - Test : `tests/accessibility.spec.js`, 13 pages × visiteur et membre, règles WCAG 2.0 à 2.2 A et AA, sur `chromium` et `mobile-safari` (les autres projets sautent ce test : les règles d'axe ne dépendent pas du moteur).
-- Les défauts déjà présents sont listés dans `CONNUS`, règle par règle et élément par élément ; tout nouveau défaut fait échouer le test. Au 20/12/2026 :
-  - `target-size` : pastilles des carrousels mobiles (`.mobile-carousel-dot`) sous 24 px ;
-  - `color-contrast` : unités grisées des listes de durée, textes d'aide HYROX / Hybride (`.field-hint`, `#hyrox-goal-hint`, `[data-hyrox-sbd-status]`), unité des champs de performance (`.performance-input-wrap`) ;
-  - `label-content-name-mismatch` : liens Instagram / TikTok / YouTube de l'accueil ;
-  - `scrollable-region-focusable` : liste défilante de `programmes.html` en mobile.
+- Les défauts déjà présents sont listés dans `CONNUS`, règle par règle et élément par élément ; tout nouveau défaut fait échouer le test. Au 21/12/2026, il en reste un : `label-content-name-mismatch`, les liens Instagram / TikTok / YouTube de l'accueil (corrigé dans la version 4 du site).
 - Lancer : `npx playwright test tests/accessibility.spec.js --project=chromium --project=mobile-safari --workers=2`.
 - axe ne trouve qu'une partie des problèmes : la navigation au clavier et le lecteur d'écran restent à vérifier à la main.
 

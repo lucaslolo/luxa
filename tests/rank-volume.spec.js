@@ -66,10 +66,10 @@ test("rangs du membre : les mêmes que « Mes rangs », Bronze sous le premier s
 });
 
 for (const [rank, sessions] of [
-  ["bronze", 7],
-  ["argent", 8],
-  ["or", 9],
-  ["elite", 11],
+  ["bronze", 11],
+  ["argent", 11],
+  ["or", 12],
+  ["elite", 12],
   ["champion", 12],
   ["chad", 12],
 ]) {
@@ -77,7 +77,7 @@ for (const [rank, sessions] of [
     page,
   }) => {
     await seed(page, CHAMPION);
-    await page.goto("/hybride.html");
+    await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, {
       rank,
       hyroxTime: "1:09:00",
@@ -94,7 +94,7 @@ test("Hybride : le rang le plus bas entre Course et HYROX est retenu", async ({
   page,
 }) => {
   await seed(page, { ...CHAMPION, hyrox: "1:50:00" });
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await validateHybrid(page, { hyroxTime: "1:45:00", runTime: "39:00" });
   expect(await savedRank(page, "hybrid")).toBe("argent");
   await expect(page.locator("#hybrid-program-results")).toContainText(
@@ -102,11 +102,11 @@ test("Hybride : le rang le plus bas entre Course et HYROX est retenu", async ({
   );
 });
 
-test("Hybride Bronze : VMA et seuil alternent, stations faibles dans le Moteur", async ({
+test("Hybride Bronze : VMA et seuil alternent, footing le matin du jour 3, séance Lacunes", async ({
   page,
 }) => {
   await seed(page, BRONZE);
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await validateHybrid(page, { hyroxTime: "2:05:00", runTime: "1:08:00" });
   expect(await savedRank(page, "hybrid")).toBe("bronze");
   const weeks = page.locator(".sbd-week-card");
@@ -115,7 +115,7 @@ test("Hybride Bronze : VMA et seuil alternent, stations faibles dans le Moteur",
   await expect(weeks.nth(1)).toContainText("Répétitions 2 km");
   await expect(weeks.nth(1)).not.toContainText("Fractions 1000 m");
   await expect(weeks.nth(0)).toContainText(
-    "Tes lacunes d'abord (Wall Balls et Sled Push)",
+    "Technique d'abord, puis le temps visé : Wall Balls et Sled Push",
   );
 });
 
@@ -141,7 +141,7 @@ test("Hybride déjà validé sans rang : rien ne change", async ({ page }) => {
       },
     },
   });
-  await page.goto("/hybride.html");
+  await page.goto("/hyrox.html?formule=2");
   await expect(trackers(firstWeek(page))).toHaveCount(12);
   await expect(page.locator("#hybrid-program-results")).not.toContainText(
     "pour ton rang",

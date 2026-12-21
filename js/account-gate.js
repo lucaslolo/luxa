@@ -1,10 +1,56 @@
+// Rejoint un élément et le garde en place pendant que la page se met en forme.
+// Sans cela, la cible sortait de l'écran quand la page changeait de hauteur après
+// le défilement (rubriques du Dashboard masquées par main.js, polices en retard).
+// Tout s'arrête au premier geste, au changement d'ancre ou après 5 secondes.
+(() => {
+  const GESTURES = ["wheel", "touchstart", "pointerdown", "keydown", "focusin", "hashchange"];
+  const HOLD_MS = 5000;
+  let release = () => {};
+
+  function to(target, { smooth = false } = {}) {
+    release();
+    const reach = (behavior) => target.scrollIntoView({ block: "start", inline: "center", behavior });
+    const align = () => reach("instant");
+    const animated = smooth && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let height = document.body.offsetHeight;
+    const observer = new ResizeObserver(() => {
+      if (document.body.offsetHeight === height) return;
+      height = document.body.offsetHeight;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(align);
+    });
+    const timers = [];
+    let frame = 0;
+    const hold = () => timers.push(setTimeout(stop, HOLD_MS));
+
+    const stop = () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      timers.forEach(clearTimeout);
+      window.removeEventListener("load", hold);
+      GESTURES.forEach((name) => window.removeEventListener(name, stop, true));
+      release = () => {};
+    };
+    release = stop;
+    GESTURES.forEach((name) => window.addEventListener(name, stop, { capture: true, passive: true }));
+
+    reach(animated ? "smooth" : "instant");
+    observer.observe(document.body);
+    if (animated) timers.push(setTimeout(align, 1200));
+    if (document.readyState === "complete") hold();
+    else window.addEventListener("load", hold, { once: true });
+  }
+
+  window.LuxaScroll = Object.freeze({ to });
+})();
+
 // Espace membre : le Dashboard et les programmes ([data-requires-account])
 // sont réservés aux comptes connectés. Ils sont masqués par la feuille de style
 // tant que ce script ne les a pas ouverts ; à leur place, une vitrine présente
 // l'univers LUXA FIT et invite à créer un compte.
 //
 // La valeur de data-requires-account donne le contexte de la vitrine :
-// dashboard, programmes, historique, physique, force, course, hyrox, hybride ou
+// dashboard, programmes, historique, physique, force, course, hyrox ou
 // nutrition. La vitrine se place
 // devant le premier élément réservé sans data-no-teaser ; s'il n'y en a aucun
 // (menu, pied de page, encart des pages auteur), aucune vitrine n'est construite.
@@ -46,11 +92,7 @@
     },
     hyrox: {
       title: ["Ton programme HYROX,", "jusqu'à la ligne d'arrivée."],
-      lead: "Analyse de tes splits, temps visé et date de course : le programme cible tes points faibles et s'organise jusqu'au jour J.",
-    },
-    hybride: {
-      title: ["Ton programme Hybride,", "le plus exigeant."],
-      lead: "Course le matin, salle le soir, jusqu'à la date de ta course HYROX : un plan à deux séances par jour qui s'adapte à ta forme.",
+      lead: "Une ou deux séances par jour, analyse de tes splits, temps visé et date de course : le programme cible tes points faibles et s'organise jusqu'au jour J.",
     },
     nutrition: {
       title: ["Ton plan alimentaire,", "calculé pour toi."],
@@ -70,7 +112,6 @@
     ["force", "Force SBD", "Squat, développé, soulevé", "force.html"],
     ["course", "Course", "Du 5 km au marathon", "course.html"],
     ["hyrox", "HYROX", "Course hybride", "hyrox.html"],
-    ["hybride", "Hybride", "Course + salle", "hybride.html"],
     ["nutrition", "Nutrition", "Plan alimentaire", "nutrition.html"],
   ];
 
@@ -189,8 +230,7 @@
     // que le navigateur n'a pas pu atteindre tant qu'elle était masquée.
     if (signedIn && !wasOpen && !revealedHash && isGatedTarget(window.location.hash)) {
       revealedHash = true;
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.querySelector(window.location.hash).scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      window.LuxaScroll.to(document.querySelector(window.location.hash));
     }
   }
 

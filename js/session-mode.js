@@ -44,7 +44,7 @@
     const out = [];
     steps.forEach((step) => {
       const previous = out[out.length - 1];
-      if (!step.item && previous?.item?.kind === "rounds") previous.parts.push(`${step.name} · ${step.dose} · ${step.detail}`);
+      if ((!step.item || step.item.optional) && previous?.item?.kind === "rounds") previous.parts.push(`${step.name} · ${step.dose} · ${step.detail}`);
       else out.push({ ...step, parts: [] });
     });
     return out;

@@ -401,12 +401,6 @@ export const test = base.extend({
           expected404 &&
           error.startsWith("console.error") &&
           /status of 404/.test(error)
-        ) &&
-        // Chromium interrompt la transition entre pages (@view-transition
-        // dans style.css) quand un test renavigue en moins de 260 ms.
-        // Propre à l'automatisation, sans effet pour un visiteur.
-        !/^pageerror: Transition was aborted because of invalid state/.test(
-          error,
         ),
     );
     expect(unexpected, "aucune erreur JavaScript").toEqual([]);
@@ -423,7 +417,7 @@ export const PAGES = [
   { path: "/force.html", title: /Programme force SBD/ },
   { path: "/course.html", title: /Plan de course/ },
   { path: "/hyrox.html", title: /Préparation HYROX/ },
-  { path: "/hybride.html", title: /Programme Hybride/ },
+  { path: "/hyrox.html?formule=2", title: /Préparation HYROX/ },
   { path: "/dashboard.html", title: /Dashboard performances/ },
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
@@ -532,7 +526,7 @@ export async function validateHybrid(
   await selectDuration(form, "Chrono course visé", runTime);
   await form.getByLabel("Date de la course").fill(inDays(days));
   await form
-    .getByRole("button", { name: /Valider mon programme Hybride/ })
+    .getByRole("button", { name: /Valider mon programme HYROX/ })
     .click();
   // Rang imposé (sinon celui des records) : "chad" donne la semaine complète.
   if (rank)

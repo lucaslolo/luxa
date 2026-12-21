@@ -656,7 +656,7 @@ test.describe("Indicateurs physiologiques", () => {
     form(page).getByRole("button", { name: "Ajouter cette mesure" }).click();
 
   test("valeur, unité, date, provenance et historique", async ({ page }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#physiologie");
     await form(page).getByLabel("Indicateur").selectOption("sv1");
     await expect(form(page).getByLabel("Unité").locator("option")).toHaveText([
       "bpm",
@@ -696,7 +696,7 @@ test.describe("Indicateurs physiologiques", () => {
   });
 
   test("valeur impossible refusée, retrait confirmé", async ({ page }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#physiologie");
     await form(page).getByLabel("Indicateur").selectOption("vma");
     await form(page).getByLabel("Valeur").fill("45");
     await form(page).getByLabel("Provenance").selectOption("test");

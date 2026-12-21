@@ -196,7 +196,7 @@ test.describe("Synchronisation entre pages", () => {
     page,
   }) => {
     await seedStorage(page, { "luxa-fit-performance-v1": PERFORMANCE });
-    await page.goto("/dashboard.html");
+    await page.goto("/dashboard.html#saisie");
     const form = page.locator("[data-performance-form]");
     await form.getByLabel("Squat").fill("200");
     await form
@@ -267,7 +267,7 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
     },
     {
       name: "Hybride",
-      path: "/hybride.html",
+      path: "/hyrox.html?formule=2",
       program: "hybrid",
       results: "#hybrid-program-results",
       validate: validateHybrid,
