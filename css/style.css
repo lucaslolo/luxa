@@ -1090,7 +1090,7 @@ h2 em {
 }
 
 .detail-page-hero h1 {
-  font: 800 clamp(54px, 10vw, 130px) / 0.98 var(--display);
+  font: 800 clamp(min(54px, 15.6vw), 10vw, 130px) / 0.98 var(--display);
   text-transform: uppercase;
   letter-spacing: -0.01em;
   margin: 25px 0;
@@ -10351,6 +10351,43 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 .sport-program-copy .week-glyph {
   max-width: 190px;
   margin-bottom: 14px;
+}
+
+/* ----- Rien ne se coupe, quelle que soit la largeur ----- */
+.pillar-row h3 {
+  font-size: clamp(36px, 4.4vw, 66px);
+}
+
+.member-home-body .pillar-row h3 {
+  font-size: clamp(26px, 3.4vw, 56px);
+}
+
+.hyrox-benchmark {
+  white-space: normal;
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .social-card {
+    grid-template-columns: 44px minmax(0, 1fr);
+    padding: 18px;
+  }
+
+  .social-card .social-arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .pillar-row h3,
+  .member-home-body .pillar-row h3 {
+    font-size: clamp(28px, 9vw, 38px);
+  }
+}
+
+@media (max-width: 480px) {
+  .coach-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ----- La prochaine séance : impossible à manquer ----- */

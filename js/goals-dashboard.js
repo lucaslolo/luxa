@@ -78,9 +78,11 @@
   }
 
   // ---- Barre de progression accessible -------------------------------------
+  let progressCount = 0;
   function progressRow(label, ratio, detail) {
     const row = el("div", "coach-progress");
-    const id = `coach-progress-${label.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`;
+    // Deux objectifs peuvent suivre la même mesure (HYROX) : identifiant unique.
+    const id = `coach-progress-${(progressCount += 1)}`;
     const name = el("span", "coach-progress-label", label);
     name.id = id;
     const bar = document.createElement("progress");
