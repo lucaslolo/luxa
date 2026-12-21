@@ -217,7 +217,7 @@ Un test isolé : `npx playwright test tests/dashboard.spec.js --project=chromium
 **Site 100 % statique, sans build ni framework.** Il n'y a ni bundler ni transpilation : chaque fichier est servi tel quel.
 
 ```
-*.html                  14 pages (index, training, physique, force, course, hyrox, hybride, dashboard, compte, nutrition, mentalite, programmes, historique, 404)
+*.html                  15 pages (confidentialite, index, training, physique, force, course, hyrox, hybride, dashboard, compte, nutrition, mentalite, programmes, historique, 404)
 css/style.css           feuille unique (thème sombre / lime, responsive)
 js/*.js                 scripts navigateur classiques (pas de modules ES)
 assets/                 images optimisées (webp) et icônes

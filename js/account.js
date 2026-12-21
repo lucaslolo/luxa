@@ -39,7 +39,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 5;
+  const APP_VERSION = 6;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -941,7 +941,8 @@
         supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: displayName }, emailRedirectTo: redirectTo() },
+          // Date de l'accord donné dans le formulaire (données de santé).
+          options: { data: { display_name: displayName, health_consent_at: new Date().toISOString() }, emailRedirectTo: redirectTo() },
         }),
       );
       return { needsConfirmation: !data.session };
@@ -1027,6 +1028,24 @@
       // Rien ne doit repartir de cet appareil vers le compte vidé.
       wipeLocal();
       claimDevice(id);
+    },
+    // Supprime le compte et, par cascade, toutes ses données. Sans la migration
+    // 20261221000000_delete_my_account.sql, rien n'est effacé (`unavailable`).
+    async deleteAccount() {
+      pending.forEach((timer) => clearTimeout(timer));
+      pending.clear();
+      await queue;
+      const { error } = await client.rpc("delete_my_account");
+      if (error) throw Object.assign(error, { unavailable: error.code === "PGRST202" });
+      wipeLocal();
+      leaving = true;
+      try {
+        // Le compte n'existe plus : seule la session de cet appareil est à fermer.
+        await client.auth.signOut({ scope: "local" });
+        await setUser(null);
+      } finally {
+        leaving = false;
+      }
     },
     formatRunTime: toRunTime,
     formatHyroxTime: toHyroxTime,

@@ -354,4 +354,30 @@
       button.disabled = false;
     }
   });
+
+  document.querySelector("[data-delete-account]").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    const status = document.querySelector("[data-delete-account-status]");
+    const confirmed = window.confirm(
+      "Supprimer définitivement ton compte et toutes tes données ? Il sera impossible de les récupérer.",
+    );
+    if (!confirmed) return;
+    button.disabled = true;
+    setStatus(status, "Suppression en cours…", "info");
+    try {
+      await account.deleteAccount();
+      setStatus(status, "", "success");
+      setStatus(authStatus, "Ton compte et toutes tes données ont été supprimés.", "success");
+    } catch (error) {
+      setStatus(
+        status,
+        error.unavailable
+          ? "La suppression automatique n'est pas encore disponible et rien n'a été effacé. Contacte LUXA FIT sur Instagram pour supprimer ton compte."
+          : explain(error),
+        "error",
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
 })();

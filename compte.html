@@ -151,7 +151,7 @@
               <p class="field-hint" id="password-hint">8 caractères minimum.</p>
               <label class="account-consent">
                 <input type="checkbox" name="consent" required />
-                <span>J'accepte que mes données d'entraînement soient enregistrées pour personnaliser mes programmes.</span>
+                <span>J'accepte que LUXA FIT enregistre mes données d'entraînement et de santé (âge, poids, douleurs, allergies…) pour calculer mes programmes. <a href="confidentialite.html">Tout savoir sur mes données</a></span>
               </label>
               <button class="btn btn-primary" type="submit">Créer mon compte <span>↗</span></button>
             </form>
@@ -252,11 +252,18 @@
             <p class="account-sync-text">
               Supprime ton profil, tes performances, ton historique, tes temps
               HYROX, tes objectifs et tes séances validées, en ligne et sur cet
-              appareil, puis te déconnecte. Ton compte reste actif. Pour supprimer définitivement ton
-              compte, contacte LUXA FIT sur Instagram.
+              appareil, puis te déconnecte. Ton compte reste actif.
             </p>
             <button class="btn btn-outline btn-danger" type="button" data-delete-data>Effacer mes données en ligne</button>
             <p class="dashboard-status" data-delete-status role="status" aria-live="polite"></p>
+            <h3>Supprimer mon compte</h3>
+            <p class="account-sync-text">
+              Supprime définitivement ton compte et toutes tes données. Tu ne
+              pourras plus te connecter avec cette adresse, sauf en créant un
+              nouveau compte.
+            </p>
+            <button class="btn btn-outline btn-danger" type="button" data-delete-account>Supprimer mon compte</button>
+            <p class="dashboard-status" data-delete-account-status role="status" aria-live="polite"></p>
           </article>
         </div>
       </section>
@@ -295,6 +302,7 @@
       </div>
       <div class="footer-bottom">
         <span>CONSTRUIS TA MEILLEURE VERSION.</span><span>© <span data-year>2026</span> LUXA FIT</span>
+        <a href="confidentialite.html">Confidentialité et mentions légales</a>
         <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
       </div>
     </footer>
