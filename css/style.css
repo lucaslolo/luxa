@@ -6727,8 +6727,19 @@ html:has(.session-mode[open]) {
   font-size: 12px;
 }
 
-.pain-text {
+.pain-card > :first-child {
   color: var(--white);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+[data-pains-history] {
+  margin-top: 18px;
+}
+
+.pain-text {
+  color: var(--text-soft);
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -8929,6 +8940,11 @@ body[class] .text-panel h2 em {
 
 .member-home-choices .program-card {
   min-height: 0;
+}
+
+/* « Entraînement » tient dans trois colonnes étroites (768 px). */
+.member-home-choices .program-card h3 {
+  font-size: clamp(26px, 2.6vw, 40px);
 }
 
 /* Pilier bientôt disponible : carte sans lien, sans effet de survol. */
