@@ -10371,6 +10371,17 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   font-weight: 800;
 }
 
+/* Deux séances le même jour : matin à gauche, soir à droite. */
+@media (min-width: 761px) {
+  .program-today:has(.program-today-session ~ .program-today-session) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .program-today > :not(.program-today-session) {
+    grid-column: 1 / -1;
+  }
+}
+
 .program-today .btn-primary {
   background: #0d0f11;
   color: var(--white);
