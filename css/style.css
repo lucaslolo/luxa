@@ -6576,14 +6576,14 @@ html:has(.session-mode[open]) {
 }
 
 .body-neutral {
-  fill: #1b1e19;
-  stroke: #2c3128;
+  fill: #212427;
+  stroke: #34383d;
   stroke-width: 1;
 }
 
 .body-zone {
-  fill: #242922;
-  stroke: #3a4034;
+  fill: #2c2f34;
+  stroke: #43484f;
   stroke-width: 1;
   cursor: pointer;
   transition: fill 0.2s ease;
@@ -6617,7 +6617,7 @@ html:has(.session-mode[open]) {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--line);
-  background: #0d0f0c;
+  background: #121315;
   color: var(--white);
   font-size: 14px;
 }
@@ -6729,7 +6729,7 @@ html:has(.session-mode[open]) {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  background: #0d0f0c;
+  background: #121315;
   color: var(--white);
   font: inherit;
   resize: vertical;
@@ -10576,6 +10576,12 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 .hyrox-analysis-card,
 .program-info-strip > *,
 .running-plan-insight,
+.assessment-summary,
+.assessment-rank,
+.assessment-group,
+.pain-comment textarea,
+.pain-medical,
+.pain-legacy,
 .program-adapt-summary {
   border-radius: var(--radius-small);
 }
