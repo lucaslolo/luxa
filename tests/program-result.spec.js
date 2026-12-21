@@ -159,6 +159,28 @@ test.describe("résultat final", () => {
     expect(list[0].rev).toBe(1);
   });
 
+  test("un champ déjà touché garde le curseur à l'ouverture du formulaire", async ({
+    page,
+  }) => {
+    await openProgram(page, "sbd");
+    await card(page).getByRole("spinbutton").first().fill("145");
+    await save(page);
+    // Ouverture puis champ touché avant l'image suivante (appareil lent).
+    const field = await page.evaluate(async () => {
+      const zone = () => document.querySelector("[data-program-result]");
+      [...zone().querySelectorAll("button")]
+        .find((button) => button.textContent === "Compléter mon résultat")
+        .click();
+      const input = zone().querySelector("input[type=number]");
+      input.focus();
+      await new Promise((done) =>
+        requestAnimationFrame(() => requestAnimationFrame(done)),
+      );
+      return document.activeElement === input;
+    });
+    expect(field).toBe(true);
+  });
+
   test("Force : la meilleure barre de chaque mouvement, puis le total", async ({
     page,
   }) => {
