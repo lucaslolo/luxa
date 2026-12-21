@@ -169,6 +169,28 @@
     return fields;
   }
 
+  // Temps des stations d'un tour hybride ou d'une simulation.
+  function buildStations(stations) {
+    const box = el("fieldset", "session-tracker-stations");
+    box.append(
+      el("legend", "", "Temps de tes stations (facultatif)"),
+      el("p", "field-hint", "Note le temps que tu as fait. S'il est loin du temps prévu, les prochaines séances s'alignent dessus."),
+    );
+    const grid = el("div", "session-tracker-measures-grid");
+    stations.forEach((item, index) => {
+      const seconds = item.recorded?.actual.seconds;
+      grid.append(field(item.label, textInput(`station-${index}`, "Ex. 2:10", seconds ? clock(seconds) : "")));
+    });
+    box.append(grid);
+    return box;
+  }
+
+  // Explique un temps de station ajusté d'après les séances (à partir de 5 %).
+  function timeNote(factor) {
+    if (Math.abs(factor - 1) < 0.05) return "";
+    return factor < 1 ? "Temps visé raccourci : tu es plus rapide que prévu." : "Temps visé allongé : tu as été plus lent que prévu.";
+  }
+
   // Effort ressenti sur 10, demandé après la séance et jamais rempli d'avance.
   // Il est indépendant de la réussite : il règle la progression des charges et
   // des allures, et nourrit le bilan de la semaine (js/program-coach.js).
@@ -346,8 +368,9 @@
   }
 
   function summaryText(saved) {
-    const total = saved.items.length;
-    const done = saved.items.filter((item) => item.done).length;
+    const goals = Log.goalsOf(saved);
+    const total = goals.length;
+    const done = goals.filter((item) => item.done).length;
     const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(saved.date));
     const effort = saved.rpe ? ` · effort ${saved.rpe}/10` : saved.feel ? ` · ressenti : ${FEEL_LABELS[saved.feel].toLowerCase()}` : "";
     const feel = `${measuresText(saved.measures)}${effort}${saved.pain ? " · douleur signalée" : ""}`;
@@ -359,6 +382,7 @@
   //   config.title : nom affiché dans le journal
   //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel?, logLoad? }]
   //     logLoad : la charge est demandée même si l'objectif est atteint (Physique)
+  //     optional : temps d'une station d'un tour, enregistré seulement s'il est rempli
   //   config.steps, config.intro (facultatifs) : déroulé du mode séance
   //     (js/session-mode.js), [{ name, dose, detail, rest, note, item }]
   //   config.feel : false pour ne demander ni effort ni données (Mentalité)
@@ -382,7 +406,7 @@
     // jour où elle a été notée, même si le programme a été recalculé depuis.
     // Seul l'affichage des champs vient du programme actuel.
     const items = saved
-      ? saved.items.map((entry) => {
+      ? Log.goalsOf(saved).map((entry) => {
           const current = planned.find((item) => item.key === entry.key);
           return {
             key: entry.key,
@@ -395,7 +419,14 @@
             recorded: entry,
           };
         })
-      : planned;
+      : planned.filter((item) => !item.optional);
+    // Stations d'un tour hybride ou d'une simulation : temps facultatifs, à
+    // part des exercices. Celles qui ont un temps noté viennent du journal.
+    const timedStations = saved ? saved.items.filter((entry) => !Log.goalsOf(saved).includes(entry)) : [];
+    const stations = [
+      ...planned.filter((item) => item.optional && !timedStations.some((entry) => entry.key === item.key)),
+      ...timedStations.map((entry) => ({ ...entry, recorded: entry })),
+    ];
     const id = `${program}|${plan}|${week}|${day}`;
     // Verdict (réussie / partielle / ratée) : activé par le seul Hybride. Une
     // séance non effectuée est signalée partout.
@@ -406,7 +437,7 @@
     const savedVerdict = saved ? verdictOf(saved) : null;
     // Sans verdict : tout est réussi, ou la séance est seulement terminée.
     const outcomeOf = (session) =>
-      VERDICT_LABELS[verdictOf(session)] ?? (session.items.every((item) => item.done) ? texts.full : texts.partial);
+      VERDICT_LABELS[verdictOf(session)] ?? (Log.goalsOf(session).every((item) => item.done) ? texts.full : texts.partial);
 
     const details = el("details", `session-tracker${saved ? " is-logged" : ""}${savedVerdict === ABSENT ? " is-absent" : ""}`);
     const summary = el("summary", "session-tracker-summary");
@@ -417,7 +448,7 @@
     };
     summary.append(
       el("span", "session-tracker-title", saved ? texts.edit : texts.open),
-      el("span", `session-tracker-state${saved ? ` is-${savedVerdict ?? (saved.items.every((item) => item.done) ? "reussie" : "terminee")}` : ""}`, stateOf()),
+      el("span", `session-tracker-state${saved ? ` is-${savedVerdict ?? (Log.goalsOf(saved).every((item) => item.done) ? "reussie" : "terminee")}` : ""}`, stateOf()),
     );
     details.append(summary);
     details.dataset.sessionId = id;
@@ -508,11 +539,12 @@
         // Le résultat réel n'est demandé que si l'objectif n'est pas atteint.
         // Objectif atteint : l'allure d'une course et la charge de Physique
         // se notent quand même, et une charge plus lourde que prévu reste
-        // affichée (elle fait monter les suivantes). Non fait : rien à indiquer.
+        // affichée (elle fait monter les suivantes). Le temps d'une station se
+        // note aussi, au choix : il règle les suivants. Non fait : rien à indiquer.
         const sync = () => {
           const value = answer();
           const heavier = Number(actual.querySelector('[name="load"]')?.value) > item.target.load;
-          actual.hidden = !fields.length || !(value === "missed" || (value === "done" && (item.kind === "run" || item.logLoad || heavier)));
+          actual.hidden = !fields.length || !(value === "missed" || (value === "done" && (item.kind === "run" || item.kind === "time" || item.logLoad || heavier)));
           if (item.kind === "strength") fields[0].hidden = value === "done";
           if (value) group.removeAttribute("aria-invalid");
         };
@@ -526,6 +558,8 @@
         return { item, answer, radios, group, sync, actual, played };
       });
       form.append(list);
+      const stationsBox = stations.length ? buildStations(stations) : null;
+      if (stationsBox) form.append(stationsBox);
       // Répond à la place du membre, sans enregistrer : il peut encore corriger.
       all.addEventListener("click", () => {
         rows.forEach(({ radios, sync }) => {
@@ -549,6 +583,7 @@
         const absent = rows.every(({ answer }) => answer() === "skipped");
         feelBox.querySelector(".session-tracker-effort").hidden = absent;
         measuresBox.hidden = absent;
+        if (stationsBox) stationsBox.hidden = absent;
       }
       syncExtras();
 
@@ -667,21 +702,27 @@
             }
             entry.actual.rounds = rounds;
           }
-          if (item.kind === "time" && !entry.done) {
+          if (item.kind === "time") {
             const seconds = parseClock(value("seconds"));
-            if (!seconds) {
+            if (!seconds && !entry.done) {
               status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
               status.dataset.state = "error";
               actual.querySelector('[name="seconds"]')?.focus();
               return;
             }
-            entry.actual.seconds = seconds;
+            if (seconds) entry.actual.seconds = seconds;
           }
           // Détail par série : celui du mode séance ou du journal, tant que le
           // résultat n'a pas été corrigé.
           const detailed = played ?? item.recorded;
           if (detailed?.setReps && detailed.done === entry.done && detailed.actual.reps === entry.actual.reps) entry.setReps = detailed.setReps;
           results.push(entry);
+        }
+        if (stationsBox && Log.isPerformed({ items: results })) {
+          stations.forEach(({ key, label, kind, target }, index) => {
+            const seconds = parseClock(stationsBox.querySelector(`[name="station-${index}"]`).value.trim());
+            if (seconds) results.push({ key, label, kind, done: seconds <= target.seconds, target, actual: { seconds } });
+          });
         }
         // Une correction garde la date et le titre de la séance ; `rev` indique
         // à la synchronisation la version la plus récente. Une séance non
@@ -717,9 +758,10 @@
           });
           Mode?.discard(id);
           draft?.onSaved();
-          const done = results.filter((entry) => entry.done).length;
+          const goals = Log.goalsOf({ items: results });
+          const done = goals.filter((entry) => entry.done).length;
           announce(
-            !performed ? `${title} : non effectuée. Elle reste dans ton historique, le programme ne change pas.` : `${outcomeOf({ items: results })} : ${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${results.length}. ${texts.saved}`,
+            !performed ? `${title} : non effectuée. Elle reste dans ton historique, le programme ne change pas.` : `${outcomeOf({ items: results })} : ${title} enregistrée : ${done} objectif${done > 1 ? "s" : ""} atteint${done > 1 ? "s" : ""} sur ${goals.length}. ${texts.saved}`,
           );
         } catch (error) {
           pendingFocus = null;
@@ -847,7 +889,9 @@
     days.forEach((day, index) => {
       const title = day.querySelector("h5");
       const trackers = Array.from(day.querySelectorAll(".session-tracker"));
-      day.dataset.carouselShort = `J${index + 1}`;
+      // Le numéro affiché dans le titre : la semaine 2 commence au jour 8.
+      const number = /^Jour (\d+)/.exec(title?.textContent.trim() ?? "")?.[1] ?? index + 1;
+      day.dataset.carouselShort = `J${number}`;
       const name = title ? title.textContent.trim() : `Jour ${index + 1}`;
       // Nom de la pastille : titre du jour et sa date réelle.
       day.dataset.carouselLabel = day.dataset.sessionDate ? `${name} · ${Log.formatSessionDate(day.dataset.sessionDate)}` : name;
@@ -866,5 +910,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, announce, carousel, dateLine });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine });
 })();

@@ -28,7 +28,7 @@
   const skippedCount = (count) => `${count} séance${count > 1 ? "s" : ""} non effectuée${count > 1 ? "s" : ""}`;
   function sessionParts(all) {
     const sessions = all.filter(Log.isPerformed);
-    const items = sessions.flatMap((session) => session.items);
+    const items = sessions.flatMap(Log.goalsOf);
     const parts = [sessionCount(sessions.length)];
     if (items.length) parts.push(`${percent(items.filter((item) => item.done).length / items.length)} des objectifs atteints`);
     if (all.length > sessions.length) parts.push(skippedCount(all.length - sessions.length));

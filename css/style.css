@@ -6617,6 +6617,25 @@ html:has(.session-mode[open]) {
   font-size: 12px;
 }
 
+/* Temps des stations d'un tour hybride ou d'une simulation. */
+.session-tracker-stations {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.session-tracker-stations[hidden] {
+  display: none;
+}
+
+.session-tracker-stations legend {
+  padding: 0 0 6px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Nouveau record proposé après une séance. */
 .session-records {
   display: grid;

@@ -957,23 +957,37 @@
     return { factor: recent.length ? clamp(average(recent), 0.92, 1.05) : 1, samples: recent.length };
   }
 
-  // Ajustement d'un temps cible (station HYROX) : > 1 si tu as été plus lent.
-  // Les temps cibles partent du chrono HYROX.
+  // Ajustement d'un temps cible (station HYROX) : > 1 si tu as été plus lent,
+  // < 1 si tu as été plus rapide. Les temps cibles partent du chrono HYROX.
+  // Moyenne des 3 dernières séances ; mais un temps noté à 10 % ou plus de
+  // l'annonce devient aussitôt le nouveau repère, et les séances d'avant ne
+  // comptent plus. Avec une douleur, le temps visé ne raccourcit jamais.
+  const BIG_TIME_GAP = 0.1;
   function timeAdjustment(program, key) {
     const since = baseSince(["hyrox"]);
-    const ratios = itemHistory(program, key)
-      .filter((item) => item.kind === "time" && item.target.seconds && item.date > since)
-      .map((item) => {
-        // Comme pour les charges, seul un temps allongé se reporte.
-        const applied = Math.max(1, appliedFactor(item));
-        if (item.actual.seconds) return (item.actual.seconds / item.target.seconds) * applied;
-        if (!item.done) return null;
-        return (effortLevel(item) >= 3 || item.pain ? 1 : 0.99) * applied;
-      })
-      .filter((value) => value !== null)
-      .slice(-3);
-    return { factor: ratios.length ? clamp(average(ratios), 0.95, 1.1) : 1, samples: ratios.length };
+    let ratios = [];
+    itemHistory(program, key).forEach((item) => {
+      if (item.kind !== "time" || !item.target.seconds || item.date <= since) return;
+      const applied = appliedFactor(item);
+      const { seconds } = item.actual;
+      if (!seconds && !item.done) return;
+      // Sans temps noté : le repère reste le même (1 % de mieux si c'était facile).
+      const easy = !seconds && applied >= 1 && effortLevel(item) < 3;
+      const ratio = seconds ? (seconds / item.target.seconds) * applied : applied * (easy ? 0.99 : 1);
+      const value = item.pain ? Math.max(1, ratio) : ratio;
+      const isBig = seconds && Math.abs(seconds / item.target.seconds - 1) >= BIG_TIME_GAP;
+      ratios = isBig ? [value] : [...ratios, value].slice(-3);
+    });
+    return { factor: ratios.length ? clamp(average(ratios), 0.5, 1.5) : 1, samples: ratios.length };
   }
+
+  // Temps d'une station dans un tour hybride ou une simulation : un détail du
+  // tour, facultatif, qui ne compte pas dans les objectifs de la séance.
+  const isTimeDetail = (item, items) => item.kind === "time" && items.some((other) => other.kind === "rounds");
+  const goalsOf = (session) => session.items.filter((item) => !isTimeDetail(item, session.items));
+
+  // Numéro d'un jour dans le programme : la semaine 2 commence au jour 8.
+  const dayNumber = (weekIndex, dayIndex) => weekIndex * 7 + dayIndex + 1;
 
   // Nombre de tours réalisé la dernière fois, si l'objectif a été manqué. Une
   // séance « Non fait » ne lève pas ce plafond : seule une réussite le peut.
@@ -991,7 +1005,7 @@
   // Verdict d'une séance d'après ses objectifs atteints : tous -> réussie,
   // au moins la moitié -> partielle, sinon ratée. Rien de fait -> absente.
   function sessionVerdict(session) {
-    const items = Array.isArray(session?.items) ? session.items : [];
+    const items = Array.isArray(session?.items) ? goalsOf(session) : [];
     if (items.length && !isPerformed(session)) return "absente";
     const done = items.filter((item) => item.done).length;
     if (items.length && done === items.length) return "reussie";
@@ -1038,7 +1052,7 @@
   function stats(now = new Date()) {
     const all = readAll();
     const sessions = all.filter(isPerformed);
-    const items = sessions.flatMap((session) => session.items);
+    const items = sessions.flatMap(goalsOf);
     const monthAgo = now.getTime() - 28 * 86400000;
     const byProgram = Object.fromEntries(PROGRAMS.map((program) => [program, 0]));
     sessions.forEach((session) => {
@@ -1130,6 +1144,8 @@
     strengthAdjustment,
     speedAdjustment,
     timeAdjustment,
+    goalsOf,
+    dayNumber,
     appliedTarget,
     roundsCap,
     oneRepMaxHistory,

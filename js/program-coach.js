@@ -57,7 +57,7 @@
   // douleur signalée, elle, compte toujours.
   function summarize(all, planned) {
     const sessions = all.filter(Log.isPerformed);
-    const items = sessions.flatMap((session) => session.items);
+    const items = sessions.flatMap(Log.goalsOf);
     const feels = sessions.map(Log.effortLevel).filter(Boolean);
     const efforts = sessions.map((session) => session.rpe).filter(Boolean);
     return {

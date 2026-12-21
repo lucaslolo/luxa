@@ -745,11 +745,34 @@
       };
     }
 
+    const stationFactor = (key, weekIndex) => (Log && adapted(weekIndex) ? Log.timeAdjustment("hyrox", `station-${key}`).factor : 1);
+    // Station d'un tour hybride ou d'une simulation : même ajustement, et un
+    // temps facultatif à noter dans la validation.
+    function roundStation(key, share, dose, weekIndex) {
+      const factor = stationFactor(key, weekIndex);
+      const seconds = plan[key] * share * factor;
+      const { name, half } = STATIONS[key];
+      return {
+        name,
+        dose,
+        intensity: `en ${clock(seconds)}`,
+        rest: "—",
+        note: Tracker ? Tracker.timeNote(factor) : "",
+        track: {
+          key: `station-${key}`,
+          label: `${name} · ${share === 1 ? "station complète" : half} · prévu ${clock(seconds)}`,
+          kind: "time",
+          optional: true,
+          target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
+        },
+      };
+    }
+
     // Travail ciblé d'une station (fractions de la distance de course). Le
     // temps visé suit tes temps réels des dernières séances.
     function stationRows(key, sets, deload, weekIndex) {
       const st = STATIONS[key];
-      const timeFactor = Log && adapted(weekIndex) ? Log.timeAdjustment("hyrox", `station-${key}`).factor : 1;
+      const timeFactor = stationFactor(key, weekIndex);
       const splitSeconds = (plan[key] / 4) * 0.95 * timeFactor;
       const split = clock(splitSeconds);
       const n = deload ? Math.max(1, Math.ceil(sets / 2)) : sets;
@@ -782,7 +805,8 @@
         default:
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split} (${clock(plan[key] / 2)}/500 m)`, rest: "1 min", track });
       }
-      return rows;
+      const note = Tracker ? Tracker.timeNote(timeFactor) : "";
+      return rows.map((row) => (row.track === track ? { ...row, note } : row));
     }
 
     const priorityOrder = [...stationGaps.map((g) => g.key), ...STATION_KEYS.filter((k) => !stationGaps.some((g) => g.key === k))];
@@ -850,7 +874,7 @@
           intro: `${level.simulation.label[0].toUpperCase()}${level.simulation.label.slice(1)} dans l'ordre de course. Roxzone rapide, note tes temps.`,
           rows: [
             { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: `course à ${paceFor("target", weekIndex)}`, rest: "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
-            ...order.map((k) => ({ name: STATIONS[k].name, dose: "Station complète", intensity: `en ${clock(plan[k])}`, rest: "—" })),
+            ...order.map((k) => roundStation(k, 1, "Station complète", weekIndex)),
           ],
         };
       }
@@ -864,7 +888,7 @@
         intro: "Enchaîne sans pause, transitions rapides.",
         rows: [
           { name: "Tours hybrides", dose: `${rounds} tours`, intensity: `1 km à ${runPace} + station`, rest: "Sans pause", track: { key: "hyrox-hybrid", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
-          ...[...new Set(picks)].map((k) => ({ name: STATIONS[k].name, dose: STATIONS[k].half, intensity: `en ${clock(plan[k] / 2)}`, rest: "—" })),
+          ...[...new Set(picks)].map((k) => roundStation(k, 0.5, STATIONS[k].half, weekIndex)),
         ],
       };
     }
@@ -960,11 +984,11 @@
         const block = document.createElement("section");
         block.className = `custom-session${session.focus === "Facile" ? " is-recovery" : ""}`;
         planned.push({ week: index, day, date: dates[day] ?? null, title: `${session.name} · ${session.focus}`, hard: session.focus !== "Facile" });
-        block.append(textElement("h5", "", `Jour ${day + 1} · ${session.name} · ${session.focus}`));
+        block.append(textElement("h5", "", `Jour ${Log.dayNumber(index, day)} · ${session.name} · ${session.focus}`));
         if (Tracker && dates[day]) block.append(Tracker.dateLine(dates[day], block));
         block.append(
           textElement("p", "custom-session-warmup", session.intro),
-          sessionTable(`HYROX semaine ${index + 1}, jour ${day + 1}`, session.rows),
+          sessionTable(`HYROX semaine ${index + 1}, jour ${Log.dayNumber(index, day)}`, session.rows),
         );
         if (Tracker) {
           const items = session.rows.filter((row) => row.track).map((row) => row.track);
@@ -974,7 +998,7 @@
               plan: cycle.plan,
               week: index,
               day,
-              title: `HYROX · semaine ${index + 1} · jour ${day + 1}`,
+              title: `HYROX · semaine ${index + 1} · jour ${Log.dayNumber(index, day)}`,
               items: items.length ? items : [{ key: `hyrox-${session.name.toLowerCase()}`, label: `${session.name} · séance complète`, kind: "check", target: {} }],
               steps: session.rows.map((row) => ({ name: row.name, dose: row.dose, detail: row.intensity, rest: row.rest, note: row.note, item: row.track })),
               intro: session.intro,
