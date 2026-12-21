@@ -315,6 +315,23 @@
     commit(nextData);
   }
 
+  // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
+  // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
+  function updateRace(times, roxzoneSeconds = null) {
+    const nextData = getCurrentState();
+    const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
+    nextData.segments.forEach((segment) => {
+      segment.seconds = known(times[segment.id]);
+    });
+    const runs = nextData.segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
+    const entered = runs.filter((seconds) => seconds !== null);
+    nextData.runTotalSeconds = entered.length === runs.length ? entered.reduce((sum, seconds) => sum + seconds, 0) : null;
+    nextData.bestRunSeconds = entered.length ? Math.min(...entered) : null;
+    nextData.roxzoneSeconds = known(roxzoneSeconds);
+    nextData.penaltySeconds = 0;
+    commit(nextData);
+  }
+
   function updateSummary(key, seconds) {
     if (!summaryKeys.includes(key)) {
       throw new Error(`Total HYROX non modifiable : ${key}.`);
@@ -472,6 +489,7 @@
     getLoadWarning: () => loadWarning,
     updateSegment,
     updateSummary,
+    updateRace,
     updatePenalty,
     updateProfile,
     reload,

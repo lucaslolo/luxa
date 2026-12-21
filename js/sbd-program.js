@@ -539,6 +539,8 @@
     }
 
     const planned = [];
+    // Séances du test, pour le résultat final (js/program-result.js).
+    const finalTests = [];
     weeks.forEach((week, weekIndex) => {
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.deload ? " is-deload" : ""}${weekIndex === cycle.current ? " is-current" : ""}`;
@@ -643,6 +645,7 @@
             target: row.target,
             ...(row.logLoad ? { logLoad: true } : {}),
           }));
+          if (week.test) finalTests.push({ day: dayIndex, date: dates[dayIndex] ?? null, title: `SBD · semaine ${weekIndex + 1} · ${dayName.toLowerCase()}`, items });
           block.append(
             Tracker.create({
               program: "sbd",
@@ -699,6 +702,10 @@
       },
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
+    // Semaine de test : meilleures barres, puis bilan du programme.
+    if (finalTests.length && cycle.current === weeks.length - 1) {
+      window.LuxaProgramResult.render({ container: results, program: "sbd", plan: cycle.plan, week: weeks.length - 1, date: goal.date, tests: finalTests });
+    }
     results.hidden = false;
   }
 

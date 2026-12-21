@@ -1,0 +1,212 @@
+// Progression des stations HYROX, d'après les temps notés après les séances
+// (Lacunes, tours hybrides, simulations) et le jour de la course. Aucune donnée
+// propre : tout vient du journal (js/training-log.js), programmes HYROX à une
+// ou deux séances par jour confondus.
+(() => {
+  const Log = window.LuxaTrainingLog;
+  if (!Log) throw new Error("La progression des stations nécessite js/training-log.js.");
+
+  // Mêmes clés et même ordre que la course.
+  const STATIONS = Object.freeze({
+    skiErg: "SkiErg",
+    sledPush: "Sled Push",
+    sledPull: "Sled Pull",
+    burpees: "Burpee Broad Jump",
+    row: "Rameur",
+    farmersCarry: "Farmers Carry",
+    sandbagLunges: "Sandbag Lunges",
+    wallBalls: "Wall Balls",
+  });
+  const KEYS = Object.freeze(Object.keys(STATIONS));
+  const PROGRAMS = ["hyrox", "hybrid"];
+  // Séances courues à l'allure de la course.
+  const RACE_PACE = [["hyrox", "hyrox-run-race"]];
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const clock = (value) => {
+    const total = Math.round(value);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  };
+  const shortDate = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(new Date(iso));
+
+  // Part de la station faite d'après le libellé enregistré, et temps équivalent
+  // pour la station complète. Les quarts sont prescrits 5 % plus vite que
+  // l'allure de course, avec du repos (règle des deux programmes) : même
+  // correction ici. Une fraction est donc toujours une estimation.
+  function fullTime(item) {
+    const { seconds } = item.actual;
+    if (item.key.startsWith("race-") || /station complète/.test(item.label)) return { seconds, exact: true };
+    if (/ · \d+ × /.test(item.label)) return { seconds: (seconds * 4) / 0.95, exact: false };
+    return { seconds: seconds * 2, exact: false };
+  }
+
+  const itemsOf = (key) =>
+    PROGRAMS.flatMap((program) => Log.itemHistory(program, key))
+      .filter((item) => item.actual.seconds)
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+  // Temps d'une station, du plus ancien au plus récent :
+  // [{ date, value (secondes, station complète), exact, race, gap }]
+  // gap : écart au temps prévu ce jour-là (−0,05 = 5 % plus vite), ou null.
+  function points(key) {
+    return [...itemsOf(`station-${key}`), ...itemsOf(`race-${key}`)]
+      .map((item) => {
+        const { seconds, exact } = fullTime(item);
+        return {
+          date: item.date,
+          value: Math.round(seconds),
+          exact,
+          race: item.key.startsWith("race-"),
+          gap: item.target.seconds ? item.actual.seconds / item.target.seconds - 1 : null,
+        };
+      })
+      .sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // Allure au kilomètre : séances à l'allure HYROX et moyenne des tours courus
+  // le jour de la course.
+  function runPoints() {
+    const training = RACE_PACE.flatMap(([program, key]) => Log.itemHistory(program, key))
+      .map((item) => {
+        const speed = item.actual.speed ?? (item.done ? item.target.speed : 0);
+        return speed ? { date: item.date, value: Math.round(3600 / speed), exact: true, race: false, gap: item.target.speed ? item.target.speed / speed - 1 : null } : null;
+      })
+      .filter(Boolean);
+    const races = PROGRAMS.flatMap((program) => Log.list(program)).flatMap((session) => {
+      const laps = session.items.filter((item) => /^race-run\d$/.test(item.key) && item.actual.seconds);
+      if (!laps.length) return [];
+      const value = laps.reduce((sum, lap) => sum + lap.actual.seconds, 0) / laps.length;
+      const target = laps[0].target.seconds;
+      return [{ date: session.date, value: Math.round(value), exact: true, race: true, gap: target ? value / target - 1 : null }];
+    });
+    return [...training, ...races].sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  // Une ligne par station, puis la course. change : part de temps gagnée
+  // (positive) ou perdue entre le premier et le dernier temps.
+  function rows() {
+    return [...KEYS.map((key) => ({ key, name: STATIONS[key], points: points(key) })), { key: "run", name: "Course (1 km)", points: runPoints() }].map((row) => {
+      const first = row.points[0] ?? null;
+      const last = row.points.at(-1) ?? null;
+      return { ...row, first, last, change: row.points.length > 1 ? 1 - last.value / first.value : null };
+    });
+  }
+
+  const unitOf = (key) => (key === "run" ? "/km" : "");
+  const shown = (row, point) => `${point.exact ? "" : "≈ "}${clock(point.value)}${unitOf(row.key)}`;
+
+  function changeText(row) {
+    if (!row.last) return "Aucun temps noté";
+    if (row.change === null) return "Premier temps noté";
+    const gain = row.first.value - row.last.value;
+    if (Math.abs(row.change) < 0.01) return "Stable";
+    return gain > 0 ? `${clock(gain)} de gagné` : `${clock(-gain)} de perdu`;
+  }
+
+  // Ce que disent les temps : station qui progresse le plus, station à
+  // travailler (la plus loin de son temps prévu).
+  function findings(list = rows()) {
+    const texts = [];
+    const improved = list.filter((row) => row.change >= 0.02).sort((a, b) => b.change - a.change)[0];
+    if (improved) texts.push(`Plus gros progrès : ${improved.name}, ${clock(improved.first.value - improved.last.value)} de gagné depuis le ${shortDate(improved.first.date)}.`);
+    const slow = list.filter((row) => row.last?.gap >= 0.03).sort((a, b) => b.last.gap - a.last.gap)[0];
+    if (slow) texts.push(`À travailler en priorité : ${slow.name}, ${Math.round(slow.last.gap * 100)} % plus lent que prévu la dernière fois.`);
+    else if (list.some((row) => row.last?.gap !== null && row.last)) texts.push("Tous tes derniers temps sont au niveau prévu, ou meilleurs.");
+    return texts;
+  }
+
+  function rowText(row) {
+    const { last } = row;
+    const parts = [`Dernier temps le ${shortDate(last.date)}${last.race ? ", en course" : ""} : ${shown(row, last)}.`];
+    if (last.gap !== null) {
+      const percent = Math.round(Math.abs(last.gap) * 100);
+      parts.push(percent < 1 ? "C'est exactement le temps prévu ce jour-là." : `C'est ${percent} % plus ${last.gap < 0 ? "rapide" : "lent"} que prévu ce jour-là.`);
+    }
+    if (row.change !== null) {
+      const best = row.points.reduce((known, point) => (point.value < known.value ? point : known));
+      parts.push(`Meilleur temps, le ${shortDate(best.date)} : ${shown(row, best)}.`);
+    } else parts.push("Note un deuxième temps pour voir ta progression.");
+    return parts.join(" ");
+  }
+
+  // Bloc « Ma progression par station ». `always` : affiché même sans temps
+  // noté, avec la marche à suivre ; sinon null. `title` : false si la page a
+  // déjà son titre.
+  const opened = new Set();
+  function panel({ always = false, title = true } = {}) {
+    const list = rows();
+    const known = list.filter((row) => row.last);
+    if (!known.length && !always) return null;
+    const box = el("section", "station-progress");
+    box.setAttribute("aria-label", "Ma progression par station");
+    if (title) box.append(el("h3", "", "Ma progression par station"));
+    if (!known.length) {
+      box.append(el("p", "field-hint", "Quand tu valides une séance, note le temps de tes stations : leur progression s'affiche ici, station par station."));
+      return box;
+    }
+    box.append(el("p", "field-hint", "D'après les temps que tu notes après tes séances. « ≈ » : fait sur une partie de la station, ramené à la station complète. Touche une station pour voir le détail."));
+    const notes = findings(list);
+    if (notes.length) {
+      const summary = el("ul", "coach-box-list station-progress-findings");
+      notes.forEach((text) => summary.append(el("li", "", text)));
+      box.append(summary);
+    }
+    const items = el("ul", "station-progress-list");
+    list.forEach((row) => {
+      const item = el("li", `station-progress-item${row.last ? "" : " is-empty"}`);
+      item.dataset.station = row.key;
+      const trend = row.change === null || Math.abs(row.change) < 0.01 ? "" : row.change > 0 ? " is-better" : " is-worse";
+      const cells = [
+        el("span", "station-progress-name", row.name),
+        el("strong", "station-progress-time", row.last ? shown(row, row.last) : "—"),
+        el("span", `station-progress-change${trend}`, changeText(row)),
+      ];
+      if (!row.last) {
+        item.append(...cells);
+        items.append(item);
+        return;
+      }
+      const details = el("details", "station-progress-details");
+      const summary = el("summary", "station-progress-summary");
+      summary.append(...cells);
+      details.append(summary);
+      // Contenu construit à l'ouverture, et gardé ouvert après un recalcul.
+      const fill = () => {
+        if (details.childElementCount > 1) return;
+        details.append(el("p", "", rowText(row)));
+        const chart = row.points.length > 1 ? window.LuxaTrainingCharts?.chart({
+          title: `${row.name} · ${row.key === "run" ? "allure" : "temps pour la station complète"}`,
+          points: row.points,
+          format: (value) => `${clock(value)}${unitOf(row.key)}`,
+          lowerIsBetter: true,
+          unit: row.key === "run" ? "Allure" : "Temps",
+          gainUnit: row.key === "run" ? "s/km" : "s",
+        }) : null;
+        if (chart) details.append(chart);
+      };
+      if (opened.has(row.key)) {
+        details.open = true;
+        fill();
+      }
+      summary.addEventListener("click", fill);
+      details.addEventListener("toggle", () => {
+        if (!details.isConnected) return;
+        if (details.open) {
+          fill();
+          opened.add(row.key);
+        } else opened.delete(row.key);
+      });
+      item.append(details);
+      items.append(item);
+    });
+    box.append(items);
+    return box;
+  }
+
+  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel });
+})();

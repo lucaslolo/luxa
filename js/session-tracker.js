@@ -910,5 +910,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine, records: buildRecords });
 })();

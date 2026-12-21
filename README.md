@@ -223,6 +223,22 @@ Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page :
 - **Indépendance** : le rang général ne lit ni les records (niveau de force) ni l'ancienneté déclarée.
 - **Suggestions de priorités** (deux au plus, jamais enregistrées par le moteur) : les groupes les moins développés de la dernière évaluation complète. Deux au plus bas : tous deux ; plus de deux : présentés « à égalité », au choix du membre ; un seul : proposé, puis le niveau suivant (un groupe : proposé ; plusieurs : « à égalité » pour la seconde place) ; tous égaux : aucune. Un groupe non évalué n'est jamais candidat ; les avant-bras non plus tant que leurs exercices ne sont pas validés. La priorité du profil complète ensuite les places restées libres (pas celles laissées au choix du membre), avec sa source. Un record faible ne rend jamais un groupe candidat.
 
+### Résultat final et bilan du programme (js/program-result.js)
+
+La dernière semaine d'un programme daté (Force, Course, HYROX à une ou deux séances par jour), une carte en tête de la page annonce le jour du test, puis demande le résultat ce jour-là.
+
+- **Force** : la meilleure barre réussie sur chaque mouvement. **Course** : le chrono sur la distance du plan. **HYROX** : le temps total, puis, au choix, les 8 kilomètres et les 8 stations dans l'ordre de la course. La somme des étapes ne peut pas dépasser le temps total ; quand les 16 temps sont là, le reste donne la roxzone.
+- Le résultat est enregistré dans la séance du test : rien n'est noté deux fois. Le HYROX à une séance par jour n'a pas de séance le jour de la course : son résultat est rangé à part et ne compte pas parmi les séances prévues. Ce programme attend ce résultat, ou 7 jours après la date, pour se clôturer tout seul.
+- Le bilan compare le résultat à l'objectif et au niveau d'avant, compte les séances faites, les objectifs atteints et l'effort moyen, puis donne ce qui a marché et la suite. Seuils : régularité bonne dès 85 % des séances et faible sous 70 % ; station à travailler dès 3 % de retard ; baisse d'allure signalée dès 15 s par kilomètre entre les quatre premiers et les quatre derniers ; effort très élevé dès 8,5/10.
+- « Prévu » est le temps du plan le jour de la saisie ; une correction ne le change pas. Avec l'accord du membre (case cochée), les temps remplacent ceux de « Analyse de mes temps ». Un record battu est proposé, jamais enregistré d'office.
+- Le bilan reste dans l'Historique, sous le programme terminé. Un programme sans date n'a pas de test final, donc pas de bilan.
+
+### Progression des stations HYROX (js/hyrox-stations.js)
+
+« Ma progression par station » (page HYROX et Historique) réunit les temps notés après les séances des deux formules et ceux des courses. Pour chaque station : dernier temps, temps gagné ou perdu depuis le premier, écart au temps prévu ce jour-là, meilleur temps et courbe. Une ligne « Course (1 km) » suit l'allure HYROX.
+
+Une fraction de station est ramenée à la station complète et marquée « ≈ » : une moitié compte double ; un quart compte quatre fois, divisé par 0,95, car les quarts sont prescrits 5 % plus vite avec du repos.
+
 ### Mode séance (js/session-mode.js)
 
 « Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.

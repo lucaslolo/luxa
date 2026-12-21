@@ -964,6 +964,8 @@
     weekGrid.className = "sbd-week-grid";
 
     const planned = [];
+    // Séance du test, pour le résultat final (js/program-result.js).
+    let finalTest = null;
     weeks.forEach((week) => {
       const card = document.createElement("article");
       card.className = `sbd-week-card${week.isDeload || week.isFinal ? " is-deload" : ""}${week.index === cycle.current ? " is-current" : ""}`;
@@ -1021,31 +1023,25 @@
           createRunTable(week, index, workout),
         );
         if (Tracker) {
-          block.append(
-            Tracker.create({
-              program: "running",
-              plan: cycle.plan,
-              week: week.index,
-              day: index,
-              title: `Course · semaine ${week.weekNumber} · jour ${Log.dayNumber(week.index, index)}`,
-              items: [
-                {
-                  key: `run-${workout.role}`,
-                  label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatPace(workout.keyPace)}/km (${formatSpeed(workout.keyPace)})`,
-                  kind: "run",
-                  // La course et le test visent l'objectif, jamais ajusté.
-                  // race : distance officielle du test ou de la course.
-                  target: {
-                    speed: 3600 / workout.keyPace,
-                    distance: Math.round(workout.distanceKm * 100) / 100,
-                    ...(workout.role === "test" ? { race: settings.distanceKm } : {}),
-                    ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}),
-                  },
-                  speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
-                },
-              ],
-            }),
-          );
+          const title = `Course · semaine ${week.weekNumber} · jour ${Log.dayNumber(week.index, index)}`;
+          const items = [
+            {
+              key: `run-${workout.role}`,
+              label: `${workout.type} · ${formatKm(workout.distanceKm)} · objectif ${formatPace(workout.keyPace)}/km (${formatSpeed(workout.keyPace)})`,
+              kind: "run",
+              // La course et le test visent l'objectif, jamais ajusté.
+              // race : distance officielle du test ou de la course.
+              target: {
+                speed: 3600 / workout.keyPace,
+                distance: Math.round(workout.distanceKm * 100) / 100,
+                ...(workout.role === "test" ? { race: settings.distanceKm } : {}),
+                ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}),
+              },
+              speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
+            },
+          ];
+          if (workout.role === "test") finalTest = { day: index, date: dates[index] ?? null, title, items };
+          block.append(Tracker.create({ program: "running", plan: cycle.plan, week: week.index, day: index, title, items }));
         }
         sessionGrid.append(block);
       });
@@ -1080,6 +1076,10 @@
       },
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
+    // Dernière semaine : résultat du test final, puis bilan du programme.
+    if (schedule && finalTest && cycle.current === weeks.length - 1) {
+      window.LuxaProgramResult.render({ container: results, program: "running", plan: cycle.plan, week: weeks.length - 1, date: schedule.final.date, tests: [finalTest] });
+    }
     results.hidden = false;
     return note;
   }

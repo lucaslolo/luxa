@@ -3,7 +3,8 @@
 // R-B). Un programme en cours par pilier, avec le lien vers sa page ; sans
 // programme, les catégories du pilier. L'historique (R-H1) réunit les courbes
 // de progression (LuxaTrainingCharts), les records datés et les programmes
-// passés (terminés ou abandonnés) avec leurs séances : consultables, jamais
+// passés (terminés ou abandonnés) avec leur bilan (LuxaProgramResult) et leurs
+// séances, et la progression par station HYROX : consultables, jamais
 // reprenables. Aucune donnée propre : tout vient de LuxaTrainingLog. Un programme
 // s'abandonne ici (avec confirmation) ou sur sa page, qui propose aussi
 // « J'ai terminé ce programme ».
@@ -12,6 +13,7 @@
   const historyBody = document.querySelector("[data-history-past]");
   const progressBody = document.querySelector("[data-history-progress]");
   const recordsBody = document.querySelector("[data-history-records]");
+  const stationsBody = document.querySelector("[data-history-stations]");
   if (!pillarsBody && !historyBody) return;
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Mes programmes et l'historique nécessitent js/training-log.js.");
@@ -294,6 +296,9 @@
       head.append(el("h3", "", PROGRAMS[entry.program]?.name || entry.program), el("span", `history-state is-${completed ? "completed" : "abandoned"}`, completed ? "Terminé" : "Abandonné"));
       item.append(head, el("p", "history-dates", `Du ${formatDate(entry.since)} au ${formatDate(entry.until)}`));
       if (completed && entry.closedBy === "auto") item.append(el("p", "field-hint", "Clôturé automatiquement à la fin du plan."));
+      // Programme daté terminé : résultat final et bilan.
+      const debrief = completed ? window.LuxaProgramResult?.debriefOf(entry) : null;
+      if (debrief) item.append(window.LuxaProgramResult.debriefCard(debrief, 4));
       item.append(pastSessions(entry));
       list.append(item);
     });
@@ -306,6 +311,11 @@
     if (historyBody) historyBody.replaceChildren(historyList());
     if (progressBody) progressBody.replaceChildren(progress());
     if (recordsBody) recordsBody.replaceChildren(recordList());
+    if (stationsBody) {
+      const stations = window.LuxaHyroxStations.panel({ title: false });
+      stationsBody.replaceChildren(...(stations ? [stations] : []));
+      stationsBody.closest("[data-history-stations-block]").hidden = !stations;
+    }
     if (status && announce) status.textContent = "Tes programmes sont à jour.";
   }
 

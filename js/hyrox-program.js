@@ -1064,6 +1064,27 @@
       },
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
+    // Dernière semaine : résultat de la course, puis bilan du programme.
+    if (target.goal && cycle.current === weeks.length - 1) {
+      window.LuxaProgramResult.render({
+        container: results,
+        program: "hyrox",
+        plan: cycle.plan,
+        week: weeks.length - 1,
+        date: target.goal.date,
+        goal: target.seconds,
+        splits: { run: planRunPace, ...Object.fromEntries(STATION_KEYS.map((key) => [key, plan[key]])) },
+        tests: [
+          {
+            day: Log.RACE_DAY,
+            date: target.goal.date,
+            title: "HYROX · résultat de la course",
+            items: [{ key: "hyrox-race", label: `Course HYROX · objectif ${clock(target.seconds)}`, kind: "check", target: {} }],
+          },
+        ],
+      });
+    }
+    results.append(window.LuxaHyroxStations.panel({ always: true }));
   }
 
   // ---------- Données de performance ----------
