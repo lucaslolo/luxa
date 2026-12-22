@@ -53,11 +53,12 @@ test("isolation : aucun lien avec les niveaux d'entraînement ni les programmes"
       /luxaFitPerformance|LuxaTrainingLog|LuxaGoals|LuxaPhysiqueEngine|luxa-fit-/,
       path,
     );
-  // Seule la page « Mes classements » (lot K-6) charge le moteur, et seuls ses
+  // Seule la page « Mes classements » (lots K-6 et K-7) charge le moteur, et seuls ses
   // scripts le citent. La copie de l'appareil n'est chargée que par elle.
   const PAGE = [
     "classements.html",
     "js/ranking-view.js",
+    "js/ranking-hyrox.js",
     "js/ranking-form.js",
     "js/ranking-page.js",
   ];

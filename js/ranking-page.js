@@ -8,6 +8,7 @@
   const zone = document.querySelector("[data-ranking-view]");
   if (!zone) return;
   const View = window.LuxaRankingView;
+  const Hyrox = window.LuxaRankingHyrox;
   const Form = window.LuxaRankingForm;
   const Engine = window.LuxaRankingEngine;
   const { RANKS, EVENTS } = window.LuxaRankingReference;
@@ -61,7 +62,8 @@
   const rankText = (rank, text) => el("strong", rank ? `ranking-rank rank-${rank}` : "ranking-rank is-plain", text);
   const addButton = (event, className = "btn btn-outline") =>
     action(`Ajouter mon ${View.inSentence(event)}`, className, `add-${event}`, () => Form.openAdd({ event }));
-  const waitingEntry = (data, event) => data.performances.find((entry) => entry.isAlive && entry.row.event === event && entry.reasons[0] === "needs-confirmation");
+  const isUnread = (entry) => entry.isAlive && entry.reasons[0] === "needs-confirmation";
+  const waitingEntry = (data, event) => data.performances.find((entry) => entry.row.event === event && isUnread(entry));
 
   // ---- Première visite -------------------------------------------------------
   function firstVisit() {
@@ -181,24 +183,36 @@
     node.append(foot);
     return node;
   }
-  function hyroxCard() {
+  // HYROX n'a aucun référentiel : des temps, jamais un rang.
+  function hyroxCard(data) {
     const node = el("article", "ranking-card");
     node.dataset.rankingCard = "hyrox";
     const words = el("div", "ranking-summary-text");
     words.append(rankText(null, "Pas encore de rang"), el("span", "ranking-tag", "Référentiel indisponible"));
-    node.append(
-      el("h2", "ranking-card-name", DISCIPLINES.hyrox),
-      row("ranking-summary", badge("hyrox", null, null), words),
-      el("p", "ranking-text", "Tu pourras bientôt y garder tes temps, seuls ou en compétition, et suivre leur évolution."),
-      row("ranking-card-foot", link("Pourquoi ?", "#hyrox", "Pourquoi HYROX n'a pas encore de rang")),
-    );
+    node.append(el("h2", "ranking-card-name", DISCIPLINES.hyrox), row("ranking-summary", badge("hyrox", null, null), words));
+    const series = Hyrox.summaryOf(data);
+    if (series.length) {
+      const list = el("ul", "ranking-events is-pairs");
+      series.forEach(([name, count]) => {
+        const item = el("li");
+        item.append(el("span", "", name), el("span", "ranking-event-mark", count));
+        list.append(item);
+      });
+      node.append(list);
+    } else node.append(el("p", "ranking-text", "Garde tes temps de station, seuls ou en compétition, et suis leur évolution."));
+    const unread = data.performances.find((entry) => isUnread(entry) && entry.row.discipline === "hyrox");
+    const foot = row("ranking-card-foot");
+    if (unread) foot.append(action(`Relire mon temps : ${EVENT_NAMES[unread.row.event]}`, "btn btn-outline", "review-hyrox", () => Form.openConfirm(unread)));
+    else if (!series.length) foot.append(action("Ajouter un temps", "btn btn-outline", "add-hyrox", () => Form.openAdd({ event: Hyrox.STATIONS[0] })));
+    foot.append(link(series.length ? "Voir mes temps" : "Pourquoi ?", "#hyrox", series.length ? "Voir mes temps HYROX" : "Pourquoi HYROX n'a pas encore de rang"));
+    node.append(foot);
     return node;
   }
 
   const isCandidate = (data) => View.RANKED.some((key) => (data.disciplines[key].standing.state ?? View.offeredVersion(key).state) !== "official");
 
   function overview(data) {
-    const cards = row("ranking-cards", card(data, "running"), card(data, "strength"), hyroxCard());
+    const cards = row("ranking-cards", card(data, "running"), card(data, "strength"), hyroxCard(data));
     const more = el("nav", "ranking-links");
     more.setAttribute("aria-label", "Classements");
     more.append(link("Mon historique", "#historique"), link("Seuils et conditions", "#seuils"));
@@ -392,6 +406,7 @@
   function performanceBlock(data, entry) {
     const { row: line, assessment, withdrawal, reasons } = entry;
     const isLocal = Boolean(line.refused || line.erased);
+    const isStation = line.discipline === "hyrox";
     const state = line.refused
       ? "Refusée"
       : line.erased
@@ -400,11 +415,13 @@
           ? "Retirée"
           : reasons.length
             ? View.shortReason(reasons[0])
-            : assessment?.rank
-              ? View.rankName(assessment.rank)
-              : assessment?.level == null
-                ? "En attente"
-                : "Sous Bronze";
+            : isStation
+              ? ""
+              : assessment?.rank
+                ? View.rankName(assessment.rank)
+                : assessment?.level == null
+                  ? "En attente"
+                  : "Sous Bronze";
     const isRanked = !isLocal && !withdrawal && !reasons.length && Boolean(assessment?.rank);
     const node = disclosure(
       `performance-${line.id}`,
@@ -429,6 +446,7 @@
         ["Poids ce jour-là", line.body_weight_kg == null ? null : View.formatKg(line.body_weight_kg)],
         ["Catégorie", CATEGORIES[line.category]],
         ["Répétitions", line.conditions.reps ? String(line.conditions.reps) : null],
+        ...(isStation ? Hyrox.factsOf(line) : []),
         ["Part de la référence", assessment?.p == null ? null : `${(Math.floor(assessment.p * 10) / 10).toLocaleString("fr-FR")} %`],
         ["Seuils", assessment?.version ? versionText(assessment.version, assessment.state) : null],
         ["Preuve", View.proof(line.proof)],
@@ -448,14 +466,156 @@
     return node;
   }
 
-  function hyrox() {
-    const section = el("section", "ranking-card");
-    section.append(
-      el("h2", "ranking-card-name", "Pas encore de rang"),
-      el("p", "ranking-text", "Référentiel indisponible. Nous n'avons pas encore de données assez fiables, et autorisées, pour classer chaque station."),
-      el("p", "ranking-text", "Un temps isolé et un temps de compétition ne se comparent pas : ils auront chacun leur suivi. Tu pourras bientôt y garder tes temps et suivre leur évolution."),
+  // ---- HYROX -----------------------------------------------------------------
+  // Contexte et division affichés, jamais mélangés. Un nouveau temps montre
+  // l'onglet où il a été gardé ; ensuite, le choix du membre est respecté.
+  const place = { context: "isolated", division: "open", latest: null };
+  function followLatest(data) {
+    const latest = data.performances
+      .map(({ row: line }) => line)
+      .filter((line) => line.discipline === "hyrox")
+      .reduce((last, line) => (last && last.noted_at >= line.noted_at ? last : line), null);
+    if (latest && latest.id !== place.latest) Object.assign(place, { context: latest.context, division: latest.division, latest: latest.id });
+  }
+  const showPlace = (values) => {
+    Object.assign(place, values);
+    update({ force: true });
+  };
+
+  function contextTabs() {
+    const list = row("ranking-tabs");
+    list.setAttribute("role", "tablist");
+    list.setAttribute("aria-label", "Contexte");
+    const keys = Object.keys(Hyrox.TABS);
+    list.append(
+      ...keys.map((key) => {
+        const isShown = key === place.context;
+        const tab = action(Hyrox.TABS[key], "ranking-tab", `tab-${key}`, () => showPlace({ context: key }));
+        tab.id = `ranking-tab-${key}`;
+        tab.tabIndex = isShown ? 0 : -1;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-selected", String(isShown));
+        if (isShown) tab.setAttribute("aria-controls", "ranking-panel");
+        return tab;
+      }),
     );
-    return { title: DISCIPLINES.hyrox, lead: "Les huit stations.", nodes: [back(), section, footnote()] };
+    // Deux onglets : chaque flèche mène à l'autre.
+    list.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const other = keys.find((key) => key !== place.context);
+      list.querySelector(`#ranking-tab-${other}`).focus();
+      showPlace({ context: other });
+    });
+    return list;
+  }
+  function divisionSwitch(data) {
+    const group = row("ranking-tabs");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Division");
+    group.append(
+      ...Object.keys(Hyrox.DIVISIONS).map((key) => {
+        const node = action(Hyrox.divisionName(data.category, key), "ranking-tab", `division-${key}`, () => showPlace({ division: key }));
+        node.setAttribute("aria-pressed", String(key === place.division));
+        return node;
+      }),
+    );
+    return group;
+  }
+
+  function hyrox(data) {
+    const why = el("section", "ranking-card");
+    why.append(
+      el("h2", "ranking-card-name", "Pas encore de rang"),
+      el("p", "ranking-text", "Nous n'avons pas encore de données assez fiables, et autorisées, pour classer chaque station. Tes temps sont gardés, et tu suis leur évolution."),
+      el("p", "ranking-text", "Seuls des temps faits dans les mêmes conditions sont comparés : même contexte, même division, même charge et, pour un sled isolé, même matériel et même sol."),
+    );
+    const screen = { title: DISCIPLINES.hyrox, lead: "Tes temps, station par station, sans rang pour l'instant.", nodes: [back(), why, footnote()] };
+    // Sans catégorie, rien ne peut être enregistré : la première visite la demande.
+    if (!data.category) {
+      why.append(row("ranking-buttons", link("Choisir ma catégorie", "#classements")));
+      return screen;
+    }
+
+    followLatest(data);
+    const where = { context: place.context, division: place.division };
+    const has = (event) => data.performances.some(({ row: line }) => line.event === event && Hyrox.belongs(line, where));
+    const [done, absent] = [Hyrox.STATIONS.filter(has), Hyrox.STATIONS.filter((event) => !has(event))];
+    const panel = el("div", "ranking-panel");
+    panel.id = "ranking-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", `ranking-tab-${where.context}`);
+    panel.append(divisionSwitch(data));
+    if (done.length) panel.append(row("ranking-detail-events", ...done.map((event) => stationBlock(data, event, where))));
+    if (absent.length) panel.append(absentStations(absent, where, done.length > 0));
+    return {
+      ...screen,
+      actions: [action("Ajouter un temps", "btn btn-primary", "add", () => Form.openAdd({ event: absent[0] ?? Hyrox.STATIONS[0], place: where }))],
+      nodes: [back(), contextTabs(), panel, why, footnote()],
+    };
+  }
+
+  function absentStations(events, where, isRest) {
+    const node = el("section", "ranking-card");
+    const list = el("ul", "ranking-records");
+    events.forEach((event) => {
+      const item = el("li");
+      const words = el("div");
+      words.append(el("strong", "", EVENT_NAMES[event]), el("span", "ranking-help", Hyrox.MEASURES[event]));
+      item.append(words, action("Ajouter", "btn btn-outline", `add-${event}`, () => Form.openAdd({ event, place: where }), `Ajouter un temps : ${EVENT_NAMES[event]}`));
+      list.append(item);
+    });
+    node.append(el("h2", "ranking-card-name", isRest ? "Sans temps pour l'instant" : "Aucun temps pour l'instant"), list);
+    return node;
+  }
+
+  function stationBlock(data, event, where) {
+    const own = data.performances.filter(({ row: line }) => line.event === event && Hyrox.belongs(line, where));
+    const node = el("section", "ranking-card ranking-event");
+    node.dataset.rankingEvent = event;
+    const name = el("h2", "ranking-card-name", EVENT_NAMES[event]);
+    name.id = `ranking-event-${event}`;
+    node.setAttribute("aria-labelledby", name.id);
+    node.append(row("ranking-station-head", name, el("span", "ranking-note", Hyrox.MEASURES[event])));
+
+    const series = Hyrox.seriesOf(data, event, where);
+    node.append(...series.map(seriesBlock));
+    if (!series.length) node.append(el("p", "ranking-text", "Aucun temps dans ton évolution. Ouvre tes temps pour voir pourquoi."));
+
+    const unread = waitingEntry(data, event);
+    const isHere = unread && Hyrox.belongs(unread.row, where);
+    node.append(
+      row(
+        "ranking-card-foot",
+        isHere
+          ? action("Relire ce temps", "btn btn-outline", `review-${event}`, () => Form.openConfirm(unread), `Relire ce temps : ${EVENT_NAMES[event]}`)
+          : action("Ajouter un temps", "btn btn-outline", `add-${event}`, () => Form.openAdd({ event, place: where }), `Ajouter un temps : ${EVENT_NAMES[event]}`),
+      ),
+    );
+    const list = disclosure(`list-${event}-${where.context}-${where.division}`, `Mes temps (${own.length})`, "ranking-performances");
+    list.append(...own.map((entry) => performanceBlock(data, entry)));
+    node.append(list);
+    return node;
+  }
+
+  // Une série : même charge et même matériel. Son meilleur temps, puis sa courbe.
+  function seriesBlock({ rows, best, setup }) {
+    const node = el("div", "ranking-series");
+    if (setup) node.append(el("p", "ranking-text", setup));
+    node.append(el("strong", "ranking-time", View.formatMark(best)), el("p", "ranking-text", `${rows.length > 1 ? "Meilleur temps, le" : "Le"} ${View.formatDay(best.performed_on)}`));
+    if (rows.length > 1)
+      node.append(
+        window.LuxaTrainingCharts.chart({
+          title: `Évolution : ${EVENT_NAMES[best.event]}${best.conditions.loadKg ? `, ${View.formatKg(best.conditions.loadKg)}` : ""}`,
+          points: rows.map((line) => ({ date: `${line.performed_on}T12:00:00`, value: line.seconds })),
+          format: View.formatTime,
+          lowerIsBetter: true,
+          unit: "Temps",
+          gainUnit: "s",
+        }),
+      );
+    else node.append(el("p", "ranking-text", "Ajoute un deuxième temps dans les mêmes conditions pour voir ton évolution."));
+    return node;
   }
 
   // ---- Seuils et conditions --------------------------------------------------
@@ -615,7 +775,7 @@
       const added = step.covers.map((id) => byId.get(id)).filter(Boolean);
       const details = [step.cause === "performance" ? null : CAUSES[step.cause]];
       details.push(
-        ...added.map(({ row: line, withdrawal }) => `${EVENT_NAMES[line.event] ?? "Station"} ${View.formatMark(line)}, le ${View.formatDay(line.performed_on)}${withdrawal ? " (retirée depuis)" : ""}`),
+        ...added.map(({ row: line, withdrawal }) => `${EVENT_NAMES[line.event]} ${View.formatMark(line)}, le ${View.formatDay(line.performed_on)}${withdrawal ? " (retirée depuis)" : ""}`),
       );
       const excluded = step.assessments.filter(({ reasons }) => reasons.includes("other-category")).length;
       if (step.cause === "category" && excluded) details.push(excluded > 1 ? `${excluded} performances ne comptent plus` : "1 performance ne compte plus");
@@ -645,7 +805,7 @@
         list.append(item);
       });
       nodes.push(list);
-    } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ta première performance validée."));
+    } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ta première performance validée en course ou en force."));
     const other = el("p", "ranking-text");
     const records = el("a", "ranking-link", "Mon historique d'entraînement");
     records.href = "historique.html";
@@ -725,6 +885,7 @@
       const name = rank ? View.rankName(rank) : "sous Bronze";
       const expected = Form.previews.get(line.id);
       if (reasons.length) status.textContent = `${EVENT_NAMES[line.event]} : ${View.reasonText(reasons[0], line.event)}`;
+      else if (line.discipline === "hyrox") status.textContent = `${EVENT_NAMES[line.event]} : ${View.formatMark(line)}. Enregistré dans ton compte.`;
       else if (expected !== undefined && expected !== rank) {
         const text = `Résultat recalculé : ton rang validé est ${name}.`;
         messages.push(`${EVENT_NAMES[line.event]} : ${text}`);
@@ -760,6 +921,7 @@
         notices.replaceChildren();
         status.textContent = "";
         Object.assign(scale, { category: null, age: null, weight: null });
+        Object.assign(place, { context: "isolated", division: "open", latest: null });
         [shown, awaiting, reached, messages] = ["", null, {}, []];
       }
       settledFor = null;

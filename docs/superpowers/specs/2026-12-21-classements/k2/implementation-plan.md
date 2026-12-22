@@ -1,6 +1,6 @@
 # Classements LUXA FIT — plan de développement (lot K-2)
 
-Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-6 sont faits en local ; rien n'est installé ni en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
+Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-7 sont faits en local ; rien n'est installé ni en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
 
 Choix techniques et historique des décisions : [architecture.md](architecture.md).
 
@@ -80,6 +80,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 - **Point de contrôle :** maquettes de la vue d'ensemble et de la fenêtre d'ajout approuvées avant le développement.
 
 ### K-7 — Saisie HYROX
+
+**Fait le 22 décembre 2026, en local : [règles, décisions et charges](../k7/README.md). Firefox et Safari restent à vérifier.**
 
 - **Contenu :** huit stations, deux contextes, quatre divisions, conditions des sleds, évolution des temps.
 - **Terminé quand :** aucun rang ne peut apparaître et rien n'est mélangé entre contextes ou divisions.

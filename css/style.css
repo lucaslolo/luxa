@@ -11724,6 +11724,74 @@ html:not(.is-questionnaire) [data-questionnaire],
   overflow-wrap: anywhere;
 }
 
+/* ----- HYROX : onglets, divisions et séries de temps ----- */
+.ranking-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ranking-tab {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #6b727a;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--text-soft);
+  font: 600 15px var(--font);
+  cursor: pointer;
+}
+
+.ranking-tab:is([aria-selected="true"], [aria-pressed="true"]) {
+  border-color: var(--lime);
+  background: #c9ff0014;
+  color: var(--white);
+  font-weight: 700;
+}
+
+.ranking-tab:hover {
+  color: var(--white);
+}
+
+.ranking-tab:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.ranking-panel {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ranking-station-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.ranking-series {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ranking-series + .ranking-series {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ranking-time {
+  font: 700 40px / 0.95 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+
+.ranking-events.is-pairs li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
 /* ----- Seuils et historique ----- */
 .ranking-scale {
   display: grid;

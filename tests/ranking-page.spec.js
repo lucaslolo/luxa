@@ -1,4 +1,3 @@
-import AxeBuilder from "@axe-core/playwright";
 import {
   test,
   expect,
@@ -7,6 +6,25 @@ import {
   selectDuration,
   useRankings,
 } from "./fixtures.js";
+import {
+  DAY,
+  fact,
+  choice,
+  view,
+  card,
+  block,
+  dialog,
+  load,
+  add,
+  allowSyncErrors,
+  open,
+  seed,
+  validated,
+  submit,
+  openRow,
+  axe,
+  overflow,
+} from "./ranking-page-tools.js";
 
 // Page « Mes classements » (classements.html) : parcours, messages, badges,
 // clavier et petits écrans. Cas : docs/superpowers/specs/2026-12-21-classements/
@@ -49,19 +67,6 @@ const SECOND_VERSION = (text) =>
 // ---- Données ----------------------------------------------------------------
 // Homme de 28 ans, 70 kg. Squat : Or 121,5 kg, Elite 147,5, Champion 173,5,
 // Chad 225,5 ; inhabituel dès 277,5, à vérifier dès 348, impossible dès 355,5.
-const DAY = inDays(-10);
-const fact = (values) => ({
-  category: "homme",
-  performed_on: DAY,
-  age: 28,
-  body_weight_kg: null,
-  load_kg: null,
-  seconds: null,
-  context: null,
-  division: null,
-  proof: null,
-  ...values,
-});
 const lift = (event, load_kg, values = {}) =>
   fact({
     discipline: "strength",
@@ -94,81 +99,7 @@ const run = (event, seconds, values = {}) =>
       ...values.conditions,
     },
   });
-const choice = (kind, value, values = {}) => ({
-  kind,
-  discipline: null,
-  performance_id: null,
-  value,
-  ...values,
-});
 const SBD = [lift("squat", 150), lift("bench", 100), lift("deadlift", 180)];
-
-const view = (page) => page.locator("[data-ranking-view]");
-const card = (page, discipline) =>
-  page.locator(`[data-ranking-card="${discipline}"]`);
-const block = (page, event) => page.locator(`[data-ranking-event="${event}"]`);
-const dialog = (page) => page.getByRole("dialog");
-const load = (page) => page.evaluate(() => window.LuxaRankingStore.load());
-const add = (page, gesture) =>
-  page.evaluate((rows) => window.LuxaRankingStore.add(rows), gesture);
-
-// Panne simulée : la synchronisation l'écrit dans la console, c'est attendu.
-const allowSyncErrors = (page) =>
-  page.addInitScript(() => {
-    const original = console.error;
-    console.error = (...args) => {
-      if (!String(args[0]).startsWith("Synchronisation LUXA FIT"))
-        original(...args);
-    };
-  });
-
-async function open(page, hash = "", options) {
-  await useRankings(page, options);
-  await page.goto(`/classements.html${hash}`);
-  await expect(page.locator('html[data-account="member"]')).toBeAttached();
-  await expect(view(page)).not.toContainText("Chargement");
-}
-// Catégorie, distances et versions suivies, puis les performances.
-async function seed(
-  page,
-  performances = [],
-  { distances = [], choices = [] } = {},
-) {
-  await page.evaluate(
-    ([rows, extra, events]) => {
-      const { offeredVersion, RANKED } = window.LuxaRankingView;
-      const base = { discipline: null, performance_id: null };
-      window.LuxaRankingStore.add({
-        choices: [
-          { ...base, kind: "category", value: { category: "homme" } },
-          ...(events.length
-            ? [{ ...base, kind: "distances", value: { events } }]
-            : []),
-          ...RANKED.map((discipline) => ({
-            ...base,
-            kind: "version",
-            discipline,
-            value: offeredVersion(discipline),
-          })),
-          ...extra,
-        ],
-      });
-      if (rows.length) window.LuxaRankingStore.add({ performances: rows });
-    },
-    [performances, choices, distances],
-  );
-  await validated(page);
-}
-// Tout a été calculé par le serveur.
-const validated = (page) =>
-  expect
-    .poll(() =>
-      page.evaluate(() => {
-        const { performances } = window.LuxaRankingView.read();
-        return performances.every((entry) => entry.isCovered);
-      }),
-    )
-    .toBe(true);
 
 // Remplit la fenêtre d'ajout ; tout est facultatif sauf le résultat.
 async function fill(page, { load, time, age = 28, weight = 70, no = [] }) {
@@ -186,11 +117,6 @@ async function fill(page, { load, time, age = 28, weight = 70, no = [] }) {
         .check();
   }
 }
-const submit = (page) =>
-  dialog(page)
-    .getByRole("button", { name: "Enregistrer", exact: true })
-    .click();
-
 // ---- Première visite ----------------------------------------------------------
 test.describe("Première visite", () => {
   test("rien n'est choisi d'avance, et la catégorie est demandée", async ({
@@ -571,13 +497,6 @@ test.describe("Ajouter une performance", () => {
 
 // ---- Corriger, retirer, changer --------------------------------------------------
 test.describe("Mes performances", () => {
-  const openRow = async (page, event, index = 0) => {
-    await block(page, event).locator(".ranking-performances > summary").click();
-    const row = block(page, event).locator(".ranking-performance").nth(index);
-    await row.locator("summary").click();
-    return row;
-  };
-
   test("corriger garde l'ancienne ligne, retirée, et l'historique dit pourquoi", async ({
     page,
   }) => {
@@ -1091,24 +1010,6 @@ test.describe("États du compte et de l'appareil", () => {
 
 // ---- Accessibilité et petits écrans ---------------------------------------------------
 const SCREENS = ["", "#course", "#force", "#hyrox", "#seuils", "#historique"];
-const axe = async (page, name) => {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(
-    violations.map(({ id, nodes }) => `${id} : ${nodes[0].html}`),
-    name,
-  ).toEqual([]);
-};
-const overflow = (page) =>
-  page.evaluate(() => {
-    const nodes = [
-      document.documentElement,
-      ...document.querySelectorAll("dialog[open]"),
-    ];
-    return nodes.map((node) => node.scrollWidth - node.clientWidth);
-  });
-
 test.describe("Accessibilité (axe-core)", () => {
   // Voir accessibility.spec.js : axe relit les feuilles de style par le réseau.
   test.use({ bypassCSP: true });

@@ -18,6 +18,14 @@
     squat: "Squat",
     bench: "Bench",
     deadlift: "Deadlift",
+    skiErg: "SkiErg",
+    sledPush: "Sled Push",
+    sledPull: "Sled Pull",
+    burpees: "Burpee Broad Jump",
+    row: "Rameur",
+    farmersCarry: "Farmers Carry",
+    sandbagLunges: "Sandbag Lunges",
+    wallBalls: "Wall Balls",
   };
   const RANK_NAMES = { bronze: "Bronze", argent: "Argent", or: "Or", elite: "Elite", champion: "Champion", chad: "Chad" };
   const CATEGORIES = { femme: "Femme", homme: "Homme" };
@@ -36,6 +44,7 @@
   // ---- Formats ---------------------------------------------------------------
   const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
   const formatKg = (value) => `${decimal.format(value)} kg`;
+  const formatMeters = (value) => `${decimal.format(value)} m`;
   function formatTime(seconds) {
     const pad = (value) => String(value).padStart(2, "0");
     const hours = Math.floor(seconds / 3600);
@@ -63,7 +72,8 @@
   }
 
   // ---- Raisons ---------------------------------------------------------------
-  // Conditions non respectées : suite de « Enregistré sans rang : … ».
+  // Conditions non respectées : suite de « Enregistré sans rang : … », ou de
+  // « Hors de ton évolution : … » en HYROX, où rien n'a de rang.
   const VIOLATIONS = {
     surface: () => "seules la route et la piste sont classées.",
     "partial-distance": () => "la distance est incomplète.",
@@ -75,6 +85,10 @@
     assisted: () => "le mouvement a été aidé.",
     estimated: () => "un résultat estimé n'est pas classé.",
     "impossible-result": () => "ce résultat dépasse la limite possible. Vérifie ta saisie.",
+    "partial-station": () => "la station est incomplète.",
+    "missing-season": () => "la saison manque.",
+    "missing-load": () => "la charge manque.",
+    "missing-sled": () => "le sol, le modèle, la charge ou la longueur du sled manque.",
   };
   const REASONS = {
     "no-performance": "Non évalué. Ajoute une performance pour obtenir ton rang.",
@@ -94,7 +108,8 @@
   const violationText = (reason, event) => VIOLATIONS[reason]?.(event) ?? null;
   function reasonText(reason, event) {
     const violation = violationText(reason, event);
-    return violation ? `Enregistré sans rang : ${violation}` : (REASONS[reason] ?? "Enregistré sans rang.");
+    if (!violation) return REASONS[reason] ?? "Enregistré sans rang.";
+    return `${disciplineOf(event) === "hyrox" ? "Hors de ton évolution" : "Enregistré sans rang"} : ${violation}`;
   }
   // En un ou deux mots, pour une ligne de liste.
   const SHORT = {
@@ -103,6 +118,7 @@
     "needs-verification": "À vérifier",
     "other-category": "Autre catégorie",
     withdrawn: "Retirée",
+    "partial-station": "Incomplète",
   };
   const shortReason = (reason) => SHORT[reason] ?? "Sans rang";
   // Pourquoi un rang n'est qu'indicatif.
@@ -169,10 +185,12 @@
     const performances = copy.performances
       .map((row) => {
         const assessment = assessments.get(row.id) ?? null;
-        // Le double a pu être retiré depuis cette évaluation.
-        const reasons = (assessment?.reasons ?? []).filter(
-          (reason) => reason !== "duplicate" || copy.performances.some((other) => other.id !== row.id && isAlive(other) && sameMark(other, row)),
-        );
+        const reasons = (assessment?.reasons ?? []).filter((reason) => {
+          // Le double a pu être retiré depuis cette évaluation.
+          if (reason === "duplicate") return copy.performances.some((other) => other.id !== row.id && isAlive(other) && sameMark(other, row));
+          // Aucun temps HYROX n'a de référentiel : la page le dit une fois.
+          return reason !== "no-reference" || RANKED.includes(row.discipline);
+        });
         return {
           row,
           assessment,
@@ -275,6 +293,7 @@
     if (row.refused) return `Ton compte a refusé cette performance (code ${row.refused}) : elle n'est que sur cet appareil et ne compte pas.`;
     if (row.erased) return "Effacée de ton compte depuis un autre appareil : elle ne compte plus.";
     if (!row.recorded_at) return "Gardé sur cet appareil, pas encore dans ton compte.";
+    if (!RANKED.includes(row.discipline)) return "Enregistré dans ton compte.";
     if (isCovered) return "Résultat validé.";
     return isFailed
       ? "Validation impossible pour l'instant. Ta performance est gardée."
@@ -341,7 +360,7 @@
   window.LuxaRankingView = Object.freeze({
     DISCIPLINES, RANKED, EVENT_NAMES, CATEGORIES, KINDS, REASONS,
     disciplineOf, inSentence, enumerate, plural,
-    formatKg, formatTime, formatMark, formatTarget, formatDay, formatInstant, today,
+    formatKg, formatMeters, formatTime, formatMark, formatTarget, formatDay, formatInstant, today,
     rankName, nextRank, percentOf, progressText,
     violationText, reasonText, shortReason, indicativeText,
     offeredVersion, versionLabel, newVersion, read, previousOf, presentEvent, headline, syncText,

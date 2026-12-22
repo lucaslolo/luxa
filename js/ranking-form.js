@@ -6,6 +6,7 @@
 // user-interface.md, sections 3.3 à 3.6.
 (() => {
   const View = window.LuxaRankingView;
+  const Hyrox = window.LuxaRankingHyrox;
   const Engine = window.LuxaRankingEngine;
   const { EVENTS, CURRENT_ALERTS } = window.LuxaRankingReference;
   const { el, button } = View;
@@ -192,6 +193,17 @@
     Object.assign(input, { type: "number", min, max, step, inputMode: step === 1 ? "numeric" : "decimal", value: value ?? "" });
     return input;
   }
+  // Champ libre qui propose les noms déjà écrits par le membre.
+  function textInput(value, { maxLength, names }) {
+    const input = el("input");
+    Object.assign(input, { type: "text", maxLength, value });
+    if (!names.length) return [input];
+    const list = el("datalist");
+    list.id = uniqueId("names");
+    list.append(...names.map((name) => new Option(name)));
+    input.setAttribute("list", list.id);
+    return [input, list];
+  }
   const readNumber = (input) => (input.value.trim() === "" ? null : Number(input.value));
 
   // ---- Ajouter ou corriger une performance -----------------------------------
@@ -228,14 +240,62 @@
         help: () => "Un parcours très descendant n'est pas classé.",
         options: YES_NO,
         // Sans objet sur une piste ou un tapis.
-        isAsked: ({ place }) => place !== "track" && place !== "treadmill",
+        isAsked: ({ answers }) => answers.place !== "track" && answers.place !== "treadmill",
+      },
+    ],
+    hyrox: [
+      {
+        key: "complete",
+        label: "Station complète ?",
+        help: (event) => `${Hyrox.MEASURES[event]}, en une seule fois. Une partie de station n'est jamais convertie.`,
+        options: YES_NO,
+        // En compétition, le champ demande déjà le temps de la station complète.
+        isAsked: ({ station }) => station.context !== "competition",
+      },
+      {
+        key: "ground",
+        label: "Sur quel sol ?",
+        help: () => "Il change beaucoup le temps d'un sled.",
+        options: Object.entries(Hyrox.SURFACES),
+        isAsked: ({ event, station }) => Hyrox.isSledTest(event, station.context),
       },
     ],
   };
-  const questionsOf = (draft) => QUESTIONS[View.disciplineOf(draft.event)].filter(({ isAsked }) => !isAsked || isAsked(draft.answers));
+  const questionsOf = (draft) => QUESTIONS[View.disciplineOf(draft.event)].filter(({ isAsked }) => !isAsked || isAsked(draft));
 
-  function conditionsOf(draft) {
+  // Champs propres à HYROX : ce qui manque, dans l'ordre de la fenêtre.
+  const isTenth = (value, max) => value > 0 && value <= max && Math.round(value * 10) / 10 === value;
+  function stationErrors({ event, station }) {
+    const { context, division, season, eventName, load, model, length } = station;
+    const isSledTest = Hyrox.isSledTest(event, context);
+    return [
+      ["context", !context, "Choisis une réponse."],
+      ["division", !division, "Choisis une réponse."],
+      ["season", !season, "Choisis une saison."],
+      ["eventName", context === "competition" && !eventName.trim(), "Écris le nom de la compétition."],
+      ["load", Hyrox.isLoaded(event) && !isTenth(load, 500), "Entre un poids jusqu'à 500 kg, au dixième près."],
+      ["model", isSledTest && !model.trim(), "Écris le modèle du sled."],
+      ["length", isSledTest && !isTenth(length, 50), "Entre une longueur jusqu'à 50 m, au dixième près."],
+    ].filter(([, isMissing]) => isMissing);
+  }
+  function stationConditions({ event, station, answers }, names) {
+    const { context, season, eventName, load, model, length } = station;
+    return {
+      rules: RULES,
+      season,
+      fullStation: context === "competition" || answers.complete !== "non",
+      ...(context === "competition" ? { eventName: Hyrox.sameSpelling(eventName, names.eventName) } : {}),
+      ...(Hyrox.isLoaded(event) ? { loadKg: load } : {}),
+      // Sled compris partout : un seul poids, comme dans le règlement.
+      ...(Hyrox.isSledTest(event, context)
+        ? { surface: answers.ground, sledModel: Hyrox.sameSpelling(model, names.sledModel), totalLoadKg: load, lengthM: length }
+        : {}),
+    };
+  }
+
+  function conditionsOf(draft, names) {
     const { answers } = draft;
+    if (View.disciplineOf(draft.event) === "hyrox") return stationConditions(draft, names);
     if (View.disciplineOf(draft.event) === "strength")
       return {
         rules: RULES,
@@ -262,6 +322,7 @@
         bar: yesNo(conditions.bar === "straight"),
         gear: yesNo(conditions.gear === "raw"),
       };
+    if (discipline === "hyrox") return { complete: yesNo(conditions.fullStation), ground: conditions.surface };
     return {
       distance: yesNo(conditions.fullDistance),
       place: PLACES.some(([key]) => key === conditions.surface) ? conditions.surface : "other",
@@ -271,9 +332,10 @@
 
   // Ligne à enregistrer. Une réponse absente vaut « conditions respectées » :
   // l'aperçu le dit, et l'enregistrement exige toutes les réponses.
-  function rowFrom(draft, category) {
+  function rowFrom(draft, category, names) {
     const discipline = View.disciplineOf(draft.event);
     const isLift = discipline === "strength";
+    const { context, division } = discipline === "hyrox" ? draft.station : { context: null, division: null };
     return {
       id: draft.id,
       discipline,
@@ -284,9 +346,9 @@
       body_weight_kg: isLift ? draft.weight : null,
       load_kg: isLift ? draft.load : null,
       seconds: isLift ? null : draft.seconds,
-      context: null,
-      division: null,
-      conditions: conditionsOf(draft),
+      context,
+      division,
+      conditions: conditionsOf(draft, names),
       proof: draft.proof.trim() || null,
     };
   }
@@ -325,16 +387,22 @@
   const RESULT_ERRORS = {
     strength: "Entre une charge jusqu'à 1 000 kg, au demi-kilo près (172 ou 172,5).",
     running: "Choisis ton temps.",
+    hyrox: "Choisis ton temps.",
   };
 
   // event : épreuve proposée. replaces : performance corrigée. record : record du
-  // Dashboard { event, value, on } à compléter.
-  function openAdd({ event = "squat", replaces = null, record = null } = {}) {
+  // Dashboard { event, value, on } à compléter. HYROX : place { context,
+  // division } proposée, et follows, le temps qui vient d'être enregistré.
+  function openAdd({ event = "squat", replaces = null, record = null, follows = null, place = null } = {}) {
     const data = View.read();
     const source = replaces?.row;
-    const date = source?.performed_on ?? (record ? (record.on ?? "") : View.today());
+    // Même course ou même séance : la date, l'âge et la saison sont repris.
+    const like = source ?? follows;
+    const date = like?.performed_on ?? (record ? (record.on ?? "") : View.today());
     const known = knownOn(date);
     const isLift = (key) => View.disciplineOf(key) === "strength";
+    const isStation = (key) => View.disciplineOf(key) === "hyrox";
+    const names = { eventName: Hyrox.known(data, "eventName"), sledModel: Hyrox.known(data, "sledModel") };
     const draft = {
       id: newId(),
       event: source?.event ?? record?.event ?? event,
@@ -342,10 +410,19 @@
       seconds: source?.seconds ?? null,
       reps: source?.conditions.reps ?? 1,
       date,
-      age: source?.age ?? known.age,
+      age: like?.age ?? known.age,
       weight: source?.body_weight_kg ?? known.weight,
       proof: source?.proof ?? "",
       answers: source ? answersFrom(source) : {},
+      station: {
+        context: like?.context ?? record?.context ?? place?.context ?? null,
+        division: like?.division ?? record?.division ?? place?.division ?? null,
+        season: like?.conditions.season ?? Hyrox.seasonOf(date),
+        eventName: like?.conditions.eventName ?? "",
+        load: source?.conditions.loadKg ?? null,
+        model: source?.conditions.sledModel ?? "",
+        length: source?.conditions.lengthM ?? null,
+      },
     };
     if (record) draft[isLift(record.event) ? "load" : "seconds"] = record.value;
     const initial = JSON.stringify(draft);
@@ -363,25 +440,45 @@
     const resultZone = el("div", "ranking-form-row");
     const conditionZone = el("fieldset", "ranking-conditions");
     function chooseEvent(key) {
-      const isSameSport = isLift(key) === isLift(draft.event);
+      const isSameSport = View.disciplineOf(key) === View.disciplineOf(draft.event);
       draft.event = key;
       // Un résultat ou des réponses donnés pour une autre épreuve ne valent plus.
       draft.load = null;
       draft.seconds = null;
       draft.answers = {};
+      Object.assign(draft.station, { load: null, model: "", length: null });
       if (!isSameSport) renderEvents();
       renderEvent();
     }
     function renderEvents() {
       const hadFocus = eventZone.contains(document.activeElement);
       const sport = View.disciplineOf(draft.event);
-      const sports = pills("Discipline", ["strength", "running"].map((key) => [key, View.DISCIPLINES[key]]), {
+      const sports = pills("Discipline", ["strength", "running", "hyrox"].map((key) => [key, View.DISCIPLINES[key]]), {
         value: sport,
         onChange: (key) => chooseEvent(key === "running" ? (data.distances[0] ?? EVENTS.running[0]) : EVENTS[key][0]),
       });
       const events = pills("Épreuve", EVENTS[sport].map((key) => [key, View.EVENT_NAMES[key]]), { value: draft.event, onChange: chooseEvent });
-      eventZone.replaceChildren(sports.node, events.node);
+      eventZone.replaceChildren(sports.node, events.node, ...(sport === "hyrox" ? placeChoices() : []));
       if (hadFocus) sports.focus();
+    }
+    // HYROX : contexte et division, jamais mélangés ensuite.
+    function placeChoices() {
+      const choose = (key, legend, options, help) => {
+        fields[key] = pills(legend, options, {
+          value: draft.station[key],
+          help,
+          onChange: (value) => {
+            draft.station[key] = value;
+            renderEvent();
+          },
+        });
+        return fields[key].node;
+      };
+      const divisions = Object.keys(Hyrox.DIVISIONS).map((key) => [key, Hyrox.divisionName(data.category, key)]);
+      return [
+        choose("context", "Test isolé ou compétition ?", Object.entries(Hyrox.CONTEXTS), "Seul, dans les deux cas : un temps en double ou en relais ne se compare pas."),
+        choose("division", "Division", divisions, "Pour un test isolé, celle dont tu as pris les charges."),
+      ];
     }
 
     // ---- Résultat ----
@@ -425,10 +522,18 @@
       }
       const input = el("input");
       input.type = "text";
-      input.dataset.duration = "hms";
-      input.dataset.durationHours = MAX_HOURS;
       if (draft.seconds) input.value = View.formatTime(draft.seconds);
-      const time = field("Temps total, pauses comprises", input, { help: "Heures, minutes, puis secondes." });
+      let time;
+      if (isStation(draft.event)) {
+        Object.assign(input.dataset, { duration: "ms", durationParts: "ms" });
+        const isRace = draft.station.context === "competition";
+        time = field("Temps de la station", input, {
+          help: isRace ? "Celui de tes résultats officiels, sans la course ni la Roxzone." : `${Hyrox.MEASURES[draft.event]}, pauses comprises.`,
+        });
+      } else {
+        Object.assign(input.dataset, { duration: "hms", durationHours: MAX_HOURS });
+        time = field("Temps total, pauses comprises", input, { help: "Heures, minutes, puis secondes." });
+      }
       input.addEventListener("input", () => {
         const seconds = input.value.split(":").reduce((total, part) => total * 60 + Number(part), 0);
         draft.seconds = seconds || null;
@@ -461,7 +566,61 @@
         fields[key] = question;
         return question.node;
       });
-      conditionZone.replaceChildren(legend, ...nodes);
+      conditionZone.replaceChildren(legend, ...(isStation(draft.event) ? stationFields() : []), ...nodes);
+    }
+    // HYROX : saison, compétition et matériel.
+    function stationFields() {
+      const { event: key, station } = draft;
+      const { context, division } = station;
+      const add = (name, label, nodes, options, read = readNumber) => {
+        const [input, ...others] = [nodes].flat();
+        const shown = field(label, input, options);
+        shown.box.append(...others);
+        input.addEventListener("input", () => {
+          station[name] = read(input);
+          shown.error.textContent = "";
+          if (name === "season") {
+            typed.season = true;
+            shown.hint.textContent = "";
+          }
+          update();
+        });
+        fields[name] = shown;
+        return shown.node;
+      };
+      const text = (input) => input.value;
+
+      const season = el("select");
+      season.append(new Option("Choisis", ""), ...Hyrox.seasons().map((name) => new Option(name)));
+      season.value = station.season;
+      const first = el("div", "ranking-form-row");
+      first.append(add("season", "Saison du règlement", season, { help: typed.season || !station.season ? "" : "Calculée avec la date." }, text));
+      if (context === "competition")
+        first.append(add("eventName", "Compétition", textInput(station.eventName, { maxLength: 100, names: names.eventName }), { help: "Par exemple : HYROX Paris." }, text));
+      if (!Hyrox.isLoaded(key)) return [first];
+
+      const isSledTest = Hyrox.isSledTest(key, context);
+      const gear = el("div", "ranking-form-row");
+      gear.append(
+        add("load", Hyrox.LOADS[key].label, numberInput(station.load, { min: 0.1, max: 500, step: 0.1 }), { unit: "kg", help: Hyrox.loadHelp(key, data.category, division) }),
+      );
+      if (isSledTest)
+        gear.append(
+          add("length", "Longueur de chaque passage", numberInput(station.length, { min: 0.1, max: 50, step: 0.1 }), { unit: "m", help: "12,5 m en compétition, quatre fois." }),
+          add("model", "Modèle du sled", textInput(station.model, { maxLength: 60, names: names.sledModel }), { help: "Marque et modèle : seul le même matériel est comparé." }, text),
+        );
+      // Reprendre le matériel est un geste du membre : rien n'est rempli sans lui.
+      const last = context && division ? Hyrox.lastLike(data, key, station) : null;
+      if (!last || station.load !== null) return [first, gear];
+      const reuse = button(`Comme le ${View.formatDay(last.performed_on)} : ${Hyrox.setupText(last)}`, "ranking-link", () => {
+        const { loadKg, sledModel, lengthM, surface } = last.conditions;
+        Object.assign(station, { load: loadKg ?? null, model: sledModel ?? "", length: lengthM ?? null });
+        if (isSledTest) draft.answers.ground = surface;
+        renderConditions();
+        fields.load.focus();
+        update();
+      });
+      return [first, gear, reuse];
     }
     function renderEvent() {
       renderResult();
@@ -475,11 +634,11 @@
     Object.assign(dateInput, { type: "date", max: View.today(), min: "1970-01-01", value: draft.date });
     const day = field("Date", dateInput);
     const ageInput = numberInput(draft.age, { min: 14, max: 99, step: 1 });
-    const age = field("Âge ce jour-là", ageInput, { unit: "ans", help: source ? "" : known.ageHelp });
+    const age = field("Âge ce jour-là", ageInput, { unit: "ans", help: source ? "" : follows ? "Repris du temps précédent." : known.ageHelp });
     const weightInput = numberInput(draft.weight, { min: 30, max: 300, step: 0.1 });
     const weight = field("Poids ce jour-là", weightInput, { unit: "kg", help: source ? "" : known.weightHelp });
     // Une valeur tapée par le membre n'est jamais remplacée quand la date change.
-    const typed = { age: Boolean(source), weight: Boolean(source) };
+    const typed = { age: Boolean(source), weight: Boolean(source), season: Boolean(source) };
     dateInput.addEventListener("input", () => {
       draft.date = dateInput.value;
       day.error.textContent = "";
@@ -493,6 +652,10 @@
         draft.weight = next.weight;
         weightInput.value = next.weight ?? "";
         weight.hint.textContent = next.weightHelp;
+      }
+      if (!typed.season) {
+        draft.station.season = Hyrox.seasonOf(draft.date);
+        if (isStation(draft.event)) renderConditions();
       }
       update();
     });
@@ -531,17 +694,30 @@
     const inspect = (row) =>
       Engine.check(
         { ...row, noted_at: new Date().toISOString() },
-        { version: versionOf(row.discipline).version, previous: View.previousOf(data, row.event, source?.id), today: View.today() },
+        { version: versionOf(row.discipline)?.version, previous: View.previousOf(data, row.event, source?.id), today: View.today() },
       );
     const unusualText = ({ alerts }) =>
       alerts.includes("reference")
         ? "Cette performance est très élevée. Elle est peut-être exacte."
         : "Cette performance est bien au-dessus de tes précédentes. Elle est peut-être exacte.";
 
+    const none = (heading, text, over = "Aperçu") => ({ rank: null, over, heading, text });
+    // HYROX : aucun rang, le temps est comparé à ceux du membre.
+    function describeStation() {
+      const row = rowFrom(draft, data.category, names);
+      if (!row.seconds) return none("Entre un temps", "Il sera comparé ici à tes autres temps.");
+      if (!row.performed_on || row.age === null || stationErrors(draft).length || questionsOf(draft).some(({ key }) => !draft.answers[key]))
+        return none("Encore un peu", "Complète la saisie pour comparer ce temps aux tiens.");
+      const result = inspect(row);
+      if (!result.recordable) return none("Vérifie ta saisie", "Une valeur n'est pas possible.");
+      if (result.control === "rejected") return none("Gardé à part", View.reasonText(result.reasons[0], row.event));
+      if (result.control === "unusual") return none("Vérifie ta saisie", unusualText(result));
+      return none(View.formatMark(row), Hyrox.compareText(data, row, source?.id), "Aperçu, sans rang pour l'instant");
+    }
     function describe() {
+      if (isStation(draft.event)) return describeStation();
       const row = rowFrom(draft, data.category);
       const { version, state } = versionOf(row.discipline);
-      const none = (heading, text, over = "Aperçu") => ({ rank: null, over, heading, text });
       if (!(row.load_kg ?? row.seconds)) return none("Entre un résultat", "Ton rang apparaîtra ici.");
       if (!row.performed_on || row.age === null || (isLift(row.event) && row.body_weight_kg === null))
         return none("Encore un peu", `Complète ${!row.performed_on ? "la date" : row.age === null ? "ton âge ce jour-là" : "ton poids ce jour-là"} pour voir ton rang.`);
@@ -584,25 +760,29 @@
         input?.removeAttribute("aria-invalid");
       });
       const { reasons } = inspect(row);
-      const found = [];
+      const missing = isStation(draft.event) ? stationErrors(draft) : [];
+      const isPlace = ([key]) => key === "context" || key === "division";
+      const show = ([key, , message]) => fail(fields[key], message);
+      const found = missing.filter(isPlace).map(show);
       if (reasons.includes("invalid-result")) found.push(fail(fields.result, RESULT_ERRORS[row.discipline]));
       if (fields.reps && !(Number.isInteger(draft.reps) && draft.reps >= 1)) found.push(fail(fields.reps, "Entre un nombre entier."));
       Object.entries(FIELD_ERRORS)
         .filter(([reason]) => reasons.includes(reason))
         .forEach(([, [key, message]]) => found.push(fail(fields[key], message)));
+      found.push(...missing.filter((error) => !isPlace(error)).map(show));
       questionsOf(draft)
         .filter(({ key }) => !draft.answers[key])
         .forEach(({ key }) => found.push(fail(fields[key], "Choisis une réponse.")));
       return found;
     }
     const isSame = (row, other) =>
-      ["event", "performed_on", "age", "body_weight_kg", "load_kg", "seconds"].every((key) => (row[key] ?? null) === (other[key] ?? null));
+      ["event", "performed_on", "age", "body_weight_kg", "load_kg", "seconds", "context", "division"].every((key) => (row[key] ?? null) === (other[key] ?? null));
 
     form.addEventListener("input", ({ target }) => target.removeAttribute("aria-invalid"));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       status.textContent = "";
-      const row = rowFrom(draft, data.category);
+      const row = rowFrom(draft, data.category, names);
       const [first] = errorsOf(row);
       if (first) return first.focus();
       const twin = data.performances.find((entry) => entry.isAlive && entry.row.id !== source?.id && isSame(row, entry.row));
@@ -627,17 +807,17 @@
     function register(row, result, { isConfirmed = false, line = status } = {}) {
       const { discipline } = row;
       const choices = [];
-      if (!data.disciplines[discipline].standing.version)
-        choices.push({ kind: "version", discipline, performance_id: null, value: View.offeredVersion(discipline) });
+      const followed = versionOf(discipline);
+      // HYROX n'a aucune version de seuils à suivre.
+      if (followed && !data.disciplines[discipline].standing.version) choices.push({ kind: "version", discipline, performance_id: null, value: followed });
       if (isConfirmed) choices.push(confirmation(row.id, result.alerts));
       if (source) choices.push({ kind: "withdrawal", discipline: null, performance_id: source.id, value: { reason: "correction", replacedBy: row.id } });
-      const { rank } = Engine.assess({ ...row, noted_at: new Date().toISOString() }, versionOf(discipline).version);
       const counts = result.control === "normal" || isConfirmed;
-      if (!counts || rank === undefined) previews.delete(row.id);
-      else previews.set(row.id, rank);
+      if (followed && counts) previews.set(row.id, Engine.assess({ ...row, noted_at: new Date().toISOString() }, followed.version).rank);
+      else previews.delete(row.id);
       if (!save({ performances: [row], choices }, line)) return;
       isSaved = true;
-      showSaved(frame, row, Boolean(source));
+      showSaved(frame, row, { isCorrection: Boolean(source), isRecord: Boolean(record) });
     }
 
     // ---- Performance inhabituelle ----
@@ -675,18 +855,19 @@
   }
 
   // Après l'enregistrement : le résultat, mis à jour quand le serveur a répondu.
-  function showSaved(frame, row, isCorrection) {
+  function showSaved(frame, row, { isCorrection, isRecord }) {
+    const isStation = row.discipline === "hyrox";
     const panel = el("section", "ranking-preview is-saved");
     panel.setAttribute("aria-live", "polite");
     const extra = el("div", "ranking-saved-extra");
     const draw = (fresh) => {
       const entry = fresh.performances.find((item) => item.row.id === row.id);
       if (!entry) return;
-      const { rank, heading, text } = resultOf(entry);
+      const { rank, heading, text } = isStation ? stationResultOf(entry, fresh) : resultOf(entry);
       const isDefinitive = entry.isCovered && entry.assessment?.state === "official" && entry.assessment.thresholdStatus === "confirmed";
       const words = el("div", "ranking-preview-text");
       words.append(
-        el("span", "ranking-preview-over", !entry.isCovered ? "Performance enregistrée" : !rank ? "Résultat validé" : `Résultat validé, rang ${isDefinitive ? "définitif" : "indicatif"}`),
+        el("span", "ranking-preview-over", !entry.isCovered || isStation ? "Performance enregistrée" : !rank ? "Résultat validé" : `Résultat validé, rang ${isDefinitive ? "définitif" : "indicatif"}`),
         el("strong", rank ? `ranking-rank rank-${rank}` : "ranking-rank is-plain", heading),
         el("span", "", text),
       );
@@ -704,15 +885,16 @@
       );
     };
     frame.onRefresh = draw;
-    draw(View.read());
-    frame.body.replaceChildren(
-      panel,
-      extra,
-      actions(
-        button("Fermer", "btn btn-primary", frame.close),
-        button("Ajouter une autre performance", "btn btn-outline", () => openAdd({ event: row.event })),
-      ),
-    );
+    const saved = View.read();
+    draw(saved);
+    // Une course se saisit station après station, sans tout retaper.
+    const next = isStation ? Hyrox.nextStation(saved, row) : null;
+    const another = next
+      ? button(`Station suivante : ${View.EVENT_NAMES[next]}`, "btn btn-outline", () =>
+          openAdd({ event: next, follows: row, record: isRecord ? (Hyrox.raceRecords().find(({ event }) => event === next) ?? null) : null }),
+        )
+      : button("Ajouter une autre performance", "btn btn-outline", () => openAdd({ event: row.event, place: row }));
+    frame.body.replaceChildren(panel, extra, actions(button("Fermer", "btn btn-primary", frame.close), another));
     frame.setTitle(isCorrection ? "Performance corrigée" : "Performance enregistrée");
   }
 
@@ -728,14 +910,21 @@
     };
   }
 
+  // Temps HYROX : jamais un rang, seulement sa place parmi ceux du membre.
+  function stationResultOf({ row, reasons }, data) {
+    if (reasons.length) return { rank: null, heading: reasons[0] === "needs-confirmation" ? "À confirmer" : "Gardée à part", text: View.reasonText(reasons[0], row.event) };
+    return { rank: null, heading: View.formatMark(row), text: `${Hyrox.compareText(data, row)} Aucun rang HYROX pour l'instant.` };
+  }
+
   // Performance en clair, pour la relire.
   function summary(row) {
     return View.facts([
-      [row.discipline === "strength" ? "Mouvement" : "Distance", View.EVENT_NAMES[row.event]],
+      [{ strength: "Mouvement", running: "Distance", hyrox: "Station" }[row.discipline], View.EVENT_NAMES[row.event]],
       [row.load_kg == null ? "Temps" : "Charge", View.formatMark(row)],
       ["Date", View.formatDay(row.performed_on)],
       ["Âge ce jour-là", `${row.age} ans`],
       ["Poids ce jour-là", row.body_weight_kg == null ? null : View.formatKg(row.body_weight_kg)],
+      ...(row.discipline === "hyrox" ? Hyrox.factsOf(row) : []),
     ]);
   }
   const confirmation = (id, alerts) => ({
@@ -775,7 +964,7 @@
     const frame = openWindow("Retirer cette performance ?");
     const line = errorLine();
     frame.body.append(
-      el("p", "ranking-lead", "Elle ne comptera plus dans ton classement. Elle reste visible dans tes performances, avec la mention « Retirée »."),
+      el("p", "ranking-lead", `Elle ne comptera plus dans ${row.discipline === "hyrox" ? "ton évolution" : "ton classement"}. Elle reste visible dans tes performances, avec la mention « Retirée ».`),
       summary(row),
       line,
       actions(
@@ -800,11 +989,18 @@
       const isAdded = data.performances.some(({ row, isAlive }) => isAlive && row.event === event && (row.load_kg ?? row.seconds) === value);
       return [{ event, value, on: dated?.on ?? null, isAdded }];
     });
+    // Stations de la course gardée par le Dashboard.
+    records.push(
+      ...Hyrox.raceRecords().map((record) => ({
+        ...record,
+        isAdded: data.performances.some(({ row, isAlive }) => isAlive && row.event === record.event && row.seconds === record.value && Hyrox.belongs(row, record)),
+      })),
+    );
     if (!records.length) {
       const link = el("a", "btn btn-outline", "Ouvrir mon Dashboard");
       link.href = "dashboard.html#saisie";
       frame.body.append(
-        el("p", "ranking-lead", "Ton Dashboard ne contient encore aucun record en course ou en force."),
+        el("p", "ranking-lead", "Ton Dashboard ne contient encore aucun record en course ou en force, ni aucun temps de station HYROX."),
         actions(button("Ajouter une performance", "btn btn-primary", () => openAdd()), link),
       );
       return;
@@ -815,9 +1011,9 @@
       const mark = View.formatMark(isLift ? { load_kg: record.value } : { seconds: record.value });
       const item = el("li");
       const words = el("div");
-      const missing = [record.on ? null : "date", isLift ? "poids du jour" : null, "conditions"].filter(Boolean);
+      const missing = [record.on ? null : "date", isLift ? "poids du jour" : null, record.context ? "compétition" : "conditions"].filter(Boolean);
       words.append(
-        el("strong", "", `${View.EVENT_NAMES[record.event]} · ${mark}`),
+        el("strong", "", `${View.EVENT_NAMES[record.event]} · ${mark}${record.context ? " · HYROX" : ""}`),
         el("span", "ranking-help", `${record.on ? `${View.formatDay(record.on)}. ` : ""}${record.isAdded ? "Déjà dans tes classements." : `À compléter : ${View.enumerate(missing)}.`}`),
       );
       item.append(words);

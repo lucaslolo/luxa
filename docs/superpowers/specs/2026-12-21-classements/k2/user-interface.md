@@ -1,6 +1,6 @@
 # Classements LUXA FIT — interface (lot K-2)
 
-Pour le propriétaire et pour le lot K-6. Description des parcours et des écrans. Course et Force sont développés en local : [écrans, règles et écarts](../k6/README.md). Les schémas montrent le contenu et l'ordre, pas l'aspect final.
+Pour le propriétaire et pour le lot K-6. Description des parcours et des écrans. Course, Force et HYROX sont développés en local : [écrans, règles et écarts](../k6/README.md), [saisie HYROX](../k7/README.md). Les schémas montrent le contenu et l'ordre, pas l'aspect final.
 
 Vue d'ensemble et historique des décisions : [architecture.md](architecture.md). États et raisons : [calculation-engine.md](calculation-engine.md).
 

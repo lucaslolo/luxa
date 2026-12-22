@@ -43,6 +43,10 @@ export function loadScripts(...names) {
   for (const name of names) {
     const file = `${ROOT}js/${name}.js`;
     vm.runInContext(readFileSync(file, "utf8"), context, { filename: file });
+    // Le moteur des classements, lu aussi par le serveur, s'enregistre sur
+    // globalThis : le même objet que window dans un navigateur, mais pas ici.
+    for (const key of Object.keys(context))
+      if (key.startsWith("Luxa")) window[key] = context[key];
   }
   return window;
 }

@@ -23,7 +23,7 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | aucune, `#classements` | Première visite sans catégorie choisie, sinon vue d'ensemble                                    |
 | `#course`, `#force`    | Détail : épreuves, prochain seuil, performances gardées et raison de celles qui ne comptent pas |
-| `#hyrox`               | Explication : pas encore de seuils (la saisie arrive au lot K-7)                                |
+| `#hyrox`               | Temps des huit stations, sans rang : [K-7](../k7/README.md)                                     |
 | `#historique`          | Étapes calculées par le serveur, jamais l'aperçu                                                |
 | `#seuils`              | Tableau des six seuils, modifiable pour comparer, conditions et sources                         |
 
@@ -41,7 +41,7 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 - **Répétitions.** Un champ est ajouté : la base et le moteur les gardent avec chaque charge.
 - **Lieu de la course.** Quatre réponses (route, piste, tapis, autre) au lieu d'une question fermée. La question sur la descente disparaît sur piste et sur tapis.
 - **Âge.** Calculé avec la date de naissance quand le profil en a une. K-2 est plus ancien que ce champ.
-- **HYROX.** Ni onglets ni « temps gardés » : la saisie est le lot K-7.
+- **HYROX.** La saisie et les onglets sont le lot suivant : [K-7](../k7/README.md).
 - **Temps longs.** `data-duration-hours="24"` allonge la liste des heures de `duration-picker.js`. Les autres pages gardent 9 heures.
 
 ## Modifications des autres fichiers
@@ -49,11 +49,10 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 - `account.js` : `getState().validationFailed` dit si la dernière demande de calcul a échoué, pour afficher « Validation impossible pour l'instant ».
 - `ranking-store.js` : `discard(id)` retire aussi une ligne effacée depuis un autre appareil.
 - `compte.html` et `account-page.js` : « tes classements » dans le texte de « Effacer mes données en ligne ».
-- `ranking-portability.unit.mjs` : seuls `classements.html` et les trois scripts de la page peuvent utiliser le moteur.
+- `ranking-portability.unit.mjs` : seuls `classements.html` et les scripts de la page peuvent utiliser le moteur.
 
 ## À faire dans les lots suivants
 
-- **K-7 :** saisie des huit stations HYROX.
 - **K-8 :** « Niveaux d'entraînement » à la place de « Mes rangs » sur les autres pages.
 - **K-9 :** numéro de version du site, installation chez Supabase, page de confidentialité.
 
