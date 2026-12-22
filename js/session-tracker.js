@@ -302,35 +302,65 @@
     input.name = "runFile";
     const status = el("p", "dashboard-status");
     const report = el("div", "session-tracker-report");
+    const recent = el("div", "session-tracker-runs");
+    recent.hidden = true;
     box.append(
+      recent,
       field("Fichier de ta montre (facultatif)", input),
       el("p", "field-hint", "Le .zip de Garmin Connect (« Exporter l'original ») ou le .fit. Il est lu sur ton appareil et n'est ni envoyé ni gardé."),
       status,
       report,
     );
-    input.addEventListener("change", async () => {
-      const file = input.files[0];
-      if (!file) return;
+    // Dernière lecture demandée : une plus ancienne, arrivée après, est ignorée.
+    let latest = 0;
+    async function load(getFile) {
+      const mine = (latest += 1);
       report.replaceChildren();
       delete status.dataset.state;
-      status.textContent = "Lecture du fichier…";
+      status.textContent = "Lecture de la course…";
       try {
-        const run = await window.LuxaRunFile.read(file);
-        if (input.files[0] !== file) return;
+        const run = await window.LuxaRunFile.read(await getFile());
+        if (mine !== latest) return;
         const result = item?.target.speed ? window.LuxaRunFile.compare(run, item) : null;
         onRun(run, result);
-        report.append(...runReport(run, result, saved));
+        report.append(runReport(run, result, saved));
         status.textContent = "Course lue : les données facultatives sont remplies. Vérifie-les, réponds à la séance, puis enregistre.";
         status.dataset.state = "success";
         announce(status.textContent);
       } catch (error) {
-        if (input.files[0] !== file) return;
+        if (mine !== latest) return;
         if (!error.readable) console.warn("Fichier de course illisible.", error);
         status.textContent = error.readable ? error.message : "Impossible de lire ce fichier.";
         status.dataset.state = "error";
         announce(status.textContent);
       }
+    }
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (file) load(() => file);
     });
+    // Courses arrivées toutes seules de la montre (propriétaire seulement).
+    const Garmin = window.LuxaGarminRuns;
+    Garmin?.list().then(
+      (runs) => {
+        if (!runs?.length) return;
+        recent.append(el("p", "session-tracker-runs-title", "Tes dernières courses Garmin"));
+        runs.slice(0, 3).forEach((run) => {
+          const button = el("button", "btn btn-outline", Garmin.label(run));
+          button.type = "button";
+          button.addEventListener("click", () => {
+            input.value = "";
+            load(() => Garmin.file(run.id));
+          });
+          recent.append(button);
+        });
+        recent.hidden = false;
+      },
+      (error) => {
+        recent.append(el("p", "field-hint", error.readable ? error.message : "Impossible de lire tes courses Garmin."));
+        recent.hidden = false;
+      },
+    );
     return box;
   }
 
@@ -359,7 +389,7 @@
     return `Allure prévue de ${planned} : tenue ou dépassée sur ${decimal(result.km)} km. L'allure moyenne ne se compare pas, car elle compte l'échauffement et les récupérations.`;
   }
 
-  function runReport(run, result, saved) {
+  function runReport(run, result = null, saved = null) {
     const day = (date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(date);
     const pulse = run.hrAvg ? ` · ${run.hrAvg} bpm en moyenne${run.hrMax ? `, ${run.hrMax} au maximum` : ""}` : "";
     const nodes = [
@@ -369,11 +399,14 @@
     if (saved && Log.isPerformed(saved) && localISO(new Date(saved.date)) !== localISO(run.date))
       nodes.push(el("p", "", `Attention : cette séance est enregistrée au ${day(new Date(saved.date))}. Vérifie que c'est la bonne course.`));
     if (result) nodes.push(el("p", "", comparisonText(run, result)));
+    const pulseReview = window.LuxaHeartRate?.review(run, result?.kind === "steady");
+    if (pulseReview?.text) nodes.push(el("p", "", pulseReview.text));
     if (run.zones) {
       const total = run.zones.reduce((sum, seconds) => sum + seconds, 0);
       const share = run.zones.map((seconds) => Math.round((seconds / total) * 100));
       const hard = (run.zones[3] + run.zones[4]) / total;
-      const advice = result?.kind === "steady" && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
+      // La plage du membre passe avant les zones de la montre.
+      const advice = result?.kind === "steady" && !pulseReview?.range && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
       nodes.push(el("p", "", `Zones cardiaques de ta montre : ${share.map((value, index) => `Z${index + 1} ${value} %`).join(", ")}.${advice}`));
     }
     if (run.paused >= 10) nodes.push(el("p", "", `Pauses non comptées dans la durée : ${clock(run.paused)}.`));
@@ -401,7 +434,7 @@
     }
     const card = el("div", "coach-box");
     card.append(...nodes);
-    return [card];
+    return card;
   }
 
   // Lit ces données : { measures, on }, ou { error, name } (champ à corriger).
@@ -920,9 +953,12 @@
       window.requestAnimationFrame(() => summary.focus());
     }
     const records = saved ? buildRecords(saved) : null;
-    if (launch || records) {
+    // Plage cardio : seulement si le membre a choisi de la suivre.
+    const pulse = saved ? null : window.LuxaHeartRate?.advice(planned);
+    const cardio = pulse ? el("p", "session-tracker-cardio", pulse) : null;
+    if (launch || records || cardio) {
       const block = document.createDocumentFragment();
-      block.append(...[launch, details, records].filter(Boolean));
+      block.append(...[cardio, launch, details, records].filter(Boolean));
       return block;
     }
     return details;
@@ -1048,5 +1084,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine, records: buildRecords });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine, records: buildRecords, runReport });
 })();

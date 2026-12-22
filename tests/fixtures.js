@@ -854,3 +854,44 @@ export async function useRankings(page, { reference = (text) => text } = {}) {
     };
   });
 }
+
+// Page Course, programme validé il y a 3 jours : ouvre « Valider ma séance » de
+// la première séance et renvoie son bloc.
+export async function openRunningSession(page) {
+  const since = inDays(-3);
+  await seedStorage(page, {
+    "luxa-fit-profile-v1": SAMPLE_PROFILE,
+    "luxa-fit-performance-v1": {
+      bench: 100,
+      squat: 140,
+      deadlift: 170,
+      fiveKm: "22:30",
+      tenKm: "46:00",
+      hyrox: "1:15:00",
+    },
+    "luxa-fit-goals-v1": {
+      running: {
+        distance: 10,
+        time: 2700,
+        weeklyKm: 30,
+        longestKm: 10,
+        frequency: 3,
+        start: since,
+        date: inDays(81),
+      },
+    },
+    "luxa-fit-training-log-v1": {
+      sessions: [],
+      starts: { running: since },
+      programs: { running: { since, settings: { rank: "or" } } },
+    },
+  });
+  await page.goto("/course.html");
+  await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+  const tracker = page
+    .locator(".sbd-week-card:not([hidden]) .session-tracker")
+    .first();
+  await tracker.locator("summary").first().click();
+  await expect(tracker.locator("form")).toBeVisible();
+  return tracker;
+}

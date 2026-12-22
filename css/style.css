@@ -6540,12 +6540,35 @@ html:has(.session-mode[open]) {
   font-size: 14px;
 }
 
+.session-tracker-runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.session-tracker-runs[hidden] {
+  display: none;
+}
+
+.session-tracker-runs p {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
+.session-tracker-runs-title {
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .session-tracker-report .coach-box {
   grid-template-columns: minmax(0, 1fr);
   margin: 12px 0 0;
 }
 
-.session-tracker-report .progress-chart-values {
+.session-tracker-report .progress-chart-values,
+[data-history-runs] .progress-chart-values {
   width: 100%;
 }
 
@@ -7032,6 +7055,50 @@ html:has(.session-mode[open]) {
 .program-more-summary:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: -2px;
+}
+
+/* Fréquence cardiaque (js/heart-rate.js) : choix, FC max et plage. */
+.heart-rate,
+.heart-rate-form {
+  display: grid;
+  gap: 14px;
+}
+
+.heart-rate p {
+  margin: 0;
+}
+
+.heart-rate-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.heart-rate-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lime);
+}
+
+.heart-rate-form .btn {
+  justify-self: start;
+}
+
+.heart-rate-state {
+  color: var(--white);
+}
+
+.session-tracker-cardio {
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--lime);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 @media (max-width: 480px) {
