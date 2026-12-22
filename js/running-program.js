@@ -215,10 +215,14 @@
   // révision fondée sur les études (README « Sources ») garde son plan.
   // Calcul 3 (README « Version 3 des plans ») : pas de séance rapide avec un
   // problème cardiaque déclaré dans le profil.
-  const ENGINE = "running-3";
+  // Calcul 4 (README « Semaine de récupération ») : semaine allégée à 60 % des
+  // kilomètres de la semaine de charge précédente, sortie longue comprise.
+  const ENGINE = "running-4";
+  const REVISED_ENGINES = ["running-3", ENGINE];
   const planEngine = () => Log.configOf("running", activePlan.active).engine;
-  const modern = () => ["running-2", ENGINE].includes(planEngine());
-  const calm = () => planEngine() === ENGINE && Boolean(getProfileFlags().cardio);
+  const modern = () => ["running-2", ...REVISED_ENGINES].includes(planEngine());
+  const calm = () => REVISED_ENGINES.includes(planEngine()) && Boolean(getProfileFlags().cardio);
+  const recoveryVolume = () => (planEngine() === ENGINE ? window.LuxaProgramCoach.RECOVERY_VOLUME : null);
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
@@ -254,7 +258,7 @@
           testSessionKm + minimumOtherRunsKm,
         );
       } else if (isDeload) {
-        totalKm = heldVolume * 0.8;
+        totalKm = heldVolume * (recoveryVolume() ?? 0.8);
       } else {
         const maxKm = Math.max(startKm * volumeLevel(index).growth, VOLUME_FLOOR[distance]);
         peakVolume = Math.min(peakVolume * growth, maxKm);
@@ -652,12 +656,12 @@
           Math.max(context.longestRunKm, Math.min(longCap, context.longestRunKm + buildWeeks * step)),
         );
         const targetLongRun = week.isDeload
-          ? progressiveLongRun * (week.isTaper ? 0.6 : 0.85)
+          ? progressiveLongRun * (week.isTaper ? 0.6 : (recoveryVolume() ?? 0.85))
           : week.isLight
             ? progressiveLongRun * window.LuxaProgramCoach.LIGHT_VOLUME
             : progressiveLongRun;
         const maximumLongRun = Math.min(
-          week.totalKm - 2 * (roles.length - 1),
+          week.totalKm - (recoveryVolume() && week.isDeload && !week.isTaper ? 1.5 : 2) * (roles.length - 1),
           isLong(context.distance) ? week.totalKm * 0.55 : Infinity,
         );
         const longRunKm = roundDistance(
@@ -1014,7 +1018,7 @@
           "sbd-week-meta",
           `${settings.frequency} séances · ${formatKm(
             actualWeekKm,
-          )} au total${week.isLight ? " · semaine allégée à ta demande" : week.isDeload ? " · volume réduit" : ""}${week.isFinal ? (isLong(settings.distance) ? " · course incluse" : " · test inclus") : ""}`,
+          )} au total${week.isLight ? " · semaine allégée à ta demande" : week.isDeload ? (recoveryVolume() && !week.isTaper && !week.isFinal ? " · environ 40 % de moins que la semaine précédente" : " · volume réduit") : ""}${week.isFinal ? (isLong(settings.distance) ? " · course incluse" : " · test inclus") : ""}`,
         ),
       );
 

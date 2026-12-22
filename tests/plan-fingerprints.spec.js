@@ -143,9 +143,9 @@ for (const [name, url, button, selector, expected] of [
   test(`${name} : plan inchangé`, async ({ page }) => {
     await page.goto(url);
     await page.getByRole("button", { name: button }).click();
-    // Musculation : l'empreinte est celle du calcul d'origine (version 2 du calcul
-    // depuis le 2026-12-22), lue comme un programme validé avant.
-    if (name === "Musculation") await asOldProgram(page);
+    // L'empreinte est celle du calcul d'origine (nouveaux calculs depuis le
+    // 2026-12-22), lue comme un programme validé avant.
+    await asOldProgram(page);
     // Ces deux programmes durent quatre semaines.
     expect(await planFingerprint(page, selector, 4)).toBe(expected);
   });

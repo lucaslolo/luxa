@@ -165,8 +165,11 @@
   // README « Sources ») : l'affûtage baisse le volume, pas l'intensité.
   // Calcul 3 (README « Version 3 des plans ») : les huit stations tournent, plus
   // de stations les deux derniers jours, profils prudents mieux protégés.
-  const ENGINE = "hyrox-3";
-  const DATED_ENGINES = ["hyrox-2", ENGINE];
+  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée fait 40 %
+  // de volume en moins que la semaine de charge précédente.
+  const ENGINE = "hyrox-4";
+  const REVISED_ENGINES = ["hyrox-3", ENGINE];
+  const DATED_ENGINES = ["hyrox-2", ...REVISED_ENGINES];
   const WEEKS_2 = [
     ...WEEKS.slice(0, 7),
     { ...WEEKS[7], race: true, squat: [2, 3, 80], bench: 70 },
@@ -561,7 +564,8 @@
     // révision, ou sans date de course, garde son plan.
     const { engine: planEngine } = Log.configOf("hyrox", active);
     const modern = Boolean(schedule) && DATED_ENGINES.includes(planEngine);
-    const revised = planEngine === ENGINE;
+    const revised = REVISED_ENGINES.includes(planEngine);
+    const { recover } = window.LuxaProgramCoach;
     // Problème cardiaque (calcul 3) : tout se court en aisance respiratoire, et
     // les stations se font 25 % moins vite que le temps visé.
     const calm = revised && athlete.cardio;
@@ -721,6 +725,10 @@
       // Allégées à la demande du membre (jamais la simulation ni l'affûtage).
       return { ...week, light: !week.deload && !week.taper && template !== 6 && Log.isLight(active, cycle.plan, index) };
     });
+    // Calcul 4 : semaine de charge qui précède une semaine allégée, dont elle
+    // garde 60 % du volume ; null pour les autres semaines et les anciens plans.
+    const loadBefore = (weekIndex) => (planEngine === ENGINE && weeks[weekIndex].template === 3 ? { ...weeks[weekIndex - 1], light: false } : null);
+    const setsText = (weekIndex, sets) => (loadBefore(weekIndex) ? recover(sets) : sets);
     const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
     const speed = Log ? Log.speedAdjustment("hyrox", undefined, [...Goals.runBaseKeys([5, 10], savedRecords()), "hyrox"]) : { factor: 1, samples: 0 };
     const liftAdjust = Object.fromEntries(Object.keys(LIFTS).map((key) => [key, Log ? Log.strengthAdjustment("hyrox", key) : { factor: 1, samples: 0 }]));
@@ -829,7 +837,8 @@
     function stationRows(key, sets, deload, weekIndex) {
       const st = STATIONS[key];
       const timeFactor = stationFactor(key, weekIndex);
-      const n = deload ? Math.max(1, Math.ceil(sets / 2)) : sets;
+      const recovery = Boolean(loadBefore(weekIndex));
+      const n = deload && !recovery ? Math.max(1, Math.ceil(sets / 2)) : sets;
       const drillOf = (count, rest) => Stations.drill(easeOf(key, weekIndex), { sets: count, rest, quarter: st.quarter, half: st.half });
       const { sets: count, distance, mark, time } = drillOf(n, "");
       const splitSeconds = time(plan[key]) * timeFactor * calmFactor;
@@ -854,11 +863,11 @@
           break;
         case "wallBalls":
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}`, rest: "45 s", track });
-          if (benchLimiter) rows.push({ name: "Pompes", dose: "3 × 10", intensity: "Strictes", rest: "60 s" });
+          if (benchLimiter) rows.push({ name: "Pompes", dose: `${setsText(weekIndex, 3)} × 10`, intensity: "Strictes", rest: "60 s" });
           break;
         case "burpees":
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split}, amplitude validée`, rest: "60 s", track });
-          if (benchLimiter) rows.push({ name: "Pompes lestées ou strictes", dose: "3 × 8", intensity: "RPE 8", rest: "60 s" });
+          if (benchLimiter) rows.push({ name: "Pompes lestées ou strictes", dose: `${setsText(weekIndex, 3)} × 8`, intensity: "RPE 8", rest: "60 s" });
           break;
         default:
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split} (${clock((plan[key] * calmFactor) / 2)}/500 m)`, rest: "1 min", track });
@@ -878,35 +887,44 @@
     // ciblé prend deux autres stations chaque semaine.
     const rotation = STATION_KEYS.filter((key) => !stationGaps.some((gap) => gap.key === key));
     const fromRotation = (start, count) => Array.from({ length: Math.min(count, rotation.length) }, (_, index) => rotation[(start + index) % rotation.length]);
-    const roundsBefore = (weekIndex) => weeks.slice(0, weekIndex).reduce((sum, week, index) => sum + levelFor(index).hybridRounds[week.template], 0);
+    const plannedRounds = (weekIndex, week) => {
+      const before = loadBefore(weekIndex);
+      const rounds = levelFor(weekIndex).hybridRounds;
+      return before ? recover(rounds[before.template]) : rounds[week.template];
+    };
+    const roundsBefore = (weekIndex) => weeks.slice(0, weekIndex).reduce((sum, week, index) => sum + plannedRounds(index, week), 0);
 
     function gapRows(weekIndex, week) {
-      const sets = lighten(week, levelFor(weekIndex).gapSets[week.template]);
+      const before = loadBefore(weekIndex);
+      const gapSets = levelFor(weekIndex).gapSets;
+      const sets = before ? recover(gapSets[before.template]) : lighten(week, gapSets[week.template]);
       const keys = stationGaps.length ? stationGaps.map((g) => g.key) : revised ? fromRotation(4 + 2 * weekIndex, 2) : priorityOrder.slice(0, 2);
       const rows = keys.flatMap((key) => stationRows(key, sets, week.deload, weekIndex));
-      if (roxGap && roxGap.percent >= 10) rows.push({ name: "Transitions", dose: "6 × (sortie de station → 100 m → entrée)", intensity: "Rythme de course", rest: "60 s", track: { key: "hyrox-transitions", label: "Transitions · 6 répétitions", kind: "check", target: {} } });
-      if (current.penalty > 0) rows.push({ name: "Normes", dose: "2 × 10 burpees broad jumps + 2 × 15 wall balls", intensity: "Filmés pour vérifier l'amplitude", rest: "90 s", track: { key: "hyrox-normes", label: "Normes · burpees et wall balls validés", kind: "check", target: {} } });
+      if (roxGap && roxGap.percent >= 10) rows.push({ name: "Transitions", dose: `${setsText(weekIndex, 6)} × (sortie de station → 100 m → entrée)`, intensity: "Rythme de course", rest: "60 s", track: { key: "hyrox-transitions", label: `Transitions · ${setsText(weekIndex, 6)} répétitions`, kind: "check", target: {} } });
+      if (current.penalty > 0) rows.push({ name: "Normes", dose: `${setsText(weekIndex, 2)} × 10 burpees broad jumps + ${setsText(weekIndex, 2)} × 15 wall balls`, intensity: "Filmés pour vérifier l'amplitude", rest: "90 s", track: { key: "hyrox-normes", label: "Normes · burpees et wall balls validés", kind: "check", target: {} } });
       return rows;
     }
 
     function strengthSession(weekIndex, week) {
       const [sets, reps, pct] = week.squat;
       const level = levelFor(weekIndex);
-      const squatSets = lighten(week, squatLimiter && !week.deload && !week.taper ? sets + 1 : sets);
+      const before = loadBefore(weekIndex);
+      const squatSets = before ? recover(before.squat[0] + (squatLimiter ? 1 : 0)) : lighten(week, squatLimiter && !week.deload && !week.taper ? sets + 1 : sets);
+      const sideSets = setsText(weekIndex, 3);
       const squatPct = squatLimiter && !week.deload ? pct + 2.5 : pct;
-      const benchSets = week.taper || week.race ? 2 : lighten(week, benchLimiter && !week.deload ? 4 : 3);
+      const benchSets = before ? recover(benchLimiter ? 4 : 3) : week.taper || week.race ? 2 : lighten(week, benchLimiter && !week.deload ? 4 : 3);
       const benchReps = benchLimiter ? 6 : 5;
       const rows = [
         liftRow("squat", "Squat", squatSets, reps, performance.squatMax, squatPct, weekIndex),
         liftRow("bench", "Développé couché", benchSets, benchReps, performance.benchMax, week.bench + (benchLimiter ? 0 : 2.5), weekIndex),
-        liftRow("deadlift", "Soulevé de terre", week.taper || week.race ? 2 : lighten(week, 3), 5, performance.deadliftMax, week.bench + (modern && !week.deload ? 5 : 0), weekIndex),
+        liftRow("deadlift", "Soulevé de terre", before ? sideSets : week.taper || week.race ? 2 : lighten(week, 3), 5, performance.deadliftMax, week.bench + (modern && !week.deload ? 5 : 0), weekIndex),
       ];
       // Affûtage : seulement les mouvements principaux.
       if (week.taper || week.race) return { name: "Force", focus: "Squat · développé couché", intro: "Échauffement 10 min. Peu de séries, charges presque inchangées : tu gardes la force sans la fatigue.", rows };
-      if (squatLimiter) rows.push({ name: "Fentes bulgares", dose: "3 × 8 / jambe", intensity: "RPE 7", rest: "90 s", track: { key: "bulgarian", label: "Fentes bulgares · 3 × 8", kind: "strength", target: { sets: 3, reps: 8 } } });
-      else rows.push({ name: "Step-ups lestés", dose: "3 × 10 / jambe", intensity: "Rythme rapide", rest: "60 s", track: { key: "step-ups", label: "Step-ups lestés · 3 × 10", kind: "strength", target: { sets: 3, reps: 10 } } });
-      if (benchLimiter) rows.push({ name: "Pompes", dose: "3 × max − 2", intensity: "Strictes", rest: "60 s" });
-      rows.push({ name: "Gainage", dose: "3 séries", intensity: "30 à 45 s", rest: "45 s" });
+      if (squatLimiter) rows.push({ name: "Fentes bulgares", dose: `${sideSets} × 8 / jambe`, intensity: "RPE 7", rest: "90 s", track: { key: "bulgarian", label: `Fentes bulgares · ${sideSets} × 8`, kind: "strength", target: { sets: sideSets, reps: 8 } } });
+      else rows.push({ name: "Step-ups lestés", dose: `${sideSets} × 10 / jambe`, intensity: "Rythme rapide", rest: "60 s", track: { key: "step-ups", label: `Step-ups lestés · ${sideSets} × 10`, kind: "strength", target: { sets: sideSets, reps: 10 } } });
+      if (benchLimiter) rows.push({ name: "Pompes", dose: `${sideSets} × max − 2`, intensity: "Strictes", rest: "60 s" });
+      rows.push({ name: "Gainage", dose: `${sideSets} séries`, intensity: "30 à 45 s", rest: "45 s" });
       if (level.count < 5) rows.push(...gapRows(weekIndex, week));
       return {
         name: "Force",
@@ -930,12 +948,16 @@
 
     function runSession(weekIndex, week) {
       const level = levelFor(weekIndex);
-      if (calm) return easyRun(roundTo5(lighten(week, week.deload || week.taper ? 20 : 30)), weekIndex);
+      const before = loadBefore(weekIndex);
+      if (calm) return easyRun(before ? recover(30) : roundTo5(lighten(week, week.deload || week.taper ? 20 : 30)), weekIndex);
       // En douceur : jamais plus vite que l'allure 10 km, sans répétition ajoutée.
       const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
-      let reps = level.intervalReps[week.template] + (runningLimiter && !week.deload && !week.taper && !easy ? 1 : 0);
-      if (week.pace === "fiveKm") reps = Math.min(reps, level.sessions + 2);
-      reps = lighten(week, reps, 2);
+      const repsOf = (load) => {
+        const reps = level.intervalReps[load.template] + (runningLimiter && !load.deload && !load.taper && !easy ? 1 : 0);
+        return load.pace === "fiveKm" ? Math.min(reps, level.sessions + 2) : reps;
+      };
+      // Semaine allégée du calcul 4 : 60 % des mètres rapides, en fractions plus courtes.
+      const reps = before ? recover((repsOf(before) * before.interval) / week.interval) : lighten(week, repsOf(week), 2);
       const rest = week.interval >= 1000 ? "2 min" : week.interval >= 800 ? "90 s" : "200 m trottinés";
       return {
         name: "Course",
@@ -962,7 +984,7 @@
           ],
         };
       }
-      let rounds = lighten(week, level.hybridRounds[week.template]);
+      let rounds = lighten(week, plannedRounds(weekIndex, week));
       // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
       if (week.race) rounds = Math.min(rounds, 2);
       if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
@@ -983,7 +1005,9 @@
     }
 
     function longRun(weekIndex, week) {
-      const minutes = lighten(week, levelFor(weekIndex).longRun[week.template] + (runningLimiter && !week.deload && !week.taper && !easy ? 10 : 0));
+      const minutesOf = (load) => levelFor(weekIndex).longRun[load.template] + (runningLimiter && !load.deload && !load.taper && !easy ? 10 : 0);
+      const before = loadBefore(weekIndex);
+      const minutes = before ? recover(minutesOf(before)) : lighten(week, minutesOf(week));
       return {
         name: "Endurance",
         focus: "Facile",
@@ -999,11 +1023,15 @@
     }
 
     function racePaceSession(weekIndex, week) {
+      const paceReps = (load) => 3 + Math.floor(load.template / 3);
+      const before = loadBefore(weekIndex);
       if (week.deload) {
-        return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: "30 min", intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", "Footing · 30 min", "easy", weekIndex, "Vitesse moyenne") }] };
+        // Calcul 4 : environ 11 min par répétition de 2 km, ou un footing de 35 min.
+        const minutes = before ? recover(calm ? 35 : paceReps(before) * 11) : 30;
+        return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") }] };
       }
       if (calm) return easyRun(week.taper ? 20 : roundTo5(lighten(week, 35)), weekIndex);
-      const n = week.taper ? 2 : lighten(week, 3 + Math.floor(week.template / 3), 2);
+      const n = week.taper ? 2 : lighten(week, paceReps(week), 2);
       return {
         name: "Course",
         focus: "Allure HYROX",
@@ -1078,7 +1106,7 @@
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : loadBefore(index) ? "volume réduit d'environ 40 % par rapport à la semaine précédente, garde de la fraîcheur" : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";

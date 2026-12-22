@@ -11,11 +11,11 @@ import {
 test.use({ supabaseMode: "member" });
 
 const PAGES = {
-  hybrid: ["/hyrox.html?formule=2", "hybrid-3"],
-  hyrox: ["/hyrox.html", "hyrox-3"],
-  running: ["/course.html", "running-3"],
-  sbd: ["/force.html", "sbd-2"],
-  physique: ["/physique.html", "physique-2"],
+  hybrid: ["/hyrox.html?formule=2", "hybrid-4"],
+  hyrox: ["/hyrox.html", "hyrox-4"],
+  running: ["/course.html", "running-4"],
+  sbd: ["/force.html", "sbd-3"],
+  physique: ["/physique.html", "physique-3"],
 };
 const GOALS = {
   hybrid: { hyroxTime: 4400, distance: 10, runTime: 2760 },
@@ -235,4 +235,69 @@ test("Musculation : leg extension gardé et semaine allégée vraiment plus lég
   const names = rowsOf(weeks[0]).map(([name]) => name);
   expect(names.some((name) => name.startsWith("Leg extension"))).toBe(true);
   expect(setsOf(weeks[3])).toBeLessThan(setsOf(weeks[2]) * 0.8);
+});
+
+// Volume d'une semaine allégée comparé à la semaine de charge précédente.
+const kilometres = (week) =>
+  rowsOf(week).reduce(
+    (sum, [, dose]) =>
+      sum + Number(/([\d,]+) km/.exec(dose)?.[1].replace(",", ".") ?? 0),
+    0,
+  );
+const minutes = (week) =>
+  rowsOf(week)
+    .filter(([name]) => /^(Footing|Sortie longue)/.test(name))
+    .reduce(
+      (sum, [, dose]) => sum + Number(/^(\d+) min/.exec(dose)?.[1] ?? 0),
+      0,
+    );
+const RECOVERY = {
+  running: [{ sessions: 4, rank: "or" }, kilometres, /allégée/],
+  hyrox: [{ sessions: 5, rank: "or", target: "auto" }, setsOf, /allégée/],
+  hybrid: [{ sessions: 6, rank: "or", perDay: 2 }, setsOf, /allégée/],
+  sbd: [{ level: "expert", sessions: 4, rank: "or" }, setsOf, /Décharge/],
+  physique: [
+    {
+      goal: "muscle",
+      experience: "intermediaire",
+      duration: 60,
+      days: 4,
+      sessions: 4,
+      equipment: "salle",
+      priority: "aucun",
+      rank: "or",
+    },
+    setsOf,
+    /allégée/,
+  ],
+};
+for (const [program, [settings, volumeOf, phase]] of Object.entries(RECOVERY)) {
+  test(`Semaine de récupération (${program}) : environ 40 % de volume en moins`, async ({
+    page,
+  }) => {
+    await open(page, program, settings);
+    const weeks = await plan(page);
+    const index = weeks.findIndex((week) => phase.test(week.phase));
+    expect(index).toBeGreaterThan(0);
+    const kept = volumeOf(weeks[index]) / volumeOf(weeks[index - 1]);
+    expect(kept).toBeGreaterThan(0.48);
+    expect(kept).toBeLessThan(0.68);
+  });
+}
+
+test("Semaine de récupération : les footings HYROX baissent aussi", async ({
+  page,
+}) => {
+  await open(page, "hyrox", { sessions: 4, rank: "or", target: "auto" });
+  const weeks = await plan(page);
+  expect(minutes(weeks[3]) / minutes(weeks[2])).toBeCloseTo(0.6, 1);
+});
+
+test("Semaine de récupération : un programme validé avant ne change pas", async ({
+  page,
+}) => {
+  const settings = { sessions: 4, rank: "or" };
+  await open(page, "running", settings, { engine: "running-3" });
+  const weeks = await plan(page);
+  expect(kilometres(weeks[3]) / kilometres(weeks[2])).toBeCloseTo(0.8, 1);
 });
