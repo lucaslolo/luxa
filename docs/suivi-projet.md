@@ -21,6 +21,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (versi
 | 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX | #31 | 21/12/2026 |
 | 7       | « Se déconnecter » dans l'en-tête                                           | #32 | 21/12/2026 |
 | 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | à venir    |
+| 9       | Date de naissance, questionnaire d'inscription                              | —   | à venir    |
 
 ### PR ouvertes
 
@@ -69,6 +70,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Décisions qui attendent le propriétaire
 
+- **Date de naissance (version 9)** : exécuter `supabase/migrations/20261222000000_birth_date.sql` avant la mise en ligne, après la PR #33.
 - **Mise en ligne de la PR #25** (version du site suivante : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Mentions légales et confidentialité (PR #28)** : nom ou raison sociale, adresse, e-mail de contact, responsable de la publication, région du serveur Supabase, date ; relecture par une personne compétente ; script SQL de suppression du compte à exécuter. À décider aussi : âge minimum à l'inscription, et faut-il redemander leur accord aux membres déjà inscrits (données de santé) ?
 - **Musculation V2 (PR #29)** : ajouter un second exercice de mollets ? Que faire du plafond de séries dépassé en Powerbuilding, rang Champion ou Chad, 5 ou 6 séances ?
@@ -85,6 +87,14 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### Q-1 — Questionnaire d'inscription et date de naissance
+
+- **Demande** : remplacer l'âge par la date de naissance ; après la création du compte, un questionnaire qui remplit le profil, les temps et les charges, puis demande le programme d'entraînement et de nutrition.
+- **Fait** : l'âge est calculé chaque jour depuis la date de naissance ; un ancien profil garde son âge jusqu'à ce que le membre donne sa date. Questionnaire en 8 étapes avec les formulaires du Dashboard ; seuls le profil et l'alimentation sont demandés, le reste est facultatif. Le programme Nutrition est créé à la fin ; le programme d'entraînement se termine sur sa page (rythme, repos, objectif, date).
+- **Données** : migration `20261222000000_birth_date.sql` (une colonne ajoutée, rien de modifié), **pas exécutée**. Sans elle, le site fonctionne et la date reste sur l'appareil.
+- **Branche** : posée sur la PR #33. Limite d'âge inchangée (14 à 99 ans) ; l'âge minimum reste à décider (PR #28).
+- **Version du site** : 9.
 
 ### S-2 — Comptes : appareil partagé, historique et conflit de profil
 

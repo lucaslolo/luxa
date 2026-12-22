@@ -152,7 +152,8 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
 // ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
 // cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
 const subnav = document.querySelector(".dashboard-subnav");
-if (subnav) {
+// Le questionnaire d'inscription (js/questionnaire.js) choisit lui-même ce qu'il affiche.
+if (subnav && !document.documentElement.classList.contains("is-questionnaire")) {
   const tabs = [...subnav.querySelectorAll('a[href^="#"]')];
   const updateEnd = () =>
     subnav.classList.toggle(

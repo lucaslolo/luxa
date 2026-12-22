@@ -17,7 +17,7 @@ test.describe("Dashboard : profil d'entraînement", () => {
   test("enregistre un profil valide dans le navigateur", async ({ page }) => {
     const form = page.locator("[data-profile-form]");
     await form.getByLabel("Sexe").selectOption("femme");
-    await form.getByLabel("Âge").fill("42");
+    await form.getByLabel("Date de naissance").fill("1984-01-01");
     await form.getByRole("spinbutton", { name: /^Poids/ }).fill("63.5");
     await form.getByLabel("Taille").fill("168");
     await form.getByLabel("Objectif principal").selectOption("force");
@@ -34,7 +34,8 @@ test.describe("Dashboard : profil d'entraînement", () => {
     );
     expect(await readStorage(page, PROFILE_KEY)).toEqual({
       sex: "femme",
-      age: 42,
+      birthDate: "1984-01-01",
+      age: new Date().getFullYear() - 1984,
       weight: 63.5,
       height: 168,
       goal: "force",
@@ -49,13 +50,13 @@ test.describe("Dashboard : profil d'entraînement", () => {
     // Le profil est relu après rechargement.
     await page.reload();
     await expect(
-      page.locator("[data-profile-form]").getByLabel("Âge"),
-    ).toHaveValue("42");
+      page.locator("[data-profile-form]").getByLabel("Date de naissance"),
+    ).toHaveValue("1984-01-01");
   });
 
   test("refuse un âge hors limites et n'enregistre rien", async ({ page }) => {
     const form = page.locator("[data-profile-form]");
-    await form.getByLabel("Âge").fill("9");
+    await form.getByLabel("Date de naissance").fill("2020-01-01");
     await form.getByRole("button", { name: /Enregistrer mon profil/ }).click();
 
     await expect(form.locator("[data-profile-status]")).toHaveText(

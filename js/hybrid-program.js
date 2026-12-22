@@ -1399,7 +1399,7 @@
       { label: "Tes chronos 5 km et 10 km", done: () => hasRunTimes(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
       { label: "Tes 1RM squat, développé couché et soulevé de terre", done: () => hasLifts(savedRecords()), href: "dashboard.html#sbd", action: "Enregistrer mes 1RM" },
       { label: "Ton chrono HYROX", done: () => hasHyrox(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mon chrono HYROX" },
-      { label: "Ton profil (âge, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+      { label: "Ton profil (date de naissance, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
     lastStep: "Choisis ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),

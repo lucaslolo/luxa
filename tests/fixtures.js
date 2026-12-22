@@ -425,6 +425,7 @@ export const PAGES = [
   { path: "/hyrox.html", title: /Préparation HYROX/ },
   { path: "/hyrox.html?formule=2", title: /Préparation HYROX/ },
   { path: "/dashboard.html", title: /Dashboard performances/ },
+  { path: "/dashboard.html?questionnaire", title: /Dashboard performances/ },
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
   { path: "/mentalite.html", title: /Mentalité/ },
