@@ -69,7 +69,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 - `css/style.css` : la seule feuille de style (sombre et lime ; course en bleu, salle en lime).
 - `assets/luxa-logo.png` : seule source du logo ; `luxa-logo-chrome.webp`, `luxa-logo-chrome-sm.webp`, `og-image.jpg` et les icônes en sont tirés.
 - `assets/rangs-force.webp`, `rangs-course.webp`, `rangs-hyrox.webp`, `rangs-musculation.webp` : badges de rang (les badges SBD servent à Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-force.webp`, `-course`, `-hyrox`, `-musculation` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
-- `assets/badge-<force|course|hyrox>-<rang>.webp` : les mêmes badges en 560 × 560 px, un fichier par rang, chargés seulement par l'animation de passage de rang (`js/rank-show.js`).
+- `assets/badge-<musculation|force|course|hyrox>-<rang>.webp` : les mêmes badges en 560 × 560 px, un fichier par rang, chargés seulement par l'animation de passage de rang (`js/rank-show.js`).
 - `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
 - `supabase/migrations/` : schéma de la base.
 - `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
