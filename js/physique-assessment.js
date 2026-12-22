@@ -272,6 +272,7 @@
       dateInput.focus();
       return;
     }
+    const before = currentRank();
     try {
       const saved = Log.addAssessment({ on: dateInput.value, overall: score.overall, muscles });
       if (!saved) throw new Error("Évaluation refusée.");
@@ -279,8 +280,21 @@
     } catch (error) {
       console.warn("Évaluation non enregistrée.", error);
       setStatus("Impossible d'enregistrer tes notes dans ce navigateur.", "error");
+      return;
     }
+    celebrate(before, currentRank());
   });
+
+  // Passage de rang en plein écran (js/rank-show.js) : seulement quand des notes
+  // qui viennent d'être enregistrées font monter le rang.
+  function currentRank() {
+    const { provisional, rank } = Engine.generalRank(Log.assessments());
+    return provisional ? null : rank;
+  }
+  function celebrate(from, to) {
+    const index = (key) => Engine.ASSESSMENT_RANKS.findIndex((rank) => rank.key === key);
+    if (index(to) > index(from)) window.LuxaRankShow?.play({ system: "physique", label: "Musculation", from, to });
+  }
 
   render({ refill: true });
   window.addEventListener("luxafit:trainingchange", () => render());

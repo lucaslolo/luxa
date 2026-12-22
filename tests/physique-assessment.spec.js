@@ -23,6 +23,13 @@ async function rate(page, notes) {
 }
 const save = (page) =>
   section(page).getByRole("button", { name: "Enregistrer mes notes" }).click();
+/** Passage de rang en plein écran, affiché après l'enregistrement. */
+async function closeShow(page, rank, text) {
+  const show = page.getByRole("dialog", { name: `Musculation : rang ${rank}` });
+  await expect(show).toContainText(text);
+  await show.getByRole("button", { name: "Continuer" }).click();
+  await expect(show).toHaveCount(0);
+}
 const stored = (page) =>
   page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key))?.assessments ?? [],
@@ -72,6 +79,7 @@ test("colore le bonhomme, donne le rang et les badges, et garde les notes", asyn
   await expect(status(page)).toHaveText(
     "Notes enregistrées : 5,5 / 10, rang Or.",
   );
+  await closeShow(page, "Or", "Premier badge · Musculation");
   await expect(summary(page).locator(".rank-logo")).toHaveText("Or");
   const [entry] = await stored(page);
   expect(entry.overall).toBe(5.5);
@@ -120,6 +128,7 @@ test("des notes incomplètes sont gardées sans changer le rang", async ({
   await rate(page, COMPLETE);
   await save(page);
   await expect(status(page)).toContainText("rang Or");
+  await closeShow(page, "Or", "Premier badge · Musculation");
   await rate(page, { Dos: "", Fessiers: "", Pectoraux: "10" });
   await expect(preview(page)).toContainText(
     "Pour obtenir ton rang, note aussi : Dos, Fessiers.",
@@ -129,6 +138,37 @@ test("des notes incomplètes sont gardées sans changer le rang", async ({
   await expect(summary(page).locator(".rank-logo")).toHaveText("Or");
   await expect(summary(page)).toContainText("(il manque Dos, Fessiers)");
   expect(await stored(page)).toHaveLength(2);
+});
+
+test("l'animation suit chaque montée de rang, et elle seule", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/dashboard.html#musculation");
+  const show = page.getByRole("dialog");
+  // Notes incomplètes : pas de rang.
+  await rate(page, { Pectoraux: "9" });
+  await save(page);
+  await expect(status(page)).toContainText("ton rang ne change pas");
+  await expect(show).toHaveCount(0);
+  await rate(page, COMPLETE);
+  await save(page);
+  await closeShow(page, "Or", "Premier badge · Musculation");
+  // Au chargement, rien ; un meilleur rang relance l'animation.
+  await page.reload();
+  await expect(summary(page).locator(".rank-logo")).toHaveText("Or");
+  await expect(show).toHaveCount(0);
+  await rate(page, { "Ischio-jambiers": "8", Épaules: "8" });
+  await save(page);
+  await closeShow(page, "Elite", "Or → Elite");
+  // Même rang, puis rang plus bas : rien.
+  await save(page);
+  await expect.poll(async () => (await stored(page)).length).toBe(4);
+  await expect(show).toHaveCount(0);
+  await rate(page, { "Ischio-jambiers": "1", Épaules: "1" });
+  await save(page);
+  await expect(status(page)).toContainText("rang Or");
+  await expect(show).toHaveCount(0);
 });
 
 test("un clic sur un muscle mène à sa liste", async ({ page }) => {
