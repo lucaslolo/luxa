@@ -41,7 +41,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 9;
+  const APP_VERSION = 10;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -176,6 +176,20 @@
     } catch {
       /* stockage inaccessible : rien à effacer */
     }
+    window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
+  }
+
+  // Efface de l'appareil certains types seulement, avec leurs repères.
+  function wipeKinds(kinds) {
+    if (!kinds.length) return;
+    kinds.forEach((kind) => localStorage.removeItem(KEYS[kind]));
+    if (kinds.includes("log")) {
+      localStorage.removeItem(KEYS.safe);
+      sessionStorage.removeItem(SESSION_DRAFT);
+    }
+    updateMeta((meta) =>
+      kinds.forEach((kind) => [meta, meta.dirty, meta.synced, meta.base].forEach((part) => delete part[kind])),
+    );
     window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
   }
 
@@ -1045,20 +1059,17 @@
           .limit(limit),
       );
     },
-    // Efface les données d'entraînement en ligne ; le compte reste actif.
+    // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
+    // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas
+    // confirmé effacé. Le reste quitte aussi l'appareil, comme demandé : gardé
+    // ici, il serait signalé à tort comme effacé depuis un autre appareil.
     async deleteRemoteData() {
       const id = state.user.id;
       pending.forEach((timer) => clearTimeout(timer));
       pending.clear();
       await queue;
-      await Promise.all([
-        check(client.from("performances").delete().eq("user_id", id)),
-        check(client.from("performance_history").delete().eq("user_id", id)),
-        check(client.from("hyrox_race_data").delete().eq("user_id", id)),
-        ...Object.entries(EXTRA_TABLES).map(([kind, table]) =>
-          guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id))),
-        ),
-        writeProfile(
+      const tasks = {
+        profile: writeProfile(
           {
             sex: null, birth_date: null, age: null, weight_kg: null, height_cm: null, goal: null,
             experience: null, days_per_week: null, session_minutes: null,
@@ -1066,7 +1077,27 @@
           },
           (row) => check(client.from("profiles").update(row).eq("id", id)),
         ),
-      ]);
+        performance: check(client.from("performances").delete().eq("user_id", id)),
+        history: check(client.from("performance_history").delete().eq("user_id", id)),
+        hyrox: check(client.from("hyrox_race_data").delete().eq("user_id", id)),
+      };
+      Object.entries(EXTRA_TABLES).forEach(([kind, table]) => {
+        tasks[kind] = guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id)));
+      });
+      const names = Object.keys(tasks);
+      const results = await Promise.allSettled(Object.values(tasks));
+      const failed = names.filter((name, index) => results[index].status === "rejected");
+      if (failed.length) {
+        const { reason } = results.find((result) => result.status === "rejected");
+        const erased = KINDS.filter((kind) => !failed.includes(kind) && !unavailableExtras.has(kind));
+        wipeKinds(erased);
+        state.unsynced = unsyncedKinds().map((kind) => KIND_LABELS[kind]);
+        emit();
+        throw Object.assign(new Error(reason?.message || ""), {
+          kept: failed.map((name) => KIND_LABELS[name] || "historique des performances"),
+          partial: failed.length < names.length,
+        });
+      }
       // Rien ne doit repartir de cet appareil vers le compte vidé.
       wipeLocal();
       claimDevice(id);

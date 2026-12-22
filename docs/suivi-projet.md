@@ -22,6 +22,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion des PR #33 à #39 (
 | 7       | « Se déconnecter » dans l'en-tête                                           | #32 | 21/12/2026 |
 | 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | 22/12/2026 |
 | 9       | Date de naissance, questionnaire d'inscription                              | #35 | 22/12/2026 |
+| 10      | Effacement des données interrompu : ce qui reste est dit, second essai      | #41 | à venir    |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38).
 
@@ -65,6 +66,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | En ligne (PR #31)                                         |
 | D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | Fusionné (PR #32)                                         |
 | S-2  | Comptes : appareil partagé, historique complet, conflit de profil                  | En ligne (PR #33)                                         |
+| S-3  | Comptes : effacement interrompu, ce qui reste est dit et un second essai termine   | PR #41, version 10                                        |
 | K-0  | Classements : règles et seuils                                                     | Branche `docs/k-0-classements`, sans PR                   |
 | K-1  | Classements : calibration SBD reproductible                                        | Branche `refonte/k-1-calibration`, sans PR                |
 | K-2  | Classements : architecture et plan de développement                                | Branche `refonte/k-2-conception`, sans PR                 |

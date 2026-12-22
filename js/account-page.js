@@ -348,6 +348,17 @@
   });
 
   document.querySelector("[data-sync-now]").addEventListener("click", () => account.syncNow());
+  // Effacement interrompu : dire ce qui est fait et ce qui reste, puis la cause.
+  function explainErasure(error, erased) {
+    const cause = explain(error);
+    if (erased) return `Tes données ont été effacées, en ligne et sur cet appareil, mais la déconnexion a échoué. ${cause}`;
+    if (!error.kept) return cause;
+    const kept = error.partial
+      ? `Effacement incomplet. Pas encore effacé : ${error.kept.join(", ")}. Le reste est effacé, en ligne et sur cet appareil.`
+      : "L'effacement n'a pas abouti.";
+    return `${kept} ${cause} Recommence pour tout effacer.`;
+  }
+
   document.querySelector("[data-delete-data]").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     const status = document.querySelector("[data-delete-status]");
@@ -356,13 +367,15 @@
     );
     if (!confirmed) return;
     button.disabled = true;
+    let erased = false;
     try {
       await account.deleteRemoteData();
+      erased = true;
       // Déconnexion : elle vide aussi l'appareil, sinon ses données seraient renvoyées.
       await account.signOut();
       setStatus(authStatus, "Tes données ont été effacées, en ligne et sur cet appareil, et tu as été déconnecté.", "success");
     } catch (error) {
-      setStatus(status, explain(error), "error");
+      setStatus(status, explainErasure(error, erased), "error");
     } finally {
       button.disabled = false;
     }
