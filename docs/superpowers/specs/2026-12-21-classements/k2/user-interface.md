@@ -1,6 +1,6 @@
 # Classements LUXA FIT — interface (lot K-2)
 
-Pour le propriétaire et pour le lot K-6. Description des parcours et des écrans. Course et Force sont développés en local : [écrans, règles et écarts](../k6/README.md). Les schémas montrent le contenu et l'ordre, pas l'aspect final.
+Pour le propriétaire et pour le lot K-6. Description des parcours et des écrans. Force et Course sont développées en local : [écrans, règles et écarts](../k6/README.md). Les schémas montrent le contenu et l'ordre, pas l'aspect final.
 
 Vue d'ensemble et historique des décisions : [architecture.md](architecture.md). États et raisons : [calculation-engine.md](calculation-engine.md).
 
@@ -46,18 +46,18 @@ Mes classements                                   [ Ajouter une performance ]
 Compare tes performances à des repères de ton âge et de ta catégorie.
 Ces classements ne changent pas tes programmes.
 
-┌ COURSE ───────────┐ ┌ FORCE SBD ────────┐ ┌ HYROX ────────────┐
-│ [Or]              │ │ (Tendance Elite)  │ │ Référentiel       │
-│ sur 5 km et 10 km │ │ Provisoire        │ │ indisponible      │
-│ Rang définitif    │ │ 2 mouvements / 3  │ │ 3 temps gardés    │
-│ ▓▓▓▓▓▓░░░ 68 %    │ │ Il manque :       │ │                   │
-│ vers Elite        │ │ Deadlift          │ │                   │
+┌ FORCE SBD ────────┐ ┌ COURSE ───────────┐ ┌ HYROX ────────────┐
+│ (Tendance Elite)  │ │ [Or]              │ │ Référentiel       │
+│ Provisoire        │ │ sur 5 km et 10 km │ │ indisponible      │
+│ 2 mouvements / 3  │ │ Rang définitif    │ │ 3 temps gardés    │
+│ Il manque :       │ │ ▓▓▓▓▓▓░░░ 68 %    │ │                   │
+│ Deadlift          │ │ vers Elite        │ │                   │
 │ Voir le détail    │ │ Voir le détail    │ │ Voir mes temps    │
 └───────────────────┘ └───────────────────┘ └───────────────────┘
 Mon historique · Seuils et conditions
 ```
 
-La carte Course suppose une version officielle. Le pourcentage est la partie décimale du niveau : 3,68 donne 68 % vers Elite. Sur mobile, les cartes s'empilent ; les trois restent visibles sans carrousel.
+Les disciplines suivent partout le même ordre : Force SBD, Course, HYROX. La carte Course suppose une version officielle. Le pourcentage est la partie décimale du niveau : 3,68 donne 68 % vers Elite. Sur mobile, les cartes s'empilent ; les trois restent visibles sans carrousel.
 
 Si le résultat indicatif est meilleur que le définitif, la carte montre les deux : « Champion, rang définitif » puis « Chad, indicatif ».
 

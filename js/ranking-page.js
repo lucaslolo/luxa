@@ -116,7 +116,7 @@
     steps.append(ranks, category.node, distances, last);
     return {
       title: "Où en es-tu vraiment ?",
-      lead: "Tes performances en course et en force, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
+      lead: "Tes performances en force et en course, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
       nodes: [steps, footnote()],
     };
   }
@@ -198,7 +198,7 @@
   const isCandidate = (data) => View.RANKED.some((key) => (data.disciplines[key].standing.state ?? View.offeredVersion(key).state) !== "official");
 
   function overview(data) {
-    const cards = row("ranking-cards", card(data, "running"), card(data, "strength"), hyroxCard());
+    const cards = row("ranking-cards", card(data, "strength"), card(data, "running"), hyroxCard());
     const more = el("nav", "ranking-links");
     more.setAttribute("aria-label", "Classements");
     more.append(link("Mon historique", "#historique"), link("Seuils et conditions", "#seuils"));

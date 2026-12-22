@@ -75,7 +75,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-4  | Classements : base de données (trois tables), en local seulement                   | PR #42, posée sur K-3                                     |
 | K-5a | Classements : calcul des rangs par le serveur, en local seulement                  | PR #44, posée sur K-4                                     |
 | K-5b | Classements : enregistrement et synchronisation, en local seulement                | PR #48, posée sur K-5a                                    |
-| K-6  | Classements : page « Mes classements », Course et Force, en local seulement        | PR #49, posée sur K-5b                                    |
+| K-6  | Classements : page « Mes classements », Force et Course, en local seulement        | PR #49, posée sur K-5b                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 

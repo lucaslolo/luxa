@@ -804,7 +804,7 @@
       const link = el("a", "btn btn-outline", "Ouvrir mon Dashboard");
       link.href = "dashboard.html#saisie";
       frame.body.append(
-        el("p", "ranking-lead", "Ton Dashboard ne contient encore aucun record en course ou en force."),
+        el("p", "ranking-lead", "Ton Dashboard ne contient encore aucun record en force ou en course."),
         actions(button("Ajouter une performance", "btn btn-primary", () => openAdd()), link),
       );
       return;
