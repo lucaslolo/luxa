@@ -19,6 +19,7 @@
   const START = { discipline: "strength", event: "", category: null, division: "open" };
   let board = { ...START };
   let data = null;
+  let owner = null; // membre auquel appartient tout ce qui suit
   let pseudonym; // undefined : pas encore lu ; null : ne participe pas
   let answer = null; // { key, view, rows } ou { key, view, failed }
   let asked = null;
@@ -210,12 +211,12 @@
   };
 
   async function load() {
-    const { podium, getState } = window.LuxaAccount;
-    const id = getState().user.id;
+    const { podium } = window.LuxaAccount;
+    const id = owner;
     if (isMissing) return;
     if (pseudonym === undefined) {
       const { data: row, error } = await attempt(podium.entry);
-      if (getState().user?.id !== id || !data) return;
+      if (owner !== id) return;
       if (isUninstalled(error)) {
         isMissing = true;
         draw();
@@ -230,7 +231,7 @@
     const view = viewOf();
     const { data: rows, error } = await attempt(() => podium.read(request()));
     // Autre membre, ou autre choix fait entre-temps.
-    if (asked !== key || getState().user?.id !== id || !data) return;
+    if (asked !== key || owner !== id) return;
     asked = null;
     isMissing = isUninstalled(error);
     answer = error ? { key, view, failed: true } : { key, view, rows };
@@ -266,10 +267,11 @@
       }
       line.textContent = "";
       submit.disabled = true;
+      const id = owner;
       const { error } = await attempt(() => window.LuxaAccount.podium.join(value));
       submit.disabled = false;
       // Déconnecté pendant l'envoi.
-      if (!data) return;
+      if (owner !== id) return;
       if (error?.code === "23505") {
         field.error.textContent = "Ce pseudonyme est déjà pris.";
         input.setAttribute("aria-invalid", "true");
@@ -317,8 +319,9 @@
   async function leave(event) {
     const trigger = event.currentTarget;
     trigger.disabled = true;
+    const id = owner;
     const { error } = await attempt(window.LuxaAccount.podium.leave);
-    if (!data) return;
+    if (owner !== id) return;
     if (error) {
       trigger.disabled = false;
       trigger.focus();
@@ -336,21 +339,26 @@
     status.textContent = "Tu n'apparais plus sur le podium.";
   }
 
+  // Autre membre, ou déconnexion : rien du précédent ne reste.
+  function reset(id = null) {
+    owner = id;
+    board = { ...START };
+    [data, answer, asked, isMissing, isChosen] = [null, null, null, false, false];
+    pseudonym = undefined;
+    status.textContent = "";
+    empty();
+  }
+
   window.LuxaRankingPodium = Object.freeze({
     // Section du podium, tenue à jour. `fresh` : LuxaRankingView.read().
     section(fresh) {
+      const { id } = window.LuxaAccount.getState().user;
+      if (id !== owner) reset(id);
       data = fresh;
       draw();
       load();
       return node;
     },
-    // Déconnexion : rien du membre précédent ne reste.
-    reset() {
-      board = { ...START };
-      [data, answer, asked, isMissing, isChosen] = [null, null, null, false, false];
-      pseudonym = undefined;
-      status.textContent = "";
-      empty();
-    },
+    reset: () => reset(),
   });
 })();

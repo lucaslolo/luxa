@@ -1,8 +1,7 @@
 // Page « Classements » (classements.html) : première visite, vue d'ensemble avec le
 // podium des membres (js/ranking-podium.js), détail d'une discipline, seuils et
-// historique. L'écran vient de l'ancre
-// (#course, #force, #hyrox, #historique, #seuils). Tout est relu et recalculé à
-// chaque changement ; les fenêtres sont dans js/ranking-form.js, les textes et
+// historique. L'écran vient de l'ancre (#course, #force, #hyrox, #historique,
+// #seuils). Tout est relu et recalculé à chaque changement ; les fenêtres sont dans js/ranking-form.js, les textes et
 // les briques communes dans js/ranking-view.js. Écrans : docs/superpowers/specs/
 // 2026-12-21-classements/k2/user-interface.md.
 (() => {
