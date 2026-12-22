@@ -8779,6 +8779,7 @@ body[class] .text-panel h2 em {
 }
 
 .badge-item {
+  position: relative;
   display: grid;
   gap: 4px;
   align-content: start;
@@ -8795,6 +8796,25 @@ body[class] .text-panel h2 em {
   width: 104px;
   height: 104px;
   flex-basis: 104px;
+}
+
+/* Pas encore débloqué : badge éteint sous un cadenas. */
+.badge-item.is-locked .rank-logo {
+  color: var(--muted);
+}
+
+.badge-item.is-locked .rank-logo-mark {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.6;
+}
+
+.badge-lock {
+  position: absolute;
+  top: 38px;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 28px;
+  fill: var(--text-soft);
 }
 
 @media (max-width: 760px) {
