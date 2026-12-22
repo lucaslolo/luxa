@@ -2,7 +2,7 @@ import { test, expect } from "./fixtures.js";
 
 // Dashboard : une rubrique à la fois, choisie par l'ancre de l'adresse
 // (js/main.js). Les liens profonds des autres pages ouvrent la bonne rubrique.
-const SECTIONS = ["profil", "saisie", "ameliorer", "physiologie"];
+const SECTIONS = ["profil", "saisie", "badges", "ameliorer", "physiologie"];
 
 const tabs = (page) =>
   page.getByRole("navigation", { name: "Sections du dashboard" });
