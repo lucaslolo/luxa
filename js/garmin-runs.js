@@ -53,6 +53,17 @@
   if (!zone) return;
   const block = zone.closest("[data-history-runs-block]");
 
+  // Exercice de course validé ce jour-là, à comparer ; null s'il n'y en a pas ou
+  // si plusieurs séances peuvent correspondre.
+  function plannedItem(run) {
+    const day = run.date.toDateString();
+    const found = window.LuxaTrainingLog.list()
+      .filter(({ date, measures }) => new Date(date).toDateString() === day && (!measures?.distance || Math.abs(measures.distance - run.distance) <= run.distance * 0.02))
+      .map(({ items }) => items.find((item) => item.kind === "run" && item.target.speed && (item.done || item.actual.speed)))
+      .filter(Boolean);
+    return found.length === 1 ? found[0] : null;
+  }
+
   function runItem(run) {
     const item = document.createElement("li");
     item.className = "dashboard-form history-item";
@@ -72,8 +83,11 @@
       status.textContent = "Lecture de la course…";
       try {
         const read = await window.LuxaRunFile.read(await file(run.id));
-        status.textContent = "";
-        button.replaceWith(window.LuxaSessionTracker.runReport(read));
+        const planned = plannedItem(read);
+        status.textContent = planned
+          ? `Comparée à ta séance validée ce jour-là : ${planned.label}.`
+          : "Pour recevoir des conseils, choisis cette course dans « Valider ma séance », sur la page Course ou HYROX.";
+        button.replaceWith(window.LuxaSessionTracker.runReport(read, planned));
       } catch (error) {
         button.disabled = false;
         status.textContent = error.readable ? error.message : "Impossible de lire cette course.";

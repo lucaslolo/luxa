@@ -148,6 +148,8 @@ test("après la course : moyenne comparée, FC max dépassée signalée", () => 
     heart.review({ hrAvg: 160, hrMax: 180 }, true).text,
     /trop haut/,
   );
+  assert.equal(heart.review({ hrAvg: 160, hrMax: 180 }, true).calm, false);
+  assert.equal(heart.review({ hrAvg: 140, hrMax: 180 }, true).calm, true);
   assert.match(
     heart.review({ hrAvg: 140, hrMax: 180 }, true).text,
     /plage tenue/,
@@ -158,7 +160,7 @@ test("après la course : moyenne comparée, FC max dépassée signalée", () => 
     /^Tu es monté à 195 bpm/,
   );
   assert.deepEqual(plain(heart.review({ hrAvg: 160, hrMax: 180 }, false)), {
-    range: false,
+    calm: null,
     text: "",
   });
 });

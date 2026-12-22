@@ -169,7 +169,7 @@
       zones: zones?.some(Boolean) ? zones : null,
       // Le dernier tour, de quelques mètres, n'apprend rien.
       laps: found[LAP].filter((lap) => inside(lap[2]) && lap[8] && lap[9] >= 5000).map((lap) => ({ km: round(lap[9] / 100000, 2), seconds: lap[8] / 1000, hr: lap[15] ?? null })),
-      points: found[RECORD].filter((point) => inside(point.at) && Number.isFinite(point[5])).map((point) => ({ t: point.at - start, km: point[5] / 100000 })),
+      points: found[RECORD].filter((point) => inside(point.at) && Number.isFinite(point[5])).map((point) => ({ t: point.at - start, km: point[5] / 100000, hr: point[3] ?? null })),
     };
   }
 
@@ -189,9 +189,9 @@
   }
 
   // ---- Comparaison avec la séance prévue -----------------------------------
-  // Temps (s) des `km` les plus rapides d'affilée, montre en marche ou en
-  // pause ; null si la course est plus courte.
-  function fastest(points, km) {
+  // Les `km` les plus rapides d'affilée, montre en marche ou en pause :
+  // { seconds, from (km) } ; null si la course est plus courte.
+  function fastestStretch(points, km) {
     let best = null;
     let last = 0;
     for (const first of points) {
@@ -200,9 +200,9 @@
       const { t, km: reached } = points[last];
       // Arrivée entre deux points : le temps est ramené à la distance exacte.
       const time = ((t - first.t) * km) / (reached - first.km);
-      if (best === null || time < best) best = time;
+      if (best === null || time < best.seconds) best = { seconds: time, from: first.km };
     }
-    return best === null ? null : Math.round(best);
+    return best;
   }
 
   // Kilomètres courus à `speed` (km/h) ou plus vite. L'allure est lissée sur
@@ -227,12 +227,152 @@
   function compare(run, item) {
     const target = 3600 / item.target.speed;
     if (item.target.race) {
-      const seconds = fastest(run.points, item.target.race);
+      const best = fastestStretch(run.points, item.target.race);
+      const seconds = best && Math.round(best.seconds);
       return { kind: "race", target, km: item.target.race, seconds, pace: seconds && seconds / item.target.race };
     }
     if (isSteady(item)) return { kind: "steady", target, pace: run.seconds / run.distance, planned: item.target.distance ?? null };
     return { kind: "partial", target, pace: null, km: kmAtSpeed(run.points, item.target.speed) };
   }
 
-  window.LuxaRunFile = Object.freeze({ read, compare });
+  // ---- Conseils ------------------------------------------------------------
+  // Écarts (en part de l'allure prévue) à partir desquels un conseil est donné.
+  // Facile : 5 %, car l'allure prévue est une fourchette. Rapide : 3 %.
+  const EASY_GAP = 0.05;
+  const FAST_GAP = 0.03;
+  // Au-delà, l'écart entre deux points est une pause, pas de la course.
+  const PAUSE = 20;
+  const paceText = (seconds) => {
+    const total = Math.round(seconds);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}/km`;
+  };
+  const kmText = (km) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(km)} km`;
+
+  // Allure (s/km) et cardio moyens entre deux distances, pauses non comptées.
+  function stretch(points, from, to) {
+    let [seconds, km, beats, timed] = [0, 0, 0, 0];
+    for (let index = 1; index < points.length; index += 1) {
+      const [before, point] = [points[index - 1], points[index]];
+      const time = point.t - before.t;
+      if (before.km < from || point.km > to || time > PAUSE) continue;
+      seconds += time;
+      km += point.km - before.km;
+      if (point.hr) {
+        beats += point.hr * time;
+        timed += time;
+      }
+    }
+    return { pace: km > 0 ? seconds / km : null, hr: timed ? beats / timed : null };
+  }
+
+  // Parties rapides : au moins 45 secondes de suite à 90 % de la vitesse prévue
+  // ou plus. L'allure est lissée sur 12 secondes ; un creux de moins de 12
+  // secondes ne coupe pas une fraction.
+  function efforts(points, speed) {
+    const found = [];
+    let [low, high] = [0, 0];
+    points.forEach((point, index) => {
+      while (point.t - points[low].t > 6) low += 1;
+      while (high < points.length - 1 && points[high].t < point.t + 6) high += 1;
+      const time = points[high].t - points[low].t;
+      if (!time || ((points[high].km - points[low].km) / time) * 3600 < speed * 0.9) return;
+      const last = found.at(-1);
+      if (last && point.t - points[last.to].t < 12) last.to = index;
+      else found.push({ from: index, to: index });
+    });
+    const long = found
+      .map(({ from, to }) => ({ from: points[from].km, to: points[to].km, seconds: points[to].t - points[from].t }))
+      .filter(({ from, to, seconds }) => seconds >= 45 && to > from)
+      .map((part) => ({ ...part, km: part.to - part.from, pace: part.seconds / (part.to - part.from) }));
+    // Un court passage rapide pendant l'échauffement n'est pas une fraction.
+    const longest = Math.max(...long.map(({ km }) => km));
+    return long.filter(({ km }) => km >= longest * 0.3);
+  }
+
+  // Séance facile : courir trop vite est l'erreur la plus fréquente ; courir
+  // plus lentement que prévu n'en est pas une. `calm` : cardio moyen resté dans
+  // la plage facile du membre ; null si elle est inconnue.
+  function steadyTips(run, { target, pace, planned }, calm) {
+    const tips = [];
+    const tooFast = pace < target * (1 - EASY_GAP);
+    if (tooFast && calm)
+      tips.push(`Plus rapide que prévu, mais ton cœur est resté dans ta plage facile. Si tu pouvais parler sans effort, c'est bon signe. Sinon, vise ${paceText(target)}.`);
+    else if (tooFast)
+      tips.push(`Trop vite pour une séance facile : ${Math.round(target - pace)} s/km de trop. La prochaine fois, pars à ${paceText(target)} ou plus lentement, à une allure où tu peux parler. Tu seras plus frais pour ta séance rapide.`);
+    else if (calm === false) tips.push("Allure correcte, mais cœur trop haut pour une séance facile : la prochaine fois, ralentis dès qu'il dépasse ta plage, même s'il faut marcher un peu.");
+    if (calm === null && run.zones) {
+      const hard = (run.zones[3] + run.zones[4]) / run.zones.reduce((sum, seconds) => sum + seconds, 0);
+      if (hard > 0.5)
+        tips.push(
+          `Cardio intense pour une séance facile : ${Math.round(hard * 100)} % du temps en zones 4 et 5. Reste surtout dans les zones 1 à 3, même s'il faut marcher un peu.${tooFast ? "" : " La chaleur et la fatigue font aussi monter le cœur."}`,
+        );
+    }
+    const end = run.points.at(-1)?.km ?? 0;
+    if (end >= 3) {
+      const [first, second] = [stretch(run.points, 0, end / 2), stretch(run.points, end / 2, end)];
+      const [body, finish] = [stretch(run.points, 0, end - 1), stretch(run.points, end - 1, end)];
+      if (finish.pace < body.pace * 0.9)
+        tips.push(`Dernier kilomètre à ${paceText(finish.pace)}, bien plus vite que le reste (${paceText(body.pace)}). Garde cette accélération pour tes séances rapides et finis tranquillement.`);
+      else if (second.pace > first.pace * (1 + EASY_GAP))
+        tips.push(`Tu as ralenti : ${paceText(first.pace)} sur la première moitié, ${paceText(second.pace)} sur la seconde. Pars plus lentement pour garder la même allure jusqu'au bout.`);
+      else {
+        // Cardio : sans les 10 premières minutes, où il monte toujours.
+        const warm = run.points.find(({ t }) => t >= 600)?.km ?? end;
+        const [early, late] = [stretch(run.points, warm, (warm + end) / 2), stretch(run.points, (warm + end) / 2, end)];
+        if (run.seconds >= 2400 && late.hr > early.hr * 1.05 && late.pace > early.pace * 0.97)
+          tips.push(`Ton cœur est monté de ${Math.round(early.hr)} à ${Math.round(late.hr)} bpm sans accélérer : fatigue, chaleur ou manque d'eau. Bois avant de partir et ralentis dans la seconde moitié.`);
+      }
+    }
+    if (planned && run.distance < planned * 0.9) tips.push(`Il manque ${kmText(planned - run.distance)}. Si tu manques d'énergie, cours plus lentement pour aller au bout.`);
+    else if (planned && run.distance > planned * 1.15) tips.push(`${kmText(run.distance - planned)} de plus que prévu : tiens-toi à la distance pour récupérer avant la prochaine séance.`);
+    return tips.length ? tips : ["Séance facile bien menée : garde la même allure la prochaine fois."];
+  }
+
+  // Fractions, seuil, allure HYROX ou allure course.
+  function partialTips(parts, { target, km }, label = "") {
+    const [first, last] = [parts[0], parts.at(-1)];
+    if (!parts.length)
+      return km < 0.3 ? [`Tu n'as presque pas couru à l'allure prévue (${paceText(target)}). Échauffe-toi 10 à 15 minutes, puis cale-toi sur cette allure. Si elle est hors de portée, réponds « Pas atteint » : la suite du programme s'adapte.`] : [];
+    const pace = parts.reduce((sum, part) => sum + part.seconds, 0) / parts.reduce((sum, part) => sum + part.km, 0);
+    const tips = [];
+    const several = parts.length > 1;
+    // « VMA · 5 × 1000 m » : 5 fractions prévues.
+    const planned = Number(/(\d+) × \d/.exec(label)?.[1] ?? 0);
+    const faded = several && last.pace > first.pace * (1 + FAST_GAP);
+    if (faded)
+      tips.push(
+        `${first.pace < target * (1 - FAST_GAP) ? "Parti trop vite" : "Tu as ralenti"} : ${paceText(first.pace)} sur la première partie rapide, ${paceText(last.pace)} sur la dernière. Cours la première à ${paceText(target)}, pas plus vite, pour toutes les tenir.`,
+      );
+    if (pace < target * (1 - FAST_GAP)) {
+      if (!faded) tips.push(`Trop vite : ${paceText(pace)} en moyenne pour ${paceText(target)} prévue. Aller plus vite fatigue plus sans mieux travailler la séance : tiens l'allure prévue. Si l'effort est resté facile, note ton allure réelle, la suite s'adaptera.`);
+    } else if (pace > target * (1 + FAST_GAP))
+      tips.push(`Plus lent que prévu : ${paceText(pace)} en moyenne pour ${paceText(target)}. ${several ? "Prends toute ta récupération entre les efforts et note" : "Échauffe-toi bien, pars à l'allure prévue et note"} ton allure réelle : les prochaines allures s'adapteront.`);
+    if (parts.length < planned) tips.push(`${parts.length} fraction${several ? "s" : ""} trouvée${several ? "s" : ""} près de l'allure prévue, sur ${planned}. Si la fin était trop dure, pars un peu moins vite pour toutes les finir.`);
+    return tips.length ? tips : ["Allure prévue bien tenue : refais pareil la prochaine fois."];
+  }
+
+  // Test ou course : le départ comparé à la fin, sur la distance officielle.
+  function raceTips(run, { target, pace, km }) {
+    if (!pace) return [];
+    const from = fastestStretch(run.points, km).from;
+    const [first, second] = [stretch(run.points, from, from + km / 2), stretch(run.points, from + km / 2, from + km)];
+    const halves = `${paceText(first.pace)} sur la première moitié, ${paceText(second.pace)} sur la seconde`;
+    if (second.pace > first.pace * (1 + FAST_GAP)) return [`Parti trop vite : ${halves}. La prochaine fois, cours le début à ${paceText(Math.max(target, pace))} et accélère seulement à la fin.`];
+    if (second.pace < first.pace * (1 - FAST_GAP)) return [`Tu avais de la réserve : ${halves}. La prochaine fois, pars un peu plus vite, à ${paceText(pace)}.`];
+    return ["Allure régulière du début à la fin : garde cette façon de courir."];
+  }
+
+  // Conseils pour la prochaine séance du même type : { parts, tips }. `parts` :
+  // les parties rapides trouvées dans la course (fractions, seuil).
+  function advise(run, item, calm = null) {
+    const result = compare(run, item);
+    if (result.kind === "steady") return { parts: [], tips: steadyTips(run, result, calm).slice(0, 3) };
+    if (result.kind === "race") return { parts: [], tips: raceTips(run, result) };
+    // Rappel d'allure : des 200 m, trop courts pour être mesurés par GPS.
+    if (item.key === "run-tuneup") return { parts: [], tips: [] };
+    const parts = efforts(run.points, item.target.speed);
+    return { parts, tips: partialTips(parts, result, item.label) };
+  }
+
+  window.LuxaRunFile = Object.freeze({ read, compare, advise });
 })();
