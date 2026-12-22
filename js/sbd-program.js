@@ -482,7 +482,9 @@
         ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "", ...(choice.easy ? { rpe: "6" } : {}) }
         : base;
     };
-    const headings = ["Exercice", "Séries × reps", "Charge", "Effort"];
+    const headings = ["Exercice", "Séries × reps", "Charge", "Repos", "Effort"];
+    // 3 min sur les mouvements principaux, 90 s en renforcement.
+    const restOf = (row) => (row.className?.includes("accessory") ? "90 s" : "3 min");
 
     function sessionTable(label, rows) {
       const tableWrap = document.createElement("div");
@@ -493,9 +495,13 @@
       const head = document.createElement("thead");
       const headerRow = document.createElement("tr");
       headings.forEach((headingText) => createCell(headerRow, "th", headingText, "col"));
+      // Colonne ajoutée à l'affichage : le contenu du plan ne change pas.
+      headerRow.children[3].className = "rest-guide-cell";
       head.append(headerRow);
       const body = document.createElement("tbody");
-      rows.forEach((rowData) => {
+      const guide = window.LuxaSessionMode.restGuide(rows.map((row) => ({ dose: row.dose, rest: restOf(row), item: { kind: row.kind || "strength" } })));
+      if (guide.intro) tableWrap.append(guide.intro);
+      rows.forEach((rowData, rowIndex) => {
         const row = document.createElement("tr");
         row.className = rowData.className || "";
         const name = createTextElement("td", "", rowData.name);
@@ -505,7 +511,10 @@
         row.append(name);
         createCell(row, "td", rowData.dose, "", headings[1]);
         createCell(row, "td", rowData.load, "", headings[2]);
-        createCell(row, "td", rowData.effort, "", headings[3]);
+        createCell(row, "td", restOf(rowData), "", headings[3]);
+        row.lastElementChild.className = "rest-guide-cell";
+        if (guide.rests[rowIndex]) row.lastElementChild.append(guide.rests[rowIndex]);
+        createCell(row, "td", rowData.effort, "", headings[4]);
         body.append(row);
       });
       table.append(head, body);
@@ -654,13 +663,11 @@
               day: dayIndex,
               title: `SBD · semaine ${weekIndex + 1} · ${dayName.toLowerCase()}`,
               items,
-              // Repos du mode séance : 3 min sur les mouvements principaux,
-              // 90 s en renforcement.
               steps: session.rows.map((row, index) => ({
                 name: row.name,
                 dose: row.dose,
                 detail: `${row.load} · ${row.effort}`,
-                rest: row.className?.includes("accessory") ? "90 s" : "3 min",
+                rest: restOf(row),
                 note: row.note,
                 item: items[index],
               })),
