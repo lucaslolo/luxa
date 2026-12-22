@@ -218,7 +218,7 @@
       const question = el(
         "p",
         "",
-        "Abandonner ce programme ? Les séances déjà validées restent dans ton historique, et tu pourras refaire le questionnaire.",
+        "Abandonner ce programme ? Les séances déjà validées restent enregistrées, et tu pourras refaire le questionnaire.",
       );
       const yes = el("button", "btn btn-primary", "Oui, abandonner");
       yes.type = "button";
