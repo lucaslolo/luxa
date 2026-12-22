@@ -171,6 +171,19 @@ test("l'animation suit chaque montée de rang, et elle seule", async ({
   await expect(show).toHaveCount(0);
 });
 
+test("explique ce que vaut chaque note", async ({ page }) => {
+  await page.goto("/dashboard.html#musculation");
+  const legend = section(page).getByRole("list", {
+    name: "Ce que vaut chaque note",
+  });
+  await expect(legend.getByRole("listitem")).toHaveCount(6);
+  await expect(legend).toContainText("Bien développé");
+  await expect(legend.locator('[data-level="10"]')).toHaveCSS(
+    "background-color",
+    "rgb(243, 53, 55)",
+  );
+});
+
 test("un clic sur un muscle mène à sa liste", async ({ page }) => {
   await page.goto("/dashboard.html#musculation");
   await zone(page, "glutes").click();

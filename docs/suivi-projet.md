@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 22 décembre 2026, après la préparation du podium des membres (version 34 du site).
+Dernière mise à jour : 22 décembre 2026, après la préparation du podium des membres (version 36 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 32** sur `main` (33 : stations HYROX et samedi, 34 : podium), journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées, sauf `20261222200000_member_podium.sql` ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 33** sur `main` (35 : repères des notes musculaires, 36 : podium), journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées, sauf `20261222200000_member_podium.sql` ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -39,6 +39,7 @@ Dernière mise à jour : 22 décembre 2026, après la préparation du podium des
 | 30      | Accueil : rangs au centre, badges plus grands                                                                    | #67 | 22/12/2026 |
 | 31      | Conseils après une course, selon la séance prévue                                                                | #69 | 22/12/2026 |
 | 32      | Badges HYROX par station et nouveau badge général                                                                | #71 | 22/12/2026 |
+| 33      | HYROX : stations trop faciles, renforcement du samedi pour les coureurs                                          | #70 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -46,7 +47,7 @@ Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le que
 
 | PR  | Contenu                                                                 | Ce qui manque                                                                                             |
 | --- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| #72 | Podium des membres (version 34)                                         | installer `20261222200000_member_podium.sql` en production, avec l'accord du propriétaire, puis fusionner |
+| #72 | Podium des membres (version 36)                                         | installer `20261222200000_member_podium.sql` en production, avec l'accord du propriétaire, puis fusionner |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer           |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                                         |
 | #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29) | #29 d'abord                                                                                               |
@@ -114,7 +115,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### K-9 — Podium des membres (version 34)
+### K-9 — Podium des membres (version 36)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
 - **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
@@ -125,6 +126,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Fait** : Dashboard, Performances, section « Musculation » (`js/physique-assessment.js`, `#musculation`), en premier : une note de 1 (bleu) à 10 (rouge) par muscle, sur une silhouette de face et de dos ; moyenne, rang et badges Musculation. Repris de la PR #25, sans les douleurs, le format 4 ni le générateur : aucune sauvegarde requise.
 - **Décisions du propriétaire (22 décembre 2026)** : notes sur 10 ; moyennes Bronze 1, Argent 3, Or 4,5, Elite 6, Champion 7,5, Chad 9, Ultime 10 ; ordre Musculation, SBD, course, HYROX.
+- **Repères des notes (version 35)** : ce que vaut chaque note, de « débutant » à « élite », sous la silhouette. L'analyse des muscles par photo est écartée pour l'instant par le propriétaire.
 - **PR #25** : à la mise à jour, retirer sa copie de l'évaluation (section `#evaluation`, niveaux de 1 à 6) et garder celle-ci.
 
 ### Q-1 — Questionnaire d'inscription et date de naissance
