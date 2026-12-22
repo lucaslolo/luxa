@@ -334,6 +334,40 @@ test.describe("Dashboard : mes badges", () => {
       expect((await page.request.get(url)).status()).toBe(200);
   });
 
+  test("stations HYROX : Ultime demande les temps des Elite 15, et chaque rang est plus dur que le précédent", async ({
+    page,
+  }) => {
+    await openStations(page, "solo");
+    const row = part(page, "Rameur");
+    await row.locator("summary").click();
+    await expect(rank(row, "Ultime")).toContainText("À débloquer : 3:55");
+    await expect(card(page, "hyrox")).toContainText("Elite 15");
+    const limits = await page.evaluate(
+      ({ profile, keys }) =>
+        ["homme", "femme"].map((sex) => {
+          localStorage.setItem(
+            "luxa-fit-profile-v1",
+            JSON.stringify({ ...profile, sex }),
+          );
+          return keys.map((key) =>
+            window.luxaFitPerformance
+              .getStationLimits(key)
+              .slice(1)
+              .map((limit) => limit.seconds),
+          );
+        }),
+      { profile: SAMPLE_PROFILE, keys: STATION_IDS },
+    );
+    expect(limits.map((rows) => rows.map((row) => row.at(-1)))).toEqual([
+      [226, 140, 189, 165, 235, 84, 189, 251],
+      [258, 150, 212, 209, 266, 97, 205, 241],
+    ]);
+    for (const seconds of limits.flat())
+      expect(seconds).toEqual(
+        [...new Set(seconds)].sort((first, second) => second - first),
+      );
+  });
+
   test("stations HYROX : une course en doubles ne donne pas de badge", async ({
     page,
   }) => {
