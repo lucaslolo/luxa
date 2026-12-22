@@ -1,6 +1,6 @@
 # K-7 : temps des stations HYROX
 
-**État au 22 décembre 2026 : écrit et testé en local seulement.** Même condition que [K-6](../k6/README.md) : ne pas mettre la page en ligne avant l'installation des tables et de la fonction chez Supabase (K-9).
+**État au 22 décembre 2026 : écrit et testé, pas encore en ligne.** Les tables et la fonction sont installées en production. Mêmes étapes restantes que [K-6](../k6/README.md).
 
 Le membre garde ses temps des huit stations et suit leur évolution. **Aucun rang :** il n'existe pas encore de données assez fiables et autorisées ([conception](../conception.md), section 5).
 
@@ -64,5 +64,5 @@ npx playwright test tests/ranking-hyrox.spec.js
 
 ## Non vérifié
 
-- **Firefox, Safari, lecteur d'écran réel et projet Supabase hébergé**, comme pour K-6.
+- **Lecteur d'écran réel.** L'essai sur le projet Supabase hébergé (K-6) n'a pas porté sur HYROX.
 - **Saison des compétitions de juillet et d'août :** la limite du 1er juillet est un choix, pas une règle publiée par HYROX.

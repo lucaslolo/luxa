@@ -1,6 +1,6 @@
 # Classements LUXA FIT — plan de développement (lot K-2)
 
-Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-7 sont faits en local ; rien n'est installé ni en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
+Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-7 sont faits. Les tables et la fonction sont installées en production depuis le 22 décembre 2026 ; la page n'est pas en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
 
 Choix techniques et historique des décisions : [architecture.md](architecture.md).
 
@@ -48,7 +48,7 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 **Fait le 22 décembre 2026 : [fichiers, tests et limites](../k4/README.md).**
 
 - **Contenu :** fichier SQL (trois tables, deux fonctions), vérification en lecture seule, retour arrière et tests sur PostgreSQL en mémoire.
-- **Emplacement :** dossier de conception. Le fichier n'entre dans `supabase/migrations/` qu'avec l'accord d'installation.
+- **Emplacement :** `supabase/migrations/20261222150000_rankings.sql`, depuis l'installation.
 - **Terminé quand :** tous les cas de [test-strategy.md](test-strategy.md), section 3, réussissent.
 - **Interdit :** toute connexion à la base réelle.
 
@@ -58,7 +58,7 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 - **Contenu :** fonction `ranking-validate`, qui importe le moteur de K-3 sans le réécrire.
 - **À vérifier d'abord :** import depuis `js/`, vérification du jeton, en-têtes acceptés, région d'exécution. Si l'import est impossible, copie produite par un script et contrôlée par un test.
-- **Terminé quand :** cas de [test-strategy.md](test-strategy.md), section 4, réussis et empreinte identique à celle des navigateurs. Les accès simultanés restent à prouver sur un projet de test (K-9).
+- **Terminé quand :** cas de [test-strategy.md](test-strategy.md), section 4, réussis et empreinte identique à celle des navigateurs. Les appels simultanés ont réussi sur le projet hébergé (K-9).
 - **Accord particulier :** toute dépendance côté serveur. Aucun déploiement dans ce lot.
 
 ### K-5b — Stockage et synchronisation
@@ -102,11 +102,11 @@ Relever, comparer et versionner `require_current_client` et `training_log_keep_f
 
 Chaque étape a son propre accord :
 
-1. essai complet sur un projet Supabase de test, avec des données inventées, deux appareils et des accès simultanés ;
+1. **fait le 22 décembre 2026**, sur le projet réel avec l'accord du propriétaire, faute de place pour un projet de test : un compte créé pour l'essai puis supprimé, deux appareils, appels simultanés ([K-4](../k4/README.md), [K-5a](../k5a/README.md)) ;
 2. page de confidentialité à jour (âge et poids datés, calcul par le serveur) ;
 3. choix de l'état de chaque version : rester `candidate`, avec des rangs indicatifs, ou passer `official` si les dix conditions de [architecture.md](architecture.md), section 5.3, sont remplies ;
-4. sauvegarde vérifiée, décompte des lignes, SQL exécuté par le propriétaire, contrôle en lecture seule ;
-5. déploiement de la fonction serveur, puis contrôle ;
+4. **fait le 22 décembre 2026, sans sauvegarde** : le forfait gratuit n'en fait pas, et le propriétaire a donné son accord en le sachant. Le SQL n'ajoute que des objets nouveaux ; lignes comptées avant et après, huit contrôles « ok » ;
+5. **fait le 22 décembre 2026** : fonction installée et contrôlée. À réinstaller si le moteur change ([K-5a](../k5a/README.md)) ;
 6. version du site augmentée, fusion et mise en ligne ;
 7. contrôle en production avec un compte créé pour l'essai, puis suivi des erreurs.
 

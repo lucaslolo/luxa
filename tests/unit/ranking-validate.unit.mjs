@@ -344,7 +344,7 @@ test("la base n'accepte pas plus de lignes que la fonction n'en calcule", () => 
   const read = (path) =>
     readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
   const [, accepted] = /user_id = member\.user_id\) > (\d+)\n/.exec(
-    read("docs/superpowers/specs/2026-12-21-classements/k4/classements.sql"),
+    read("supabase/migrations/20261222150000_rankings.sql"),
   );
   const [, computed] = /const MAX_FACTS = (\d+);/.exec(
     read("supabase/functions/ranking-validate/handler.js"),

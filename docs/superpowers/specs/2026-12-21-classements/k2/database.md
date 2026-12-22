@@ -1,6 +1,6 @@
 # Classements LUXA FIT — base de données et validation serveur (lot K-2)
 
-Pour le propriétaire et pour les lots K-4 et K-5. **Rien n'est installé en production.** Le SQL a été écrit et testé en local au lot K-4.
+Pour le propriétaire et pour les lots K-4 et K-5. Le SQL a été écrit et testé au lot K-4, puis **installé en production le 22 décembre 2026**.
 
 **Amendement du 22 décembre 2026**, après les essais de K-4 : `numeric` sans précision et heures lisibles (3 et 4), contrôles de `save_ranking_results` et droits (6 et 7). Détail : [K-4](../k4/README.md).
 
@@ -137,7 +137,7 @@ Une ligne par étape officielle d'une discipline. Écrite par la fonction serveu
 
 ## 6. SQL
 
-Le fichier de référence est [classements.sql](../k4/classements.sql), avec sa [vérification](../k4/verification.sql) et son [retour arrière](../k4/retour-arriere.sql). La première version de ce SQL, jamais installée, reste dans l'historique Git ; elle contient quatre défauts corrigés depuis.
+Le fichier de référence est [20261222150000_rankings.sql](../../../../../supabase/migrations/20261222150000_rankings.sql), avec sa [vérification](../k4/verification.sql) et son [retour arrière](../k4/retour-arriere.sql). La première version de ce SQL, jamais installée, reste dans l'historique Git ; elle contient quatre défauts corrigés depuis.
 
 ### Points contrôlés en K-4
 

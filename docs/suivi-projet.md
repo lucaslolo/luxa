@@ -7,7 +7,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion des PR #33 à #41 e
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 10** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 10** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour, sans page en ligne qui les utilise. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -28,17 +28,17 @@ Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le que
 
 ### PR ouvertes
 
-| PR  | Contenu                                                                                   | Ce qui manque                                                                                   |
-| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3)             | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
-| #44 | Classements K-5a : calcul des rangs par le serveur, testé en local (posée sur la #42)     | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #48 | Classements K-5b : enregistrement et synchronisation, testés en local (posée sur la #44)  | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #49 | Classements K-6 : page « Mes classements », testée en local (posée sur la #48)            | relecture ; ne pas mettre en ligne avant l'installation chez Supabase                           |
-| #51 | Classements K-7 : temps des stations HYROX, sans rang, testés en local (posée sur la #49) | relecture ; ne pas mettre en ligne avant l'installation chez Supabase                           |
-| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)                   | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
-| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                            | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
-| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                         | #25 d'abord, décisions ci-dessous                                                               |
-| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                   | #29 d'abord                                                                                     |
+| PR  | Contenu                                                                                       | Ce qui manque                                                                                   |
+| --- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| #42 | Classements K-4 : base de données, installée en production (posée sur la branche K-3)         | relecture                                                                                       |
+| #44 | Classements K-5a : calcul des rangs par le serveur, installé en production (posée sur la #42) | relecture ; réinstaller la fonction si le moteur change                                         |
+| #48 | Classements K-5b : enregistrement et synchronisation (posée sur la #44)                       | relecture, puis mise en ligne avec un accord distinct                                           |
+| #49 | Classements K-6 : page « Mes classements » (posée sur la #48)                                 | relecture, puis mise en ligne avec un accord distinct                                           |
+| #51 | Classements K-7 : temps des stations HYROX, sans rang (posée sur la #49)                      | relecture, puis mise en ligne avec un accord distinct                                           |
+| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)                       | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                                | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                             | #25 d'abord, décisions ci-dessous                                                               |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                       | #29 d'abord                                                                                     |
 
 Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
@@ -73,11 +73,11 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-1  | Classements : calibration SBD reproductible                                        | Branche `refonte/k-1-calibration`, sans PR                |
 | K-2  | Classements : architecture et plan de développement                                | Branche `refonte/k-2-conception`, sans PR                 |
 | K-3  | Classements : moteur et seuils                                                     | Branche `refonte/k-3-moteur`, sans PR                     |
-| K-4  | Classements : base de données (trois tables), en local seulement                   | PR #42, posée sur K-3                                     |
-| K-5a | Classements : calcul des rangs par le serveur, en local seulement                  | PR #44, posée sur K-4                                     |
-| K-5b | Classements : enregistrement et synchronisation, en local seulement                | PR #48, posée sur K-5a                                    |
-| K-6  | Classements : page « Mes classements », Force et Course, en local seulement        | PR #49, posée sur K-5b                                    |
-| K-7  | Classements : temps des stations HYROX, sans rang, en local seulement              | PR #51, posée sur K-6                                     |
+| K-4  | Classements : base de données (trois tables), installée en production              | PR #42, posée sur K-3                                     |
+| K-5a | Classements : calcul des rangs par le serveur, installé en production              | PR #44, posée sur K-4                                     |
+| K-5b | Classements : enregistrement et synchronisation, pas encore en ligne               | PR #48, posée sur K-5a                                    |
+| K-6  | Classements : page « Mes classements », Force et Course, pas encore en ligne       | PR #49, posée sur K-5b                                    |
+| K-7  | Classements : temps des stations HYROX, sans rang, pas encore en ligne             | PR #51, posée sur K-6                                     |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
