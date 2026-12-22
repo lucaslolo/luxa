@@ -28,7 +28,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (versi
 | PR  | Contenu                                                                 | Ce qui manque                                                                                   |
 | --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | #33 | Version 8 : comptes sur un appareil partagé, historique, profil         | vérification GitHub (Firefox et Safari compris), accord de fusion                               |
-| #35 | Version 9 : date de naissance, questionnaire d'inscription              | fusion de la PR #33, migration `birth_date`, vérification GitHub, accord de fusion              |
+| #35 | Version 9 : date de naissance, questionnaire d'inscription              | fusion de la PR #33 (migration `birth_date` exécutée le 22/12/2026)                             |
 | #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon) | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                               |
@@ -71,7 +71,6 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Décisions qui attendent le propriétaire
 
-- **Date de naissance (version 9)** : exécuter `supabase/migrations/20261222000000_birth_date.sql` avant la mise en ligne, après la PR #33.
 - **Mise en ligne de la PR #25** (version du site suivante : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
 - **Mentions légales et confidentialité (PR #28)** : nom ou raison sociale, adresse, e-mail de contact, responsable de la publication, région du serveur Supabase, date ; relecture par une personne compétente ; script SQL de suppression du compte à exécuter. À décider aussi : âge minimum à l'inscription, et faut-il redemander leur accord aux membres déjà inscrits (données de santé) ?
 - **Musculation V2 (PR #29)** : ajouter un second exercice de mollets ? Que faire du plafond de séries dépassé en Powerbuilding, rang Champion ou Chad, 5 ou 6 séances ?
@@ -93,7 +92,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : remplacer l'âge par la date de naissance ; après la création du compte, un questionnaire qui remplit le profil, les temps et les charges, puis demande le programme d'entraînement et de nutrition.
 - **Fait** : l'âge est calculé chaque jour depuis la date de naissance ; un ancien profil garde son âge jusqu'à ce que le membre donne sa date. Questionnaire en 8 étapes avec les formulaires du Dashboard ; seuls le profil et l'alimentation sont demandés, le reste est facultatif. Le programme Nutrition est créé à la fin ; le programme d'entraînement se termine sur sa page (rythme, repos, objectif, date).
-- **Données** : migration `20261222000000_birth_date.sql` (une colonne ajoutée, rien de modifié), **pas exécutée**. Sans elle, le site fonctionne et la date reste sur l'appareil.
+- **Données** : migration `20261222000000_birth_date.sql` (une colonne ajoutée, rien de modifié), exécutée en production le 22 décembre 2026 (colonne, contrainte, RLS et politiques vérifiées).
 - **Branche** : posée sur la PR #33. Limite d'âge inchangée (14 à 99 ans) ; l'âge minimum reste à décider (PR #28).
 - **Version du site** : 9.
 
