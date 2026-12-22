@@ -49,7 +49,7 @@ function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
   const error = (message) => ({ data: null, error: { message } });
   const SIGNED_OUT = "__fakeSupabaseSignedOut";
-  const user = { id: "member-1", email: "membre@luxa.test" };
+  let user = { id: "member-1", email: "membre@luxa.test" };
   const signedIn = () => member && sessionStorage.getItem(SIGNED_OUT) !== "1";
   const STORE = "__fakeSupabaseStore";
   const tables = JSON.parse(sessionStorage.getItem(STORE) || "{}");
@@ -286,7 +286,13 @@ function installFakeSupabase({ member = false } = {}) {
           },
           async signInWithPassword({ email }) {
             window.__fakeSupabaseCalls.push(["signInWithPassword", email]);
-            return error("Invalid login credentials");
+            // Autre membre sur le même appareil, jusqu'au prochain chargement.
+            const other = window.__fakeSupabaseAccounts?.[email];
+            if (!other) return error("Invalid login credentials");
+            user = other;
+            sessionStorage.removeItem(SIGNED_OUT);
+            listeners.forEach((callback) => callback("SIGNED_IN", { user }));
+            return { data: { user }, error: null };
           },
           async signUp({ email }) {
             window.__fakeSupabaseCalls.push(["signUp", email]);

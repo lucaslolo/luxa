@@ -34,12 +34,14 @@
     // ancienne version du site.
     safe: "luxa-fit-training-safe-v1",
   };
+  // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
+  const SESSION_DRAFT = "luxa-session-draft";
   // Même valeur que FORMAT dans js/training-log.js.
   const LOG_FORMAT = 3;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 7;
+  const APP_VERSION = 8;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -121,6 +123,7 @@
   //   meta.dirty[kind]  modification locale pas encore enregistrée dans le compte
   //   meta.synced[kind] updated_at du serveur à la dernière synchronisation
   //   meta.base[kind]   contenu à ce moment-là, pour fusionner deux appareils
+  //                     et reconnaître une ligne réécrite sans changement utile
   function updateMeta(change) {
     const meta = readJson(KEYS.meta) || {};
     ["dirty", "synced", "base"].forEach((part) => {
@@ -142,7 +145,7 @@
     updateMeta((meta) => {
       if (same(readJson(KEYS[kind]), data)) delete meta.dirty[kind];
       meta.synced[kind] = updatedAt;
-      if (EXTRA_TABLES[kind]) meta.base[kind] = kind === "log" ? logBase(data) : data;
+      meta.base[kind] = kind === "log" ? logBase(data) : data;
     });
   }
   const unsyncedKinds = () => KINDS.filter((kind) => isDirty(kind) && localStorage.getItem(KEYS[kind]) !== null);
@@ -164,6 +167,12 @@
         /* stockage inaccessible : rien à effacer */
       }
     });
+    // Effacée ici, car session-mode.js n'est chargé que par les programmes.
+    try {
+      sessionStorage.removeItem(SESSION_DRAFT);
+    } catch {
+      /* stockage inaccessible : rien à effacer */
+    }
     window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
   }
 
@@ -610,7 +619,11 @@
     }
     let data = local;
     if (remote) {
-      const unchanged = known === row.updated_at;
+      // Profil, performances et temps HYROX ne se fusionnent pas : une ligne
+      // réécrite avec le même contenu (pseudo changé, même saisie) n'est pas une
+      // modification concurrente et ne remplace pas celle de cet appareil.
+      const sameContent = !MERGES[kind] && meta.base?.[kind] && same(meta.base[kind], remote);
+      const unchanged = known === row.updated_at || sameContent;
       const localWins = local && (isDirty(kind) && unchanged ? true : known && !isDirty(kind) ? false : localIsNewer(kind, row.updated_at));
       if (local && isDirty(kind) && !unchanged && MERGES[kind]) {
         // Modifié ici et ailleurs. Sans base (ancien appareil), tout est gardé.
@@ -865,7 +878,7 @@
           await Promise.race([runSync(), new Promise((resolve) => setTimeout(resolve, 8000))]);
         }
         const left = state.user ? unsyncedKinds().map((kind) => KIND_LABELS[kind]) : [];
-        const inSession = sessionStorage.getItem("luxa-session-draft") !== null || document.querySelector("dialog[open]");
+        const inSession = sessionStorage.getItem(SESSION_DRAFT) !== null || document.querySelector("dialog[open]");
         const notes = [];
         if (left.length)
           notes.push(
@@ -900,7 +913,8 @@
     // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
     if (left) wipeLocal({ keepUnsynced: !leaving });
     if (user && changed) claimDevice(user.id);
-    if (!user) Object.assign(state, { displayName: "", error: "", unsynced: [] });
+    // Rien du membre précédent ne reste dans l'état affiché.
+    if (!user || changed) Object.assign(state, { displayName: "", error: "", unsynced: [], lastSync: null, completeness: null });
     // Déconnexion faite depuis un ancien onglet, qui ne connaît pas la copie.
     if (!user && !readJson(KEYS.meta)?.owner) localStorage.removeItem(KEYS.safe);
     state.ready = true;
@@ -994,7 +1008,7 @@
       return check(
         client
           .from("performance_history")
-          .select("recorded_at, bench_kg, squat_kg, deadlift_kg, five_km_seconds, ten_km_seconds, hyrox_seconds")
+          .select("*")
           .eq("user_id", state.user.id)
           .order("recorded_at", { ascending: false })
           .limit(limit),

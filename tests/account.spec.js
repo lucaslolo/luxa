@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, signOut } from "./fixtures.js";
 
 test.describe("Compte : sans Supabase configuré", () => {
   test("la page explique que le site fonctionne sans compte", async ({
@@ -111,5 +111,140 @@ test.describe("Compte : avec un faux SDK Supabase (aucun réseau)", () => {
     await expect(password).toHaveAttribute("type", "text");
     await form.getByRole("button", { name: "Masquer le mot de passe" }).click();
     await expect(password).toHaveAttribute("type", "password");
+  });
+});
+
+test.describe("Compte : membre connecté", () => {
+  test.use({ supabaseMode: "member" });
+
+  const history = (page) => page.locator("[data-history]");
+  // Remplit l'historique du compte, puis attend qu'il soit affiché.
+  const seedHistory = (page, rows) =>
+    page.evaluate((entries) => {
+      window.__fakeSupabaseTables.performance_history = entries;
+      return window.LuxaAccount.syncNow();
+    }, rows);
+  const row = (values) => ({
+    user_id: "member-1",
+    recorded_at: "2026-12-01T10:00:00.000000+00:00",
+    bench_kg: null,
+    squat_kg: null,
+    deadlift_kg: null,
+    five_km_seconds: null,
+    ten_km_seconds: null,
+    half_marathon_seconds: null,
+    marathon_seconds: null,
+    hyrox_seconds: null,
+    ...values,
+  });
+
+  test.beforeEach(async ({ page }) => {
+    // Panne voulue : la synchronisation l'écrit dans la console.
+    await page.addInitScript(() => {
+      const original = console.error;
+      console.error = (...args) => {
+        if (args[0] === "Synchronisation LUXA FIT impossible.") return;
+        original(...args);
+      };
+    });
+    await page.goto("/compte.html");
+    await expect(page.locator('[data-account-view="signed-in"]')).toBeVisible();
+    await expect(history(page)).toContainText("Aucune performance");
+  });
+
+  test("l'historique affiche aussi le semi-marathon et le marathon", async ({
+    page,
+  }) => {
+    await seedHistory(page, [
+      row({ half_marathon_seconds: 5723, marathon_seconds: 12605 }),
+    ]);
+    await expect(
+      history(page).getByRole("columnheader", { name: "Semi-marathon" }),
+    ).toBeAttached();
+    await expect(history(page).locator('[data-label="Marathon"]')).toHaveText(
+      "3:30:05",
+    );
+    await expect(
+      history(page).locator('[data-label="Semi-marathon"]'),
+    ).toHaveText("1:35:23");
+    // À 320 px, tout se lit sans faire défiler le tableau sur le côté.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(
+      history(page).locator('[data-label="Marathon"]'),
+    ).toBeVisible();
+    const overflow = await history(page).evaluate(
+      (box) => box.scrollWidth - box.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("un autre membre du même appareil ne voit jamais l'historique du précédent, même si sa synchronisation échoue", async ({
+    page,
+  }) => {
+    await seedHistory(page, [row({ bench_kg: 123.5 })]);
+    await expect(history(page)).toContainText("123,5 kg");
+
+    await signOut(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    await expect(history(page)).not.toContainText("123,5 kg");
+
+    await page.evaluate(() => {
+      window.__fakeSupabaseFail = { training_log: "panne" };
+      window.__fakeSupabaseAccounts = {
+        "autre@luxa.test": { id: "member-2", email: "autre@luxa.test" },
+      };
+    });
+    const form = page.locator('[data-auth-form="signin"]');
+    await form.getByLabel("E-mail").fill("autre@luxa.test");
+    await form.locator('input[name="password"]').fill("motdepasse");
+    await form.getByRole("button", { name: /Se connecter/ }).click();
+
+    await expect(page.locator("[data-account-email]")).toHaveText(
+      "autre@luxa.test",
+    );
+    await expect(page.locator("[data-sync-title]")).toHaveText(
+      "Synchronisation interrompue",
+    );
+    // Son propre historique est lu, malgré la panne du journal.
+    await expect(history(page)).toContainText("Aucune performance");
+    await expect(history(page)).not.toContainText("123,5 kg");
+    expect(
+      await page.evaluate(() => window.LuxaAccount.getState().lastSync),
+    ).toBeNull();
+  });
+
+  test("la déconnexion efface aussi la séance en cours, sur une page sans mode séance", async ({
+    page,
+  }) => {
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        "luxa-session-draft",
+        JSON.stringify({ id: "physique|bloc-test|0|0", steps: [] }),
+      ),
+    );
+    await signOut(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => sessionStorage.getItem("luxa-session-draft")),
+    ).toBeNull();
+  });
+
+  test("l'effacement des données annonce tout ce qu'il supprime", async ({
+    page,
+  }) => {
+    await expect(page.locator(".account-danger")).toContainText("nutrition");
+    let message = "";
+    page.once("dialog", (dialog) => {
+      message = dialog.message();
+      return dialog.dismiss();
+    });
+    await page
+      .getByRole("button", { name: "Effacer mes données en ligne" })
+      .click();
+    expect(message).toContain("nutrition");
   });
 });
