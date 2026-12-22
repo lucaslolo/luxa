@@ -168,8 +168,8 @@ version.json            numéro de version du site
 ## Migrations
 
 - La **source de vérité** des tables, des droits et du RLS est `supabase/migrations/AAAAMMJJHHMMSS_nom.sql`. On ne modifie **jamais** une migration déjà appliquée : on en ajoute une nouvelle.
-- `20261222110000_data_size_limits.sql` et `20261222120000_least_privileges.sql` ne sont **pas encore appliquées en production** : le propriétaire les exécute (procédure : `docs/superpowers/specs/2026-12-22-protections-base/README.md`). `20261222100000_protection_triggers.sql` décrit deux déclencheurs déjà installés en production (`training_log_keep_format`, `require_current_client`) : y relancer ce fichier ne change rien.
-- ⚠️ Aujourd'hui, l'historique des migrations côté serveur ne contient que `birth_date` (horodatage différent du fichier) : les autres fichiers ont été exécutés dans le SQL Editor. Avant tout `supabase db push`, il faut d'abord resynchroniser avec `supabase migration repair --status applied <version>`, avec l'accord du propriétaire.
+- Toutes les migrations du dépôt sont en production (contrôle des protections : `docs/superpowers/specs/2026-12-22-protections-base/README.md`). `20261222100000_protection_triggers.sql` décrit deux déclencheurs installés avant lui depuis le SQL Editor (`training_log_keep_format`, `require_current_client`) : y relancer ce fichier ne change rien.
+- ⚠️ Aujourd'hui, l'historique des migrations côté serveur ne contient que `birth_date`, `data_size_limits` et `least_privileges`, avec des horodatages différents de ceux des fichiers : les autres fichiers ont été exécutés dans le SQL Editor. Avant tout `supabase db push`, il faut d'abord resynchroniser avec `supabase migration repair --status applied <version>`, avec l'accord du propriétaire.
 - Chaque nouvelle table doit avoir : RLS activé, des politiques par opération pour `authenticated`, des `GRANT` explicites, aucun droit pour `anon`, des fonctions avec `set search_path = ''`.
 
 ## Déploiement (Cloudflare Workers)
