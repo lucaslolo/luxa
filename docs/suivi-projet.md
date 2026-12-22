@@ -76,7 +76,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Musculation V2 (PR #29)** : ajouter un second exercice de mollets ? Que faire du plafond de séries dépassé en Powerbuilding, rang Champion ou Chad, 5 ou 6 séances ?
 - **Valeurs chiffrées de Musculation V2** (V1 à V15) : validées le 20 décembre 2026, dans `chiffrage-p2.md` (PR #25).
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
-- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production). Accord donné le 21 décembre 2026 pour publier les PR entièrement vertes, sauf #25 et #28 à #30, qui attendent les points ci-dessus.
+- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production). Chaque fusion demande un accord pour cette PR précise ; les PR #25 et #28 à #30 attendent en plus les points ci-dessus.
 
 ## Bugs et limites connus
 
