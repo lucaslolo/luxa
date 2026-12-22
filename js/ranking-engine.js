@@ -64,8 +64,15 @@
 
   // ---------- Dates ----------
 
-  // Jour « AAAA-MM-JJ » en nombre de jours, null si la date n'existe pas.
+  // Jour « AAAA-MM-JJ » en nombre de jours, null si la date n'existe pas. Chaque
+  // performance est comparée à toutes les précédentes : une date n'est lue
+  // qu'une fois.
+  const days = new Map();
   function dayNumber(text) {
+    if (!days.has(text)) days.set(text, readDay(text));
+    return days.get(text);
+  }
+  function readDay(text) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
     if (!match) return null;
     const [year, month, day] = match.slice(1).map(Number);
@@ -1119,6 +1126,7 @@
       // Les choix faits avant la première performance rejoignent sa première
       // étape : sans catégorie ni version, il n'y a rien à calculer.
       let waiting = [];
+      const trial = newState(discipline);
       const groups = groupByGesture(
         entries.filter(({ row }) => !covered.has(row.id)),
       );
@@ -1130,8 +1138,12 @@
         if (waiting.every(isUnknownVersion)) return;
         const active = waiting.filter((row) => !isUnknownVersion(row));
         if (isFirst) {
-          const trial = newState(discipline);
-          apply(trial, waiting);
+          // Seuls la catégorie, la version et le nombre comptent ici : ne pas
+          // recontrôler toutes les performances en attente à chaque geste.
+          rows.forEach((row) => {
+            if (row.kind) apply(trial, [row]);
+            else trial.performances.set(row.id, row);
+          });
           if (!isReady(trial)) return;
         }
         apply(state, waiting);

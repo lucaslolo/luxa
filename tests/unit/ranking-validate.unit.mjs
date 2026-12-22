@@ -353,7 +353,7 @@ test("version choisie après les performances : même résultat, ou refus clair"
     nextSteps(Engine, { ...few, official: [] }).steps,
     Engine.steps(few).steps,
   );
-  const many = facts(81);
+  const many = facts(601);
   many.choices.push(version("strength-1"));
   assert.throws(() => nextSteps(Engine, { ...many, official: [] }), {
     message: "too-many-facts",

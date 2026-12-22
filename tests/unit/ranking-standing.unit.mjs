@@ -1145,6 +1145,33 @@ test("les données reçues ne sont jamais modifiées, deux appels sont égaux", 
   );
 });
 
+test("version choisie tard : les contrôles ne recommencent pas à chaque geste", () => {
+  // Le serveur n'a que 2 s de calcul. Chaque performance est comparée une fois
+  // aux précédentes : quatre fois plus de lignes, environ quatre fois plus de
+  // lectures par ligne. Tout recontrôler à chaque geste en ferait neuf fois
+  // plus. Compter les lectures ne dépend pas de la vitesse de la machine.
+  const readsFor = (count) => {
+    let reads = 0;
+    const performances = Array.from({ length: count }, (_, i) => {
+      const row = lift("squat", 60 + i / 2);
+      const { recorded_at: value } = row;
+      return Object.defineProperty(row, "recorded_at", {
+        get() {
+          reads++;
+          return value;
+        },
+      });
+    });
+    const { steps } = Engine.steps({
+      performances,
+      choices: [category("homme"), version("strength-1")],
+    });
+    assert.equal(steps.length, 1);
+    return reads / count;
+  };
+  assert.ok(readsFor(40) < 5 * readsFor(10));
+});
+
 test("données illisibles : ignorées, sans exception", () => {
   for (const facts of [
     null,

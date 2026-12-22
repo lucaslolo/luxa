@@ -26,11 +26,11 @@ const MAX_FACTS = 2000;
 const WORK = 100000;
 const MIN_GESTURES = 20;
 
-// Tant qu'une discipline n'a ni catégorie ni version, le moteur reprend toutes
-// ses performances à chaque geste : 0,4 s pour 80, 3,4 s pour 160. Au-delà, le
-// refus est clair au lieu d'un arrêt par Supabase. Le site évite ce cas en
-// enregistrant ces choix avant les performances.
-const MAX_WAITING = 80;
+// La première étape d'une discipline couvre d'un coup tout ce qui attendait la
+// catégorie ou la version : 0,2 s de calcul pour 600 performances, 2 s pour
+// 2 000. Au-delà, le refus est clair au lieu d'un arrêt par Supabase. Le site
+// évite ce cas en enregistrant ces choix avant les performances.
+const MAX_WAITING = 600;
 
 // En-têtes envoyés par le SDK Supabase (liste de @supabase/supabase-js/cors),
 // plus ceux du site. L'origine est libre, comme pour l'API Supabase : l'accès

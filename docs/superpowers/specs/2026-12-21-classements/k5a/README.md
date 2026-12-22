@@ -54,13 +54,13 @@ Après une erreur 503, une étape peut avoir été enregistrée sans être renvo
 
 Supabase accorde 2 secondes de calcul. Le moteur relit tout l'historique à chaque appel, d'où trois limites, mesurées sur cette machine :
 
-| Limite                                                                         | Au-delà                                                     |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Environ 100 000 / nombre de performances gestes nouveaux par appel             | `more` : 1 200 performances d'un coup demandent 15 appels   |
-| 2 000 performances et choix en tout, ou 2 000 étapes                           | 413                                                         |
-| 80 performances d'une discipline enregistrées avant sa catégorie ou sa version | 413 pour ce membre, tant qu'il n'efface pas ses classements |
+| Limite                                                                          | Au-delà                                                     |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Environ 100 000 / nombre de performances gestes nouveaux par appel              | `more` : 1 200 performances d'un coup demandent 15 appels   |
+| 2 000 performances et choix en tout, ou 2 000 étapes                            | 413                                                         |
+| 600 performances d'une discipline enregistrées avant sa catégorie ou sa version | 413 pour ce membre, tant qu'il n'efface pas ses classements |
 
-La dernière limite vient d'une lenteur du moteur K-3 : tant qu'une discipline n'est pas prête, il recontrôle toutes ses performances à chaque geste (0,4 s pour 80, 3,4 s pour 160). Une correction essayée hors du dépôt ramène 160 performances à 0,03 s, avec la même empreinte et tous les tests du moteur réussis. Elle n'est pas appliquée ici : ce lot ne modifie pas le moteur.
+Ce lot corrige aussi une lenteur du moteur K-3 : tant qu'une discipline n'était pas prête, il recontrôlait toutes ses performances à chaque geste, soit 3,4 s pour 160. Il les contrôle maintenant une fois et ne lit chaque date qu'une fois. Aucun résultat ne change : même empreinte, donc même numéro `ENGINE`.
 
 ## À respecter dans les lots suivants
 
