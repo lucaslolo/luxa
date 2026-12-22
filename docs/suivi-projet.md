@@ -177,6 +177,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
+### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
+
+- **Demande** : si les temps des stations sont beaucoup trop simples, moins de récupération ou plus de longueur ; le samedi, renforcer les tendons et travailler la mobilité du coureur au lieu de la mobilité et du gainage.
+- **Fait** : récupération raccourcie dès 10 % d'avance, distance doublée dès 20 %, trois quarts de station dans les tours enchaînés ; nouvelle séance du jour 6. Règles et sources : `README.md`.
+- **Programmes en cours** : inchangés, avec un bouton « Mettre à jour mon programme » ; empreintes d'origine conservées.
+- **Données** : une date ajoutée dans `config` (`contentFrom`), format du journal inchangé, aucune migration.
+
 ### S-1 — Temps des stations et numéro des jours
 
 - **Demande** : pouvoir noter le temps réel d'une station et voir le programme s'adapter en cas de gros écart ; « Jour 8 » au début de la semaine 2.
