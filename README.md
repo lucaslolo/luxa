@@ -180,6 +180,19 @@ Les programmes validés depuis cette révision portent `config.engine` = `hyrox-
 
 Les 25 %, les durées de footing et l'ordre de rotation des stations sont des choix d'entraînement du site, pas des résultats d'études.
 
+### Semaine de récupération : 40 % de volume en moins
+
+Les programmes validés depuis cette révision portent `config.engine` = `hyrox-4`, `hybrid-4`, `running-4`, `sbd-3` ou `physique-3`. **Un programme validé avant garde exactement son plan.** Les règles de la version 3 restent valables, sauf pour la semaine allégée prévue par le plan (la décharge en Force) et la **dernière semaine avant la course** : elles gardent **60 % du volume de la dernière semaine de charge** (`LuxaProgramCoach.recover`).
+
+- **Course** : 60 % des kilomètres (80 % avant), sortie longue comprise.
+- **HYROX, 1 séance par jour** : 60 % des séries, des mètres rapides, des tours et des minutes de footing.
+- **HYROX, 2 séances par jour** : même règle, sans le minimum de 20 min par footing cette semaine-là.
+- **Force** : 60 % des séries (environ la moitié avant), charges allégées inchangées.
+- **Musculation** : 60 % des séries, arrondi au plus proche.
+- **Dernière semaine avant le jour J** : 60 % aussi, au lieu de 40 % (HYROX, 2 séances par jour) ou 50 % (Course). En Course, la distance de la course compte dans la semaine : sur semi et marathon, la course seule peut dépasser ce total. En HYROX, les deux derniers jours restent très faciles, sans station. En Force, c'est la décharge juste avant la semaine de test.
+
+Une série ne se coupe pas : l'arrondi donne 3 → 2, 4 → 2 et 5 → 3, donc 33 à 50 % de moins sur un exercice et environ 40 % sur la semaine. Ne changent pas : la première semaine d'affûtage (l'avant-dernière du plan), la semaine de test en Force, la semaine allégée à la demande du membre (−25 %) et le programme Course « En douceur ». Les 40 % sont un choix d'entraînement du propriétaire du site.
+
 ### Stations trop faciles, tendons et mobilité (HYROX)
 
 Ce contenu s'applique aux programmes HYROX (les deux formules) qui portent `config.contentFrom`, la date à partir de laquelle il vaut : posée à la validation d'un nouveau programme, ou par le bouton « Mettre à jour mon programme » d'un programme déjà en cours. Les semaines terminées avant cette date ne changent pas, ni un programme sans cette date.

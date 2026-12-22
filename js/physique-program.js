@@ -208,8 +208,10 @@
   // ---- Construction des séances --------------------------------------------
   // Calcul 2 (README « Version 3 des plans ») : un exercice retiré faute de
   // temps reste disponible, et la semaine allégée a toujours moins de séries.
-  const ENGINE = "physique-2";
-  const revised = () => Log.configOf("physique", active).engine === ENGINE;
+  // Calcul 3 (README « Semaine de récupération ») : 40 % de séries en moins.
+  const ENGINE = "physique-3";
+  const engine = () => Log.configOf("physique", active).engine;
+  const revised = () => ["physique-2", ENGINE].includes(engine());
 
   function buildSessions(profile, flags) {
     const { split, recoveryDays } = chooseSplit(profile, flags);
@@ -333,7 +335,7 @@
     if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
     if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };
     if (weekIndex === 2) return { sets, reps: high, rir };
-    const fewer = Math.ceil(sets * 0.6);
+    const fewer = engine() === ENGINE ? Coach.recover(sets) : Math.ceil(sets * 0.6);
     return { sets: Math.max(1, revised() ? Math.min(fewer, sets - 1) : fewer), reps: low, rir: rir + 2 };
   }
 

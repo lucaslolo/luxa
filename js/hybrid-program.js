@@ -131,8 +131,11 @@
   //   lift : [séries, répétitions, % max, % de départ]
   // Calcul 3 (README « Version 3 des plans ») : exercices et allures adaptés aux
   // douleurs et au problème cardiaque déclarés dans le profil.
-  const ENGINE = "hybrid-3";
-  const MODERN_ENGINES = ["hybrid-2", ENGINE];
+  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée et celle
+  // de la course baissent vraiment de 40 %, footings et séries de force compris.
+  const ENGINE = "hybrid-4";
+  const REVISED_ENGINES = ["hybrid-3", ENGINE];
+  const MODERN_ENGINES = ["hybrid-2", ...REVISED_ENGINES];
   const FULL_DAYS = { tuesdayRun: true, fridayRun: true, gapSession: true };
   const RANK_VOLUME_2 = {
     bronze: { ...RANK_VOLUME.bronze, ...FULL_DAYS, tuesday: [20, 30], wednesday: [20, 25], friday: 20, lift: [3, 5, 77.5, 70], jumps: false },
@@ -746,7 +749,7 @@
     // révision garde exactement son plan.
     const { engine: planEngine } = Log.configOf("hybrid", active);
     const modern = MODERN_ENGINES.includes(planEngine);
-    const revised = planEngine === ENGINE;
+    const revised = REVISED_ENGINES.includes(planEngine);
     // Problème cardiaque (calcul 3) : tout se court en aisance respiratoire, et
     // les stations se font 25 % moins vite que le temps visé.
     const calm = revised && athlete.cardio;
@@ -962,7 +965,12 @@
       const buildIndex = templates.slice(0, weekIndex).filter((template) => weekKind(template) === "build").length;
       // Les plans courts (moins de 5 semaines de charge) s'arrêtent sous le pic.
       const step = Math.min(1, buildIndex / Math.max(buildWeeks - 1, 4));
-      const range = (min, max) => Math.round(min + (max - min) * step);
+      // Calcul 4 : 60 % des volumes de la dernière semaine de charge, en semaine
+      // allégée comme en semaine de course.
+      const recovery = planEngine === ENGINE && (kind === "deload" || kind === "taper");
+      const loadIndex = recovery ? buildIndex - 1 : buildIndex;
+      const volumeStep = Math.min(1, loadIndex / Math.max(buildWeeks - 1, 4));
+      const range = (min, max) => Math.round(min + (max - min) * volumeStep);
       // Calcul 2 : l'affûtage baisse le volume, jamais l'intensité.
       const percent = (min, max) => roundTo(min + (max - min) * step, 2.5) - (kind === "build" || kind === "simulation" || kind === "pretaper" ? 0 : 10);
       const p = pacesFor(weekIndex);
@@ -973,16 +981,16 @@
       // Volume du jour : −40 % en semaine allégée, −50 % des jours 1 à 4 en
       // affûtage (calcul 2 : −40 % puis −60 %, et −25 % autour de la simulation).
       const pretaper = kind === "pretaper";
-      const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" || pretaper ? 0.6 : kind === "taper" ? (modern ? 0.4 : 0.5) : modern && kind === "simulation" ? 0.75 : eased ? Coach.LIGHT_VOLUME : 1)));
+      const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" || recovery || pretaper ? 0.6 : kind === "taper" ? (modern ? 0.4 : 0.5) : modern && kind === "simulation" ? 0.75 : eased ? Coach.LIGHT_VOLUME : 1)));
       // Calcul 2 : un footing dure au moins 20 min, même en semaine allégée.
-      const easyMinutes = (value) => (modern ? Math.max(20, volume(value)) : volume(value));
+      const easyMinutes = (value) => (modern && !recovery ? Math.max(20, volume(value)) : volume(value));
       const stationSets = volume(range(...volumeLevel.stations));
       const [rankSets, liftReps, liftMax, liftStart = Math.min(72.5, liftMax)] = volumeLevel.lift;
       const liftSets = pretaper ? 2 : eased ? Coach.lighten(rankSets) : rankSets;
       const heavySets = pretaper ? 2 : eased ? 3 : 4;
       // Affûtage du calcul 2 : une seule séance de jambes, courte, à charge
       // presque inchangée ; la chaîne postérieure, plus proche de la course, s'allège.
-      const lightSets = modern && kind === "taper" ? 2 : 3;
+      const lightSets = recovery ? volume(liftSets) : modern && kind === "taper" ? 2 : 3;
       const squatPercent = modern && kind === "taper" ? liftMax - 5 : percent(liftStart, liftMax);
       // Rangs Bronze à Or : VMA et seuil alternent d'une semaine de charge à l'autre.
       // En douceur : jamais de VMA, le seuil suffit.
@@ -1022,7 +1030,7 @@
       const jumps = kind === "build" && volumeLevel.jumps && !athlete.conservative && !athlete.lowImpact && !(revised && athlete.painful) && !easy;
       const monday = [
         kind === "deload" || calm
-          ? footing("hybrid-recovery-easy", 30, 6)
+          ? footing("hybrid-recovery-easy", recovery && calm ? volume(30) : 30, kind === "deload" && recovery ? 0 : 6)
           : thresholdWeek
             ? thresholdSession
             : {
@@ -1063,7 +1071,7 @@
           intro: gapsApart ? "Fractionné sur ergomètres, puis haut du corps." : `Tes lacunes d'abord (${gaps.keys.map((key) => STATIONS[key].name).join(" et ")}), puis haut du corps.`,
           rows: [
             ...engineStations.map((key) => stationRow(key, stationSets, weekIndex, key === "wallBalls" ? "45 s" : undefined)),
-            liftRow("bench", light ? lightSets : heavySets, 5, percent(70, 80), weekIndex),
+            liftRow("bench", recovery ? volume(heavySets) : light ? lightSets : heavySets, 5, percent(70, 80), weekIndex),
             { name: "Tractions", dose: `${light ? 2 : 3} séries`, intensity: "Max − 2 répétitions", rest: "90 s" },
           ],
         },
@@ -1071,7 +1079,7 @@
 
       // Jour 3 : seuil le matin, chaîne postérieure le soir (dur).
       const wednesday = [
-        ...(!volumeLevel.alternate ? [calm ? footing("hybrid-wednesday-easy", 30, 0) : thresholdSession] : volumeLevel.wednesday ? [footing("hybrid-wednesday-easy", easyMinutes(range(...volumeLevel.wednesday)), 0)] : []),
+        ...(!volumeLevel.alternate ? [calm ? footing("hybrid-wednesday-easy", recovery ? volume(30) : 30, 0) : thresholdSession] : volumeLevel.wednesday ? [footing("hybrid-wednesday-easy", easyMinutes(range(...volumeLevel.wednesday)), 0)] : []),
         {
           title: "Chaîne postérieure",
           load: hard,
@@ -1094,7 +1102,7 @@
           intro: `Technique d'abord, puis le temps visé : ${gaps.keys.map((key) => STATIONS[key].name).join(" et ")}.`,
           rows: [
             ...gaps.keys.map((key) => stationRow(key, stationSets, weekIndex)),
-            { name: "Gainage", dose: "3 séries", intensity: "45 s", rest: "45 s", track: { key: "hybrid-core", label: "Gainage · 3 séries", kind: "check", target: {} } },
+            { name: "Gainage", dose: `${recovery ? 2 : 3} séries`, intensity: "45 s", rest: "45 s", track: { key: "hybrid-core", label: `Gainage · ${recovery ? 2 : 3} séries`, kind: "check", target: {} } },
           ],
         }] : []),
       ];
@@ -1108,7 +1116,7 @@
         friday[0].title = "Activation";
         friday[0].intro = "Veille de course : quelques accélérations pour garder du tonus, sans fatigue.";
       } else {
-        const morning = footing("hybrid-friday-easy", volumeLevel.friday ?? 30, kind === "simulation" ? 0 : 4);
+        const morning = footing("hybrid-friday-easy", recovery ? volume(volumeLevel.friday ?? 30) : (volumeLevel.friday ?? 30), kind === "simulation" ? 0 : 4);
         morning.title = "Footing d'activation";
         morning.intro = "Court et facile : garde les jambes fraîches pour la séance du soir.";
         let evening;
@@ -1166,7 +1174,7 @@
       } else {
         // Calcul 2 : la sortie longue ne gagne jamais plus de 10 % d'une semaine
         // de charge à la suivante.
-        const longLimit = Array(buildIndex).fill(0).reduce((minutes) => Math.floor(minutes * 1.1), volumeLevel.long[0]);
+        const longLimit = Array(loadIndex).fill(0).reduce((minutes) => Math.floor(minutes * 1.1), volumeLevel.long[0]);
         const longest = modern ? Math.min(range(...volumeLevel.long), longLimit) : range(...volumeLevel.long);
         const minutes = Math.max(1, Math.round(longest * (kind === "deload" || pretaper ? 0.6 : kind === "simulation" ? 0.7 : eased ? Coach.LIGHT_VOLUME : 1)));
         const fastFinish = kind === "build" && !eased && !calm && volumeLevel.fastFinish;
@@ -1309,8 +1317,8 @@
           "p",
           "sbd-week-meta",
           week.kind === "taper"
-            ? `Volume réduit ${revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
-            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
+            ? `Volume réduit ${planEngine === ENGINE ? "d'environ 40 %" : revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
+            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${planEngine === ENGINE ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
         ),
       );
       const sessionGrid = document.createElement("div");
