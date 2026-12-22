@@ -21,13 +21,14 @@ Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (versi
 | 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX | #31 | 21/12/2026 |
 | 7       | « Se déconnecter » dans l'en-tête                                           | #32 | 21/12/2026 |
 | 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | à venir    |
-| 9       | Date de naissance, questionnaire d'inscription                              | —   | à venir    |
+| 9       | Date de naissance, questionnaire d'inscription                              | #35 | à venir    |
 
 ### PR ouvertes
 
 | PR  | Contenu                                                                 | Ce qui manque                                                                                   |
 | --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | #33 | Version 8 : comptes sur un appareil partagé, historique, profil         | vérification GitHub (Firefox et Safari compris), accord de fusion                               |
+| #35 | Version 9 : date de naissance, questionnaire d'inscription              | fusion de la PR #33, migration `birth_date`, vérification GitHub, accord de fusion              |
 | #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon) | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                               |
