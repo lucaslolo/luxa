@@ -908,7 +908,7 @@
           return rhythmChoice === "douceur";
         },
       },
-      { label: "Ton profil (âge, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+      { label: "Ton profil (date de naissance, objectif, matériel, douleurs)", done: hasProfile, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
     lastStep: "Choisis ton rythme, tes jours de repos, ton niveau et, si tu veux, une barre visée avec une date, puis valide ton bloc.",
     bar: document.querySelector("[data-program-lock]"),
