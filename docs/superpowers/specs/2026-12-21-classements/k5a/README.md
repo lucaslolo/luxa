@@ -1,6 +1,6 @@
 # K-5a : validation des classements par le serveur
 
-**État au 22 décembre 2026 : fonction écrite et testée en local seulement.** Elle n'est installée sur aucun projet Supabase et aucune page du site ne l'appelle.
+**État au 22 décembre 2026 : fonction installée en production**, avec l'accord du propriétaire. Aucune page en ligne ne l'appelle encore.
 
 Conception : [K-2, architecture](../k2/architecture.md), section 4, et [base de données](../k2/database.md), section 8.
 
@@ -68,6 +68,26 @@ Ce lot corrige aussi une lenteur du moteur K-3 : tant qu'une discipline n'était
 - **K-5b :** sans précision, Supabase exécute la fonction dans la région la plus proche du membre. Pour garder l'âge et le poids dans la région du projet, l'appel doit la fixer avec l'option `region` du SDK.
 - **K-9 :** installer la base, puis la fonction, puis le site, depuis le même commit.
 
+## Installation en production
+
+La fonction installée n'a qu'une ligne utile : elle importe `index.ts` depuis le dépôt public, à un commit fixe.
+
+```
+import "https://raw.githubusercontent.com/lucaslolo/luxa/<commit>/supabase/functions/ranking-validate/index.ts";
+```
+
+- Un commit ne change jamais : le code exécuté est exactement celui du dépôt, moteur compris, sans copie à la main. Supabase l'intègre au moment de l'installation.
+- Version 1, installée depuis le commit `43eb2801f2d88b3b40693b729686748baf029dbf` (branche `essai/classements`), avec `verify_jwt`.
+- **Si `js/ranking-engine.js`, `js/ranking-reference.js` ou `handler.js` change, réinstaller la fonction** avec le nouveau commit, une fois envoyé sur GitHub, avant de publier le site. Sinon, l'aperçu et le résultat officiel seraient calculés par deux moteurs différents.
+- Avec la commande `supabase functions deploy`, les fichiers du dépôt s'installent directement, sans cette ligne.
+
+Essai du 22 décembre 2026, avec un seul compte de test supprimé ensuite :
+
+- 13 vérifications réussies : identité, attente, Force, Course, rang envoyé par le navigateur, appels simultanés, effacement pendant un calcul, déconnexion.
+- Région demandée et utilisée : `eu-central-1` (Francfort). Sans demande, Supabase choisit la plus proche de l'appelant.
+- 1 998 performances et 2 choix, le maximum : 40 appels, aucune erreur, le plus long a duré 3,7 s, soit environ une minute en tout. Un membre n'a cette attente que s'il enregistre tout d'un coup.
+- Les journaux ne contiennent que des codes.
+
 ## Lancer les tests
 
 Tests rapides, sans réseau : `npm run test:unit`. Les mêmes fichiers passent aussi dans Deno :
@@ -85,7 +105,6 @@ mkdir -p js supabase/functions supabase/migrations
 cp <dépôt>/js/ranking-*.js js/
 cp -r <dépôt>/supabase/functions/ranking-validate supabase/functions/
 cp <dépôt>/supabase/migrations/*.sql supabase/migrations/
-cp <dépôt>/docs/superpowers/specs/2026-12-21-classements/k4/classements.sql supabase/migrations/20991231000000_classements.sql
 npx supabase start
 npx supabase functions serve          # dans un autre terminal
 npx supabase status --output-format json > etat.json
@@ -98,6 +117,5 @@ Tous les cas de la [stratégie de tests](../k2/test-strategy.md), section 4, son
 
 ## Non vérifié
 
-- **Projet Supabase hébergé :** déploiement réel, vitesse de ses machines, région d'exécution et journaux.
 - **Nombre d'appels par membre :** non limité. La base limite les lignes (K-4), donc le travail de chaque appel, mais pas leur nombre.
 - **Performances au-delà d'un record :** la procédure de vérification par une personne reste à concevoir.
