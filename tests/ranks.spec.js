@@ -39,6 +39,21 @@ test.describe("Rangs : une échelle pour tout le monde", () => {
         .locator('[data-rank-key="bronze"]'),
     ).toContainText("Développé couché 35 kg (×0,5)");
   });
+
+  test("Musculation : le développement musculaire, sans charge ni rang d'auteur", async ({
+    page,
+  }) => {
+    await page.goto("/physique.html");
+    const ladder = page.getByRole("list", { name: "Rangs de musculation" });
+    await expect(ladder.locator('[data-rank-key="bronze"]')).toContainText(
+      "Tu débutes",
+    );
+    await expect(ladder.locator('[data-rank-key="or"]')).toContainText(
+      "Moyenne 3 sur 6",
+    );
+    await expect(ladder).not.toContainText("kg");
+    await expect(ladder).not.toContainText("Rang actuel");
+  });
 });
 
 test.describe("Badges de rang", () => {
@@ -56,6 +71,7 @@ test.describe("Badges de rang", () => {
     ["/force.html", "rangs-force.webp"],
     ["/course.html", "rangs-course.webp"],
     ["/hyrox.html", "rangs-hyrox.webp"],
+    ["/physique.html", "rangs-musculation.webp"],
   ]) {
     test(`${path} montre les sept badges de son sport, dans l'ordre`, async ({
       page,
