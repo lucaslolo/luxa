@@ -11093,3 +11093,110 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
     text-align: left;
   }
 }
+
+/* Questionnaire d'inscription (dashboard.html?questionnaire, js/questionnaire.js) :
+   les formulaires du Dashboard, une étape à la fois. Invisible ailleurs. */
+html:not(.is-questionnaire) [data-questionnaire],
+.is-questionnaire main [hidden],
+.is-questionnaire:not([data-account="visitor"]) .dashboard-hero,
+.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note),
+.is-questionnaire .dashboard-section .section-heading,
+.is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
+.is-questionnaire :is([data-profile-status], [data-performance-status], [data-nutrition-status]):not([data-state="error"]) {
+  display: none !important;
+}
+
+.questionnaire-head,
+.questionnaire-end,
+.is-questionnaire main .dashboard-section[id] {
+  width: min(100% - 2 * clamp(20px, 6vw, 96px), 860px);
+  margin-inline: auto;
+  padding-block: 0;
+  padding-inline: 0;
+}
+
+.questionnaire-head {
+  padding-top: clamp(28px, 4vw, 56px);
+  padding-bottom: 24px;
+}
+
+.questionnaire-step {
+  margin: 0 0 10px;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.questionnaire-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-high);
+  overflow: hidden;
+}
+
+.questionnaire-track span {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transition: width 0.25s ease;
+}
+
+.questionnaire-head h1 {
+  margin: 26px 0 10px;
+  font: 800 clamp(38px, 6vw, 60px) / 1 var(--display);
+  outline: none;
+}
+
+.questionnaire-intro {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.is-questionnaire .profile-layout,
+.is-questionnaire .dashboard-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Première question visible d'un formulaire : pas de séparateur au-dessus. */
+.is-questionnaire .performance-fieldset[data-question][hidden] + .performance-fieldset:not([hidden]) {
+  margin-top: 0;
+}
+
+.questionnaire-weight {
+  max-width: 260px;
+  margin-top: 18px;
+}
+
+.questionnaire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 0 clamp(48px, 6vw, 88px);
+}
+
+.questionnaire-actions .text-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .questionnaire-actions .btn-primary {
+    flex: 1;
+  }
+
+  .questionnaire-actions .text-link {
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .questionnaire-track span {
+    transition: none;
+  }
+}

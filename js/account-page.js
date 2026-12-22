@@ -53,6 +53,18 @@
     return new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
 
+  // Juste après une connexion sur cette page (ou le lien de confirmation de
+  // l'inscription), un membre sans profil rejoint le questionnaire. Jamais lors
+  // d'une simple visite, ni si la synchronisation a échoué.
+  const QUESTIONNAIRE = "dashboard.html?questionnaire";
+  let arriving = account.getState().justConfirmed;
+  function openQuestionnaire(state) {
+    if (state.ready && !state.user) arriving = true;
+    if (!arriving || !state.user || state.syncing || !state.completeness) return;
+    arriving = false;
+    if (!state.error && !state.recovery && !state.completeness.profile) window.location.assign(QUESTIONNAIRE);
+  }
+
   function render(state) {
     if (!state.configured) return showView("unconfigured");
     if (!state.ready) return showView("loading");
@@ -93,7 +105,7 @@
     list.replaceChildren();
     if (!completeness) return;
     [
-      ["profile", "Profil (âge, poids, objectif…)", "dashboard.html#profil"],
+      ["profile", "Profil (date de naissance, poids, objectif…)", QUESTIONNAIRE],
       ["performance", "Performances (SBD, course, HYROX)", "dashboard.html#saisie"],
       ["hyrox", "Temps de course HYROX détaillés (facultatif)", "dashboard.html#hyrox-performance"],
     ].forEach(([key, label, href]) => {
@@ -197,10 +209,12 @@
   window.addEventListener("luxafit:accountchange", (event) => {
     render(event.detail);
     loadHistory(event.detail);
+    openQuestionnaire(event.detail);
   });
   // Le compte peut être prêt avant ce script : l'historique aussi est lu ici.
   render(account.getState());
   loadHistory(account.getState());
+  openQuestionnaire(account.getState());
 
   // ---- Onglets connexion / inscription ---------------------------------------
   const tabs = Array.from(document.querySelectorAll("[data-auth-tab]"));

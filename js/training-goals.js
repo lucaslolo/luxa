@@ -321,7 +321,7 @@
       return text;
     });
     undeclared.forEach((label) => messages.push(`${label} : enregistre ton 1RM actuel pour analyser cet objectif.`));
-    if (!saved) messages.push("Renseigne ton profil (niveau, âge, poids) pour une analyse plus précise.");
+    if (!saved) messages.push("Renseigne ton profil (niveau, date de naissance, poids) pour une analyse plus précise.");
     return { kind: "sbd", verdict, label: VERDICTS[verdict].label, lifts, messages };
   }
 

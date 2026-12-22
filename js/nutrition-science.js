@@ -103,6 +103,30 @@
     return Number.isFinite(targetKg) && weight <= targetKg ? "cible-atteinte" : null;
   }
 
+  // Poids cible accepté, et messages communs à la page Nutrition et au
+  // questionnaire d'inscription.
+  const MIN_KG = 30;
+  const MAX_KG = 300;
+  const SEE_A_PRO = "Parles-en à un professionnel de santé (médecin ou diététicien).";
+  const CHECK_MEASURES = "Vérifie ton poids et ta taille : ensemble, ils ne sont pas cohérents, et le calcul serait faux.";
+  const lowTarget = (profile) =>
+    `Vise au moins ${minCutTarget(profile).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} kg : en dessous, LUXA FIT n'organise pas de perte de poids.`;
+
+  // Message qui explique pourquoi cet objectif est refusé, ou null.
+  function goalRefusal({ profile, weight, mode, targetKg }) {
+    const reason = blocked(profile, weight);
+    if (reason) return reason === "mesures" ? CHECK_MEASURES : SEE_A_PRO;
+    if (!Number.isFinite(targetKg) || targetKg < MIN_KG || targetKg > MAX_KG) return `Indique un poids cible entre ${MIN_KG} et ${MAX_KG} kg.`;
+    if (mode === "masse" && targetKg <= weight) return "En prise de masse, ton poids cible doit dépasser ton poids actuel.";
+    if (mode !== "seche") return null;
+    if (targetKg >= weight) return "En sèche, ton poids cible doit être sous ton poids actuel.";
+    const unsafe = cutBlock(profile, weight, targetKg);
+    if (!unsafe) return null;
+    return unsafe === "maigreur"
+      ? `LUXA FIT ne propose pas de sèche à ton poids actuel. Choisis le maintien ou la prise de masse. ${SEE_A_PRO}`
+      : `${lowTarget(profile)} ${SEE_A_PRO}`;
+  }
+
   // ---- Ajustement ------------------------------------------------------------
   // Moyenne des pesées dont le jour est dans [from, to], ou null si aucune.
   function windowMean(entries, from, to) {
@@ -225,6 +249,12 @@
     blocked,
     cutBlock,
     minCutTarget,
+    MIN_KG,
+    MAX_KG,
+    SEE_A_PRO,
+    CHECK_MEASURES,
+    lowTarget,
+    goalRefusal,
     bmr,
     activityFactor,
     currentWeight,

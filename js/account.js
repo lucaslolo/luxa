@@ -41,7 +41,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 8;
+  const APP_VERSION = 9;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -74,6 +74,9 @@
     lastSync: null,
     error: "",
     recovery: false,
+    // Arrivée par le lien de confirmation de l'inscription (lu avant que le SDK
+    // ne retire ces paramètres de l'adresse).
+    justConfirmed: /[#&]type=signup(&|$)/.test(window.location.hash),
     completeness: null,
     // Noms des données de l'appareil pas encore enregistrées dans le compte.
     unsynced: [],
@@ -384,8 +387,12 @@
   }
 
   // ---- Correspondance local <-> base ---------------------------------------
+  // La date de naissance n'est envoyée que si elle existe : un profil d'avant
+  // cette question n'efface jamais celle du compte. L'âge reste envoyé, pour un
+  // appareil resté sur une version antérieure du site.
   const profileToRow = (profile) => ({
     sex: profile.sex,
+    ...(profile.birthDate ? { birth_date: profile.birthDate } : {}),
     age: profile.age,
     weight_kg: profile.weight,
     height_cm: profile.height,
@@ -397,22 +404,26 @@
     priority_muscle: profile.priority,
     limitations: profile.limitations,
   });
-  const rowToProfile = (row) =>
-    row && row.goal
-      ? {
-          sex: row.sex,
-          age: row.age,
-          weight: Number(row.weight_kg),
-          height: row.height_cm,
-          goal: row.goal,
-          experience: row.experience,
-          days: row.days_per_week,
-          duration: row.session_minutes,
-          equipment: row.equipment,
-          priority: row.priority_muscle,
-          limitations: row.limitations || [],
-        }
-      : null;
+  // Date absente du compte (migration pas encore exécutée) : celle de
+  // l'appareil est gardée.
+  const rowToProfile = (row, local) => {
+    if (!row || !row.goal) return null;
+    const birthDate = row.birth_date || local?.birthDate;
+    return {
+      sex: row.sex,
+      ...(birthDate ? { birthDate } : {}),
+      age: row.age,
+      weight: Number(row.weight_kg),
+      height: row.height_cm,
+      goal: row.goal,
+      experience: row.experience,
+      days: row.days_per_week,
+      duration: row.session_minutes,
+      equipment: row.equipment,
+      priority: row.priority_muscle,
+      limitations: row.limitations || [],
+    };
+  };
 
   const performanceToRow = (data) => {
     const row = {
@@ -581,7 +592,7 @@
     if (kind === "log") repairLog();
     let local = readJson(KEYS[kind]);
     let remote =
-      kind === "profile" ? rowToProfile(row) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
+      kind === "profile" ? rowToProfile(row, local) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
     if (kind === "log" && remote) {
       // Compte écrit par une version plus récente du site : ne rien écraser.
       if (remote.format > LOG_FORMAT) throw new Error("une nouvelle version du site est en ligne, recharge la page");
@@ -636,8 +647,12 @@
         }
       } else if (!localWins) {
         if (!local || !unchanged) writeLocal(KEYS[kind], remote);
-        markSynced(kind, row.updated_at, remote);
-        return;
+        // Date de naissance connue d'ici seulement : elle reste à envoyer.
+        if (kind !== "profile" || !remote.birthDate || row.birth_date) {
+          markSynced(kind, row.updated_at, remote);
+          return;
+        }
+        data = remote;
       }
     }
     if (!isPlain(data)) return;
@@ -678,10 +693,26 @@
     }
   }
 
+  // Écrit le profil ; sans la colonne birth_date (migration pas encore
+  // exécutée), le reste est écrit quand même.
+  let birthDateColumn = true;
+  async function writeProfile({ birth_date, ...row }, write) {
+    if (!birthDateColumn || birth_date === undefined) return write(row);
+    try {
+      return await write({ ...row, birth_date });
+    } catch (error) {
+      const text = `${error?.code} ${error?.message}`;
+      if (!/PGRST204|42703/.test(text) || !text.includes("birth_date")) throw error;
+      birthDateColumn = false;
+      console.warn("Date de naissance non synchronisée : exécute supabase/migrations/20261222000000_birth_date.sql dans Supabase.");
+      return write(row);
+    }
+  }
   async function pushProfile(profile, expected) {
     // Création si le déclencheur d'inscription ne l'a pas faite (expected null).
     try {
-      return (await save("profile", { id: state.user.id, ...profileToRow(profile) }, expected))?.updated_at;
+      const saved = await writeProfile(profileToRow(profile), (row) => save("profile", { id: state.user.id, ...row }, expected));
+      return birthDateColumn || !profile.birthDate ? saved?.updated_at : null;
     } catch (error) {
       // Objectif « Augmenter mes performances » pas encore accepté par la base :
       // le profil reste sur l'appareil, sans bloquer le reste.
@@ -1027,15 +1058,13 @@
         ...Object.entries(EXTRA_TABLES).map(([kind, table]) =>
           guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id))),
         ),
-        check(
-          client
-            .from("profiles")
-            .update({
-              sex: null, age: null, weight_kg: null, height_cm: null, goal: null,
-              experience: null, days_per_week: null, session_minutes: null,
-              equipment: null, priority_muscle: "aucun", limitations: [],
-            })
-            .eq("id", id),
+        writeProfile(
+          {
+            sex: null, birth_date: null, age: null, weight_kg: null, height_cm: null, goal: null,
+            experience: null, days_per_week: null, session_minutes: null,
+            equipment: null, priority_muscle: "aucun", limitations: [],
+          },
+          (row) => check(client.from("profiles").update(row).eq("id", id)),
         ),
       ]);
       // Rien ne doit repartir de cet appareil vers le compte vidé.
