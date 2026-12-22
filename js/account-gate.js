@@ -104,7 +104,7 @@
     ["Programmes adaptatifs", "Chaque séance validée ajuste les charges, les répétitions et les allures suivantes."],
     ["Objectifs datés et réalistes", "Une barre, un chrono ou une course à une date : l'analyse te dit si c'est atteignable, et pourquoi."],
     ["Suivi séance par séance", "Valide tes objectifs, note ce que tu as réellement fait et garde ta régularité sous les yeux."],
-    ["Rangs Bronze → Chad", "Situe ta force, ta course et ton HYROX sur des seuils calculés pour ton gabarit."],
+    ["Rangs Bronze → Ultime", "Situe ta force, ta course et ton HYROX sur des seuils calculés pour ton gabarit."],
   ];
 
   const PROGRAMS = [
