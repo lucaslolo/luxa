@@ -262,6 +262,27 @@ try {
     assert.ok((await load(phone)).choices.every((row) => row.recorded_at));
   });
 
+  await check("limite de 2 000 lignes : envoi refusé en entier", async () => {
+    const target = choice("target", { rank: "or" }, { discipline: "strength" });
+    const answer = phone.waitForResponse(
+      (response) =>
+        response.url().includes("/ranking_choices") &&
+        response.request().method() === "POST",
+    );
+    await add(phone, { choices: Array(700).fill(target) });
+    assert.equal((await answer).status(), 413);
+    await until(
+      "limite signalée",
+      async () => /limite de 2 000/.test((await state(phone)).error),
+      true,
+    );
+    const { choices } = await load(phone);
+    assert.equal(choices.filter((row) => !row.recorded_at).length, 700);
+    assert.ok(choices.every((row) => !row.refused));
+    await sync(laptop);
+    assert.equal((await load(laptop)).choices.length, 1302);
+  });
+
   await check("effacement : rien ne revient de l'autre appareil", async () => {
     await phone.evaluate(() => window.LuxaAccount.deleteRemoteData());
     await sync(laptop);

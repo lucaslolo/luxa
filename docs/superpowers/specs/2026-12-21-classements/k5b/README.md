@@ -10,9 +10,9 @@ Conception : [K-2, base de données](../k2/database.md), sections 9 et 10.
 | ----------------------------------------------------------------- | --------------------------------------------------------------------- |
 | [ranking-store.js](../../../../../js/ranking-store.js)            | Copie de l'appareil : lire, ajouter, retirer une ligne refusée        |
 | [account.js](../../../../../js/account.js), « Classements »       | Envoi, lecture, demande de calcul, effacement                         |
-| [ranking-sync.spec.js](../../../../../tests/ranking-sync.spec.js) | 31 tests avec un faux Supabase                                        |
+| [ranking-sync.spec.js](../../../../../tests/ranking-sync.spec.js) | 32 tests avec un faux Supabase                                        |
 | [fixtures.js](../../../../../tests/fixtures.js)                   | Faux Supabase complété, et `useRankings(page)` pour les lots suivants |
-| [test-supabase.mjs](test-supabase.mjs)                            | 9 vérifications, vrai SDK et deux appareils, sur un Supabase local    |
+| [test-supabase.mjs](test-supabase.mjs)                            | 10 vérifications, vrai SDK et deux appareils, sur un Supabase local   |
 
 ## Utiliser la copie de l'appareil (lot K-6)
 
@@ -50,6 +50,7 @@ Les autres pages n'envoient aucune requête, sauf s'il reste une ligne à envoye
 ## Limites
 
 - **Réponse perdue, puis effacement ailleurs.** Si l'envoi a réussi sans que l'appareil le sache, et que le membre efface ensuite ses données depuis un autre appareil, la ligne est renvoyée. L'appareil ne peut pas distinguer ce cas d'un envoi jamais arrivé.
+- **2 000 performances et choix par membre** (limite de la base, K-4). Au-delà, le membre voit un message, ses nouvelles lignes restent sur l'appareil et les autres données continuent de se synchroniser. Seul l'effacement de ses données en ligne rend de la place.
 - **Place sur l'appareil.** Une étape occupe environ 2 Ko et un navigateur accorde environ 5 Mo au site. Un historique de plus de 1 500 étapes pourrait ne plus tenir : la synchronisation échouerait avec un message, sans perte dans le compte.
 - **Ancien onglet.** « Effacer mes données en ligne » depuis un onglet ouvert avant la mise en ligne n'efface pas les classements (prévu par K-2).
 

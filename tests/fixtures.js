@@ -52,7 +52,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * `window.__fakeSupabaseAfterWrite = (table) => "message"` : l'ajout a réussi,
  * mais sa réponse est perdue. `window.__fakeSupabaseBeforeAnswer = (table) =>
  * promesse` retarde une réponse ; `window.__fakeSupabaseMaxRows` change le
- * nombre de lignes par lecture (1 000).
+ * nombre de lignes par lecture (1 000), `window.__fakeSupabaseRankingLimit`
+ * celui de performances et choix par membre (2 000).
  * Fonctions serveur : `window.__fakeFunctions = { nom: (body, options) => … }`
  * renvoie `{ data }` ou `{ status, code }` ; sans elle, 404 comme une fonction
  * non installée. Voir aussi `useRankings`.
@@ -382,6 +383,12 @@ function installFakeSupabase({ member = false } = {}) {
           recorded_at: stamp(),
         });
       }
+      const facts = ["ranking_performances", "ranking_choices"]
+        .flatMap((name) => tables[name] || [])
+        .filter((row) => row.user_id === user.id);
+      const limit = window.__fakeSupabaseRankingLimit || 2000;
+      if (added.length && facts.length + added.length > limit)
+        return refuse("PT413", "luxa-ranking-limit");
       rows.push(...added);
       const lost = window.__fakeSupabaseAfterWrite?.(table);
       if (lost) return { data: null, error: { message: lost } };
