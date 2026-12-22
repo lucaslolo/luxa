@@ -29,6 +29,7 @@
   const Science = window.LuxaTrainingScience;
   const raceData = window.luxaHyroxRaceData;
   const Rhythm = window.LuxaProgramRhythm;
+  const Stations = window.LuxaHyroxStations;
   const perDayInput = document.querySelector("[data-hybrid-per-day]");
   const PERFORMANCE_KEY = "luxa-fit-performance-v1";
   let viewedWeek = null;
@@ -50,9 +51,9 @@
   ) {
     throw new Error("Le programme Hybride nécessite son questionnaire, son statut et sa zone de résultats.");
   }
-  if (!Log || !Tracker || !Goals || !Science || !raceData || !Rhythm || !window.LuxaProgramLock) {
+  if (!Log || !Tracker || !Goals || !Science || !raceData || !Rhythm || !Stations || !window.LuxaProgramLock) {
     throw new Error(
-      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures, le rythme et les splits HYROX.",
+      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures, le rythme, les stations et les splits HYROX.",
     );
   }
 
@@ -840,21 +841,28 @@
       return `${formatWeight(roundTo(kg * 1.15, 2.5))} kg (course + 15 %)`;
     }
     const stationFactor = (key, weekIndex) => (Log && adapted(weekIndex) ? Log.timeAdjustment("hybrid", `station-${key}`).factor : 1);
-    // Station d'un tour hybride ou d'une simulation : même ajustement, et un
-    // temps facultatif à noter dans la validation.
-    function roundStation(key, share, dose, weekIndex) {
+    // Station trop facile : plus exigeante les semaines de charge à venir, jamais
+    // en semaine allégée, en douceur ou avec un profil prudent.
+    const newContent = (weekIndex) => Log.hasNewContent(active, Log.addDaysISO(schedule.start, 7 * weekIndex));
+    const easeOf = (key, weekIndex) =>
+      adapted(weekIndex) && newContent(weekIndex) && weekKind(templates[weekIndex]) === "build" && !isLightWeek(weekIndex) && !easy && !athlete.conservative ? Log.stationEase("hybrid", `station-${key}`) : 0;
+    const stationNote = (factor, note) => [Tracker.timeNote(factor), note].filter(Boolean).join(" ");
+    // Station d'un tour hybride (`full` faux) ou d'une simulation : même
+    // ajustement, et un temps facultatif à noter dans la validation.
+    function roundStation(key, full, weekIndex) {
       const factor = stationFactor(key, weekIndex);
-      const seconds = splitsFor(weekIndex)[key] * share * factor;
       const { name, half } = STATIONS[key];
+      const { distance, share, label, note } = full ? { distance: "Station complète", share: 1, label: "station complète", note: "" } : Stations.lap(easeOf(key, weekIndex), key, half);
+      const seconds = splitsFor(weekIndex)[key] * share * factor;
       return {
         name,
-        dose,
+        dose: distance,
         intensity: `${weightFor(key)}en ${clock(seconds)}`,
         rest: "—",
-        note: Tracker ? Tracker.timeNote(factor) : "",
+        note: stationNote(factor, note),
         track: {
           key: `station-${key}`,
-          label: `${name} · ${share === 1 ? "station complète" : half} · prévu ${clock(seconds)}`,
+          label: `${name} · ${label} · prévu ${clock(seconds)}`,
           kind: "time",
           optional: true,
           target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
@@ -867,16 +875,17 @@
     function stationRow(key, sets, weekIndex, rest = "60 s") {
       const station = STATIONS[key];
       const factor = stationFactor(key, weekIndex);
-      const seconds = (splitsFor(weekIndex)[key] / 4) * 0.95 * factor;
+      const drill = Stations.drill(easeOf(key, weekIndex), { sets, rest, quarter: station.quarter, half: station.half });
+      const seconds = drill.time(splitsFor(weekIndex)[key]) * factor;
       return {
         name: station.name,
-        dose: `${sets} × ${station.quarter}`,
+        dose: `${drill.sets} × ${drill.distance}`,
         intensity: `${weightFor(key)}en ${clock(seconds)}`,
-        rest,
-        note: Tracker.timeNote(factor),
+        rest: drill.rest,
+        note: stationNote(factor, drill.note),
         track: {
           key: `station-${key}`,
-          label: `${station.name} · ${sets} × ${station.quarter} en ${clock(seconds)}`,
+          label: `${station.name} · ${drill.sets} × ${drill.distance}${drill.mark} en ${clock(seconds)}`,
           kind: "time",
           target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
           timeLabel: "Temps moyen par répétition",
@@ -890,6 +899,30 @@
 
     // Semaine allégée à la demande du membre (semaines de charge seulement).
     const isLightWeek = (weekIndex) => weekKind(templates[weekIndex]) === "build" && Log.isLight(active, schedule.plan, weekIndex);
+
+    // Jour 6, après la sortie longue : tendons du coureur (charges lourdes et
+    // lentes ou maintiens), puis mobilité. Une série de moins hors des semaines
+    // de charge. Sources : README, « Tendons et mobilité ».
+    function tendonSession(light) {
+      const sets = light ? 2 : 3;
+      const heavy = athlete.conservative || easy ? "Charge légère, RPE 5" : "Lourd, 2 répétitions en réserve";
+      const row = (key, name, dose, intensity, rest) => ({ name, dose, intensity, rest, track: { key: `hybrid-${key}`, label: `${name} · ${dose}`, kind: "check", target: {} } });
+      return {
+        title: "Tendons et mobilité",
+        load: "recup",
+        intro: "Environ 40 min. Tendons d'abord : 3 s pour monter, 3 s pour descendre, sans élan. Puis mobilité, sans forcer. Une gêne légère est acceptable ; si un tendon fait mal, allège ou arrête l'exercice.",
+        rows: [
+          row("tendon-calf", "Mollets debout, jambe tendue", `${sets} × 8 / jambe`, `${heavy} · tendon d'Achille`, "90 s"),
+          row("tendon-soleus", "Mollets assis, genou plié", `${sets} × 10 / jambe`, `${heavy} · soléaire et tendon d'Achille`, "90 s"),
+          row("tendon-knee", "Chaise contre un mur", `${sets} × 45 s`, "Cuisses presque à l'horizontale · tendon rotulien", "60 s"),
+          row("tendon-hamstring", "Pont sur une jambe, maintenu", `${sets} × 30 s / jambe`, "Bassin haut et immobile · ischio-jambiers", "45 s"),
+          row("mobility-ankle", "Cheville, genou vers le mur", "2 × 10 / côté", "Talon au sol", "—"),
+          row("mobility-hip", "Fente basse, fléchisseurs de hanche", "2 × 45 s / côté", "Fessier serré, buste droit", "—"),
+          row("mobility-hamstring", "Balancements de jambe", "2 × 12 / jambe", "D'avant en arrière, amplitude contrôlée", "—"),
+          row("mobility-back", "Fente avec rotation du buste", "2 × 6 / côté", "Main vers le plafond, expire en tournant", "—"),
+        ],
+      };
+    }
 
     function weekSessions(weekIndex) {
       const kind = weekKind(templates[weekIndex]);
@@ -1056,7 +1089,7 @@
             intro: `Simulation ${laps < 8 ? `partielle (${laps} tours sur 8)` : "complète"} dans l'ordre de course : roxzone rapide, note tes temps.`,
             rows: [
               { name: "Simulation", dose: `${laps} × (1 km + station)`, intensity: `${laps < 8 ? "" : `objectif ${clock(weekHyrox)} · `}course à ${pace(p.hyrox)}`, rest: "Sans pause", track: { key: "hybrid-simulation", label: `Simulation · ${laps} tours`, kind: "rounds", target: { rounds: laps } } },
-              ...STATION_KEYS.slice(0, laps).map((key) => roundStation(key, 1, "Station complète", weekIndex)),
+              ...STATION_KEYS.slice(0, laps).map((key) => roundStation(key, true, weekIndex)),
             ],
           };
         } else {
@@ -1073,7 +1106,7 @@
             intro: raceOrder ? "Enchaîne sans pause, stations dans l'ordre de la course : garde ton allure en sortant de chaque station." : "Enchaîne sans pause, stations dans l'ordre de tes lacunes.",
             rows: [
               { name: "Tours hybrides", dose: `${rounds} × (1 km + station)`, intensity: `1 km à ${pace(p.hyrox)} + station`, rest: "Sans pause", track: { key: "hybrid-rounds", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
-              ...picks.map((key) => roundStation(key, 0.5, STATIONS[key].half, weekIndex)),
+              ...picks.map((key) => roundStation(key, false, weekIndex)),
             ],
           };
         }
@@ -1121,7 +1154,7 @@
               },
             ],
           },
-          ...(volumeLevel.mobility ? [{
+          ...(volumeLevel.mobility && newContent(weekIndex) ? [tendonSession(kind !== "build" || eased)] : volumeLevel.mobility ? [{
             title: "Mobilité",
             load: "recup",
             intro: "Récupération active : hanches, chevilles, haut du dos.",
@@ -1182,6 +1215,8 @@
       if (adjustment.samples && percent) adaptNotes.push(`${LIFT_LABELS[key].toLowerCase()} ${percent > 0 ? "+" : "−"}${Math.abs(percent)} %`);
     });
     if (roundsCap !== null) adaptNotes.push(`tours hybrides plafonnés à ${roundsCap + 1}`);
+    const harder = !newContent(schedule.current) || easy || athlete.conservative ? [] : Stations.easyStations("hybrid");
+    if (harder.length) adaptNotes.push(`stations trop faciles rendues plus exigeantes : ${harder.join(", ")}`);
     if (adaptNotes.length) {
       heading.append(textElement("p", "program-adapt-summary", `Adapté à tes dernières séances validées : ${adaptNotes.join(", ")}, à partir de la semaine ${schedule.current + 1}.`));
     }
@@ -1200,6 +1235,11 @@
         }),
       );
     }
+    const update = Stations.updateBox("hybrid", active, {
+      saturday: templates.some((_, index) => index >= schedule.current && weekSessions(index).days.flat().some((session) => session.title === "Mobilité")),
+      onUpdate: (message) => setStatus(message, "success"),
+    });
+    if (update) results.append(update);
     if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
     results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) || easy }));
 
@@ -1483,7 +1523,7 @@
           dateInput.focus();
           return;
         }
-        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE });
+        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today() });
       } finally {
         validating = false;
       }

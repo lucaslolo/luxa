@@ -41,6 +41,9 @@
   function fullTime(item) {
     const { seconds } = item.actual;
     if (item.key.startsWith("race-") || /station complète/.test(item.label)) return { seconds, exact: true };
+    // Station trop facile : distance allongée (drill et LONGER, plus bas).
+    if (/trois quarts/.test(item.label)) return { seconds: (seconds * 4) / 3, exact: false };
+    if (/demi-station/.test(item.label)) return { seconds: seconds * 2, exact: false };
     if (/ · \d+ × /.test(item.label)) return { seconds: (seconds * 4) / 0.95, exact: false };
     return { seconds: seconds * 2, exact: false };
   }
@@ -208,5 +211,63 @@
     return box;
   }
 
-  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel });
+  // ---------- Station trop facile (LuxaTrainingLog.stationEase) ----------
+  // Les deux programmes HYROX rendent alors la station plus exigeante :
+  // - travail ciblé : moins de récupération (niveau 1), puis des répétitions
+  //   deux fois plus longues à l'allure de course, un peu moins nombreuses
+  //   (niveau 2) ;
+  // - tours enchaînés, déjà sans pause : trois quarts de station au lieu de la
+  //   moitié.
+  const LONGER = Object.freeze({
+    skiErg: "750 m",
+    sledPush: "37,5 m",
+    sledPull: "37,5 m",
+    burpees: "60 m",
+    row: "750 m",
+    farmersCarry: "150 m",
+    sandbagLunges: "75 m",
+    wallBalls: "75 répétitions",
+  });
+  const SHORTER_REST = { "90 s": "60 s", "60 s": "40 s", "1 min": "40 s", "45 s": "30 s" };
+  // Répétitions d'une station : { sets, distance, time (temps d'une répétition
+  // d'après celui de la station complète), rest, mark (à garder dans le libellé, lu par fullTime), note }.
+  function drill(ease, { sets, rest, quarter, half }) {
+    if (ease === 2) return { sets: Math.ceil(sets * 0.6), distance: half, time: (full) => full / 2, rest, mark: " (demi-station)", note: "Trop facile pour toi : répétitions deux fois plus longues." };
+    const base = { sets, distance: quarter, time: (full) => (full / 4) * 0.95, rest, mark: "", note: "" };
+    return ease === 1 && SHORTER_REST[rest] ? { ...base, rest: SHORTER_REST[rest], note: "Trop facile pour toi : récupération raccourcie." } : base;
+  }
+  // Station d'un tour enchaîné : { distance, share, label, note }.
+  function lap(ease, key, half) {
+    if (ease) return { distance: LONGER[key], share: 0.75, label: `trois quarts (${LONGER[key]})`, note: "Trop facile pour toi : station allongée." };
+    return { distance: half, share: 0.5, label: half, note: "" };
+  }
+  // Stations rendues plus exigeantes, pour le résumé du programme.
+  const easyStations = (program) => KEYS.filter((key) => Log.stationEase(program, `station-${key}`)).map((key) => STATIONS[key]);
+
+  // Programme validé avant ce contenu : le membre choisit de le recevoir.
+  // null s'il l'a déjà.
+  function updateBox(program, active, { saturday = false, onUpdate }) {
+    if (!active || active.config?.contentFrom) return null;
+    const box = el("section", "adapted-banner");
+    box.setAttribute("aria-labelledby", "hyrox-update-title");
+    const title = el("h3", "adapted-banner-title", "Mise à jour de ton programme");
+    title.id = "hyrox-update-title";
+    const button = el("button", "btn btn-primary", "Mettre à jour mon programme");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      if (!Log.refreshContent(program)) return;
+      onUpdate("Programme mis à jour à partir de cette semaine.");
+      // L'encadré a disparu : le focus passe à la prochaine séance.
+      document.querySelector("[data-program-today] button")?.focus();
+    });
+    box.append(
+      title,
+      el("p", "", `Une station trop facile d'après tes temps devient plus exigeante : moins de récupération ou plus de distance.${saturday ? " La séance « Mobilité » devient « Tendons et mobilité », pensée pour les coureurs." : ""}`),
+      el("p", "", "Le changement commence cette semaine. Tes séances validées, tes dates et ton objectif ne changent pas."),
+      button,
+    );
+    return box;
+  }
+
+  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, easyStations, updateBox });
 })();
