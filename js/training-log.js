@@ -799,6 +799,16 @@
     return true;
   }
 
+  // Réponses du membre à une question posée une fois (ex. « limitations »).
+  const acks = () => ({ ...readState().acks });
+  function acknowledge(subject) {
+    if (!isText(subject, 40)) return false;
+    const state = readState();
+    writeState({ ...state, acks: { ...state.acks, [subject]: new Date().toISOString() } });
+    emit({ acks: true });
+    return true;
+  }
+
   // ---- Indicateurs physiologiques ----------------------------------------------
   // Chaque mesure s'ajoute aux précédentes.
   const vitals = (kind) =>
@@ -1149,6 +1159,8 @@
     declineRecord,
     progressOf,
     answerProgress,
+    acks,
+    acknowledge,
     vitals,
     addVital,
     removeVital,

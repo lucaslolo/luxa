@@ -40,7 +40,7 @@
     const find = (selector) => section.querySelector(`:scope > ${selector}`);
     const results = find(".sbd-program-results");
     settings = foldable("Mon profil et mes repères", [find(".detail-body"), find("[data-profile-notice]"), find(".sbd-generator-grid")].filter(Boolean));
-    results.after(settings);
+    results.after(...[find("[data-heart-rate]"), settings].filter(Boolean));
     settings.after(...[find(".program-print-bar"), find("[data-program-lock]")].filter(Boolean));
   }
 
