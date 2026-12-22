@@ -38,7 +38,11 @@ await db.exec(`
   alter default privileges in schema public grant all on functions to anon, authenticated;
   grant usage on schema public to anon, authenticated;
 `);
-for (const file of readdirSync(migrations).sort())
+// Celles du 22 décembre 2026 contiennent déjà ces protections : ce test rejoue
+// leur installation d'origine, donc sur les seules migrations antérieures.
+for (const file of readdirSync(migrations)
+  .filter((name) => name < "20261222")
+  .sort())
   await db.exec(readFileSync(join(migrations, file), "utf8"));
 // Déclencheur de format, installé en production (hors des migrations).
 await db.exec(
