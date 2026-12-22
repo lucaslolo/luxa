@@ -79,6 +79,13 @@
     homme: { argent: 6900, or: 6000, elite: 5100, champion: 4320, chad: 3720, ultime: 3420 },
     femme: { argent: 7800, or: 6720, elite: 5760, champion: 4920, chad: 4200, ultime: 3840 },
   };
+  // Stations HYROX, rang Ultime : temps médians des Elite 15 (saison 2026, charges
+  // Pro), en secondes. Source : roxtimes.com/benchmarks/elite-men et elite-women,
+  // relevé le 22/12/2026 (215 courses d'hommes, 213 de femmes).
+  const ELITE_15_STATIONS = {
+    homme: { skiErg: 226, sledPush: 140, sledPull: 189, burpees: 165, row: 235, farmersCarry: 84, sandbagLunges: 189, wallBalls: 251 },
+    femme: { skiErg: 258, sledPush: 150, sledPull: 212, burpees: 209, row: 266, farmersCarry: 97, sandbagLunges: 205, wallBalls: 241 },
+  };
   // Visiteur sans performances enregistrées : aucun chiffre inventé.
   // Semi-marathon et marathon restent facultatifs.
   const EMPTY = { bench: "", squat: "", deadlift: "", fiveKm: "", tenKm: "", halfMarathon: "", marathon: "", hyrox: "", runTest: "" };
@@ -342,6 +349,22 @@
       if (seconds <= rank.seconds) current = rank;
     });
     return current;
+  }
+
+  // Station HYROX : temps maximum de chaque rang. Bronze (null) : station terminée.
+  // Ultime : temps des Elite 15. Entre les deux : estimation tirée du chrono HYROX
+  // du rang (js/hyrox-race-data.js) ; si celle de Chad est plus rapide que les
+  // Elite 15, Chad se place à mi-chemin entre Champion et Ultime.
+  function getStationLimits(key) {
+    const { sex, hyrox } = rankTables();
+    const ultime = ELITE_15_STATIONS[sex][key];
+    const limits = hyrox.map((rank) => ({
+      key: rank.key,
+      seconds: rank.key === "ultime" ? ultime : rank.seconds ? window.luxaHyroxRaceData.stationTargets(rank.seconds)[key] : null,
+    }));
+    const [champion, chad] = limits.slice(-3);
+    if (chad.seconds <= ultime) chad.seconds = Math.round((champion.seconds + ultime) / 2);
+    return limits;
   }
 
   function getRanks(data, t = tables) {
@@ -907,9 +930,7 @@
     },
     // Rangs atteints avec un seul mouvement de force, sans tenir compte des deux autres.
     getObtainedLiftRanks: (key, value) => rankTables().strength.filter((rank) => value !== null && value >= rank[key]),
-    // Station HYROX : temps maximum de chaque rang, tiré du chrono HYROX de ce rang
-    // (estimation, js/hyrox-race-data.js). Bronze (null) : station terminée.
-    getStationLimits: (key) => rankTables().hyrox.map((rank) => ({ key: rank.key, seconds: rank.seconds ? window.luxaHyroxRaceData.stationTargets(rank.seconds)[key] : null })),
+    getStationLimits,
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();
