@@ -218,16 +218,10 @@
   const isoDay = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-  // Profil réellement enregistré, tel que stocké : jamais les valeurs par défaut.
+  // Profil réellement enregistré (âge du jour) : jamais les valeurs par défaut.
   function savedProfile() {
-    const Profile = window.LuxaAthleteProfile;
-    try {
-      if (!Profile || !Profile.load().saved) return null;
-      const raw = JSON.parse(localStorage.getItem(Profile.STORAGE_KEY));
-      return raw && typeof raw === "object" ? raw : null;
-    } catch {
-      return null;
-    }
+    const { profile, saved } = window.LuxaAthleteProfile?.load() ?? {};
+    return saved ? profile : null;
   }
 
   // Raison de n'afficher aucun chiffre de nutrition (LuxaNutritionScience.blocked).

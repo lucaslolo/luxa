@@ -152,7 +152,8 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
 // ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
 // cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
 const subnav = document.querySelector(".dashboard-subnav");
-if (subnav) {
+// Le questionnaire d'inscription (js/questionnaire.js) choisit lui-même ce qu'il affiche.
+if (subnav && !document.documentElement.classList.contains("is-questionnaire")) {
   const tabs = [...subnav.querySelectorAll('a[href^="#"]')];
   const updateEnd = () =>
     subnav.classList.toggle(
@@ -241,6 +242,8 @@ const formatHyroxTime = (seconds) => {
   const totalMinutes = Math.floor(seconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = String(totalMinutes % 60).padStart(2, "0");
+  // Sous une heure, comme dans performance.js : « 57:00 ».
+  if (hours === 0) return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
   return `${hours}H${minutes}`;
 };
 

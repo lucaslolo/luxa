@@ -34,7 +34,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * `window.__fakeSupabaseMissing = ["nutrition"]` (à poser dans un init script)
  * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
  * `window.__fakeSupabaseFail = { training_log: "message" }` fait échouer toute
- * requête sur une table (réseau coupé, par exemple).
+ * requête sur une table (réseau coupé, par exemple) ; la clé `signOut` fait
+ * échouer la déconnexion.
  * `window.__fakeSupabaseOldPerformances = true` simule une base sans la
  * migration 20261213000000 : une performance incomplète est refusée (23502).
  * `window.__fakeSupabaseMissingColumns = ["run_test_meters"]` refuse ces
@@ -49,7 +50,7 @@ function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
   const error = (message) => ({ data: null, error: { message } });
   const SIGNED_OUT = "__fakeSupabaseSignedOut";
-  const user = { id: "member-1", email: "membre@luxa.test" };
+  let user = { id: "member-1", email: "membre@luxa.test" };
   const signedIn = () => member && sessionStorage.getItem(SIGNED_OUT) !== "1";
   const STORE = "__fakeSupabaseStore";
   const tables = JSON.parse(sessionStorage.getItem(STORE) || "{}");
@@ -286,7 +287,13 @@ function installFakeSupabase({ member = false } = {}) {
           },
           async signInWithPassword({ email }) {
             window.__fakeSupabaseCalls.push(["signInWithPassword", email]);
-            return error("Invalid login credentials");
+            // Autre membre sur le même appareil, jusqu'au prochain chargement.
+            const other = window.__fakeSupabaseAccounts?.[email];
+            if (!other) return error("Invalid login credentials");
+            user = other;
+            sessionStorage.removeItem(SIGNED_OUT);
+            listeners.forEach((callback) => callback("SIGNED_IN", { user }));
+            return { data: { user }, error: null };
           },
           async signUp({ email }) {
             window.__fakeSupabaseCalls.push(["signUp", email]);
@@ -300,6 +307,8 @@ function installFakeSupabase({ member = false } = {}) {
             return { data: {}, error: null };
           },
           async signOut() {
+            const failure = window.__fakeSupabaseFail?.signOut;
+            if (failure) return { error: { message: failure } };
             sessionStorage.setItem(SIGNED_OUT, "1");
             listeners.forEach((callback) => callback("SIGNED_OUT", null));
             return { error: null };
@@ -419,6 +428,7 @@ export const PAGES = [
   { path: "/hyrox.html", title: /Préparation HYROX/ },
   { path: "/hyrox.html?formule=2", title: /Préparation HYROX/ },
   { path: "/dashboard.html", title: /Dashboard performances/ },
+  { path: "/dashboard.html?questionnaire", title: /Dashboard performances/ },
   { path: "/compte.html", title: /Mon compte/ },
   { path: "/nutrition.html", title: /Nutrition/ },
   { path: "/mentalite.html", title: /Mentalité/ },

@@ -2,7 +2,9 @@
 
 État au 20/12/2026. Ce document liste les skills Claude Code et les outils de vérification utilisés pour développer LUXA FIT : à quoi ils servent, d'où ils viennent, comment les utiliser, les mettre à jour ou les retirer. Aucun ne change le site publié.
 
-## 1. Skills déjà présents (avant ce lot)
+## 1. Plugins et skills intégrés
+
+`CLAUDE.md` prime sur tous les skills. En particulier, `brainstorming`, `writing-plans`, `executing-plans` et `finishing-a-development-branch` prévoient des commits, des fusions ou des suppressions de branche : ils attendent l'accord du propriétaire (CLAUDE.md, § 9).
 
 | Skill                                                               | Origine                              | Usage                                             |
 | ------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------- |
@@ -21,13 +23,15 @@
 
 Installés au niveau **utilisateur** (`C:\Users\lucas\.claude\skills\`), car ils ne sont pas propres au site et servent à tous les projets. Chaque source est figée sur un commit, noté dans `C:\Users\lucas\.claude\skills\SOURCES-LUXA.txt`. Fichiers relus avant installation : uniquement du texte (Markdown), aucun script exécuté, aucun accès réseau à l'usage (sauf le rapport HTML de `improve-codebase-architecture`, qui charge Tailwind et Mermaid depuis un CDN quand on l'ouvre dans un navigateur).
 
-| Skill                           | Source (licence MIT)                                                            | Rôle                                                                              | Appel                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `web-design-guidelines`         | `vercel-labs/agent-skills` @ `18e8440f`, dossier `skills/web-design-guidelines` | relecture d'interface : accessibilité, formulaires, focus, mouvement, typographie | « relis l'interface de `physique.html` selon les Web Interface Guidelines » |
-| `improve-codebase-architecture` | `mattpocock/skills` @ `6634aff3`                                                | repérer les modules à approfondir et les simplifications d'architecture           | `/improve-codebase-architecture` (appel manuel uniquement)                  |
-| `codebase-design`               | `mattpocock/skills` @ `6634aff3`                                                | vocabulaire « modules profonds », utilisé par le skill précédent                  | automatique, ou « aide-moi à concevoir l'interface de ce module »           |
-| `domain-modeling`               | `mattpocock/skills` @ `6634aff3`                                                | glossaire du domaine et décisions d'architecture (ADR)                            | « mets à jour le glossaire » / « rédige un ADR »                            |
-| `grilling`                      | `mattpocock/skills` @ `6634aff3`                                                | questionner un plan point par point avant de coder                                | « challenge ce plan » / « grill me »                                        |
+| Skill                           | Source (licence MIT)                                                            | Rôle                                                                                                | Appel                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `web-design-guidelines`         | `vercel-labs/agent-skills` @ `18e8440f`, dossier `skills/web-design-guidelines` | relecture d'interface : accessibilité, formulaires, focus, mouvement, typographie                   | « relis l'interface de `physique.html` selon les Web Interface Guidelines » |
+| `improve-codebase-architecture` | `mattpocock/skills` @ `6634aff3`                                                | repérer les modules à approfondir et les simplifications d'architecture                             | `/improve-codebase-architecture` (appel manuel uniquement)                  |
+| `codebase-design`               | `mattpocock/skills` @ `6634aff3`                                                | vocabulaire « modules profonds » ; appelé par `improve-codebase-architecture`                       | automatique, ou « aide-moi à concevoir l'interface de ce module »           |
+| `domain-modeling`               | `mattpocock/skills` @ `6634aff3`                                                | glossaire du domaine et décisions d'architecture (ADR) ; appelé par `improve-codebase-architecture` | « mets à jour le glossaire » / « rédige un ADR »                            |
+| `grilling`                      | `mattpocock/skills` @ `6634aff3`                                                | questionner un plan point par point avant de coder ; appelé par `improve-codebase-architecture`     | « challenge ce plan » / « grill me »                                        |
+
+`improve-codebase-architecture` appelle `codebase-design`, `grilling` et `domain-modeling` : retirer l'un de ces trois skills le rendrait incomplet.
 
 `web-design-guidelines` contient ses règles en local (`references/command.md`, empreinte SHA-256 `d246b026…0234`, identique à celle notée dans son `SKILL.md`) : il ne télécharge rien.
 
@@ -40,7 +44,7 @@ git clone https://github.com/mattpocock/skills /tmp/mp && cd /tmp/mp && git log 
 git diff 6634aff3416b6cd9cc6ac825ab68349096ff35eb HEAD -- skills/   # relire avant de copier
 ```
 
-**Désinstaller** : supprimer le dossier du skill, par exemple `C:\Users\lucas\.claude\skills\grilling\`, et sa ligne dans `SOURCES-LUXA.txt`.
+**Désinstaller** : supprimer le dossier du skill, par exemple `C:\Users\lucas\.claude\skills\web-design-guidelines\`, et sa ligne dans `SOURCES-LUXA.txt`.
 
 ## 3. Skills écartés
 
@@ -51,7 +55,7 @@ git diff 6634aff3416b6cd9cc6ac825ab68349096ff35eb HEAD -- skills/   # relire ava
 | Design Critique                                        | non installé  | aucune source fiable et maintenue trouvée                                                                                                                                                           |
 | TDD, Code Review (mattpocock)                          | non installé  | doublons de `superpowers:test-driven-development` et `/code-review`                                                                                                                                 |
 | feature-dev, pr-review-toolkit                         | non installé  | doublons des skills superpowers déjà présents                                                                                                                                                       |
-| git-guardrails (mattpocock)                            | remplacé      | il bloque tout `git push`, alors que pousser une branche de travail est autorisé : remplacé par le hook du projet (§ 4)                                                                             |
+| git-guardrails (mattpocock)                            | remplacé      | il bloque tout `git push`, même celui d'une branche de travail que le propriétaire a autorisé (CLAUDE.md, § 9) : remplacé par le hook du projet (§ 4)                                               |
 | Accessibility Audit                                    | remplacé      | remplacé par un vrai test automatique (axe-core, § 5) et `web-design-guidelines`                                                                                                                    |
 | Planification, découpage, vérification avant livraison | déjà couverts | `superpowers:writing-plans`, `brainstorming`, `verification-before-completion`, `finishing-a-development-branch`                                                                                    |
 
@@ -65,9 +69,9 @@ Fichiers : `.claude/settings.json` (hook `PreToolUse` sur les outils Bash et Pow
 - `git stash drop`, `git stash clear` ;
 - `git checkout -- .`, `git checkout .`, `git restore .` (sauf `git restore --staged .`, qui ne touche pas aux fichiers).
 
-Restent permis : pousser une branche de travail, `git reset --soft`, `git clean -n`, `git branch -d`, restaurer un fichier précis. Le refus renvoie un message à Claude (code de sortie 2) ; la commande n'est pas lancée. Le hook ne protège que les commandes de Claude Code, pas celles tapées à la main, et ne remplace pas la protection de `main` sur GitHub.
+Le hook ne bloque pas : pousser une branche de travail (l'accord du propriétaire reste nécessaire, CLAUDE.md, § 9), `git reset --soft`, `git clean -n`, `git branch -d`, restaurer un fichier précis. Le refus renvoie un message à Claude (code de sortie 2) ; la commande n'est pas lancée. Le hook ne protège que les commandes de Claude Code, pas celles tapées à la main, et ne remplace pas la protection de `main` sur GitHub.
 
-- Testé avec 36 commandes (19 refusées, 17 permises, entrée illisible laissée passer) : script de test dans le dossier temporaire de la session, à relancer en cas de modification des règles.
+- Testé à sa création avec 36 commandes (19 refusées, 17 permises, entrée illisible laissée passer). Ce script de test n'est pas dans le dépôt : le refaire si les règles du hook changent.
 - Actif dans toute session Claude Code ouverte dans ce dépôt (le hook est lu au démarrage ; dans une session déjà ouverte, ouvrir `/hooks` une fois).
 - Désactiver : `/hooks`, ou retirer le bloc `PreToolUse` de `.claude/settings.json`.
 

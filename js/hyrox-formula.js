@@ -21,12 +21,18 @@
   const wanted = asked in PROGRAMS ? asked : both || "1";
   const formula = only && !both ? only : wanted;
   mount.replaceWith(document.querySelector(`template[data-hyrox-formula="${formula}"]`).content.cloneNode(true));
+  // Première question du questionnaire, juste au-dessus du rythme. Placé à côté
+  // et non dedans : avec deux programmes en cours, le questionnaire est masqué
+  // mais le choix reste.
+  document.querySelector("[data-program-questionnaire]").before(choice);
 
   function update() {
     const active = running();
     // Programme de l'autre formule reçu du compte ou d'un autre onglet.
     if (active.length === 1 && active[0] !== formula) {
-      window.location.replace(`${window.location.pathname}?formule=${active[0]}${window.location.hash}`);
+      // Le choix va être masqué : son ancre ne mènerait nulle part.
+      const { pathname, hash } = window.location;
+      window.location.replace(`${pathname}?formule=${active[0]}${hash === `#${choice.id}` ? "#programme" : hash}`);
       return;
     }
     // Un programme validé : plus de choix à faire. Deux (compte d'avant la

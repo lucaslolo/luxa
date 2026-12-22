@@ -69,12 +69,32 @@
     return Number.isFinite(value) && value >= min && value <= max;
   }
 
+  // ---- Date de naissance (jour local, AAAA-MM-JJ) ---------------------------
+  const MIN_AGE = 14;
+  const MAX_AGE = 99;
+  const isoDay = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+  // Âge aujourd'hui, en années révolues ; NaN si la date n'existe pas.
+  function ageFrom(birthDate) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birthDate));
+    if (!match) return NaN;
+    const [year, month, day] = match.slice(1).map(Number);
+    if (isoDay(new Date(year, month - 1, day)) !== birthDate) return NaN;
+    const now = new Date();
+    const passed = now.getMonth() + 1 > month || (now.getMonth() + 1 === month && now.getDate() >= day);
+    return now.getFullYear() - year - (passed ? 0 : 1);
+  }
+
   // Retourne un profil propre, ou null si une valeur est invalide.
+  // L'âge vient de la date de naissance ; un profil d'avant cette question n'a
+  // qu'un âge (sans birthDate), gardé tel quel jusqu'à ce qu'il soit complété.
   function normalize(value) {
     if (!value || typeof value !== "object") return null;
     const profile = {
       sex: value.sex,
-      age: Number(value.age),
+      ...(value.birthDate ? { birthDate: value.birthDate } : {}),
+      age: value.birthDate ? ageFrom(value.birthDate) : Number(value.age),
       weight: Number(value.weight),
       height: Number(value.height),
       goal: value.goal,
@@ -88,7 +108,7 @@
     if (
       !isOption("sex", profile.sex) ||
       !Number.isInteger(profile.age) ||
-      !inRange(profile.age, 14, 99) ||
+      !inRange(profile.age, MIN_AGE, MAX_AGE) ||
       !inRange(profile.weight, 30, 300) ||
       !inRange(profile.height, 120, 230) ||
       !isOption("goal", profile.goal) ||
@@ -247,7 +267,7 @@
       title.textContent = "Profil non renseigné";
       const text = document.createElement("p");
       text.textContent =
-        "Renseigne ton âge, ton poids, ta taille, ton objectif et tes éventuelles douleurs dans le Dashboard : le programme s'adaptera automatiquement.";
+        "Renseigne ta date de naissance, ton poids, ta taille, ton objectif et tes éventuelles douleurs dans le Dashboard : le programme s'adaptera automatiquement.";
       container.append(text);
       container.dataset.state = "empty";
       return;
@@ -286,18 +306,37 @@
   function bindForm(form) {
     const status = form.querySelector("[data-profile-status]");
     const summary = document.querySelector("[data-profile-summary]");
+    const birthDate = form.elements.namedItem("birthDate");
+    const ageHint = form.querySelector("[data-profile-age]");
+    const today = new Date();
+    const yearsAgo = (years, days = 0) =>
+      isoDay(new Date(today.getFullYear() - years, today.getMonth(), today.getDate() + days));
+    birthDate.min = yearsAgo(MAX_AGE + 1, 1);
+    birthDate.max = yearsAgo(MIN_AGE);
     const setStatus = (message, state) => {
       if (!status) return;
       status.textContent = message;
       status.dataset.state = state;
     };
 
-    function fill(profile) {
+    // Âge calculé, ou rappel de l'âge d'un ancien profil sans date.
+    function renderAge(profile, saved) {
+      const age = ageFrom(birthDate.value);
+      ageHint.textContent = inRange(age, MIN_AGE, MAX_AGE)
+        ? `Tu as ${age} ans.`
+        : saved && !profile.birthDate
+          ? `Ton profil indique ${profile.age} ans : ajoute ta date de naissance pour que ton âge reste à jour.`
+          : `Âge accepté : de ${MIN_AGE} à ${MAX_AGE} ans.`;
+    }
+
+    function fill(profile, saved) {
+      birthDate.value = profile.birthDate || "";
+      renderAge(profile, saved);
       ["sex", "goal", "experience", "equipment", "priority"].forEach((name) => {
         const field = form.elements.namedItem(name);
         if (field instanceof HTMLSelectElement) field.value = profile[name];
       });
-      ["age", "weight", "height", "days", "duration"].forEach((name) => {
+      ["weight", "height", "days", "duration"].forEach((name) => {
         const field = form.elements.namedItem(name);
         if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement)
           field.value = String(profile[name]);
@@ -314,7 +353,7 @@
       };
       return {
         sex: value("sex"),
-        age: Number(value("age")),
+        birthDate: value("birthDate"),
         weight: Number(value("weight").replace(",", ".")),
         height: Number(value("height")),
         goal: value("goal"),
@@ -397,7 +436,7 @@
     }
 
     const initial = load();
-    fill(initial.profile);
+    fill(initial.profile, initial.saved);
     renderSummary(initial.profile, initial.saved);
     setStatus(
       initial.error
@@ -412,13 +451,15 @@
     window.addEventListener("storage", (event) => {
       if (event.key !== STORAGE_KEY && event.key !== null) return;
       const reloaded = load();
-      fill(reloaded.profile);
+      fill(reloaded.profile, reloaded.saved);
       renderSummary(reloaded.profile, reloaded.saved);
       if (reloaded.saved) setStatus("Profil mis à jour depuis ton compte.", "info");
     });
 
     // Aperçu en direct pendant la saisie.
     form.addEventListener("input", () => {
+      const current = load();
+      renderAge(current.profile, current.saved);
       const candidate = normalize(read());
       if (candidate) renderSummary(candidate, false);
     });

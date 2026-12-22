@@ -34,12 +34,14 @@
     // ancienne version du site.
     safe: "luxa-fit-training-safe-v1",
   };
+  // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
+  const SESSION_DRAFT = "luxa-session-draft";
   // Même valeur que FORMAT dans js/training-log.js.
   const LOG_FORMAT = 3;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 7;
+  const APP_VERSION = 10;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -72,6 +74,9 @@
     lastSync: null,
     error: "",
     recovery: false,
+    // Arrivée par le lien de confirmation de l'inscription (lu avant que le SDK
+    // ne retire ces paramètres de l'adresse).
+    justConfirmed: /[#&]type=signup(&|$)/.test(window.location.hash),
     completeness: null,
     // Noms des données de l'appareil pas encore enregistrées dans le compte.
     unsynced: [],
@@ -121,6 +126,7 @@
   //   meta.dirty[kind]  modification locale pas encore enregistrée dans le compte
   //   meta.synced[kind] updated_at du serveur à la dernière synchronisation
   //   meta.base[kind]   contenu à ce moment-là, pour fusionner deux appareils
+  //                     et reconnaître une ligne réécrite sans changement utile
   function updateMeta(change) {
     const meta = readJson(KEYS.meta) || {};
     ["dirty", "synced", "base"].forEach((part) => {
@@ -142,7 +148,7 @@
     updateMeta((meta) => {
       if (same(readJson(KEYS[kind]), data)) delete meta.dirty[kind];
       meta.synced[kind] = updatedAt;
-      if (EXTRA_TABLES[kind]) meta.base[kind] = kind === "log" ? logBase(data) : data;
+      meta.base[kind] = kind === "log" ? logBase(data) : data;
     });
   }
   const unsyncedKinds = () => KINDS.filter((kind) => isDirty(kind) && localStorage.getItem(KEYS[kind]) !== null);
@@ -164,6 +170,26 @@
         /* stockage inaccessible : rien à effacer */
       }
     });
+    // Effacée ici, car session-mode.js n'est chargé que par les programmes.
+    try {
+      sessionStorage.removeItem(SESSION_DRAFT);
+    } catch {
+      /* stockage inaccessible : rien à effacer */
+    }
+    window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
+  }
+
+  // Efface de l'appareil certains types seulement, avec leurs repères.
+  function wipeKinds(kinds) {
+    if (!kinds.length) return;
+    kinds.forEach((kind) => localStorage.removeItem(KEYS[kind]));
+    if (kinds.includes("log")) {
+      localStorage.removeItem(KEYS.safe);
+      sessionStorage.removeItem(SESSION_DRAFT);
+    }
+    updateMeta((meta) =>
+      kinds.forEach((kind) => [meta, meta.dirty, meta.synced, meta.base].forEach((part) => delete part[kind])),
+    );
     window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
   }
 
@@ -375,8 +401,12 @@
   }
 
   // ---- Correspondance local <-> base ---------------------------------------
+  // La date de naissance n'est envoyée que si elle existe : un profil d'avant
+  // cette question n'efface jamais celle du compte. L'âge reste envoyé, pour un
+  // appareil resté sur une version antérieure du site.
   const profileToRow = (profile) => ({
     sex: profile.sex,
+    ...(profile.birthDate ? { birth_date: profile.birthDate } : {}),
     age: profile.age,
     weight_kg: profile.weight,
     height_cm: profile.height,
@@ -388,22 +418,26 @@
     priority_muscle: profile.priority,
     limitations: profile.limitations,
   });
-  const rowToProfile = (row) =>
-    row && row.goal
-      ? {
-          sex: row.sex,
-          age: row.age,
-          weight: Number(row.weight_kg),
-          height: row.height_cm,
-          goal: row.goal,
-          experience: row.experience,
-          days: row.days_per_week,
-          duration: row.session_minutes,
-          equipment: row.equipment,
-          priority: row.priority_muscle,
-          limitations: row.limitations || [],
-        }
-      : null;
+  // Date absente du compte (migration pas encore exécutée) : celle de
+  // l'appareil est gardée.
+  const rowToProfile = (row, local) => {
+    if (!row || !row.goal) return null;
+    const birthDate = row.birth_date || local?.birthDate;
+    return {
+      sex: row.sex,
+      ...(birthDate ? { birthDate } : {}),
+      age: row.age,
+      weight: Number(row.weight_kg),
+      height: row.height_cm,
+      goal: row.goal,
+      experience: row.experience,
+      days: row.days_per_week,
+      duration: row.session_minutes,
+      equipment: row.equipment,
+      priority: row.priority_muscle,
+      limitations: row.limitations || [],
+    };
+  };
 
   const performanceToRow = (data) => {
     const row = {
@@ -572,7 +606,7 @@
     if (kind === "log") repairLog();
     let local = readJson(KEYS[kind]);
     let remote =
-      kind === "profile" ? rowToProfile(row) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
+      kind === "profile" ? rowToProfile(row, local) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
     if (kind === "log" && remote) {
       // Compte écrit par une version plus récente du site : ne rien écraser.
       if (remote.format > LOG_FORMAT) throw new Error("une nouvelle version du site est en ligne, recharge la page");
@@ -610,7 +644,11 @@
     }
     let data = local;
     if (remote) {
-      const unchanged = known === row.updated_at;
+      // Profil, performances et temps HYROX ne se fusionnent pas : une ligne
+      // réécrite avec le même contenu (pseudo changé, même saisie) n'est pas une
+      // modification concurrente et ne remplace pas celle de cet appareil.
+      const sameContent = !MERGES[kind] && meta.base?.[kind] && same(meta.base[kind], remote);
+      const unchanged = known === row.updated_at || sameContent;
       const localWins = local && (isDirty(kind) && unchanged ? true : known && !isDirty(kind) ? false : localIsNewer(kind, row.updated_at));
       if (local && isDirty(kind) && !unchanged && MERGES[kind]) {
         // Modifié ici et ailleurs. Sans base (ancien appareil), tout est gardé.
@@ -623,8 +661,12 @@
         }
       } else if (!localWins) {
         if (!local || !unchanged) writeLocal(KEYS[kind], remote);
-        markSynced(kind, row.updated_at, remote);
-        return;
+        // Date de naissance connue d'ici seulement : elle reste à envoyer.
+        if (kind !== "profile" || !remote.birthDate || row.birth_date) {
+          markSynced(kind, row.updated_at, remote);
+          return;
+        }
+        data = remote;
       }
     }
     if (!isPlain(data)) return;
@@ -665,10 +707,26 @@
     }
   }
 
+  // Écrit le profil ; sans la colonne birth_date (migration pas encore
+  // exécutée), le reste est écrit quand même.
+  let birthDateColumn = true;
+  async function writeProfile({ birth_date, ...row }, write) {
+    if (!birthDateColumn || birth_date === undefined) return write(row);
+    try {
+      return await write({ ...row, birth_date });
+    } catch (error) {
+      const text = `${error?.code} ${error?.message}`;
+      if (!/PGRST204|42703/.test(text) || !text.includes("birth_date")) throw error;
+      birthDateColumn = false;
+      console.warn("Date de naissance non synchronisée : exécute supabase/migrations/20261222000000_birth_date.sql dans Supabase.");
+      return write(row);
+    }
+  }
   async function pushProfile(profile, expected) {
     // Création si le déclencheur d'inscription ne l'a pas faite (expected null).
     try {
-      return (await save("profile", { id: state.user.id, ...profileToRow(profile) }, expected))?.updated_at;
+      const saved = await writeProfile(profileToRow(profile), (row) => save("profile", { id: state.user.id, ...row }, expected));
+      return birthDateColumn || !profile.birthDate ? saved?.updated_at : null;
     } catch (error) {
       // Objectif « Augmenter mes performances » pas encore accepté par la base :
       // le profil reste sur l'appareil, sans bloquer le reste.
@@ -865,7 +923,7 @@
           await Promise.race([runSync(), new Promise((resolve) => setTimeout(resolve, 8000))]);
         }
         const left = state.user ? unsyncedKinds().map((kind) => KIND_LABELS[kind]) : [];
-        const inSession = sessionStorage.getItem("luxa-session-draft") !== null || document.querySelector("dialog[open]");
+        const inSession = sessionStorage.getItem(SESSION_DRAFT) !== null || document.querySelector("dialog[open]");
         const notes = [];
         if (left.length)
           notes.push(
@@ -900,7 +958,8 @@
     // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
     if (left) wipeLocal({ keepUnsynced: !leaving });
     if (user && changed) claimDevice(user.id);
-    if (!user) Object.assign(state, { displayName: "", error: "", unsynced: [] });
+    // Rien du membre précédent ne reste dans l'état affiché.
+    if (!user || changed) Object.assign(state, { displayName: "", error: "", unsynced: [], lastSync: null, completeness: null });
     // Déconnexion faite depuis un ancien onglet, qui ne connaît pas la copie.
     if (!user && !readJson(KEYS.meta)?.owner) localStorage.removeItem(KEYS.safe);
     state.ready = true;
@@ -994,36 +1053,51 @@
       return check(
         client
           .from("performance_history")
-          .select("recorded_at, bench_kg, squat_kg, deadlift_kg, five_km_seconds, ten_km_seconds, hyrox_seconds")
+          .select("*")
           .eq("user_id", state.user.id)
           .order("recorded_at", { ascending: false })
           .limit(limit),
       );
     },
-    // Efface les données d'entraînement en ligne ; le compte reste actif.
+    // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
+    // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas
+    // confirmé effacé. Le reste quitte aussi l'appareil, comme demandé : gardé
+    // ici, il serait signalé à tort comme effacé depuis un autre appareil.
     async deleteRemoteData() {
       const id = state.user.id;
       pending.forEach((timer) => clearTimeout(timer));
       pending.clear();
       await queue;
-      await Promise.all([
-        check(client.from("performances").delete().eq("user_id", id)),
-        check(client.from("performance_history").delete().eq("user_id", id)),
-        check(client.from("hyrox_race_data").delete().eq("user_id", id)),
-        ...Object.entries(EXTRA_TABLES).map(([kind, table]) =>
-          guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id))),
+      const tasks = {
+        profile: writeProfile(
+          {
+            sex: null, birth_date: null, age: null, weight_kg: null, height_cm: null, goal: null,
+            experience: null, days_per_week: null, session_minutes: null,
+            equipment: null, priority_muscle: "aucun", limitations: [],
+          },
+          (row) => check(client.from("profiles").update(row).eq("id", id)),
         ),
-        check(
-          client
-            .from("profiles")
-            .update({
-              sex: null, age: null, weight_kg: null, height_cm: null, goal: null,
-              experience: null, days_per_week: null, session_minutes: null,
-              equipment: null, priority_muscle: "aucun", limitations: [],
-            })
-            .eq("id", id),
-        ),
-      ]);
+        performance: check(client.from("performances").delete().eq("user_id", id)),
+        history: check(client.from("performance_history").delete().eq("user_id", id)),
+        hyrox: check(client.from("hyrox_race_data").delete().eq("user_id", id)),
+      };
+      Object.entries(EXTRA_TABLES).forEach(([kind, table]) => {
+        tasks[kind] = guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id)));
+      });
+      const names = Object.keys(tasks);
+      const results = await Promise.allSettled(Object.values(tasks));
+      const failed = names.filter((name, index) => results[index].status === "rejected");
+      if (failed.length) {
+        const { reason } = results.find((result) => result.status === "rejected");
+        const erased = KINDS.filter((kind) => !failed.includes(kind) && !unavailableExtras.has(kind));
+        wipeKinds(erased);
+        state.unsynced = unsyncedKinds().map((kind) => KIND_LABELS[kind]);
+        emit();
+        throw Object.assign(new Error(reason?.message || ""), {
+          kept: failed.map((name) => KIND_LABELS[name] || "historique des performances"),
+          partial: failed.length < names.length,
+        });
+      }
       // Rien ne doit repartir de cet appareil vers le compte vidé.
       wipeLocal();
       claimDevice(id);

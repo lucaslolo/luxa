@@ -10,13 +10,13 @@ Le site est entièrement statique : ni framework, ni étape de construction.
 
 ## Où trouver quoi
 
-| Document                                                                           | Contenu                                                                  |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes         |
-| [`CLAUDE.md`](CLAUDE.md)                                                           | règles de travail, architecture, données, sécurité, tests                |
-| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente     |
-| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                    |
-| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction |
+| Document                                                                           | Contenu                                                                                                      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes                                             |
+| [`CLAUDE.md`](CLAUDE.md)                                                           | méthode, règles strictes, commandes, migrations, déploiement ; le détail technique est dans `.claude/rules/` |
+| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente                                         |
+| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                                                        |
+| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction                                     |
 
 ## Lancer le site en local
 
@@ -53,7 +53,7 @@ L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre
 
 ## Scripts (`js/`)
 
-Le détail des modules et de leur ordre de chargement est dans `CLAUDE.md`.
+Le détail des modules et de leur ordre de chargement est dans `.claude/rules/javascript.md` et `.claude/rules/html-css.md`.
 
 - **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
 - **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan).
@@ -67,6 +67,7 @@ Le détail des modules et de leur ordre de chargement est dans `CLAUDE.md`.
 
 - `css/style.css` : la seule feuille de style (sombre et lime ; course en bleu, salle en lime).
 - `assets/luxa-logo.png` : seule source du logo ; `luxa-logo-chrome.webp`, `luxa-logo-chrome-sm.webp`, `og-image.jpg` et les icônes en sont tirés.
+- `assets/rangs-force.webp`, `rangs-course.webp`, `rangs-hyrox.webp` : badges de rang (les badges SBD servent à Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-force.webp`, `-course`, `-hyrox` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
 - `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
 - `supabase/migrations/` : schéma de la base.
 - `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
@@ -189,6 +190,8 @@ Le nombre exact de fractions, de séries et de minutes par rang, la semaine de s
 - **Statuts** : prévue (calendrier du programme), commencée (mode séance lancé), puis réussie, partielle, ratée ou non effectuée.
 - **États d'un programme** : actif, terminé ou abandonné (pas de brouillon : valider le questionnaire l'active). Un programme daté se termine tout seul quand toutes ses séances prévues sont faites, sinon 7 jours après sa date de fin ; pendant ces 7 jours il reste actif et sa dernière séance s'enregistre normalement. Sans date de fin, le membre clique sur « J'ai terminé ce programme » (avec confirmation), distinct de « Abandonner le programme ». Un ancien programme clôturé sans motif est lu comme abandonné.
 - **Aucune séance n'est effacée** pour faire de la place ni quand un programme change. Un programme terminé ou abandonné rejoint l'historique avec son calendrier. S'il avait été validé le jour même, ses séances changent d'identifiant (`~1`), jamais de résultat. Seul « Annuler la validation », demandé par le membre, retire une séance.
+- **Questionnaire d'inscription** (`dashboard.html?questionnaire`, `js/questionnaire.js`) : ouvert à la première connexion d'un membre sans profil. Huit étapes : identité, entraînement et douleurs, charges, course, HYROX, seuils, alimentation, puis choix du programme d'entraînement et de nutrition. Charges, chronos et seuils sont facultatifs. « Terminer plus tard » garde ce qui est déjà enregistré ; le lien « Renseigner » de la page Compte le rouvre tant que le profil manque.
+- **Âge** : calculé chaque jour depuis la date de naissance (14 à 99 ans). Un profil d'avant cette question garde son âge jusqu'à ce que le membre donne sa date.
 - **Indicateurs physiologiques** (Dashboard, `js/physiology.js`) : SV1, SV2, VMA, seuil lactique, allure tempo, fréquences cardiaques maximale et de repos, avec unité, date et provenance (test personnel, laboratoire, montre, estimation). Chaque valeur s'ajoute aux précédentes. Une estimation s'affiche avec « ≈ ». Les programmes ne les utilisent pas encore.
 - **Ancien onglet** : si un onglet resté ouvert sur une ancienne version du site enregistre une séance, les données qu'il ne connaît pas (effort, mesures, records…) sont restaurées par le site à jour. Seul cas non couvert : tous les appareils à jour sont déconnectés, donc sans copie.
 - **Limites** : le journal est une seule ligne JSON par membre dans le compte. Deux appareils qui enregistrent au même instant peuvent donc s'écraser, les anciennes versions d'un objectif ne sont pas gardées, et les séries cochées d'une séance en cours sont perdues si l'onglet est fermé avant l'enregistrement.
@@ -375,11 +378,11 @@ Réservé aux membres. **Depuis la refonte (R-B), Mentalité est « Bientôt dis
 
 ### Rangs (js/performance.js)
 
-Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
+Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. **Ultime**, au-dessus de Chad, se situe au-delà du top 1 % : c'est un rang d'affichage, sans effet sur les programmes, qui voient un Ultime comme un Chad (`getMemberRanks`, `getRankTables`). Ses seuils prolongent l'écart Champion → Chad en Force et en Course (VDOT 69 homme, 59 femme) ; en HYROX, ils retirent environ 8 % au chrono de Chad. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
 
-- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3). Sans profil enregistré, le calcul utilise 70 kg.
-- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
-- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10).
+- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 · Ultime 2 / 2,8 / 3,4 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3 · Ultime 1,35 / 2,25 / 2,7). Sans profil enregistré, le calcul utilise 70 kg.
+- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 · Ultime 15:05 / 31:20 / 1:09:15 / 2:25:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00 · Ultime 17:15 / 35:50 / 1:19:15 / 2:45:45). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
+- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 · Ultime 0:57 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10 · 1:04).
 - **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
 ## Base de données et comptes (Supabase)

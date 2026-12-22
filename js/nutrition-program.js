@@ -21,8 +21,7 @@
   const Meals = window.LuxaMeals;
   if (!Nutrition || !Science || !Profile || !Log || !Lock || !questionnaire || !bar || !targetEl) return;
 
-  const MIN_KG = 30;
-  const MAX_KG = 300;
+  const { MIN_KG, MAX_KG, SEE_A_PRO, CHECK_MEASURES, lowTarget } = Science;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -54,15 +53,10 @@
     });
   }
 
-  // Profil réellement enregistré, tel que stocké : jamais les valeurs par défaut.
+  // Profil réellement enregistré (âge du jour) : jamais les valeurs par défaut.
   function readProfile() {
-    try {
-      if (!Profile.load().saved) return null;
-      const raw = JSON.parse(localStorage.getItem(Profile.STORAGE_KEY));
-      return raw && typeof raw === "object" ? raw : null;
-    } catch {
-      return null;
-    }
+    const { profile, saved } = Profile.load();
+    return saved ? profile : null;
   }
 
   const compute = (profile, settings, since) =>
@@ -85,9 +79,6 @@
     const profile = readProfile();
     return profile ? Science.blocked(profile, currentWeight()) : null;
   };
-  const CHECK_MEASURES = "Vérifie ton poids et ta taille : ensemble, ils ne sont pas cohérents, et le calcul serait faux.";
-  const SEE_A_PRO = "Parles-en à un professionnel de santé (médecin ou diététicien).";
-  const lowTarget = (profile) => `Vise au moins ${fmtKg(Science.minCutTarget(profile))} kg : en dessous, LUXA FIT n'organise pas de perte de poids.`;
   // Raisons de Science.cutBlock, sur un programme de sèche en cours.
   const SUSPENDED = {
     maigreur: () => `Déficit suspendu : à ton poids actuel, LUXA FIT n'organise pas de perte de poids. Ta cible couvre ta dépense estimée. ${SEE_A_PRO}`,
@@ -174,38 +165,12 @@
       setStatus("Complète d'abord les étapes ci-dessus.", "error");
       return;
     }
-    const blocked = blockedReason();
-    if (blocked) {
-      setStatus(blocked === "mesures" ? CHECK_MEASURES : SEE_A_PRO, "error");
-      return;
-    }
     const mode = selectedMode();
-    const weight = currentWeight();
     const targetKg = Math.round(Number(weightInput.value) * 10) / 10;
-    if (!weightInput.value || !Number.isFinite(targetKg) || targetKg < MIN_KG || targetKg > MAX_KG) {
-      setStatus(`Indique un poids cible entre ${MIN_KG} et ${MAX_KG} kg.`, "error");
-      weightInput.focus();
-      return;
-    }
-    if (mode === "masse" && targetKg <= weight) {
-      setStatus("En prise de masse, ton poids cible doit dépasser ton poids actuel.", "error");
-      weightInput.focus();
-      return;
-    }
-    if (mode === "seche" && targetKg >= weight) {
-      setStatus("En sèche, ton poids cible doit être sous ton poids actuel.", "error");
-      weightInput.focus();
-      return;
-    }
-    const unsafe = mode === "seche" ? Science.cutBlock(readProfile(), weight, targetKg) : null;
-    if (unsafe) {
-      setStatus(
-        unsafe === "maigreur"
-          ? `LUXA FIT ne propose pas de sèche à ton poids actuel. Choisis le maintien ou la prise de masse. ${SEE_A_PRO}`
-          : `${lowTarget(readProfile())} ${SEE_A_PRO}`,
-        "error",
-      );
-      weightInput.focus();
+    const refusal = Science.goalRefusal({ profile: readProfile(), weight: currentWeight(), mode, targetKg });
+    if (refusal) {
+      setStatus(refusal, "error");
+      if (!blockedReason()) weightInput.focus();
       return;
     }
     Log.activate("nutrition", { mode, targetKg });
@@ -220,7 +185,7 @@
     program: "nutrition",
     checklist: [
       {
-        label: "Ton profil (sexe, âge, taille, poids, séances)",
+        label: "Ton profil (sexe, date de naissance, taille, poids, séances)",
         done: profileReady,
         href: "dashboard.html#profil",
         action: "Compléter mon profil",

@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, SAMPLE_PROFILE, signOut } from "./fixtures.js";
 
 test.describe("Compte : sans Supabase configuré", () => {
   test("la page explique que le site fonctionne sans compte", async ({
@@ -111,5 +111,257 @@ test.describe("Compte : avec un faux SDK Supabase (aucun réseau)", () => {
     await expect(password).toHaveAttribute("type", "text");
     await form.getByRole("button", { name: "Masquer le mot de passe" }).click();
     await expect(password).toHaveAttribute("type", "password");
+  });
+});
+
+test.describe("Compte : membre connecté", () => {
+  test.use({ supabaseMode: "member" });
+
+  const history = (page) => page.locator("[data-history]");
+  // Remplit l'historique du compte, puis attend qu'il soit affiché.
+  const seedHistory = (page, rows) =>
+    page.evaluate((entries) => {
+      window.__fakeSupabaseTables.performance_history = entries;
+      return window.LuxaAccount.syncNow();
+    }, rows);
+  const row = (values) => ({
+    user_id: "member-1",
+    recorded_at: "2026-12-01T10:00:00.000000+00:00",
+    bench_kg: null,
+    squat_kg: null,
+    deadlift_kg: null,
+    five_km_seconds: null,
+    ten_km_seconds: null,
+    half_marathon_seconds: null,
+    marathon_seconds: null,
+    hyrox_seconds: null,
+    ...values,
+  });
+
+  test.beforeEach(async ({ page }) => {
+    // Panne voulue : la synchronisation l'écrit dans la console.
+    await page.addInitScript(() => {
+      const original = console.error;
+      console.error = (...args) => {
+        if (args[0] === "Synchronisation LUXA FIT impossible.") return;
+        original(...args);
+      };
+    });
+    await page.goto("/compte.html");
+    await expect(page.locator('[data-account-view="signed-in"]')).toBeVisible();
+    await expect(history(page)).toContainText("Aucune performance");
+  });
+
+  test("l'historique affiche aussi le semi-marathon et le marathon", async ({
+    page,
+  }) => {
+    await seedHistory(page, [
+      row({ half_marathon_seconds: 5723, marathon_seconds: 12605 }),
+    ]);
+    await expect(
+      history(page).getByRole("columnheader", { name: "Semi-marathon" }),
+    ).toBeAttached();
+    await expect(history(page).locator('[data-label="Marathon"]')).toHaveText(
+      "3:30:05",
+    );
+    await expect(
+      history(page).locator('[data-label="Semi-marathon"]'),
+    ).toHaveText("1:35:23");
+    // À 320 px, tout se lit sans faire défiler le tableau sur le côté.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(
+      history(page).locator('[data-label="Marathon"]'),
+    ).toBeVisible();
+    const overflow = await history(page).evaluate(
+      (box) => box.scrollWidth - box.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  test("un autre membre du même appareil ne voit jamais l'historique du précédent, même si sa synchronisation échoue", async ({
+    page,
+  }) => {
+    await seedHistory(page, [row({ bench_kg: 123.5 })]);
+    await expect(history(page)).toContainText("123,5 kg");
+
+    await signOut(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    await expect(history(page)).not.toContainText("123,5 kg");
+
+    await page.evaluate(() => {
+      window.__fakeSupabaseFail = { training_log: "panne" };
+      window.__fakeSupabaseAccounts = {
+        "autre@luxa.test": { id: "member-2", email: "autre@luxa.test" },
+      };
+    });
+    const form = page.locator('[data-auth-form="signin"]');
+    await form.getByLabel("E-mail").fill("autre@luxa.test");
+    await form.locator('input[name="password"]').fill("motdepasse");
+    await form.getByRole("button", { name: /Se connecter/ }).click();
+
+    await expect(page.locator("[data-account-email]")).toHaveText(
+      "autre@luxa.test",
+    );
+    await expect(page.locator("[data-sync-title]")).toHaveText(
+      "Synchronisation interrompue",
+    );
+    // Son propre historique est lu, malgré la panne du journal.
+    await expect(history(page)).toContainText("Aucune performance");
+    await expect(history(page)).not.toContainText("123,5 kg");
+    expect(
+      await page.evaluate(() => window.LuxaAccount.getState().lastSync),
+    ).toBeNull();
+  });
+
+  test("la déconnexion efface aussi la séance en cours, sur une page sans mode séance", async ({
+    page,
+  }) => {
+    await page.evaluate(() =>
+      sessionStorage.setItem(
+        "luxa-session-draft",
+        JSON.stringify({ id: "physique|bloc-test|0|0", steps: [] }),
+      ),
+    );
+    await signOut(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => sessionStorage.getItem("luxa-session-draft")),
+    ).toBeNull();
+  });
+
+  test("l'effacement des données annonce tout ce qu'il supprime", async ({
+    page,
+  }) => {
+    await expect(page.locator(".account-danger")).toContainText("nutrition");
+    let message = "";
+    page.once("dialog", (dialog) => {
+      message = dialog.message();
+      return dialog.dismiss();
+    });
+    await page
+      .getByRole("button", { name: "Effacer mes données en ligne" })
+      .click();
+    expect(message).toContain("nutrition");
+  });
+
+  // Un profil et une séance dans le compte et sur l'appareil, puis l'effacement.
+  const seedMember = async (page) => {
+    await page.goto("/dashboard.html");
+    await page.evaluate((profile) => {
+      localStorage.setItem("luxa-fit-profile-v1", JSON.stringify(profile));
+      window.dispatchEvent(new CustomEvent("luxafit:profilechange"));
+      window.LuxaTrainingLog.record({
+        program: "physique",
+        plan: "bloc-test",
+        week: 0,
+        day: 0,
+        title: "Séance 1",
+        items: [{ key: "squat", label: "Squat", kind: "check", done: true }],
+      });
+    }, SAMPLE_PROFILE);
+    await expect.poll(() => remote(page)).toEqual({ weight: 75, sessions: 1 });
+    await page.goto("/compte.html");
+    await expect(page.locator("[data-sync-title]")).toHaveText(
+      "Données synchronisées",
+    );
+  };
+  const remote = (page) =>
+    page.evaluate(() => {
+      const { profiles = [], training_log: log = [] } =
+        window.__fakeSupabaseTables;
+      return {
+        weight: profiles[0]?.weight_kg ?? null,
+        sessions: log[0]?.data.sessions.length ?? 0,
+      };
+    });
+  const local = (page) =>
+    page.evaluate(() => ({
+      profile: localStorage.getItem("luxa-fit-profile-v1") !== null,
+      log: localStorage.getItem("luxa-fit-training-log-v1") !== null,
+    }));
+  const erase = async (page) => {
+    page.once("dialog", (dialog) => dialog.accept());
+    await page
+      .getByRole("button", { name: "Effacer mes données en ligne" })
+      .click();
+  };
+  const fail = (page, failures) =>
+    page.evaluate((value) => {
+      window.__fakeSupabaseFail = value;
+    }, failures);
+
+  test("un effacement interrompu dit ce qui reste, puis un second essai termine", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(page, { training_log: "Failed to fetch" });
+    await erase(page);
+
+    const status = page.locator("[data-delete-status]");
+    await expect(status).toContainText(
+      "Pas encore effacé : séances et programmes.",
+    );
+    await expect(status).toContainText("Connexion au serveur impossible");
+    expect(await remote(page)).toEqual({ weight: null, sessions: 1 });
+    // L'appareil suit le compte : seul ce qui reste en ligne y est encore.
+    expect(await local(page)).toEqual({ profile: false, log: true });
+
+    // La synchronisation ne renvoie rien, et n'accuse pas un autre appareil.
+    await fail(page, {});
+    await page.evaluate(() => window.LuxaAccount.syncNow());
+    expect(await page.evaluate(() => window.LuxaAccount.getState().error)).toBe(
+      "",
+    );
+    expect(await remote(page)).toEqual({ weight: null, sessions: 1 });
+
+    await erase(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    expect(await remote(page)).toEqual({ weight: null, sessions: 0 });
+    expect(await local(page)).toEqual({ profile: false, log: false });
+  });
+
+  test("réseau coupé : rien n'est retiré de l'appareil et le message le dit", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(
+      page,
+      Object.fromEntries(
+        [
+          "profiles",
+          "performances",
+          "performance_history",
+          "hyrox_race_data",
+          "training_goals",
+          "training_log",
+          "nutrition",
+        ].map((table) => [table, "Failed to fetch"]),
+      ),
+    );
+    await erase(page);
+    await expect(page.locator("[data-delete-status]")).toHaveText(
+      "L'effacement n'a pas abouti. Connexion au serveur impossible. Vérifie ta connexion internet. Recommence pour tout effacer.",
+    );
+    expect(await local(page)).toEqual({ profile: true, log: true });
+    expect(await remote(page)).toEqual({ weight: 75, sessions: 1 });
+  });
+
+  test("effacement réussi mais déconnexion en échec : le message ne dit pas que rien n'est effacé", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(page, { signOut: "Failed to fetch" });
+    await erase(page);
+    await expect(page.locator("[data-delete-status]")).toContainText(
+      "Tes données ont été effacées, en ligne et sur cet appareil, mais la déconnexion a échoué.",
+    );
+    expect(await remote(page)).toEqual({ weight: null, sessions: 0 });
+    expect(await local(page)).toEqual({ profile: false, log: false });
   });
 });
