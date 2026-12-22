@@ -53,19 +53,23 @@ test("isolation : aucun lien avec les niveaux d'entraînement ni les programmes"
       /luxaFitPerformance|LuxaTrainingLog|LuxaGoals|LuxaPhysiqueEngine|luxa-fit-/,
       path,
     );
-  // Aucun fichier du site ne charge ni ne cite le moteur, et aucune page ne
-  // charge la copie de l'appareil (lot K-5b) : la page arrive au lot K-6.
+  // Seule la page « Mes classements » (lot K-6) charge le moteur, et seuls ses
+  // scripts le citent. La copie de l'appareil n'est chargée que par elle.
+  const PAGE = [
+    "classements.html",
+    "js/ranking-view.js",
+    "js/ranking-form.js",
+    "js/ranking-page.js",
+  ];
   const site = [
     ...readdirSync(new URL("js/", ROOT)).map((name) => `js/${name}`),
     ...readdirSync(ROOT).filter((name) => name.endsWith(".html")),
-  ].filter((path) => !FILES.includes(path));
+  ].filter((path) => ![...FILES, ...PAGE].includes(path));
   assert.ok(site.length > 40);
   for (const path of site)
     assert.doesNotMatch(
       path.endsWith(".html") ? read(path) : code(path),
-      path.endsWith(".html")
-        ? /ranking-(store|engine|reference)/
-        : /LuxaRanking(Engine|Reference)/,
+      path.endsWith(".html") ? /js\/ranking-/ : /LuxaRanking(Engine|Reference)/,
       path,
     );
 });

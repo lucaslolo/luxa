@@ -1,7 +1,8 @@
 import { test, expect, seedStorage, inDays } from "./fixtures.js";
 
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
-// Le menu membre (Accueil, Mes programmes, Dashboard, Historique ; le profil est
+// Le menu membre (Accueil, Mes programmes, Dashboard, Classements,
+// Historique ; le profil est
 // dans le bouton de compte) remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
 // programme en cours au plus par pilier, et les programmes passés restent
 // consultables.
@@ -13,6 +14,7 @@ const MEMBER_MENU = {
   Accueil: "index.html",
   "Mes programmes": "programmes.html",
   Dashboard: "dashboard.html",
+  Classements: "classements.html",
   Historique: "historique.html",
 };
 const HTML_PAGES = [
@@ -27,6 +29,7 @@ const HTML_PAGES = [
   "dashboard",
   "compte",
   "programmes",
+  "classements",
   "historique",
 ];
 const journal = (extra) => ({ [LOG]: { format: 3, sessions: [], ...extra } });
@@ -50,7 +53,7 @@ test.describe("menu membre", () => {
       await expect(page.locator(MEMBER)).toBeAttached();
       await openMenu(page, isMobile);
       const links = menuLinks(page);
-      await expect(links).toHaveCount(4);
+      await expect(links).toHaveCount(5);
       const names = Object.keys(MEMBER_MENU);
       for (const [index, name] of names.entries()) {
         await expect(links.nth(index)).toHaveText(new RegExp(`${name}$`));
@@ -83,7 +86,7 @@ test.describe("menu membre", () => {
     await expect(page.locator(MEMBER)).toBeAttached();
     await openMenu(page, isMobile);
     const links = menuLinks(page);
-    await expect(links).toHaveCount(4);
+    await expect(links).toHaveCount(5);
     for (const [index, href] of Object.values(MEMBER_MENU).entries()) {
       await expect(links.nth(index)).toHaveAttribute("href", `/${href}`);
     }
@@ -145,7 +148,12 @@ test.describe("menu visiteur", () => {
           .getByRole("link", { name: new RegExp(`${name}$`) }),
       ).toBeVisible();
     }
-    for (const name of ["Mes programmes", "Dashboard", "Historique"]) {
+    for (const name of [
+      "Mes programmes",
+      "Dashboard",
+      "Classements",
+      "Historique",
+    ]) {
       await expect(
         page
           .locator(".nav")

@@ -8,6 +8,7 @@
 //      rapides, sans dépendance réseau).
 //   3. Toute erreur JavaScript (exception ou console.error) fait échouer le test.
 //   4. L'écran d'intro est sauté (sauf `skipIntro: false`).
+import { readFileSync } from "node:fs";
 import { test as base, expect } from "@playwright/test";
 
 const SUPABASE_HOSTS =
@@ -688,6 +689,7 @@ export const PAGES = [
   { path: "/nutrition.html", title: /Nutrition/ },
   { path: "/mentalite.html", title: /Mentalité/ },
   { path: "/programmes.html", title: /Mes programmes/ },
+  { path: "/classements.html", title: /Classements/ },
   { path: "/historique.html", title: /Historique/ },
 ];
 
@@ -811,12 +813,20 @@ export async function validateHybrid(
 
 /**
  * Charge les classements dans la page, avant ses propres scripts : copie de
- * l'appareil et moteur (aucune page du site ne les charge encore). La fausse
- * fonction `ranking-validate` calcule avec le vrai moteur, comme le serveur, et
+ * l'appareil et moteur (seule classements.html les charge). `reference` change
+ * le texte de js/ranking-reference.js, pour essayer des seuils officiels ou une
+ * nouvelle version : ceux du site sont encore candidats. La fausse fonction
+ * `ranking-validate` calcule avec le vrai moteur, comme le serveur, et
  * enregistre les étapes. Un test la remplace pour simuler une panne.
  */
-export async function useRankings(page) {
-  for (const name of ["reference", "engine", "store"])
+export async function useRankings(page, { reference = (text) => text } = {}) {
+  const path = "js/ranking-reference.js";
+  const content = reference(readFileSync(path, "utf8"));
+  await page.route(`**/${path}`, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: content }),
+  );
+  await page.addInitScript({ content });
+  for (const name of ["engine", "store"])
     await page.addInitScript({ path: `js/ranking-${name}.js` });
   await page.addInitScript(() => {
     window.__fakeFunctions = {

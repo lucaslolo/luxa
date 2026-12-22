@@ -1,6 +1,6 @@
 # Classements LUXA FIT — plan de développement (lot K-2)
 
-Pour le propriétaire et pour les personnes qui développeront les lots. **Aucun lot n'est commencé.** Chacun demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
+Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-6 sont faits en local ; rien n'est installé ni en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
 
 Choix techniques et historique des décisions : [architecture.md](architecture.md).
 
@@ -71,6 +71,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 - **Dépendance :** état des PR #25 et #28 au démarrage.
 
 ### K-6 — Page Course et SBD
+
+**Fait le 22 décembre 2026, en local : [écrans, règles et écarts](../k6/README.md). Firefox et Safari restent à vérifier.**
 
 - **Contenu :** `classements.html`, `js/ranking-page.js`, styles, menu, vitrine : vue d'ensemble, détail, ajout, performance inhabituelle, import des records, catégorie, seuils, historique, nouvelle version.
 - **Seuils :** encore `candidate`, donc des rangs indicatifs. Seuls les tests les déclarent officiels, pour vérifier l'affichage des rangs définitifs.

@@ -84,6 +84,8 @@
     unsynced: [],
     // Une version plus récente du site existe (ou la base refuse celle-ci).
     outdated: false,
+    // Classements : la dernière demande de calcul au serveur n'a pas abouti.
+    validationFailed: false,
   };
   let client = null;
   let clientPromise = null;
@@ -960,10 +962,16 @@
     validating = true;
     while (validationDue) {
       validationDue = false;
+      let failed = false;
       try {
         if (state.user) await requestValidation(state.user.id);
       } catch (error) {
-        if (error?.code !== MEMBER_LEFT) console.warn("Classements en attente de validation.", error);
+        failed = error?.code !== MEMBER_LEFT;
+        if (failed) console.warn("Classements en attente de validation.", error);
+      }
+      if (failed !== state.validationFailed) {
+        state.validationFailed = failed;
+        emit();
       }
     }
     validating = false;

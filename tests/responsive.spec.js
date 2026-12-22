@@ -78,7 +78,7 @@ test.describe("Responsive", () => {
     await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
   });
 
-  test("menu mobile membre : les 4 liens sont atteignables, sans débordement", async ({
+  test("menu mobile membre : les 5 liens sont atteignables, sans débordement", async ({
     page,
     isMobile,
   }) => {
@@ -92,6 +92,7 @@ test.describe("Responsive", () => {
       "Accueil",
       "Mes programmes",
       "Dashboard",
+      "Classements",
       "Historique",
     ]) {
       const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });

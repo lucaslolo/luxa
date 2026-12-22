@@ -96,12 +96,12 @@
     return added;
   }
 
-  // Retire de l'appareil une ligne refusée par la base, avec les choix qui la
-  // désignent. Une ligne reçue par le compte ne s'enlève jamais ainsi : elle se
-  // retire par un choix « withdrawal ».
+  // Retire de l'appareil une ligne que le compte n'a pas (refusée, ou effacée
+  // depuis un autre appareil), avec les choix qui la désignent. Une ligne du
+  // compte ne s'enlève jamais ainsi : elle se retire par un choix « withdrawal ».
   function discard(id) {
     const copy = readCopy();
-    if (copy.format > FORMAT || ![...copy.performances, ...copy.choices].some((row) => row?.id === id && row.refused)) return false;
+    if (copy.format > FORMAT || ![...copy.performances, ...copy.choices].some((row) => row?.id === id && (row.refused || row.erased))) return false;
     write({
       ...copy,
       performances: copy.performances.filter((row) => row?.id !== id),

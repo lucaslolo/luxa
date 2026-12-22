@@ -1,6 +1,6 @@
 # K-5b : enregistrement et synchronisation des classements
 
-**État au 22 décembre 2026 : écrit et testé en local seulement.** Aucune page du site ne charge `ranking-store.js` : les membres ne voient rien et leurs navigateurs ne lisent pas les trois tables. La page arrive au lot K-6.
+**État au 22 décembre 2026 : écrit et testé en local seulement.** Seule la page du [lot K-6](../k6/README.md) charge `ranking-store.js`, et elle n'est pas en ligne : les membres ne voient rien et leurs navigateurs ne lisent pas les trois tables.
 
 Conception : [K-2, base de données](../k2/database.md), sections 9 et 10.
 
@@ -18,12 +18,12 @@ Conception : [K-2, base de données](../k2/database.md), sections 9 et 10.
 
 Charger `ranking-reference.js`, `ranking-engine.js` et `ranking-store.js` avant `account.js`.
 
-| Appel                            | Résultat                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `load()`                         | `{ outdated, performances, choices, results }` du membre connecté                         |
-| `facts()`                        | Performances et choix à donner au moteur, sans les lignes refusées ou effacées            |
-| `add({ performances, choices })` | Enregistre un geste et renvoie ses lignes. Lève une erreur si rien n'a pu être enregistré |
-| `discard(id)`                    | Retire de l'appareil une ligne refusée par la base, avec les choix qui la désignent       |
+| Appel                            | Résultat                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `load()`                         | `{ outdated, performances, choices, results }` du membre connecté                           |
+| `facts()`                        | Performances et choix à donner au moteur, sans les lignes refusées ou effacées              |
+| `add({ performances, choices })` | Enregistre un geste et renvoie ses lignes. Lève une erreur si rien n'a pu être enregistré   |
+| `discard(id)`                    | Retire de l'appareil une ligne refusée ou effacée ailleurs, avec les choix qui la désignent |
 
 - Les lignes ajoutées ensemble partagent `noted_at` : elles forment une seule étape. Pour confirmer ou remplacer une performance dans le même geste, donner son `id` soi-même (`crypto.randomUUID()`).
 - Repères d'une ligne : sans `recorded_at`, elle attend l'envoi ; `refused` porte le code du refus ; `erased` signale une ligne effacée depuis un autre appareil.
@@ -55,7 +55,7 @@ Les autres pages n'envoient aucune requête, sauf s'il reste une ligne à envoye
 
 ## À faire dans les lots suivants
 
-- **K-6 :** ajouter « tes classements » au texte de confirmation de « Effacer mes données en ligne », et les globales des trois scripts dans `eslint.config.js`.
+- **K-6 (fait) :** « tes classements » dans le texte de confirmation de « Effacer mes données en ligne », et les globales dans `eslint.config.js`.
 - **K-9 :** augmenter `APP_VERSION` et `version.json`, vérifier la région réelle avec l'en-tête `x-sb-edge-region` de la réponse, et citer l'âge et le poids datés dans la page de confidentialité.
 
 ## Lancer les tests
