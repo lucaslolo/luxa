@@ -1,4 +1,4 @@
-# K-6 : page « Mes classements », Course et Force
+# K-6 : page « Mes classements », Force et Course
 
 **État au 22 décembre 2026 : écrite et testée en local seulement.** Les tables et la fonction de calcul ne sont pas installées chez Supabase : ne pas mettre cette page en ligne avant les étapes de K-9. Sans elles, les performances resteraient sur l'appareil, « En attente de validation ».
 
@@ -22,7 +22,7 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 | Ancre                  | Écran                                                                                           |
 | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | aucune, `#classements` | Première visite sans catégorie choisie, sinon vue d'ensemble                                    |
-| `#course`, `#force`    | Détail : épreuves, prochain seuil, performances gardées et raison de celles qui ne comptent pas |
+| `#force`, `#course`    | Détail : épreuves, prochain seuil, performances gardées et raison de celles qui ne comptent pas |
 | `#hyrox`               | Temps des huit stations, sans rang : [K-7](../k7/README.md)                                     |
 | `#historique`          | Étapes calculées par le serveur, jamais l'aperçu                                                |
 | `#seuils`              | Tableau des six seuils, modifiable pour comparer, conditions et sources                         |
@@ -35,6 +35,7 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 - **Un geste, un enregistrement.** La performance, le suivi de la version et la confirmation partent ensemble par `LuxaRankingStore.add`.
 - **Rien n'est coché ni deviné.** L'âge vient de la date de naissance, sinon du profil si la date est aujourd'hui. Le poids vient de la pesée du jour, sinon du profil si la date est aujourd'hui. Une valeur tapée n'est jamais remplacée.
 - **Aucun écran de première visite avant la première lecture du compte** : un membre qui change d'appareil croirait ses classements perdus.
+- **Même ordre partout :** Force SBD, Course, HYROX (choix du propriétaire, 22 décembre 2026). Il vient de `RANKED` et `DISCIPLINES` dans `ranking-view.js`. Les maquettes montrent encore la Course en premier.
 
 ## Écarts avec la conception et les maquettes
 
