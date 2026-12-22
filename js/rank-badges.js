@@ -1,19 +1,25 @@
 // « Mes badges » (Dashboard) : les sept rangs de chaque sport, avec la date de
 // ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Sous chaque
-// sport, les mêmes rangs pour chaque mouvement ou distance.
+// sport, les mêmes rangs pour chaque mouvement, distance ou station HYROX.
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
 // règles que « Mes niveaux d'entraînement »), les dates du registre des records
 // (js/training-log.js). Musculation : rangs et dates viennent des notes
 // musculaires complètes (js/physique-engine.js). Une date que le registre ne
-// permet pas d'établir reste inconnue : elle n'est jamais estimée.
+// permet pas d'établir reste inconnue : elle n'est jamais estimée. Stations
+// HYROX : meilleur temps d'une station complète, noté dans une séance
+// (js/hyrox-stations.js) ou dans les temps de course du Dashboard.
 (() => {
   const root = document.querySelector("[data-badges]");
   if (!root) return;
   const Performance = window.luxaFitPerformance;
   const Log = window.LuxaTrainingLog;
   const Engine = window.LuxaPhysiqueEngine;
-  if (!Performance || !Log || !Engine) throw new Error("Les badges nécessitent js/performance.js, js/training-log.js et js/physique-engine.js.");
+  const Stations = window.LuxaHyroxStations;
+  const Race = window.luxaHyroxRaceData;
+  if (!Performance || !Log || !Engine || !Stations || !Race) {
+    throw new Error("Les badges nécessitent js/performance.js, js/training-log.js, js/physique-engine.js, js/hyrox-stations.js et js/hyrox-race-data.js.");
+  }
 
   const SYSTEMS = {
     physique: { label: "Musculation", empty: "Note tes muscles dans Performances, section Musculation, pour obtenir ton premier badge." },
@@ -25,6 +31,11 @@
   const PARTS = {
     strength: { label: "Par mouvement", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
     running: { label: "Par distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
+    hyrox: {
+      label: "Par station",
+      names: Stations.STATIONS,
+      note: "Bronze : station complète terminée. Les temps des autres rangs sont estimés d'après le chrono HYROX de chaque rang, pas mesurés sur de vraies courses.",
+    },
   };
   const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
 
@@ -106,6 +117,32 @@
     });
   }
 
+  // Temps connus d'une station complète : [{ seconds, on }], le plus ancien
+  // d'abord. Ceux de la course gardée au Dashboard n'ont pas de date (on: null).
+  // En doubles, les stations se partagent à deux : ces temps ne comptent pas.
+  function stationTimes(key) {
+    const { profile, segments } = Race.getSnapshot();
+    const isSolo = profile.format === "solo";
+    const dated = Stations.points(key)
+      .filter((point) => point.exact && (isSolo || !point.race))
+      .map(({ value, date }) => ({ seconds: value, on: localDay(date) }));
+    const race = segments.find((segment) => segment.key === key).seconds;
+    // Le même temps, déjà noté dans une séance : sa date est connue.
+    if (!isSolo || race === null || dated.some(({ seconds }) => seconds === race)) return dated;
+    return [{ seconds: race, on: null }, ...dated];
+  }
+
+  // Un temps réussi reste acquis : chaque rang est daté du premier temps qui l'atteint.
+  function stationBadges(key) {
+    const times = stationTimes(key);
+    return Performance.getStationLimits(key).flatMap((limit) => {
+      const reached = times.find(({ seconds }) => limit.seconds === null || seconds <= limit.seconds);
+      if (!reached) return [];
+      return [{ key: limit.key, date: reached.on ? `Obtenu le ${displayDay(reached.on)}` : "Date inconnue" }];
+    });
+  }
+  const clock = (seconds) => `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -124,47 +161,57 @@
     return svg;
   }
 
+  // Chaque station a ses images, une par rang.
+  function setStationImage(mark, station, rank) {
+    mark.style.background = `url("assets/station-${station}-${rank}.webp") center / 100% 100% no-repeat`;
+  }
+
   // Sans date : le rang n'est pas encore obtenu.
-  function buildBadge(key, date) {
+  function buildBadge(key, date, station) {
     const item = element("li", date ? "badge-item" : "badge-item is-locked");
     const badge = element("span", `rank-logo rank-${key}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
     badge.append(mark, element("span", "rank-logo-name", Performance.getRankName(key)));
-    item.append(badge, element("p", "badge-date", date ?? "À débloquer"));
+    const limit = station ? Performance.getStationLimits(station).find((rank) => rank.key === key).seconds : null;
+    if (station) setStationImage(mark, station, key);
+    item.append(badge, element("p", "badge-date", date ?? (limit ? `À débloquer : ${clock(limit)}` : "À débloquer")));
     if (!date) item.append(lockIcon());
     return item;
   }
 
-  function buildList(badges) {
+  function buildList(badges, station) {
     const list = element("ul", "badge-list");
-    list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date)));
+    list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date, station)));
     return list;
   }
 
-  // Rang actuel du mouvement ou de la distance ; ses sept badges se déplient.
+  // Rang actuel du mouvement, de la distance ou de la station ; ses sept badges se déplient.
   function buildPart(system, key, name, isOpen) {
-    const badges = badgesOf(system, [key]);
+    const station = system === "hyrox" ? key : null;
+    const badges = station ? stationBadges(key) : badgesOf(system, [key]);
     const current = badges.at(-1)?.key;
     const part = element("details", "badge-part");
     part.dataset.badgePart = key;
     part.open = isOpen;
     const summary = element("summary", "badge-part-summary");
-    const badge = element("span", `rank-logo ${current ? `rank-${current}` : "rank-unranked"}`);
+    const badge = element("span", `rank-logo ${current ? `rank-${current}` : station ? "is-locked" : "rank-unranked"}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
-    const status = Performance.getAmount(key) === null ? "À renseigner" : "Pas encore de badge";
+    // Station sans temps : son badge Bronze, grisé.
+    if (station) setStationImage(mark, station, current ?? RANK_KEYS[0]);
+    const status = station || Performance.getAmount(key) === null ? "À renseigner" : "Pas encore de badge";
     badge.append(mark, element("span", "rank-logo-name", current ? Performance.getRankName(current) : status));
     summary.append(element("span", "badge-part-name", name), badge, element("span", "badge-part-count", `${badges.length} sur ${RANK_KEYS.length}`));
-    part.append(summary, buildList(badges));
+    part.append(summary, buildList(badges, station));
     return part;
   }
 
   function buildParts(system, opened) {
     if (!PARTS[system]) return [];
-    const { label, names } = PARTS[system];
+    const { label, names, note } = PARTS[system];
     const parts = element("div", "badge-parts");
-    parts.append(element("h4", "", label), ...Object.entries(names).map(([key, name]) => buildPart(system, key, name, opened.includes(key))));
+    parts.append(element("h4", "", label), ...(note ? [element("p", "field-hint", note)] : []), ...Object.entries(names).map(([key, name]) => buildPart(system, key, name, opened.includes(key))));
     return [parts];
   }
 
@@ -183,6 +230,6 @@
     );
   }
 
-  ["luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange", "storage"].forEach((name) => window.addEventListener(name, render));
+  ["luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange", "luxafit:hyroxchange", "storage"].forEach((name) => window.addEventListener(name, render));
   render();
 })();

@@ -70,7 +70,7 @@ test.describe("Badges de rang", () => {
   for (const [path, sheet] of [
     ["/force.html", "rangs-force.webp"],
     ["/course.html", "rangs-course.webp"],
-    ["/hyrox.html", "rangs-hyrox.webp"],
+    ["/hyrox.html", "rangs-hyrox-finisher.webp"],
     ["/physique.html", "rangs-musculation.webp"],
   ]) {
     test(`${path} montre les sept badges de son sport, dans l'ordre`, async ({

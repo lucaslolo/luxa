@@ -12,7 +12,7 @@
 (() => {
   const RANKS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
   const NAMES = { bronze: "Bronze", argent: "Argent", or: "Or", elite: "Elite", champion: "Champion", chad: "Chad", ultime: "Ultime" };
-  const FILES = { physique: "musculation", strength: "force", running: "course", hyrox: "hyrox" };
+  const FILES = { physique: "musculation", strength: "force", running: "course", hyrox: "hyrox-finisher" };
   // Couleurs des étincelles, de la plus claire à la plus sombre.
   const COLORS = {
     bronze: ["#ffe2c4", "#ff9a4d", "#d9662a"],
