@@ -102,6 +102,11 @@ test("l'accueil visiteur montre une semaine type, course le matin et salle le so
   page,
 }) => {
   await page.goto("/");
+  // L'accueil s'ouvre sur la Musculation, première discipline du site.
+  await page
+    .getByRole("figure", { name: /Une semaine type/ })
+    .getByRole("button", { name: "HYROX" })
+    .click();
   const table = page.getByRole("table").first();
   await expect(
     table.getByRole("columnheader", { name: "Matin, course" }),
@@ -130,11 +135,11 @@ test.describe("semaines types de l'accueil", () => {
   }) => {
     await page.goto("/");
     for (const [name, header] of [
-      ["HYROX", "Soir, salle"],
-      ["Course", "Allure"],
-      ["Force SBD", "Barre principale"],
       ["Musculation", "Exercices clés"],
+      ["Force SBD", "Barre principale"],
+      ["Course", "Allure"],
       ["HYROX", "Soir, salle"],
+      ["Musculation", "Exercices clés"],
     ]) {
       await expect(choice(page, name)).toHaveAttribute("aria-pressed", "true");
       await expect(board(page).getByRole("table")).toHaveCount(1);
@@ -159,7 +164,7 @@ test.describe("semaines types de l'accueil", () => {
     await choice(page, /Reprendre/).click();
     await expect(choice(page, /Mettre en pause/)).toBeVisible();
     await finishTimer(page);
-    await expect(choice(page, "Musculation")).toHaveAttribute(
+    await expect(choice(page, "Course")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -172,7 +177,10 @@ test.describe("semaines types de l'accueil", () => {
     await page.goto("/");
     await expect(choice(page, /pause/)).toBeHidden();
     await finishTimer(page);
-    await expect(choice(page, "HYROX")).toHaveAttribute("aria-pressed", "true");
+    await expect(choice(page, "Musculation")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await choice(page, "Course").click();
     await expect(
       board(page).getByRole("columnheader", { name: "Allure" }),

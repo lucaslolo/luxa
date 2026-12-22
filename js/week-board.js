@@ -35,5 +35,5 @@
 
   controls.hidden = false;
   board.classList.add("is-offscreen");
-  show("hyrox");
+  show("musculation");
 })();
