@@ -55,25 +55,24 @@ test.describe("Accueil visiteur", () => {
     await expect(
       section.getByRole("heading", { level: 2, name: /De débutant/ }),
     ).toBeVisible();
-    await expect(
-      section.getByRole("heading", { name: "Au départ" }),
-    ).toBeVisible();
-    await expect(
-      section.getByRole("heading", { name: "Aujourd'hui" }),
-    ).toBeVisible();
-    await expect(section).toContainText("4 ans de salle");
-    await expect(section).toContainText("1h32");
-    // Jamais de chrono 5 / 10 km ni de poids de l'auteur sur une zone visiteur.
+    const stops = section
+      .getByRole("list", { name: "Mon parcours, année par année" })
+      .locator(":scope > li");
+    await expect(stops).toHaveCount(4);
+    await expect(stops.nth(0)).toContainText(/2021.*Débutant.*56 kg/s);
+    await expect(stops.nth(1)).toContainText(/2022.*70 kg/s);
+    await expect(stops.nth(2)).toContainText(/Aujourd'hui.*1h32/s);
+    await expect(stops.nth(3)).toContainText(/Le trésor.*Elite 15/s);
+    // Jamais de chrono 5 / 10 km de l'auteur sur une zone visiteur.
     await expect(section).not.toContainText(/\b\d{1,2}:\d{2}\b/);
-    await expect(section).not.toContainText(/\b56\b|\b\d{2,3} ?kg\b/i);
   });
 
-  test("aucun poids de l'auteur dans les sections publiques", async ({
+  test("le poids de l'auteur n'est que sur la carte de son parcours", async ({
     page,
   }) => {
-    // Les rangs de force affichent des charges (kg) : seuls les piliers et le
-    // récit sont vérifiés ici.
-    for (const id of ["#transformation", "#piliers", "#programmes", "#hyrox"]) {
+    // Demande du propriétaire (22/12/2026) : 56 puis 70 kg sur la carte. Les
+    // rangs de force affichent des charges (kg) : non vérifiés ici.
+    for (const id of ["#piliers", "#programmes", "#hyrox"]) {
       await expect(page.locator(id)).not.toContainText(/\b56\b|\b70 ?kg\b/i);
     }
   });

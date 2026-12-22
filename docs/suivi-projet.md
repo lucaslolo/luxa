@@ -103,6 +103,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-6 — « Mon parcours » en carte au trésor (version 40)
+
+- **Demande (22 décembre 2026)** : trop de texte sur l'accueil visiteur ; une carte au trésor en pointillés, avec 2021 (débutant, 56 kg), 2022 (70 kg) et quelques performances par an.
+- **Fait** : `#transformation` devient une carte (`.treasure-map`, une étape par `<li>`) : 2021, 2022, aujourd'hui, puis le trésor (Elite 15).
+- **Décision du propriétaire** : son poids s'affiche sur cette carte, contrairement au reste des pages publiques.
+- **Attendu du propriétaire** : ses performances de chaque année, et les années 2023 à 2025.
+
 ### P-E — Notes musculaires (version 21)
 
 - **Fait** : Dashboard, Performances, section « Musculation » (`js/physique-assessment.js`, `#musculation`), en premier : une note de 1 (bleu) à 10 (rouge) par muscle, sur une silhouette de face et de dos ; moyenne, rang et badges Musculation. Repris de la PR #25, sans les douleurs, le format 4 ni le générateur : aucune sauvegarde requise.
