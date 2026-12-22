@@ -176,8 +176,8 @@ test("explique ce que vaut chaque note", async ({ page }) => {
   const legend = section(page).getByRole("list", {
     name: "Ce que vaut chaque note",
   });
-  await expect(legend.getByRole("listitem")).toHaveCount(6);
-  await expect(legend).toContainText("Bien développé");
+  await expect(legend.getByRole("listitem")).toHaveCount(7);
+  await expect(legend).toContainText("Très développé, un vrai point fort");
   await expect(legend.locator('[data-level="10"]')).toHaveCSS(
     "background-color",
     "rgb(243, 53, 55)",

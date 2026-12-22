@@ -321,68 +321,67 @@
 
       <section
         data-visitor-only
-        class="detail-columns transformation"
+        class="transformation section"
         id="transformation"
         aria-labelledby="transformation-title"
       >
-        <div>
-          <p class="eyebrow">Mon parcours</p>
-          <h2 id="transformation-title">De débutant<br /><em>à athlète hybride.</em></h2>
-          <p class="section-intro">
-            D'où je suis parti, et où j'en suis aujourd'hui.
-          </p>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Mon parcours</p>
+            <h2 id="transformation-title">De débutant<br /><em>à athlète hybride.</em></h2>
+          </div>
         </div>
-        <div class="transformation-columns">
-          <div>
-            <h3>Au départ</h3>
-            <ul class="milestone-list">
-              <li>
-                <strong>Débutant</strong>
-                <p>
-                  Avant mes 4 ans de salle, j'étais débutant.
-                </p>
-              </li>
-              <li>
-                <strong>Je ne courais pas</strong>
-                <p>
-                  Il y a un an, je ne courais pas du tout. Et je détestais ça.
-                </p>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3>Aujourd'hui</h3>
-            <ul class="milestone-list">
-              <li>
-                <strong>4 ans de salle</strong>
-                <p>
-                  Un très bon physique, construit à la salle avant de
-                  commencer à courir.
-                </p>
-              </li>
-              <li>
-                <strong>J'aime courir</strong>
-                <p>
-                  La course est devenue un plaisir, au point d'avoir déjà couru
-                  50 kilomètres, hors compétition.
-                </p>
-              </li>
-              <li>
-                <strong>2 HYROX</strong>
-                <p>
-                  Un premier en duo mixte en 1h34, puis un second en solo open
-                  en 1h32.
-                </p>
-              </li>
-              <li>
-                <strong>Course et salle</strong>
-                <p>
-                  Je cours le matin, je m'entraîne à la salle le soir. Prochain
-                  cap : le niveau Elite 15 en HYROX.
-                </p>
-              </li>
-            </ul>
-          </div>
+        <!-- Carte au trésor : une étape = un <li>. Pour ajouter une année, copier
+             un <li> à sa place dans la liste ; pour ajouter une performance,
+             ajouter un <li> dans .treasure-facts. Le tracé suit tout seul. -->
+        <div class="treasure-map">
+          <svg class="treasure-compass" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="54" r="30" /><circle cx="50" cy="54" r="25" stroke-dasharray="1 5" />
+            <path class="is-filled" d="M50 18 57 54H43Z" /><path d="M50 90 57 54H43ZM14 54 50 47V61ZM86 54 50 47V61Z" />
+            <path d="M46 12V3L54 12V3" />
+          </svg>
+          <ol class="treasure-stops" aria-label="Mon parcours, année par année">
+            <li class="treasure-stop">
+              <svg class="treasure-decor" viewBox="0 0 120 60" aria-hidden="true">
+                <path d="M4 18q8-10 16 0t16 0 16 0M44 36q8-10 16 0t16 0 16 0M12 54q8-10 16 0t16 0 16 0" />
+              </svg>
+              <h3>2021</h3>
+              <ul class="treasure-facts">
+                <li><strong>Débutant</strong></li>
+                <li>56 kg</li>
+              </ul>
+            </li>
+            <li class="treasure-stop">
+              <svg class="treasure-decor" viewBox="0 0 120 60" aria-hidden="true">
+                <path d="M4 56 34 14 50 38 68 6 116 56M34 14 32 30 40 34M68 6 66 26 76 32 74 44" />
+              </svg>
+              <h3>2022</h3>
+              <ul class="treasure-facts">
+                <li><strong>70 kg</strong></li>
+              </ul>
+            </li>
+            <li class="treasure-stop">
+              <svg class="treasure-decor" viewBox="0 0 120 60" aria-hidden="true">
+                <path d="M20 56q40-14 80 0M58 50q8-18 2-34M60 16q-12-10-24 0M60 16q-16-2-20 12M60 16q10-12 24-2M60 16q16 0 18 13" />
+              </svg>
+              <h3>Aujourd'hui</h3>
+              <ul class="treasure-facts">
+                <li><strong>2 HYROX</strong></li>
+                <li>1h32 en solo open</li>
+                <li>50 km courus, hors compétition</li>
+              </ul>
+            </li>
+            <li class="treasure-stop is-treasure">
+              <svg class="treasure-decor" viewBox="0 0 120 60" aria-hidden="true">
+                <path d="M30 30h60v26H30ZM30 30q0-18 14-18h32q14 0 14 18M54 26h12v12H54ZM60 31v3" />
+              </svg>
+              <h3>Le trésor</h3>
+              <ul class="treasure-facts">
+                <li><strong>Elite 15</strong></li>
+                <li>Prochain cap en HYROX</li>
+              </ul>
+            </li>
+          </ol>
         </div>
       </section>
       <section data-visitor-only class="journey section" id="parcours">

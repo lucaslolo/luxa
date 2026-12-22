@@ -308,7 +308,10 @@
   // semaine de test.
   // Calcul 2 (README « Version 3 des plans ») : la décharge tombe toujours juste
   // avant le test, et un profil prudent n'a pas de tentative maximale.
-  const ENGINE = "sbd-2";
+  // Calcul 3 (README « Semaine de récupération ») : la décharge garde 60 % des
+  // séries de la semaine précédente, à charge allégée.
+  const ENGINE = "sbd-3";
+  const REVISED_ENGINES = ["sbd-2", ENGINE];
   // Vagues de 4 semaines, précédées de vagues de 3 pour tomber juste (5
   // semaines : une seule vague, avec deux semaines d'accumulation).
   function waveTemplates(count) {
@@ -344,7 +347,10 @@
     const volumeRank = (week) => (choice.chosen ? Rhythm.rankFor(choice, week.rank) : week.rank);
     const extraSets = (week, kind) => (week.deload || !volumeRank(week) ? 0 : (RANK_VOLUME[volumeRank(week)][kind] ?? 0));
     const lighten = (week, sets) => (week.light ? Coach.lighten(sets) : sets);
-    const accessorySets = (week) => lighten(week, Math.max(1, week.accessorySets + extraSets(week, "accessory")));
+    const accessorySets = (week, priority = 0) =>
+      week.before
+        ? Coach.recover(accessorySets(week.before, priority))
+        : lighten(week, Math.max(1, week.accessorySets + extraSets(week, "accessory"))) + priority;
     const mainLifts = resolveLifts(profile, flags);
     const swaps = new Map();
     Object.values(mainLifts)
@@ -388,7 +394,8 @@
         ? Log.cycle("sbd", 4)
         : { plan: "bloc", current: 0 };
     currentPlan = cycle.plan;
-    const revised = Log.configOf("sbd", active).engine === ENGINE;
+    const revised = REVISED_ENGINES.includes(Log.configOf("sbd", active).engine);
+    const recovery = Log.configOf("sbd", active).engine === ENGINE;
     const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal), revised).map((week, index) => {
       const weekRank = Log.rankAt(active, Log.addDaysISO(cycle.start, 7 * index));
       return {
@@ -396,6 +403,14 @@
         rank: Object.prototype.hasOwnProperty.call(RANK_VOLUME, weekRank) ? weekRank : null,
         light: !week.deload && Log.isLight(active, cycle.plan, index),
       };
+    });
+    // Calcul 3 : chaque décharge garde la semaine de charge qui la précède, dont
+    // elle fait 60 % des séries (jamais la semaine de test).
+    weeks.forEach((week, index) => {
+      if (!recovery || !week.deload || week.test) return;
+      week.before = { ...weeks[index - 1], light: false };
+      if (!goal || !weeks[index + 1]?.test) week.guidance = "Environ 40 % de séries en moins que la semaine précédente, pour assimiler le bloc. Si tout le bloc est réussi sans effort excessif, une hausse te sera proposée ensuite.";
+      else week.guidance = "Semaine légère juste avant le test : environ 40 % de séries en moins, pour arriver frais.";
     });
     const rank = weeks[cycle.current].rank;
     const waves = goal && revised ? weeks.at(-2).wave + 1 : Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
@@ -495,7 +510,8 @@
     // Prescription d'un rôle pour la semaine, plafonnée pour les profils prudents.
     const prescriptionFor = (role, week) => {
       const planned = level.roles[role][week.template];
-      const base = { ...planned, sets: lighten(week, Math.max(2, planned.sets + extraSets(week, role))) };
+      const setsOf = (load) => Math.max(2, level.roles[role][load.template].sets + extraSets(load, role));
+      const base = { ...planned, sets: week.before ? Coach.recover(setsOf(week.before)) : lighten(week, setsOf(week)) };
       return capIntensity
         ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "", ...(choice.easy ? { rpe: "6" } : {}) }
         : base;
@@ -629,7 +645,7 @@
             });
             session.accessories.forEach((accessory) => {
               const reps = /^\d+/.test(accessory.reps) && !/\bs\b/.test(accessory.reps) ? Number.parseInt(accessory.reps, 10) : null;
-              const sets = accessorySets(week) + (accessory.priority ? 1 : 0);
+              const sets = accessorySets(week, accessory.priority ? 1 : 0);
               rows.push({
                 key: `acc-${slug(accessory.name)}`,
                 name: `${accessory.priority ? "Priorité" : "Renforcement"} · ${accessory.name}`,

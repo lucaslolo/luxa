@@ -9976,29 +9976,244 @@ body[class] .text-panel h2 em {
   line-height: 1.6;
 }
 
-/* Accueil visiteur : « Au départ » / « Aujourd'hui », côte à côte puis
-   l'un sous l'autre en mobile. */
-.transformation-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(24px, 4vw, 56px);
+/* Accueil visiteur, « Mon parcours » : carte au trésor. Chaque étape dessine
+   ses pointillés jusqu'à la suivante ; une année de plus = un <li> de plus.
+   Côte à côte sur ordinateur, de haut en bas sous 1200 px. */
+.treasure-map {
+  --ink: #d9c08a;
+  position: relative;
+  padding: 56px 40px 48px;
+  background:
+    radial-gradient(circle at 18% 20%, #3a2f1c 0, transparent 46%),
+    radial-gradient(circle at 82% 78%, #362b19 0, transparent 50%),
+    #221c12;
+  /* Bords déchirés du parchemin. */
+  clip-path: polygon(0 2%, 6% 0, 14% 1.6%, 23% 0.3%, 34% 1.8%, 46% 0.2%, 57% 1.5%, 69% 0, 80% 1.7%, 91% 0.4%, 100% 2%, 99.5% 17%, 100% 31%, 99.3% 46%, 99.9% 62%, 99.4% 80%, 100% 98%, 92% 99.6%, 81% 98.4%, 70% 100%, 58% 98.5%, 45% 99.8%, 33% 98.3%, 21% 100%, 10% 98.6%, 0 99.5%, 0.6% 83%, 0 66%, 0.7% 50%, 0.1% 33%, 0.6% 16%);
 }
 
-.transformation-columns h3 {
+.treasure-map::before {
+  position: absolute;
+  inset: 18px;
+  border: 1px solid var(--ink);
+  opacity: 0.35;
+  content: "";
+  pointer-events: none;
+}
+
+.treasure-map svg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.treasure-compass {
+  position: absolute;
+  bottom: 32px;
+  left: calc(50% - 46px);
+  width: 92px;
+  opacity: 0.6;
+}
+
+.treasure-compass .is-filled {
+  fill: var(--ink);
+}
+
+.treasure-stops {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treasure-stop {
+  --marker: 26px;
+  --drop: 130px;
+  position: relative;
+  min-height: 330px;
+  padding: calc(var(--marker) + 14px) 12px 0;
+  text-align: center;
+}
+
+.treasure-stop:nth-child(even) {
+  padding-top: calc(var(--drop) + var(--marker) + 14px);
+}
+
+/* Le repère de l'étape : un point, ou une croix pour le trésor. */
+.treasure-stop::before {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(50% - var(--marker) / 2);
+  width: var(--marker);
+  height: var(--marker);
+  border: 5px solid #221c12;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 0 2px var(--lime);
+  content: "";
+}
+
+.treasure-stop:nth-child(even)::before {
+  top: var(--drop);
+}
+
+.treasure-stop.is-treasure::before {
+  --marker: 44px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(45deg, transparent 43%, var(--lime) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--lime) 43% 57%, transparent 57%);
+  box-shadow: none;
+}
+
+.treasure-stop:not(:last-child)::after {
+  position: absolute;
+  top: calc(var(--marker) / 2);
+  left: calc(50% + 24px);
+  width: calc(100% - 48px);
+  height: var(--drop);
+  background: url("../assets/carte-pointilles.svg") center / 100% 100% no-repeat;
+  content: "";
+}
+
+.treasure-stop:nth-child(even)::after {
+  transform: scaleY(-1);
+}
+
+.treasure-decor {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 60px);
+  width: 120px;
+  opacity: 0.45;
+}
+
+.treasure-stop:nth-child(even) .treasure-decor {
+  top: 14px;
+  bottom: auto;
+}
+
+.treasure-stop h3 {
   margin: 0;
   color: var(--white);
-  font: 700 15px / 1.2 var(--display);
-  letter-spacing: 0.16em;
+  font: 800 36px / 1 var(--display);
   text-transform: uppercase;
 }
 
-.transformation-columns .milestone-list {
-  margin-top: 18px;
+.treasure-facts {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  list-style: none;
 }
 
-@media (max-width: 760px) {
-  .transformation-columns {
-    grid-template-columns: minmax(0, 1fr);
+.treasure-facts strong {
+  color: var(--white);
+  font: 700 22px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+@media (max-width: 1199px) {
+  .treasure-map {
+    padding: 48px 32px 40px;
+  }
+
+  .treasure-compass {
+    top: 40px;
+    right: 32px;
+    bottom: auto;
+    left: auto;
+    width: 64px;
+  }
+
+  .treasure-stops {
+    grid-auto-flow: row;
+  }
+
+  .treasure-stop,
+  .treasure-stop:nth-child(even) {
+    --x: 0px;
+    --step: 48px;
+    min-height: 150px;
+    padding: 0 0 36px 96px;
+    text-align: left;
+  }
+
+  .treasure-stop:nth-child(even) {
+    --x: var(--step);
+  }
+
+  .treasure-stop:last-child {
+    min-height: 0;
+    padding-bottom: 12px;
+  }
+
+  .treasure-stop::before,
+  .treasure-stop:nth-child(even)::before {
+    top: 4px;
+    left: var(--x);
+  }
+
+  .treasure-stop.is-treasure::before {
+    margin-left: -9px;
+  }
+
+  .treasure-stop:not(:last-child)::after {
+    top: 40px;
+    left: calc(var(--marker) / 2);
+    width: var(--step);
+    height: calc(100% - 46px);
+    background-image: url("../assets/carte-pointilles-mobile.svg");
+  }
+
+  .treasure-stop:nth-child(even)::after {
+    transform: scaleX(-1);
+  }
+
+  .treasure-decor,
+  .treasure-stop:nth-child(even) .treasure-decor {
+    top: auto;
+    right: 0;
+    bottom: 30px;
+    left: auto;
+    width: 96px;
+  }
+}
+
+@media (max-width: 600px) {
+  .treasure-decor {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .treasure-map {
+    padding-inline: 28px;
+  }
+
+  .treasure-compass {
+    display: none;
+  }
+
+  .treasure-stop,
+  .treasure-stop:nth-child(even) {
+    --step: 34px;
+    padding-left: 78px;
+  }
+
+  .treasure-stop h3 {
+    font-size: 30px;
   }
 }
 
