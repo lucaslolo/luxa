@@ -154,27 +154,29 @@ Pourquoi ce changement ?
 
 ## 4. Messages
 
-| Situation                 | Texte affiché                                                                    |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| En attente du serveur     | En attente de validation. Ton résultat sera recalculé dès que possible.          |
-| Serveur injoignable       | Validation impossible pour l'instant. Ta performance est gardée.                 |
-| Aperçu différent          | Résultat recalculé : ton rang validé est Or.                                     |
-| À confirmer par le membre | À confirmer : relis cette performance pour qu'elle compte.                       |
-| Version candidate         | Rang indicatif : ces seuils sont encore en cours de vérification.                |
-| Seuil provisoire          | Rang indicatif : ce seuil est provisoire.                                        |
-| Seuil à confirmer         | Rang indicatif : nous manquons de données fiables pour ce seuil.                 |
-| Référentiel absent        | Référentiel indisponible. Ton résultat est gardé, sans rang pour l'instant.      |
-| Sous Bronze               | En route vers Bronze · 89 %                                                      |
-| Aucune performance        | Non évalué. Ajoute une performance pour obtenir ton rang.                        |
-| Global provisoire         | Provisoire : il manque ton deadlift. La tendance peut changer.                   |
-| Moins de 18 ans           | Les classements commencent à 18 ans. Ton résultat est gardé.                     |
-| Poids hors limites        | Pas encore de référentiel fiable pour ce poids de corps.                         |
-| 75 ans et plus, SBD       | Pas encore de référentiel fiable pour cet âge.                                   |
-| Conditions non respectées | Enregistré sans rang : le deadlift avec sangles n'est pas classé.                |
-| Autre catégorie           | Ne compte pas : enregistrée dans l'autre catégorie de référence.                 |
-| Charge déjà soulevée      | Tu as déjà soulevé cette charge. Refais-la à ton poids actuel pour passer Elite. |
-| Non synchronisé           | Gardé sur cet appareil, pas encore dans ton compte.                              |
-| Ancienne version du site  | Actualise la page pour voir ton classement validé.                               |
+| Situation                 | Texte affiché                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| En attente du serveur     | En attente de validation. Ton résultat sera recalculé dès que possible.              |
+| Serveur injoignable       | Validation impossible pour l'instant. Ta performance est gardée.                     |
+| Aperçu différent          | Résultat recalculé : ton rang validé est Or.                                         |
+| À confirmer par le membre | À confirmer : relis cette performance pour qu'elle compte.                           |
+| À vérifier                | Au-delà du record du monde : enregistrée, sans rang tant qu'elle n'est pas vérifiée. |
+| Résultat impossible       | Enregistré sans rang : ce résultat dépasse la limite possible. Vérifie ta saisie.    |
+| Version candidate         | Rang indicatif : ces seuils sont encore en cours de vérification.                    |
+| Seuil provisoire          | Rang indicatif : ce seuil est provisoire.                                            |
+| Seuil à confirmer         | Rang indicatif : nous manquons de données fiables pour ce seuil.                     |
+| Référentiel absent        | Référentiel indisponible. Ton résultat est gardé, sans rang pour l'instant.          |
+| Sous Bronze               | En route vers Bronze · 89 %                                                          |
+| Aucune performance        | Non évalué. Ajoute une performance pour obtenir ton rang.                            |
+| Global provisoire         | Provisoire : il manque ton deadlift. La tendance peut changer.                       |
+| Moins de 18 ans           | Les classements commencent à 18 ans. Ton résultat est gardé.                         |
+| Poids hors limites        | Pas encore de référentiel fiable pour ce poids de corps.                             |
+| 75 ans et plus, SBD       | Pas encore de référentiel fiable pour cet âge.                                       |
+| Conditions non respectées | Enregistré sans rang : le deadlift avec sangles n'est pas classé.                    |
+| Autre catégorie           | Ne compte pas : enregistrée dans l'autre catégorie de référence.                     |
+| Charge déjà soulevée      | Tu as déjà soulevé cette charge. Refais-la à ton poids actuel pour passer Elite.     |
+| Non synchronisé           | Gardé sur cet appareil, pas encore dans ton compte.                                  |
+| Ancienne version du site  | Actualise la page pour voir ton classement validé.                                   |
 
 Ne jamais écrire « échec », « norme officielle », « scientifiquement validé » ou « performance certifiée ».
 

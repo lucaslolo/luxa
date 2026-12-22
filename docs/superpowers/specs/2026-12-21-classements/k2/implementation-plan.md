@@ -40,7 +40,7 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 - **Contenu :** tests de non-régression des anciens niveaux, puis `js/ranking-reference.js` et `js/ranking-engine.js`, chargés par aucune page et utilisables hors navigateur.
 - **Fichiers modifiés :** `eslint.config.js` ; nouveaux tests unitaires.
-- **Terminé quand :** 336 temps et 342 charges retrouvés, trois niveaux de contrôle, statuts et étapes testés, mêmes résultats dans Node et les trois navigateurs, `performance.js` et programmes identiques à `main`.
+- **Terminé quand :** 336 temps et 342 charges retrouvés, quatre niveaux de contrôle, statuts et étapes testés, mêmes résultats dans Node et les trois navigateurs, `performance.js` et programmes identiques à `main`.
 - **État des seuils :** `candidate`. Ce lot ne publie rien.
 
 ### K-4 — Base, en local seulement
@@ -124,7 +124,7 @@ Lot séparé, impossible sans droit écrit d'utiliser les données, sans 200 ath
 | Moteur unique, serveur seul officiel              | `architecture.md`, sections 3 et 4 ; `database.md`, section 8 |
 | Statuts des seuils et du classement               | `calculation-engine.md`, sections 4.2 et 7.1                  |
 | Publication d'une version officielle              | `architecture.md`, section 5.3                                |
-| Trois niveaux de contrôle des extrêmes            | `calculation-engine.md`, section 3                            |
+| Quatre niveaux de contrôle des extrêmes           | `calculation-engine.md`, section 3                            |
 | Historique et retraits traçables                  | `database.md`, section 2 ; `calculation-engine.md`, section 8 |
 | Meilleure performance et données gardées          | `calculation-engine.md`, section 6                            |
 | Changement de catégorie                           | `calculation-engine.md`, section 6.4                          |

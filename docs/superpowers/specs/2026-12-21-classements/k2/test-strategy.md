@@ -33,31 +33,33 @@ Les 468 seuils SBD de K-0 ne sont **pas** des valeurs attendues : ils sont histo
 
 ### Cas obligatoires
 
-| Thème                   | Cas                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Six niveaux             | Chaque rang obtenu dans chaque épreuve, plus « sous Bronze »                                                                                     |
-| Limites exactes         | Seuil exact obtenu ; une seconde de trop, ou un demi-kilo de moins, non obtenu. Balayage complet des âges et des poids                           |
-| Âges                    | 17 / 18, 19 / 20, 57 / 58, 59 / 60, 74 / 75 en SBD ; 17 / 18 et 99 en course ; âges « à confirmer » du Bronze                                    |
-| Poids                   | 54,9 / 55 et 170 / 170,1 (homme) ; 44,9 / 45 et 140 / 140,1 (femme) ; plateau du deadlift autour de 141 kg                                       |
-| Statuts                 | 130 / 130,1, 150 / 150,1, 100 / 100,1, 120 / 120,1 kg ; règle la plus prudente quand plusieurs s'appliquent ; zone sans statut                   |
-| Valeurs rejetées        | Aucune valeur des versions rejetées en K-0 ou K-1 dans le fichier                                                                                |
-| Catégorie               | Homme, femme, « Non précisé » sans choix ; changement puis retour : performances exclues, puis de nouveau comptées ; catégorie d'origine intacte |
-| Rejet objectif          | Chaque règle de `calculation-engine.md`, section 3.2 ; JSON illisible                                                                            |
-| Alertes                 | Juste sous, juste à et juste au-dessus de chaque limite ; progression à 90 et 91 jours ; HYROX sans référentiel                                  |
-| Aucun rejet statistique | 111 % en course, 221 % et 260 % en SBD : enregistrés, inhabituels, comptés après confirmation                                                    |
-| Confirmation            | Non confirmée : aperçu seulement ; confirmée : compte ; réglages modifiés ensuite : performance validée inchangée                                |
-| Répétitions             | 60 kg × 5 vaut 60 kg                                                                                                                             |
-| Meilleure performance   | Séance plus faible sans effet ; 200 kg à 57 ans puis 190 kg à 62 ans : Chad conservé ; égalités ; doublon ; versions jamais mélangées            |
-| Global provisoire       | 1 ou 2 mouvements sur 3 ; tendance plafonnée à Champion ; jamais présentée comme un rang                                                         |
-| Indicatif               | Version candidate ; chaque statut non confirmé ; seuil obtenu ou suivant non confirmé dans le global                                             |
-| Définitif conservé      | Champion définitif puis Chad indicatif : les deux sont renvoyés                                                                                  |
-| Global complet          | Moyenne juste sous et juste à un entier ; Chad seulement si tout est Chad                                                                        |
-| Course                  | Aucune distance active, activation d'une distance vide, désactivation                                                                            |
-| Référentiel absent      | HYROX, version inconnue                                                                                                                          |
-| Versions                | Ancienne version conservée avant confirmation ; passage de candidate à officielle ; comparaison ; étapes passées inchangées                      |
-| Étapes officielles      | Chaque cause ; correction en une étape ; fait arrivé en retard ajouté à la suite ; même classement final quel que soit l'ordre d'arrivée         |
-| Recalcul                | Nouveau moteur sans différence : aucune étape ; avec différence : une étape `recalculation`                                                      |
-| Pureté                  | Les objets reçus ne sont pas modifiés ; deux appels donnent le même résultat ; aucun accès au stockage, au réseau ni à l'heure                   |
+| Thème                    | Cas                                                                                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six niveaux              | Chaque rang obtenu dans chaque épreuve, plus « sous Bronze »                                                                                                           |
+| Limites exactes          | Seuil exact obtenu ; une seconde de trop, ou un demi-kilo de moins, non obtenu. Balayage complet des âges et des poids                                                 |
+| Âges                     | 17 / 18, 19 / 20, 57 / 58, 59 / 60, 74 / 75 en SBD ; 17 / 18 et 99 en course ; âges « à confirmer » du Bronze                                                          |
+| Poids                    | 54,9 / 55 et 170 / 170,1 (homme) ; 44,9 / 45 et 140 / 140,1 (femme) ; plateau du deadlift autour de 141 kg                                                             |
+| Statuts                  | 130 / 130,1, 150 / 150,1, 100 / 100,1, 120 / 120,1 kg ; règle la plus prudente quand plusieurs s'appliquent ; zone sans statut                                         |
+| Valeurs rejetées         | Aucune valeur des versions rejetées en K-0 ou K-1 dans le fichier                                                                                                      |
+| Catégorie                | Homme, femme, « Non précisé » sans choix ; changement puis retour : performances exclues, puis de nouveau comptées ; catégorie d'origine intacte                       |
+| Rejet objectif           | Chaque règle de `calculation-engine.md`, section 3.2 ; JSON illisible                                                                                                  |
+| Alertes                  | Juste sous, juste à et juste au-dessus de chaque limite ; progression à 90 et 91 jours ; HYROX sans référentiel                                                        |
+| Aucun rejet statistique  | 123 % en course à 60 ans, 186 % et 239 % en SBD : enregistrés, inhabituels, comptés après confirmation                                                                 |
+| Performances impossibles | Record et limite de `limits-1` : juste avant, juste à et juste après ; marathon en 1 s et 1 000 kg confirmés : aucun rang ; à vérifier : aucun rang                    |
+| Appels incorrects        | Version, discipline, jeu d'alertes, `today` ou état non prévus : erreur ; horodatage illisible : saisie refusée                                                        |
+| Confirmation             | Non confirmée : aperçu seulement ; confirmée : compte ; réglages modifiés ensuite : performance validée inchangée                                                      |
+| Répétitions              | 60 kg × 5 vaut 60 kg                                                                                                                                                   |
+| Meilleure performance    | Séance plus faible sans effet ; 200 kg à 57 ans puis 190 kg à 62 ans : Chad conservé ; égalités ; doublon ; versions jamais mélangées                                  |
+| Global provisoire        | 1 ou 2 mouvements sur 3 ; tendance plafonnée à Champion ; jamais présentée comme un rang                                                                               |
+| Indicatif                | Version candidate ; chaque statut non confirmé ; seuil obtenu ou suivant non confirmé dans le global                                                                   |
+| Définitif conservé       | Champion définitif puis Chad indicatif : les deux sont renvoyés                                                                                                        |
+| Global complet           | Moyenne juste sous (moins d'un milliardième) et juste à un entier ; Chad seulement si tout est Chad                                                                    |
+| Course                   | Aucune distance active, activation d'une distance vide, désactivation                                                                                                  |
+| Référentiel absent       | HYROX, version inconnue, puis débloquée par un choix valide                                                                                                            |
+| Versions                 | Ancienne version conservée avant confirmation ; passage de candidate à officielle ; déclaration trop tôt ; version remplacée ; comparaison ; étapes passées inchangées |
+| Étapes officielles       | Chaque cause ; correction en une étape ; fait arrivé en retard ajouté à la suite ; même classement final quel que soit l'ordre d'arrivée                               |
+| Recalcul                 | Nouveau moteur sans différence : aucune étape ; avec différence : une étape `recalculation` ; moteur plus ancien : rien n'est écrit                                    |
+| Pureté                   | Les objets reçus ne sont pas modifiés ; deux appels donnent le même résultat ; aucun accès au stockage, au réseau ni à l'heure                                         |
 
 ### Un seul moteur partout
 

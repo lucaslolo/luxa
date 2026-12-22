@@ -74,7 +74,7 @@ Clés d'épreuve, reprises des modules actuels :
 - `strength` : `squat`, `bench`, `deadlift`
 - `hyrox` : `skiErg`, `sledPush`, `sledPull`, `burpees`, `row`, `farmersCarry`, `sandbagLunges`, `wallBalls`
 
-La base ne contient **aucune limite statistique**. Ses bornes sont celles du format ; les alertes appartiennent au moteur.
+La base ne contient **aucune limite statistique**. Ses bornes sont celles du format ; les alertes et les limites appartiennent au moteur.
 
 ### Conditions
 
@@ -109,7 +109,7 @@ Objet JSON avec `rules` (version du formulaire, 1 au départ).
 | `confirmation` | `{ "alerts": ["reference"], "settings": "alerts-1" }`                         | Performance inhabituelle confirmée     |
 | `withdrawal`   | `{ "reason": "error" }` ou `{ "reason": "correction", "replacedBy": "<id>" }` | Performance retirée                    |
 
-Le serveur ne croit pas ces valeurs sur parole : il recalcule les alertes, n'accepte qu'une version connue, et refuse l'état `official` pour une version qui ne l'a jamais été.
+Le serveur ne croit pas ces valeurs sur parole : il recalcule les alertes, n'accepte qu'une version connue, et refuse l'état `official` pour une version qui ne l'est pas à cette heure. Il refuse aussi tout nouveau choix d'une version déjà remplacée.
 
 ## 5. `ranking_results`
 
@@ -365,6 +365,7 @@ Edge Function Supabase, appelée par le site après l'envoi des faits et à l'ou
 | Deux appels en même temps (`23505` sur `position`)     | Relire et recommencer, 3 fois au plus                               |
 | Faits effacés pendant le calcul (`luxa-ranking-stale`) | Relire et recommencer                                               |
 | Version de seuils inconnue                             | Discipline laissée en attente, message d'actualisation              |
+| Étapes écrites par un moteur plus récent               | Rien n'est écrit (`newer-engine`), message d'actualisation          |
 | Corps de requête contenant un rang ou un identifiant   | Ignoré                                                              |
 | Erreur du moteur                                       | Rien n'est écrit ; erreur sans donnée personnelle dans les journaux |
 

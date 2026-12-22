@@ -2,6 +2,8 @@
 
 Pour les lots K-3 et K-5a. Règles du futur `js/ranking-engine.js`, exécuté tel quel dans le navigateur (aperçu) et sur le serveur (résultat officiel). Voir [architecture.md](architecture.md), sections 3 et 4. Décisions modifiées ou rejetées : [architecture.md](architecture.md), section 9.
 
+**Amendement du 22 décembre 2026**, décidé par le propriétaire après l'audit de K-3 : performances impossibles (3.1, 3.2, 3.5), états datés (4.1, 9), moyenne exacte (5.3, 7.3), erreurs d'appel (2), moteur plus ancien et version inconnue (8).
+
 Règles d'origine : [K-0](../conception.md). Valeurs : [K-1](../calibration/annexe-calibration.md).
 
 ## 1. Du fait au rang
@@ -24,7 +26,8 @@ Contraintes : aucune lecture de l'heure, du stockage, du réseau ou de la page ;
 
 ```
 Engine.ENGINE                                  → numéro du moteur
-Engine.check(performance, { previous, alerts }) → { control, reasons, alerts }
+Engine.check(performance, { version, previous, alerts, today })
+                                               → { control, recordable, reasons, alerts }
 Engine.assess(performance, version)            → { p, level, rank, thresholdStatus, reasons }
 Engine.thresholds(épreuve, { category, age, bodyWeight }, version)
                                                → [{ rank, percent, seconds | loadKg, status }] ou { reason }
@@ -36,26 +39,30 @@ Engine.compareVersions(faits, discipline, id)  → classement avant et après
 
 Le résultat contient des clés (`too-young`, `straps`…), jamais de texte affiché.
 
+**Une faute du code appelant lève une erreur** : version absente, inconnue ou d'une autre discipline dans `check`, discipline ou jeu d'alertes inconnu, `today` illisible, état de version non prévu. **Une donnée fausse du membre renvoie une raison**, sans jamais bloquer les autres.
+
 ## 3. Contrôle des performances
 
-### 3.1 Trois niveaux
+### 3.1 Quatre niveaux
 
-| Niveau            | Quand                                  | Effet                                                                                |
-| ----------------- | -------------------------------------- | ------------------------------------------------------------------------------------ |
-| **1. Normal**     | Règles respectées, aucune alerte       | Compte                                                                               |
-| **2. Inhabituel** | Règles respectées, au moins une alerte | Enregistré. Compte **après confirmation** du membre ; en attendant, aperçu seulement |
-| **3. Rejeté**     | Une règle objective est violée         | Ne compte pas, avec la règle en cause                                                |
+| Niveau            | Quand                                                                   | Effet                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **1. Normal**     | Règles respectées, aucune alerte                                        | Compte                                                                                                 |
+| **2. Inhabituel** | Règles respectées, au moins une alerte                                  | Enregistré. Compte **après confirmation** du membre ; en attendant, aperçu seulement                   |
+| **3. À vérifier** | Meilleure que le record du monde, sans dépasser la limite (section 3.5) | Enregistré. Ne compte pas sans vérification par une personne ; la confirmation du membre ne suffit pas |
+| **4. Rejeté**     | Une règle objective est violée, dont la limite de la section 3.5        | Ne compte pas, avec la règle en cause                                                                  |
 
-**Une statistique ne rejette jamais une performance.** Dans les données de K-1, 100 résultats réels de compétition dépassent 220 % de la référence, presque tous au bench féminin : l'ancienne limite les aurait refusés.
+**Une statistique ne rejette jamais une performance.** Dans les données de K-1, 100 résultats réels de compétition dépassent 220 % de la référence, presque tous au bench féminin : l'ancienne limite les aurait refusés. La limite de la section 3.5 n'est pas une statistique : elle vient de records réels, jamais d'un pourcentage.
 
 ### 3.2 Règles objectives
 
-| Moment                                      | Règle                                                                                                                                                                                                                       |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **À la saisie** : enregistrement impossible | Champ obligatoire absent ou illisible ; date future ; temps ou charge nul ou négatif ; charge hors demi-kilo ; âge hors de 14 à 99 ans ; poids de corps hors de 30 à 300 kg ; format technique dépassé (99:59:59, 1 000 kg) |
-| **Course** : enregistrée, non classée       | Tapis ou autre surface ; distance incomplète ; pauses retirées du temps ; parcours très descendant                                                                                                                          |
-| **SBD** : enregistrée, non classée          | Barre autre que droite ; sangles, bandes ou combinaison ; amplitude incomplète ; aide d'un partenaire                                                                                                                       |
-| **HYROX** : enregistrée, non classée        | Station incomplète ; saison ou charge absente ; sled isolé sans surface, modèle, charge totale ou longueur                                                                                                                  |
+| Moment                                       | Règle                                                                                                                                                                                                                                           |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **À la saisie** : enregistrement impossible  | Champ obligatoire absent ou illisible, horodatage compris ; date future ; temps ou charge nul ou négatif ; charge hors demi-kilo ; âge hors de 14 à 99 ans ; poids de corps hors de 30 à 300 kg ; format technique dépassé (99:59:59, 1 000 kg) |
+| **Course** : enregistrée, non classée        | Tapis ou autre surface ; distance incomplète ; pauses retirées du temps ; parcours très descendant                                                                                                                                              |
+| **SBD** : enregistrée, non classée           | Barre autre que droite ; sangles, bandes ou combinaison ; amplitude incomplète ; aide d'un partenaire                                                                                                                                           |
+| **Course et SBD** : enregistrée, non classée | Résultat au-delà de la limite (section 3.5) : `impossible-result`                                                                                                                                                                               |
+| **HYROX** : enregistrée, non classée         | Station incomplète ; saison ou charge absente ; sled isolé sans surface, modèle, charge totale ou longueur                                                                                                                                      |
 
 - 60 kg × 5 vaut 60 kg. Aucune estimation de 1RM n'existe dans le moteur.
 - Aucune conversion entre distances, ni depuis une fraction de station.
@@ -85,7 +92,20 @@ Entre parenthèses : part des résultats de compétition concernés, sur 430 986
 - Le membre relit épreuve, valeur, date, âge, poids et conditions, puis « Confirmer cette performance ». Une ligne `confirmation` est ajoutée : le geste est daté et conservé.
 - Il peut aussi corriger ou retirer la performance.
 - Un changement ultérieur des réglages ne retire pas une performance déjà comptée : une étape officielle passée ne change pas, et une performance déjà validée garde son contrôle d'origine.
-- États : `normal`, `unusual` (à confirmer), `confirmed` (confirmé par le membre), `rejected`. Un état « vérifié par une personne » est réservé pour un futur classement public ; aucune procédure n'existe aujourd'hui.
+- États : `normal`, `unusual` (à confirmer), `confirmed` (confirmé par le membre), `to-verify` (à vérifier par une personne), `rejected`.
+
+### 3.5 Records et limites
+
+Jeu versionné `limits-1`, séparé des seuils et des alertes. Valeurs, sources et calcul : [limites](../k3/limites.md).
+
+| Discipline | Record                                                                                  | Limite                                                                  |
+| ---------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Course     | Record du monde de la distance, sur la surface déclarée                                 | Allure du record du monde de la distance de référence plus courte       |
+| SBD        | Charge raw la plus lourde enregistrée, même sexe, jusqu'à la tranche de poids du membre | Même recherche, jusqu'à la tranche de 10 kg de poids de corps au-dessus |
+
+- Le record et la limite eux-mêmes sont acceptés : seul un résultat strictement meilleur passe au niveau suivant.
+- La limite est une règle objective, relue à chaque calcul. Changer de jeu demande un nouveau numéro `ENGINE`, donc une étape `recalculation` si un classement change.
+- **La vérification par une personne n'a encore aucune procédure.** Jusqu'à sa création, une performance `to-verify` reste sans rang (raison `needs-verification`). Qui vérifie, sur quelle preuve et où l'accord est enregistré : à décider avant K-5a. Le membre ne doit jamais pouvoir écrire cet accord.
 
 ## 4. Référentiels
 
@@ -106,7 +126,7 @@ Entre parenthèses : part des résultats de compétition concernés, sur 430 986
 ```
 
 - `formula` désigne une fonction du moteur. Une formule utilisée par une version officielle ne change plus.
-- L'état (`candidate`, `official`, `superseded`) est dans une table à part : il évolue sans que le contenu change.
+- L'état (`candidate`, `official`, `superseded`) est dans une table à part : il évolue sans que le contenu change. `officialFrom` et `supersededAt` le datent. Tout autre état, ou une date manquante, empêche le moteur de démarrer.
 - L'empreinte SHA-256 du contenu est vérifiée par un test. Conditions de publication : [architecture.md](architecture.md), section 5.3.
 
 ### 4.2 Statut d'un seuil
@@ -184,7 +204,7 @@ La charge est un multiple de 0,5 : tous les produits sont des entiers inférieur
 
 ### 5.3 Niveau
 
-Formule de K-0, section 2.1 : `N = p ÷ s1` sous Bronze, puis interpolation entre deux seuils, plafond à 6. Le rang vient de la comparaison en entiers ; `N` est borné à l'intervalle de ce rang. Dans le résultat enregistré, `p` et `N` sont arrondis vers le bas à six décimales, pour être identiques dans tous les environnements.
+Formule de K-0, section 2.1 : `N = p ÷ s1` sous Bronze, puis interpolation entre deux seuils, plafond à 6. Le rang vient de la comparaison en entiers ; `N` est une fraction exacte d'entiers (`BigInt`), sans aucune tolérance. Dans le résultat enregistré, `p` et `N` sont arrondis vers le bas à six décimales, pour être identiques dans tous les environnements.
 
 ## 6. Comparaison et meilleure performance
 
@@ -260,11 +280,11 @@ Exemple : Champion définitif à 59 ans, puis Chad avec un seuil provisoire à 6
 
 ```
 global = moyenne des niveaux des épreuves requises
-rang global = partie entière de (global + 0,000000001)
+rang global = partie entière de global
 Chad global seulement si toutes les épreuves requises sont Chad
 ```
 
-La tolérance n'absorbe que l'erreur de calcul quand la moyenne tombe juste, par exemple 3,00.
+La moyenne est calculée en fractions exactes. L'ancienne tolérance de 0,000000001 est supprimée : elle pouvait donner le rang supérieur à une moyenne juste en dessous. Exemple : homme de 87,5 kg, 30 ans, 107,5 / 108,5 / 172,5 kg, moyenne 2,999999999995 : Argent.
 
 | Discipline | Épreuves requises                                                 |
 | ---------- | ----------------------------------------------------------------- |
@@ -291,6 +311,11 @@ Calculé avec l'âge et le poids **actuels** du profil, alors que le rang utilis
 
 Une étape enregistrée ne change jamais. Un fait arrivé tard (appareil longtemps hors ligne) crée une étape à la suite, sans réécrire les précédentes. Le classement courant est celui de la dernière étape ; il ne dépend pas de l'ordre d'arrivée des performances.
 
+Deux cas où rien n'est écrit :
+
+- **Moteur plus ancien que les étapes** (retour arrière, vieil onglet) : `newer-engine`. Recalculer remettrait l'ancienne règle.
+- **Version en vigueur inconnue** : `unknown-version`. Un choix valide fait ensuite débloque la discipline ; le choix inconnu est couvert par l'étape suivante et reste sans effet.
+
 | Cause           | Baisse possible ?                         |
 | --------------- | ----------------------------------------- |
 | `performance`   | Non pour un niveau individuel             |
@@ -309,12 +334,17 @@ Une étape enregistrée ne change jamais. Un fait arrivé tard (appareil longtem
 
 ## 9. Changement de version
 
-1. Une nouvelle version devient `official` ; l'ancienne devient `superseded`.
+1. Une nouvelle version devient `official` ; l'ancienne devient `superseded`. Les deux dates sont écrites dans le référentiel.
 2. Les classements existants gardent la version de leur dernier choix `version`.
 3. `compareVersions` montre les deux résultats.
 4. Le membre applique : une ligne `version` est ajoutée et le serveur crée l'étape correspondante.
 
 La première performance d'une discipline ajoute aussi ce choix. S'il n'existe aucune version, comme pour HYROX, il est ajouté quand le membre ouvre ses premiers rangs. Passer de `candidate` à `official` sans changer les valeurs suit la même règle : les rangs deviennent définitifs après confirmation, par une nouvelle ligne `version`. Chaque étape garde l'état confirmé par le membre. Une version officielle remplacée plus tard garde donc ses rangs définitifs.
+
+Un choix de version compte selon l'heure du serveur (`recorded_at`) :
+
+- `official` : seulement à partir de `officialFrom`. Une déclaration faite trop tôt reste sans effet, même après la publication ;
+- version remplacée : plus aucun choix à partir de `supersededAt`. Les choix antérieurs restent valables.
 
 ## 10. Exemples de référence
 

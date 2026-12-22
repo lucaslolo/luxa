@@ -103,7 +103,7 @@ Deux pièges relevés dans le code :
 | Écrire un résultat officiel            | **Impossible**                 | **Seule autorisée**                    | Conserve, sans modification  |
 | Version des seuils                     | Fichier publié avec le site    | Même fichier, déployé avec la fonction | Garde l'identifiant utilisé  |
 
-**« Officiel » veut dire : recalculé par le serveur avec une version publiée.** Cela ne prouve pas que la performance a eu lieu : elle reste déclarée. La vérification d'une preuve par une personne n'est pas prévue.
+**« Officiel » veut dire : recalculé par le serveur avec une version publiée.** Cela ne prouve pas que la performance a eu lieu : elle reste déclarée. Seule exception : au-delà d'un record du monde, une vérification par une personne est exigée avant tout rang ([calculation-engine.md](calculation-engine.md), section 3.5). Sa procédure reste à concevoir.
 
 ### Déroulement
 
@@ -173,6 +173,8 @@ Le dépôt n'a encore aucune fonction : ce lot ajoute un type de déploiement, �
 | `candidate`  | Intégrée techniquement, non officielle | **Indications seulement**, jamais de rang définitif                             |
 | `official`   | Publiée selon la section 5.3           | Rangs définitifs là où le seuil est confirmé                                    |
 | `superseded` | Officielle, puis remplacée             | Rangs gardés jusqu'à la confirmation de la nouvelle ; relecture de l'historique |
+
+Aucun autre état n'existe. `official` et `superseded` portent leur date (`officialFrom`, `supersededAt`) : un choix enregistré avant la publication, ou après le remplacement, ne compte pas.
 
 Une version ou une valeur **rejetée** n'est jamais intégrée au fichier. Elle reste documentée dans K-0 et K-1.
 
@@ -289,17 +291,17 @@ La structure des sept tables, lue sans SQL lors de l'audit, correspond aux huit 
 
 Première proposition et corrections demandées par le propriétaire, le 21 décembre 2026.
 
-|  N° | Première proposition                                                      | Décision finale                                                                                                                               | Suite                                                     |
-| --: | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-|   1 | Calcul dans le navigateur seulement                                       | **Rejetée.** Moteur unique, aperçu dans le navigateur, résultat officiel recalculé par le serveur. Conforme à K-0, section 12                 | Sections 3 et 4                                           |
-|   2 | Seuils dans un fichier versionné et figé                                  | **Conservée**, fichier commun au navigateur et au serveur                                                                                     | Section 5                                                 |
-|   3 | Deux tables en ajout seul ; rangs jamais stockés                          | **Modifiée.** Les deux tables suffisent pour les faits et les choix. Une troisième, écrite par le serveur seul, garde les résultats officiels | [database.md](database.md), section 1                     |
-|   4 | Meilleure performance = niveau le plus haut                               | **Conservée** et complétée : toutes les données du calcul sont gardées. Corrige K-0, section 2.5                                              | [calculation-engine.md](calculation-engine.md), section 6 |
-|   5 | Nouvelle version après confirmation du membre                             | **Conservée**                                                                                                                                 | Section 5.4                                               |
-|   6 | Publier directement `strength-1`                                          | **Rejetée.** Elle reste candidate et ne donne que des indications. Quatre statuts au lieu de trois                                            | Sections 5.2 et 5.3                                       |
-|   7 | Changement de catégorie : anciennes performances visibles, non comptées   | **Conservée** et précisée                                                                                                                     | [calculation-engine.md](calculation-engine.md), section 6 |
-|   8 | Refus au-delà de 110 % (course) et 220 % (SBD)                            | **Rejetée.** Trois niveaux de contrôle ; rejet seulement si une règle objective est violée                                                    | [calculation-engine.md](calculation-engine.md), section 3 |
-|   9 | « Classements » au menu, « Mes rangs » devient « Niveaux d'entraînement » | **Conservée** avec l'architecture générale                                                                                                    | [user-interface.md](user-interface.md)                    |
+|  N° | Première proposition                                                      | Décision finale                                                                                                                                                      | Suite                                                     |
+| --: | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+|   1 | Calcul dans le navigateur seulement                                       | **Rejetée.** Moteur unique, aperçu dans le navigateur, résultat officiel recalculé par le serveur. Conforme à K-0, section 12                                        | Sections 3 et 4                                           |
+|   2 | Seuils dans un fichier versionné et figé                                  | **Conservée**, fichier commun au navigateur et au serveur                                                                                                            | Section 5                                                 |
+|   3 | Deux tables en ajout seul ; rangs jamais stockés                          | **Modifiée.** Les deux tables suffisent pour les faits et les choix. Une troisième, écrite par le serveur seul, garde les résultats officiels                        | [database.md](database.md), section 1                     |
+|   4 | Meilleure performance = niveau le plus haut                               | **Conservée** et complétée : toutes les données du calcul sont gardées. Corrige K-0, section 2.5                                                                     | [calculation-engine.md](calculation-engine.md), section 6 |
+|   5 | Nouvelle version après confirmation du membre                             | **Conservée**                                                                                                                                                        | Section 5.4                                               |
+|   6 | Publier directement `strength-1`                                          | **Rejetée.** Elle reste candidate et ne donne que des indications. Quatre statuts au lieu de trois                                                                   | Sections 5.2 et 5.3                                       |
+|   7 | Changement de catégorie : anciennes performances visibles, non comptées   | **Conservée** et précisée                                                                                                                                            | [calculation-engine.md](calculation-engine.md), section 6 |
+|   8 | Refus au-delà de 110 % (course) et 220 % (SBD)                            | **Rejetée.** Quatre niveaux de contrôle ; rejet seulement si une règle objective est violée, dont une limite fondée sur les records (amendement du 22 décembre 2026) | [calculation-engine.md](calculation-engine.md), section 3 |
+|   9 | « Classements » au menu, « Mes rangs » devient « Niveaux d'entraînement » | **Conservée** avec l'architecture générale                                                                                                                           | [user-interface.md](user-interface.md)                    |
 
 Autres changements de cette version : le membre ne peut plus effacer une ligne isolée, même par l'API ; seul l'effacement complet et confirmé existe. Les profils et la divergence des protections sont documentés à la section 7.
 
@@ -317,5 +319,7 @@ K-0 n'est pas modifié. Ces points feront l'objet d'une proposition versionnée.
 3. Statuts proposés pour les zones que K-1 n'a pas tranchées ([calculation-engine.md](calculation-engine.md), section 4.4).
 4. Valeurs de départ des alertes ([calculation-engine.md](calculation-engine.md), section 3.3).
 5. Critères chiffrés de publication (section 5.3, point 5).
+
+6. Procédure de vérification par une personne au-delà d'un record ([calculation-engine.md](calculation-engine.md), section 3.5).
 
 Chaque lot demande ensuite son propre accord.
