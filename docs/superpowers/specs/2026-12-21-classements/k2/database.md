@@ -208,7 +208,7 @@ Nouveau type `rankings` dans `account.js`, avec sa propre fonction :
 
 1. lire les trois tables, par pages de 1 000 lignes triées par clé ;
 2. remplacer chaque copie locale par la ligne du serveur de même identifiant ;
-3. envoyer les lignes sans `recorded_at`, performances puis choix : `upsert(lignes, { onConflict: "user_id,id", ignoreDuplicates: true }).select()` ;
+3. envoyer les lignes sans `recorded_at` : choix sans performance, performances, puis choix qui en désignent une ([K-5b](../k5b/README.md)), avec `upsert(lignes, { onConflict: "user_id,id", ignoreDuplicates: true }).select()` ;
 4. relire si le serveur renvoie moins de lignes qu'envoyé : elles étaient déjà arrivées ;
 5. appeler `ranking-validate` s'il reste des faits non couverts ;
 6. écrire la copie locale et émettre `storage` si elle a changé.
@@ -224,7 +224,7 @@ Nouveau type `rankings` dans `account.js`, avec sa propre fonction :
 | Fonction serveur absente ou en panne          | Faits envoyés, résultat « En attente » ; le reste du site fonctionne                             |
 | Ligne refusée (`23514`, `23503`)              | Envoi repris ligne par ligne ; la ligne refusée est signalée et les autres passent               |
 
-Le comportement des six types actuels ne doit pas changer. Vérifié dans la documentation de `supabase-js` : `ignoreDuplicates` et la clé composée dans `onConflict`. Non vérifié sur une vraie instance.
+Le comportement des six types actuels ne doit pas changer. `ignoreDuplicates` et la clé composée dans `onConflict` sont vérifiés avec le vrai SDK sur un Supabase local ([K-5b](../k5b/README.md)), pas sur un projet hébergé.
 
 ## 10. Effacement des données
 

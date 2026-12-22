@@ -63,6 +63,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 ### K-5b — Stockage et synchronisation
 
+**Fait le 22 décembre 2026 : [fonctionnement, écarts et limites](../k5b/README.md).**
+
 - **Contenu :** `js/ranking-store.js`, nouveau type dans `account.js`, appel de la validation, effacement, faux SDK étendu.
 - **Risque principal :** `account.js` sert à toutes les données. Le code des six types actuels ne change pas.
 - **Terminé quand :** cas de synchronisation réussis et suites `sync`, `sync-conflicts`, `old-tab`, `legacy-session`, `account` sans changement.

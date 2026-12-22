@@ -65,7 +65,7 @@ Ce lot corrige aussi une lenteur du moteur K-3 : tant qu'une discipline n'était
 ## À respecter dans les lots suivants
 
 - **K-5b et K-6 :** enregistrer la catégorie et la version avant les performances, surtout pour un import. Rappeler la fonction tant que `more` est vrai. Traiter 409 et 503 comme une attente, jamais comme une perte.
-- **K-5b :** sans précision, Supabase exécute la fonction dans la région la plus proche du membre. Pour garder l'âge et le poids dans la région du projet, l'appel doit la fixer avec l'option `region` du SDK.
+- **K-5b :** sans précision, Supabase exécute la fonction dans la région la plus proche du membre. Pour garder l'âge et le poids dans l'Union européenne, l'appel doit la fixer avec l'option `region` du SDK. Celle du projet (`eu-north-1`) n'est pas proposée pour les fonctions : [K-5b](../k5b/README.md) demande Francfort.
 - **K-9 :** installer la base, puis la fonction, puis le site, depuis le même commit.
 
 ## Lancer les tests

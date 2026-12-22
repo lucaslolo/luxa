@@ -341,6 +341,7 @@ test.describe("Compte : membre connecté", () => {
           "training_goals",
           "training_log",
           "nutrition",
+          "erase_my_rankings",
         ].map((table) => [table, "Failed to fetch"]),
       ),
     );

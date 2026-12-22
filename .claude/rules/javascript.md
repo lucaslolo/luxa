@@ -36,11 +36,13 @@ Complète `CLAUDE.md`, dont les règles strictes s'appliquent toujours.
   - `window.LuxaMindset` (`mindset-data.js`) : programme Mentalité, `MODULES` (6 thèmes : titre, leçon, 3 actions, `video` facultative), `PRIORITIES`, `WEEKS` et `order(priorité)`. Page rendue par `mindset-program.js` (IIFE, aucune globale ; semaines validées dans le journal, programme `mentalite`, avec `LuxaSessionTracker.create({ texts })`)
   - `window.LuxaMeals` (`meal-library.js`) : aliments, plats (`DISHES`), allergènes déduits des aliments, mise à l'échelle des quantités (`scaleDish`), menu du jour (`dayMenu`) et plat suivant (`nextDish`). Pour ajouter un plat, suivre le mode d'emploi en tête du fichier
   - `window.LuxaScroll` (`account-gate.js`, toutes les pages) : `to(élément, { smooth })` rejoint un élément et le garde en place pendant que la page se met en forme (rubriques du Dashboard masquées après l'ouverture du compte, polices en retard), ce que Safari ne corrige pas. S'arrête au premier geste ou 5 secondes après le chargement. À utiliser à la place de `scrollIntoView` pour rejoindre une ancre ou une séance.
+  - `window.LuxaRankingStore` (`ranking-store.js`, **encore chargé par aucune page**, premier utilisateur prévu : la page des classements) : copie de l'appareil des classements ; `load()`, `facts()` (pour le moteur), `add({ performances, choices })` enregistre un geste, `discard(id)` retire une ligne refusée. Voir `docs/superpowers/specs/2026-12-21-classements/k5b/README.md`
   - `window.LuxaAccount` (`account.js`) : compte et synchronisation
   - `window.LUXA_SUPABASE_CONFIG` (`supabase-config.js`)
 - Ils échangent aussi des **événements** sur `window` :
   - `luxafit:profilechange`, `luxafit:performancechange`, `luxafit:hyroxchange` : une donnée locale vient d'être enregistrée
   - `luxafit:goalchange`, `luxafit:trainingchange` : un objectif ou une séance validée vient d'être enregistré
+  - `luxafit:rankingchange` : une performance ou un choix des classements vient d'être enregistré
   - `luxafit:nutritionchange` : allergies, régime, pesée ou plat changé vient d'être enregistré
   - `luxafit:accountchange` : l'état du compte a changé
   - `storage` : réémis par `account.js` quand des données distantes arrivent, ce qui permet à chaque page de se recharger comme si un autre onglet avait écrit. `key: null` signifie « tout a changé » (déconnexion, changement de compte) : chaque module relit toutes ses données.

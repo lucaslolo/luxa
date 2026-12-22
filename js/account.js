@@ -33,6 +33,7 @@
     // Copie du journal, pour réparer l'écriture d'un onglet resté sur une
     // ancienne version du site.
     safe: "luxa-fit-training-safe-v1",
+    rankings: "luxa-fit-rankings-v1",
   };
   // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
   const SESSION_DRAFT = "luxa-session-draft";
@@ -61,6 +62,7 @@
     goals: "objectifs",
     log: "séances et programmes",
     nutrition: "nutrition",
+    rankings: "classements",
   };
   const KINDS = Object.keys(KIND_LABELS);
   const configured = Boolean(CONFIG.url && CONFIG.anonKey);
@@ -201,6 +203,9 @@
     const fresh = readJson(KEYS.meta) || {};
     fresh.owner = userId;
     localStorage.setItem(KEYS.meta, JSON.stringify(fresh));
+    // Un ancien onglet vide l'appareil sans connaître la copie des classements :
+    // elle porte donc son propre `owner`.
+    if (readJson(KEYS.rankings)?.owner !== userId) localStorage.removeItem(KEYS.rankings);
   }
 
   function localIsNewer(kind, remoteUpdatedAt) {
@@ -771,6 +776,243 @@
     }
   }
 
+  // ---- Classements -----------------------------------------------------------
+  // Trois tables en ajout seul : une ligne reçue par le compte ne change plus,
+  // donc aucune fusion ni conflit. Le membre envoie des performances et des
+  // choix ; seul le serveur calcule et écrit les résultats. Repères des lignes :
+  // js/ranking-store.js. Règles : docs/superpowers/specs/2026-12-21-classements/
+  // k2/database.md, section 9, et k5b/README.md.
+  const RANKING_FORMAT = 1; // même valeur que FORMAT dans js/ranking-store.js
+  const RANKING_COLUMNS = {
+    performances: [
+      "id", "discipline", "event", "category", "performed_on", "age", "body_weight_kg", "load_kg",
+      "seconds", "context", "division", "conditions", "proof", "noted_at",
+    ],
+    choices: ["id", "kind", "discipline", "performance_id", "value", "noted_at"],
+  };
+  const RANKING_PAGE = 1000; // plafond habituel de l'API Supabase
+  // Âge et poids sont des données de santé : le calcul reste dans l'Union
+  // européenne. Les fonctions Supabase n'existent pas dans la région de la base
+  // (eu-north-1) ; sans région, elles s'exécutent au plus près du membre.
+  const RANKING_REGION = "eu-central-1";
+  const RANKING_CALLS = 50;
+
+  // Copie du membre connecté, ou copie vide.
+  function rankingCopy() {
+    const copy = readJson(KEYS.rankings);
+    const own = isPlain(copy) && copy.owner === state.user.id ? copy : { format: RANKING_FORMAT, owner: state.user.id };
+    if (own.format > RANKING_FORMAT) throw new Error("classements : une nouvelle version du site est en ligne, recharge la page");
+    const rows = (part) => (Array.isArray(own[part]) ? own[part] : []);
+    return { ...own, performances: rows("performances"), choices: rows("choices"), results: rows("results") };
+  }
+  const rankingRows = ({ performances, choices }) => [...performances, ...choices].filter(isPlain);
+  const isWaiting = (row) => isPlain(row) && !row.recorded_at;
+
+  // Le type reste « à envoyer » tant qu'une ligne n'a pas atteint le compte.
+  function markRankings() {
+    const waiting = rankingRows(rankingCopy()).some(isWaiting);
+    updateMeta((meta) => {
+      if (waiting) meta.dirty.rankings = true;
+      else delete meta.dirty.rankings;
+    });
+  }
+  // La copie est relue juste avant d'être écrite : le membre a pu y ajouter une
+  // ligne pendant une requête.
+  function updateRankings(change) {
+    const copy = rankingCopy();
+    change(copy);
+    if (rankingRows(copy).length || copy.results.length || localStorage.getItem(KEYS.rankings) !== null) writeLocal(KEYS.rankings, copy);
+    markRankings();
+  }
+  // Remplace chaque ligne par celle du compte. `received` : identifiants que le
+  // compte avait déjà confirmés avant cette lecture complète ; ceux qui n'y sont
+  // plus ont été effacés depuis un autre appareil.
+  function mergeRankingRows(local, remote, received = new Set()) {
+    const byId = new Map(remote.map((row) => [row.id, row]));
+    const known = new Set(local.map((row) => row?.id));
+    return [
+      ...local.map((row) => byId.get(row?.id) ?? (received.has(row?.id) ? { ...row, erased: true } : row)),
+      ...[...byId.values()].filter((row) => !known.has(row.id)),
+    ];
+  }
+
+  // Attend une requête ; abandonne si le membre a changé entre-temps.
+  const MEMBER_LEFT = "luxa-member-left";
+  async function whileMember(id, request) {
+    const result = await request;
+    if (state.user?.id !== id) throw Object.assign(new Error("le membre a changé"), { code: MEMBER_LEFT });
+    if (result.error) throw result.error;
+    return result;
+  }
+  async function readRankingTable(id, part) {
+    const rows = [];
+    for (;;) {
+      let query = client.from(`ranking_${part}`).select("*", { count: "exact" }).eq("user_id", id);
+      (part === "results" ? ["discipline", "position"] : ["id"]).forEach((column) => (query = query.order(column)));
+      const { data, count } = await whileMember(id, query.range(rows.length, rows.length + RANKING_PAGE - 1));
+      rows.push(...data);
+      if (rows.length >= count) return rows;
+      // Une lecture incomplète ferait passer des lignes pour effacées.
+      if (!data.length) throw new Error("classements : lecture incomplète du compte");
+    }
+  }
+  async function readRankings(id) {
+    const received = new Set(rankingRows(rankingCopy()).filter((row) => !isWaiting(row)).map((row) => row.id));
+    const [performances, choices, results] = await Promise.all(
+      ["performances", "choices", "results"].map((part) => readRankingTable(id, part)),
+    );
+    updateRankings((copy) => {
+      copy.performances = mergeRankingRows(copy.performances, performances, received);
+      copy.choices = mergeRankingRows(copy.choices, choices, received);
+      copy.results = results;
+    });
+  }
+
+  // Envoie des lignes, toutes ou aucune. Renvoie faux si le compte en avait déjà
+  // (réponse perdue, autre onglet) : il ne les renvoie pas, il faut les relire.
+  async function sendRankingRows(id, part, rows) {
+    const columns = RANKING_COLUMNS[part];
+    const values = rows.map((row) => ({
+      user_id: id,
+      ...Object.fromEntries(columns.map((column) => [column, row[column] ?? null])),
+    }));
+    const { data } = await whileMember(
+      id,
+      client.from(`ranking_${part}`).upsert(values, { onConflict: "user_id,id", ignoreDuplicates: true }).select(),
+    );
+    updateRankings((copy) => (copy[part] = mergeRankingRows(copy[part], data)));
+    return data.length === rows.length;
+  }
+  // Valeur ou lien refusé par la base (classes 22 et 23 de PostgreSQL).
+  const isRowRefusal = (error) => /^2[23]/.test(error?.code || "");
+  async function sendRankings(id, part, isDue = () => true) {
+    const waiting = rankingCopy()[part].filter((row) => isWaiting(row) && isDue(row));
+    const oneByOne = waiting.filter((row) => row.refused);
+    const together = waiting.filter((row) => !row.refused);
+    let complete = true;
+    for (let start = 0; start < together.length; start += RANKING_PAGE) {
+      const rows = together.slice(start, start + RANKING_PAGE);
+      try {
+        complete = (await sendRankingRows(id, part, rows)) && complete;
+      } catch (error) {
+        if (!isRowRefusal(error)) throw error;
+        oneByOne.push(...rows);
+      }
+    }
+    // Une ligne refusée n'empêche pas les autres de passer. Elle est retentée à
+    // chaque synchronisation : la performance qu'elle désigne a pu arriver.
+    for (const row of oneByOne) {
+      try {
+        complete = (await sendRankingRows(id, part, [row])) && complete;
+      } catch (error) {
+        if (!isRowRefusal(error)) throw error;
+        updateRankings((copy) => {
+          copy[part] = copy[part].map((entry) => (isWaiting(entry) && entry.id === row.id ? { ...entry, refused: error.code } : entry));
+        });
+      }
+    }
+    return complete;
+  }
+
+  // Les trois tables ne sont lues que par une page qui charge ranking-store.js ;
+  // les autres envoient seulement ce qui attend encore.
+  async function syncRankings() {
+    if (unavailableExtras.has("rankings") || (!window.LuxaRankingStore && !isDirty("rankings"))) return;
+    const { id } = state.user;
+    try {
+      await readRankings(id);
+      // Catégorie et version d'abord, sinon le moteur ne peut rien calculer ; une
+      // confirmation ou un retrait, après la performance que ce choix désigne.
+      const settings = await sendRankings(id, "choices", (row) => !row.performance_id);
+      const performances = await sendRankings(id, "performances");
+      const decisions = await sendRankings(id, "choices", (row) => row.performance_id);
+      if (!settings || !performances || !decisions) await readRankings(id);
+    } catch (error) {
+      if (error?.code === MEMBER_LEFT) return;
+      if (!isMissingTable(error)) throw error;
+      unavailableExtras.add("rankings");
+      console.warn("Classements non synchronisés : leurs tables ne sont pas installées dans Supabase.");
+      return;
+    }
+    validateRankings();
+    const rows = rankingRows(rankingCopy());
+    const refused = rows.filter((row) => row.refused).length;
+    if (refused) throw new Error(`classements : ${refused} ligne${refused > 1 ? "s" : ""} refusée${refused > 1 ? "s" : ""} par le serveur`);
+    if (rows.some((row) => row.erased))
+      throw new Error("classements : effacés du compte depuis un autre appareil, la copie de cet appareil n'a pas été renvoyée");
+  }
+
+  // Demande au serveur de calculer ce qui ne l'est pas encore. En dehors de la
+  // file des synchronisations : une fonction lente ou en panne ne retarde aucun
+  // envoi. Sans réponse, les lignes restent « En attente » et la demande est
+  // refaite à la synchronisation suivante. `meta.validated` retient ce qui a été
+  // calculé, avec la version du site : un nouveau moteur demande un recalcul.
+  function rankingSignature() {
+    const received = rankingRows(rankingCopy()).filter((row) => row.recorded_at);
+    const last = received.reduce((latest, row) => (row.recorded_at > latest ? row.recorded_at : latest), "");
+    return received.length ? `${APP_VERSION} ${received.length} ${last}` : null;
+  }
+  let validating = false;
+  let validationDue = false;
+  async function validateRankings() {
+    validationDue = true;
+    if (validating) return;
+    validating = true;
+    while (validationDue) {
+      validationDue = false;
+      try {
+        if (state.user) await requestValidation(state.user.id);
+      } catch (error) {
+        if (error?.code !== MEMBER_LEFT) console.warn("Classements en attente de validation.", error);
+      }
+    }
+    validating = false;
+  }
+  async function requestValidation(id) {
+    const signature = rankingSignature();
+    if (!signature || readJson(KEYS.meta)?.validated === signature) return;
+    let failure = null;
+    let done = false;
+    try {
+      for (let call = 0; call < RANKING_CALLS && !done; call += 1) {
+        const { data } = await whileMember(id, client.functions.invoke("ranking-validate", { region: RANKING_REGION }));
+        done = !data.more;
+      }
+    } catch (error) {
+      if (error?.code === MEMBER_LEFT) throw error;
+      failure = error;
+    }
+    // La table fait foi, même après une erreur : une étape a pu être enregistrée.
+    queue = queue.then(async () => {
+      try {
+        const results = state.user?.id === id ? await readRankingTable(id, "results") : null;
+        if (results) updateRankings((copy) => (copy.results = results));
+        if (results && done) updateMeta((meta) => (meta.validated = signature));
+      } catch (error) {
+        if (error?.code !== MEMBER_LEFT) console.warn("Résultats des classements non relus.", error);
+      }
+    });
+    await queue;
+    if (!failure || state.user?.id !== id) return;
+    // 413 et 422 ne passeront pas tout seuls : le membre doit le savoir.
+    const status = failure.context?.status;
+    if (status !== 413 && status !== 422) throw failure;
+    state.error = `Tes classements ne peuvent pas être calculés (code ${status}). Tes performances restent enregistrées.`;
+    emit();
+  }
+
+  // « Effacer mes données en ligne ». Fonction absente : les classements ne sont
+  // pas installés, à condition que leurs tables manquent aussi.
+  async function eraseRankings() {
+    const { error } = await client.rpc("erase_my_rankings");
+    if (!error) return;
+    if (error.code === "PGRST202") {
+      const table = await client.from("ranking_performances").select("id").limit(1);
+      if (table.error && isMissingTable(table.error)) return;
+    }
+    throw error;
+  }
+
   // Synchronise des types de données, chacun à part : l'échec de l'un ne bloque
   // pas les autres. Les synchronisations s'enchaînent, jamais deux à la fois.
   let queue = Promise.resolve();
@@ -786,7 +1028,8 @@
     await Promise.all(
       kinds.map(async (kind) => {
         try {
-          if (EXTRA_TABLES[kind]) await guardExtra(kind, () => syncKind(kind));
+          if (kind === "rankings") await syncRankings();
+          else if (EXTRA_TABLES[kind]) await guardExtra(kind, () => syncKind(kind));
           else await syncKind(kind);
         } catch (error) {
           failures.push(error);
@@ -849,6 +1092,10 @@
     if (event.key === KEYS.log && event.isTrusted) repairLog();
   });
   window.addEventListener("luxafit:nutritionchange", () => schedule("nutrition"));
+  window.addEventListener("luxafit:rankingchange", () => {
+    schedule("rankings");
+    if (state.user) markRankings();
+  });
   // Réseau revenu : on envoie ce qui attendait.
   window.addEventListener("online", () => {
     if (configured && !client) init();
@@ -961,7 +1208,8 @@
     // Rien du membre précédent ne reste dans l'état affiché.
     if (!user || changed) Object.assign(state, { displayName: "", error: "", unsynced: [], lastSync: null, completeness: null });
     // Déconnexion faite depuis un ancien onglet, qui ne connaît pas la copie.
-    if (!user && !readJson(KEYS.meta)?.owner) localStorage.removeItem(KEYS.safe);
+    // Même chose pour les classements.
+    if (!user && !readJson(KEYS.meta)?.owner) [KEYS.safe, KEYS.rankings].forEach((key) => localStorage.removeItem(key));
     state.ready = true;
     emit();
     if (user && changed) await runSync();
@@ -1080,6 +1328,7 @@
         performance: check(client.from("performances").delete().eq("user_id", id)),
         history: check(client.from("performance_history").delete().eq("user_id", id)),
         hyrox: check(client.from("hyrox_race_data").delete().eq("user_id", id)),
+        rankings: eraseRankings(),
       };
       Object.entries(EXTRA_TABLES).forEach(([kind, table]) => {
         tasks[kind] = guardExtra(kind, () => check(client.from(table).delete().eq("user_id", id)));

@@ -45,6 +45,17 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * x-luxa-client (passé à createClient) manque ou est plus petit est refusée
  * (P0001 « luxa-client-outdated »), sauf le nom affiché seul ; les
  * effacements restent permis.
+ *
+ * Classements (tables `ranking_…`) : plusieurs lignes par membre, ajout seul,
+ * droits, bornes et heure du serveur du script SQL du lot K-4
+ * (docs/superpowers/specs/2026-12-21-classements/k4/classements.sql).
+ * `window.__fakeSupabaseAfterWrite = (table) => "message"` : l'ajout a réussi,
+ * mais sa réponse est perdue. `window.__fakeSupabaseBeforeAnswer = (table) =>
+ * promesse` retarde une réponse ; `window.__fakeSupabaseMaxRows` change le
+ * nombre de lignes par lecture (1 000).
+ * Fonctions serveur : `window.__fakeFunctions = { nom: (body, options) => … }`
+ * renvoie `{ data }` ou `{ status, code }` ; sans elle, 404 comme une fonction
+ * non installée. Voir aussi `useRankings`.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -269,6 +280,227 @@ function installFakeSupabase({ member = false } = {}) {
     return builder;
   }
 
+  // Tables des classements, comme PostgREST avec le script SQL du lot K-4.
+  function rankingQuery(table) {
+    const COLUMNS = {
+      ranking_performances: [
+        "user_id",
+        "id",
+        "discipline",
+        "event",
+        "category",
+        "performed_on",
+        "age",
+        "body_weight_kg",
+        "load_kg",
+        "seconds",
+        "context",
+        "division",
+        "conditions",
+        "proof",
+        "noted_at",
+      ],
+      ranking_choices: [
+        "user_id",
+        "id",
+        "kind",
+        "discipline",
+        "performance_id",
+        "value",
+        "noted_at",
+      ],
+    };
+    const MAX_ROWS = window.__fakeSupabaseMaxRows ?? 1000;
+    const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    const refuse = (code, message) => ({
+      data: null,
+      error: { code, message },
+    });
+    const denied = refuse("42501", `permission denied for table ${table}`);
+    const filters = [];
+    const orders = [];
+    let action = "select";
+    let payload = [];
+    let conflict = null;
+    let range = [0, MAX_ROWS - 1];
+    let counted = false;
+    let returning = false;
+
+    const valid = (row) => {
+      if (table === "ranking_choices")
+        return (
+          (row.discipline !== null) ===
+            ["version", "target"].includes(row.kind) &&
+          (row.performance_id !== null) ===
+            ["confirmation", "withdrawal"].includes(row.kind)
+        );
+      return (
+        row.age >= 14 &&
+        row.age <= 99 &&
+        (row.discipline === "strength"
+          ? row.load_kg > 0 &&
+            row.load_kg <= 1000 &&
+            Number.isInteger(row.load_kg * 2) &&
+            row.body_weight_kg >= 30 &&
+            row.body_weight_kg <= 300 &&
+            row.seconds === null
+          : row.seconds >= 1 && row.load_kg === null)
+      );
+    };
+    const insert = () => {
+      const rows = (tables[table] ||= []);
+      const allowed = COLUMNS[table];
+      if (!allowed) return denied;
+      const added = [];
+      for (const value of payload) {
+        if (value.user_id !== user.id)
+          return refuse("42501", "new row violates row-level security policy");
+        if (Object.keys(value).some((column) => !allowed.includes(column)))
+          return denied;
+        if (!UUID.test(value.id))
+          return refuse("22P02", "invalid input syntax for type uuid");
+        const required = table === "ranking_choices" ? "value" : "conditions";
+        if (value[required] === null || value.noted_at === null)
+          return refuse("23502", "null value violates not-null constraint");
+        if (!valid(value))
+          return refuse("23514", `new row violates check constraint ${table}`);
+        const twin = (row) => row.user_id === user.id && row.id === value.id;
+        if (rows.some(twin) || added.some(twin)) {
+          if (conflict === "user_id,id") continue;
+          return refuse("23505", "duplicate key value");
+        }
+        if (
+          value.performance_id &&
+          !(tables.ranking_performances || []).some(
+            (row) => row.user_id === user.id && row.id === value.performance_id,
+          )
+        )
+          return refuse("23503", "violates foreign key constraint");
+        added.push({
+          ...value,
+          noted_at: value.noted_at.replace("Z", "+00:00"),
+          recorded_at: stamp(),
+        });
+      }
+      rows.push(...added);
+      const lost = window.__fakeSupabaseAfterWrite?.(table);
+      if (lost) return { data: null, error: { message: lost } };
+      return { data: returning ? structuredClone(added) : null, error: null };
+    };
+    const read = () => {
+      const found = (tables[table] || []).filter(
+        (row) =>
+          row.user_id === user.id &&
+          filters.every(([column, value]) => row[column] === value),
+      );
+      found.sort((a, b) => {
+        const column = orders.find((name) => a[name] !== b[name]);
+        return column ? (a[column] < b[column] ? -1 : 1) : 0;
+      });
+      const [from, to] = range;
+      if (from > found.length)
+        return refuse("PGRST103", "Requested range not satisfiable");
+      const last = Math.min(to + 1, from + MAX_ROWS);
+      return {
+        data: structuredClone(found.slice(from, last)),
+        error: null,
+        count: counted ? found.length : null,
+      };
+    };
+    const run = () => {
+      window.__fakeSupabaseCalls.push([action, table, payload.length]);
+      const failure = window.__fakeSupabaseFail?.[table];
+      if (failure) return { data: null, error: { message: failure } };
+      if ((window.__fakeSupabaseMissing || []).includes(table))
+        return refuse(
+          "PGRST205",
+          `Could not find the table 'public.${table}' in the schema cache`,
+        );
+      if (action === "select") return read();
+      if (action !== "upsert" && action !== "insert") return denied;
+      window.__fakeSupabaseBeforeWrite?.(table, action);
+      const result = insert();
+      persist();
+      return result;
+    };
+    const builder = {
+      select(columns, { count } = {}) {
+        returning = true;
+        counted = count === "exact";
+        return builder;
+      },
+      eq(column, value) {
+        filters.push([column, value]);
+        return builder;
+      },
+      order(column) {
+        orders.push(column);
+        return builder;
+      },
+      range(from, to) {
+        range = [from, to];
+        return builder;
+      },
+      limit(count) {
+        range = [0, count - 1];
+        return builder;
+      },
+      insert(rows) {
+        action = "insert";
+        payload = [rows].flat();
+        return builder;
+      },
+      upsert(rows, { onConflict, ignoreDuplicates } = {}) {
+        // Sans ignoreDuplicates, ce serait une modification : droit refusé.
+        action = ignoreDuplicates ? "upsert" : "update";
+        conflict = onConflict;
+        payload = [rows].flat();
+        return builder;
+      },
+      update() {
+        action = "update";
+        return builder;
+      },
+      delete() {
+        action = "delete";
+        return builder;
+      },
+      async then(resolve, reject) {
+        const result = run();
+        await window.__fakeSupabaseBeforeAnswer?.(table);
+        return Promise.resolve(result).then(resolve, reject);
+      },
+    };
+    return builder;
+  }
+  const RANKING_TABLES = [
+    "ranking_results",
+    "ranking_choices",
+    "ranking_performances",
+  ];
+  // Seule fonction SQL ouverte aux membres : erase_my_rankings.
+  async function rpc(name) {
+    window.__fakeSupabaseCalls.push(["rpc", name]);
+    const failure = window.__fakeSupabaseFail?.[name];
+    if (failure) return error(failure);
+    const missing = window.__fakeSupabaseMissing || [];
+    if (name !== "erase_my_rankings" || missing.includes(name))
+      return {
+        data: null,
+        error: {
+          code: "PGRST202",
+          message: `Could not find the function public.${name}`,
+        },
+      };
+    RANKING_TABLES.forEach((table) => {
+      tables[table] = (tables[table] || []).filter(
+        (row) => row.user_id !== user.id,
+      );
+    });
+    persist();
+    return { data: null, error: null };
+  }
+
   window.supabase = {
     createClient(url, key, options) {
       window.__fakeSupabaseCalls.push(["createClient", url, key]);
@@ -317,12 +549,35 @@ function installFakeSupabase({ member = false } = {}) {
             return { data: {}, error: null };
           },
         },
+        functions: {
+          async invoke(name, invocation = {}) {
+            window.__fakeSupabaseCalls.push(["invoke", name, invocation]);
+            const answer = await window.__fakeFunctions?.[name]?.(
+              invocation.body,
+              invocation,
+            );
+            if (answer?.data) return { data: answer.data, error: null };
+            const refusal = { code: answer?.code, error: answer?.code };
+            return {
+              data: null,
+              error: {
+                context: {
+                  status: answer?.status ?? 404,
+                  json: async () => refusal,
+                },
+              },
+            };
+          },
+        },
+        rpc,
         from(table) {
           if (!signedIn())
             throw new Error(
               "Le faux SDK n'autorise aucun accès aux tables sans session.",
             );
-          return query(table, headers);
+          return RANKING_TABLES.includes(table)
+            ? rankingQuery(table)
+            : query(table, headers);
         },
       };
     },
@@ -552,4 +807,40 @@ export async function validateHybrid(
       (key) => window.LuxaTrainingLog.updateSettings("hybrid", { rank: key }),
       rank,
     );
+}
+
+/**
+ * Charge les classements dans la page, avant ses propres scripts : copie de
+ * l'appareil et moteur (aucune page du site ne les charge encore). La fausse
+ * fonction `ranking-validate` calcule avec le vrai moteur, comme le serveur, et
+ * enregistre les étapes. Un test la remplace pour simuler une panne.
+ */
+export async function useRankings(page) {
+  for (const name of ["reference", "engine", "store"])
+    await page.addInitScript({ path: `js/ranking-${name}.js` });
+  await page.addInitScript(() => {
+    window.__fakeFunctions = {
+      ...window.__fakeFunctions,
+      "ranking-validate": () => {
+        const tables = window.__fakeSupabaseTables;
+        const member = window.LuxaAccount.getState().user.id;
+        const rows = (table) =>
+          (tables[table] || []).filter((row) => row.user_id === member);
+        const { steps, pending } = window.LuxaRankingEngine.steps(
+          {
+            performances: rows("ranking_performances"),
+            choices: rows("ranking_choices"),
+          },
+          rows("ranking_results"),
+        );
+        const results = steps.map((step) => ({
+          user_id: member,
+          ...step,
+          computed_at: window.__fakeSupabaseStamp(),
+        }));
+        (tables.ranking_results ||= []).push(...results);
+        return { data: { results, pending, more: false } };
+      },
+    };
+  });
 }

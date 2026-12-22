@@ -53,12 +53,19 @@ test("isolation : aucun lien avec les niveaux d'entraînement ni les programmes"
       /luxaFitPerformance|LuxaTrainingLog|LuxaGoals|LuxaPhysiqueEngine|luxa-fit-/,
       path,
     );
-  // Lot K-3 : aucun fichier du site ne charge ni ne cite le moteur.
+  // Aucun fichier du site ne charge ni ne cite le moteur, et aucune page ne
+  // charge la copie de l'appareil (lot K-5b) : la page arrive au lot K-6.
   const site = [
     ...readdirSync(new URL("js/", ROOT)).map((name) => `js/${name}`),
     ...readdirSync(ROOT).filter((name) => name.endsWith(".html")),
   ].filter((path) => !FILES.includes(path));
   assert.ok(site.length > 40);
   for (const path of site)
-    assert.doesNotMatch(read(path), /LuxaRanking|ranking-(engine|reference)/);
+    assert.doesNotMatch(
+      path.endsWith(".html") ? read(path) : code(path),
+      path.endsWith(".html")
+        ? /ranking-(store|engine|reference)/
+        : /LuxaRanking(Engine|Reference)/,
+      path,
+    );
 });
