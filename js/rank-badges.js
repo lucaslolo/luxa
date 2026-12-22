@@ -1,5 +1,6 @@
 // « Mes badges » (Dashboard) : les sept rangs de chaque sport, avec la date de
-// ceux qui sont obtenus ; les autres sont grisés, « À débloquer ».
+// ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Sous chaque
+// sport, les mêmes rangs pour chaque mouvement ou distance.
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
 // règles que « Mes niveaux d'entraînement »), les dates du registre des records
@@ -19,6 +20,11 @@
     strength: { label: "Force", keys: ["bench", "squat", "deadlift"], empty: "Enregistre tes trois charges (développé couché, squat, soulevé de terre) pour obtenir ton premier badge." },
     running: { label: "Course", keys: ["fiveKm", "tenKm", "halfMarathon", "marathon"], empty: "Enregistre un chrono de course pour obtenir ton premier badge." },
     hyrox: { label: "HYROX", keys: ["hyrox"], empty: "Termine une course HYROX et enregistre ton chrono pour obtenir ton premier badge." },
+  };
+  // Sous-badges : une performance à la fois.
+  const PARTS = {
+    strength: { label: "Par mouvement", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
+    running: { label: "Par distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
   };
   const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
 
@@ -52,16 +58,24 @@
     return states;
   }
 
-  // Badges obtenus d'un sport : [{ key, date }]. Un rang est daté du jour depuis
+  // Rangs atteints avec ces performances. Un mouvement de force se juge seul ;
+  // une distance seule suit déjà la règle de la course.
+  function obtainedRanks(system, amounts) {
+    const [key, ...others] = Object.keys(amounts);
+    if (system === "strength" && !others.length) return Performance.getObtainedLiftRanks(key, amounts[key]);
+    return Performance.getObtainedRanks(amounts)[system];
+  }
+
+  // Badges obtenus d'un sport, ou d'une seule de ses performances :
+  // [{ key, date }]. Un rang est daté du jour depuis
   // lequel les performances le tiennent sans interruption : une valeur baissée
   // est une correction.
-  function badgesOf(system) {
+  function badgesOf(system, keys = SYSTEMS[system].keys) {
     if (system === "physique") return physiqueBadges();
-    const { keys } = SYSTEMS[system];
     const now = Object.fromEntries(keys.map((key) => [key, Performance.getAmount(key)]));
     const all = Log.records();
     const records = all.filter((entry) => keys.includes(entry.key));
-    const states = (history(keys, records) ?? []).map((state) => ({ ...state, ranks: Performance.getObtainedRanks(state.amounts)[system].map(({ key }) => key) }));
+    const states = (history(keys, records) ?? []).map((state) => ({ ...state, ranks: obtainedRanks(system, state.amounts).map(({ key }) => key) }));
 
     // Une performance antérieure au registre n'a pas de date : elle ne prouve
     // rien avant le premier record daté.
@@ -75,7 +89,7 @@
       const typed = records.some((entry) => entry.on === reached.on && entry.previous === null && entry.source === "saisie" && localDay(entry.at) === entry.on);
       return `${typed ? "Enregistré" : "Obtenu"} le ${displayDay(reached.on)}`;
     }
-    return Performance.getObtainedRanks(now)[system].map(({ key }) => ({ key, date: dateOf(key) }));
+    return obtainedRanks(system, now).map(({ key }) => ({ key, date: dateOf(key) }));
   }
 
   // Musculation : rangs jusqu'à celui des dernières notes complètes, datés du
@@ -122,7 +136,40 @@
     return item;
   }
 
+  function buildList(badges) {
+    const list = element("ul", "badge-list");
+    list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date)));
+    return list;
+  }
+
+  // Rang actuel du mouvement ou de la distance ; ses sept badges se déplient.
+  function buildPart(system, key, name, isOpen) {
+    const badges = badgesOf(system, [key]);
+    const current = badges.at(-1)?.key;
+    const part = element("details", "badge-part");
+    part.dataset.badgePart = key;
+    part.open = isOpen;
+    const summary = element("summary", "badge-part-summary");
+    const badge = element("span", `rank-logo ${current ? `rank-${current}` : "rank-unranked"}`);
+    const mark = element("span", "rank-logo-mark");
+    mark.setAttribute("aria-hidden", "true");
+    const status = Performance.getAmount(key) === null ? "À renseigner" : "Pas encore de badge";
+    badge.append(mark, element("span", "rank-logo-name", current ? Performance.getRankName(current) : status));
+    summary.append(element("span", "badge-part-name", name), badge, element("span", "badge-part-count", `${badges.length} sur ${RANK_KEYS.length}`));
+    part.append(summary, buildList(badges));
+    return part;
+  }
+
+  function buildParts(system, opened) {
+    if (!PARTS[system]) return [];
+    const { label, names } = PARTS[system];
+    const parts = element("div", "badge-parts");
+    parts.append(element("h4", "", label), ...Object.entries(names).map(([key, name]) => buildPart(system, key, name, opened.includes(key))));
+    return [parts];
+  }
+
   function render() {
+    const opened = [...root.querySelectorAll("[data-badge-part][open]")].map((part) => part.dataset.badgePart);
     root.replaceChildren(
       ...Object.entries(SYSTEMS).map(([system, { label, empty }]) => {
         const badges = badgesOf(system);
@@ -130,9 +177,7 @@
         card.dataset.badgeSystem = system;
         const head = element("div", "badge-card-head");
         head.append(element("h3", "", label), element("p", "", `${badges.length} sur ${RANK_KEYS.length}`));
-        const list = element("ul", "badge-list");
-        list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date)));
-        card.append(head, ...(badges.length ? [] : [element("p", "badge-empty", empty)]), list);
+        card.append(head, ...(badges.length ? [] : [element("p", "badge-empty", empty)]), buildList(badges), ...buildParts(system, opened));
         return card;
       }),
     );

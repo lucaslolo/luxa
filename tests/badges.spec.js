@@ -41,6 +41,12 @@ async function open(page, performance, records = []) {
   await page.goto("/dashboard.html#badges");
 }
 const card = (page, system) => page.locator(`[data-badge-system="${system}"]`);
+const locked = (page, system) =>
+  card(page, system).locator("> .badge-list .is-locked");
+const part = (page, name) =>
+  page
+    .locator(".badge-part")
+    .filter({ has: page.getByText(name, { exact: true }) });
 const badge = (page, system, name) =>
   card(page, system)
     .getByRole("listitem")
@@ -64,10 +70,10 @@ test.describe("Dashboard : mes badges", () => {
       /Chad\s*À débloquer/,
       /Ultime\s*À débloquer/,
     ]);
-    await expect(card(page, "strength").locator(".is-locked")).toHaveCount(5);
+    await expect(locked(page, "strength")).toHaveCount(5);
     await expect(card(page, "running")).toContainText("0 sur 7");
     await expect(card(page, "running")).toContainText("premier badge");
-    await expect(card(page, "running").locator(".is-locked")).toHaveCount(7);
+    await expect(locked(page, "running")).toHaveCount(7);
   });
 
   test("un rang est daté du jour où la dernière performance requise l'a atteint", async ({
@@ -157,13 +163,73 @@ test.describe("Dashboard : mes badges", () => {
     await expect(badge(page, "hyrox", "Or")).toContainText("Date inconnue");
   });
 
+  test("sous-badges : chaque mouvement et chaque distance se juge seul", async ({
+    page,
+  }) => {
+    await open(
+      page,
+      { bench: 80, squat: 80, fiveKm: "15:00", tenKm: "53:00" },
+      [
+        record("bench", 80, 60, inDays(-30)),
+        record("tenKm", 3180, null, inDays(-5)),
+      ],
+    );
+    // Le sport reste au niveau de sa performance la plus faible.
+    await expect(card(page, "strength")).toContainText("0 sur 7");
+    await expect(card(page, "running")).toContainText("3 sur 7");
+    await expect(page.locator(".badge-part-name")).toHaveText([
+      "Squat",
+      "Développé couché",
+      "Soulevé de terre",
+      "5 km",
+      "10 km",
+      "Semi-marathon",
+      "Marathon",
+    ]);
+    await expect(part(page, "Squat").locator("summary")).toContainText(
+      /Argent\s*2 sur 7/,
+    );
+    await expect(
+      part(page, "Soulevé de terre").locator("summary"),
+    ).toContainText(/À renseigner\s*0 sur 7/);
+    await expect(part(page, "5 km").locator("summary")).toContainText(
+      /Ultime\s*7 sur 7/,
+    );
+    await expect(part(page, "Marathon").locator("summary")).toContainText(
+      /À renseigner\s*0 sur 7/,
+    );
+
+    // Au clavier, la ligne déplie ses sept badges et leurs dates.
+    const bench = part(page, "Développé couché");
+    await expect(bench.getByRole("listitem")).toHaveCount(0);
+    await bench.locator("summary").focus();
+    await page.keyboard.press("Enter");
+    await expect(bench.getByRole("listitem")).toHaveCount(7);
+    await expect(
+      bench.getByRole("listitem").filter({ hasText: /^Or/ }),
+    ).toContainText(`Obtenu le ${day(inDays(-30))}`);
+    await expect(
+      bench.getByRole("listitem").filter({ hasText: /^Argent/ }),
+    ).toContainText("Date inconnue");
+    await part(page, "10 km").locator("summary").click();
+    await expect(
+      part(page, "10 km").getByRole("listitem").filter({ hasText: /^Or/ }),
+    ).toContainText(`Enregistré le ${day(inDays(-5))}`);
+
+    // Une mise à jour ne referme pas la ligne.
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event("luxafit:performancechange")),
+    );
+    await expect(bench.getByRole("listitem")).toHaveCount(7);
+  });
+
   test("un record enregistré ajoute le badge et sa date, sans recharger", async ({
     page,
   }) => {
     await open(page, { ...ARGENT, fiveKm: "15:00" });
     await expect(badge(page, "running", "Ultime")).toBeVisible();
     await expect(card(page, "running")).toContainText("7 sur 7");
-    await expect(card(page, "running").locator(".is-locked")).toHaveCount(0);
+    await expect(locked(page, "running")).toHaveCount(0);
     await expect(badge(page, "strength", "Or")).toContainText("À débloquer");
     await page.getByRole("link", { name: "Performances", exact: true }).click();
     const form = page.locator("[data-performance-form]");
@@ -187,7 +253,8 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    expect(images).toHaveLength(28);
+    // Quatre sports, trois mouvements et quatre distances de sept rangs.
+    expect(images).toHaveLength(77);
     expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
       true,
     );

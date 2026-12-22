@@ -887,6 +887,8 @@
       const ranks = getRanks(data, rankTables());
       return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, data) && rank ? RANK_META.slice(0, rank.index + 1) : []]));
     },
+    // Rangs atteints avec un seul mouvement de force, sans tenir compte des deux autres.
+    getObtainedLiftRanks: (key, value) => rankTables().strength.filter((rank) => value !== null && value >= rank[key]),
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();
