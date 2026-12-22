@@ -65,12 +65,6 @@ Aucune table ne contient la liste des rangs : ils n'apparaissent que dans les do
 
 ## Non vérifié et à décider
 
-<<<<<<< HEAD
 - **Vraie instance Supabase.** L'API, les droits à travers elle et la fonction serveur sont essayés sur un Supabase local complet ([K-5a](../k5a/README.md)), pas sur un projet hébergé.
-- **Nombre de lignes par membre.** Il n'est pas limité : un membre malveillant pourrait remplir la base avec ses propres lignes. À décider avant K-9, dans la fonction serveur ou par un déclencheur.
 - **Même identifiant pour une performance et un choix.** La base l'accepte et le moteur ignore alors le choix. Seul un membre qui fabrique ses requêtes peut le faire, et cela ne change que son propre classement. La fonction serveur le refuse ([K-5a](../k5a/README.md)).
-=======
-- **Vraie instance Supabase.** L'API, les droits par colonne à travers elle et la fonction serveur n'ont pas été essayés. À faire sur un projet de test avant la production.
-- **Même identifiant pour une performance et un choix.** La base l'accepte et le moteur ignore alors le choix. Seul un membre qui fabrique ses requêtes peut le faire, et cela ne change que son propre classement. À refuser dans la fonction serveur (K-5a).
->>>>>>> refonte/k-4-base
 - **Vérification par une personne.** Une performance au-delà d'un record reste « à vérifier ». Ni le moteur ni la base ne prévoient encore où enregistrer cette vérification.
