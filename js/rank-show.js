@@ -1,6 +1,6 @@
 // Passage de rang en plein écran : window.LuxaRankShow.play({ system, label,
 // from, to }) renvoie une promesse tenue à la fermeture.
-//   system : "strength", "running" ou "hyrox" (images du badge)
+//   system : "physique", "strength", "running" ou "hyrox" (images du badge)
 //   label  : ce qui vient de monter (« Force », « 5 km »…)
 //   from   : rang quitté (clé), ou null pour un premier badge
 //   to     : rang atteint (clé)
@@ -12,7 +12,7 @@
 (() => {
   const RANKS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
   const NAMES = { bronze: "Bronze", argent: "Argent", or: "Or", elite: "Elite", champion: "Champion", chad: "Chad", ultime: "Ultime" };
-  const FILES = { strength: "force", running: "course", hyrox: "hyrox" };
+  const FILES = { physique: "musculation", strength: "force", running: "course", hyrox: "hyrox" };
   // Couleurs des étincelles, de la plus claire à la plus sombre.
   const COLORS = {
     bronze: ["#ffe2c4", "#ff9a4d", "#d9662a"],
