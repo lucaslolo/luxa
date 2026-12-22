@@ -3731,17 +3731,17 @@ td > .duration-picker .duration-picker-unit {
   background-size: 600% 100%;
 }
 
-:is([data-rank-system="strength"], [data-member-rank="strength"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="strength"], [data-member-rank="strength"], [data-badge-system="strength"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="strength"] .rank-dot {
   background-image: url("../assets/rangs-force.webp");
 }
 
-:is([data-rank-system="running"], [data-member-rank="running"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="running"], [data-member-rank="running"], [data-badge-system="running"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="running"] .rank-dot {
   background-image: url("../assets/rangs-course.webp");
 }
 
-:is([data-rank-system="hyrox"], [data-member-rank="hyrox"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="hyrox"], [data-member-rank="hyrox"], [data-badge-system="hyrox"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="hyrox"] .rank-dot {
   background-image: url("../assets/rangs-hyrox.webp");
 }
@@ -3756,17 +3756,17 @@ td > .duration-picker .duration-picker-unit {
   background-size: 100% 100%;
 }
 
-:is([data-rank-system="strength"], [data-member-rank="strength"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="strength"], [data-member-rank="strength"], [data-badge-system="strength"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="strength"] .rank-dot.rank-ultime {
   background-image: url("../assets/rang-ultime-force.webp");
 }
 
-:is([data-rank-system="running"], [data-member-rank="running"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="running"], [data-member-rank="running"], [data-badge-system="running"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="running"] .rank-dot.rank-ultime {
   background-image: url("../assets/rang-ultime-course.webp");
 }
 
-:is([data-rank-system="hyrox"], [data-member-rank="hyrox"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+:is([data-rank-system="hyrox"], [data-member-rank="hyrox"], [data-badge-system="hyrox"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="hyrox"] .rank-dot.rank-ultime {
   background-image: url("../assets/rang-ultime-hyrox.webp");
 }
@@ -8675,6 +8675,81 @@ body[class] .text-panel h2 em {
   .member-rank-list {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+}
+
+/* Mes badges (Dashboard, js/rank-badges.js) */
+.badge-cards {
+  display: grid;
+  gap: 18px;
+}
+
+.badge-card {
+  padding: 22px 24px;
+  border: 1px solid #2d3035;
+  border-radius: var(--radius-small);
+  background: #161719;
+}
+
+.badge-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.badge-card-head h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 28px / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.badge-card-head p,
+.badge-date,
+.badge-empty {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.badge-empty {
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.badge-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 22px 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge-item {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+}
+
+.badge-item .rank-logo {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.badge-item .rank-logo-mark {
+  width: 104px;
+  height: 104px;
+  flex-basis: 104px;
+}
+
+@media (max-width: 760px) {
+  .badge-card {
+    padding: 18px 16px;
   }
 }
 
