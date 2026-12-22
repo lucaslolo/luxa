@@ -2,7 +2,7 @@
 // ceux qui sont obtenus ; les autres sont grisés, « À débloquer ».
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
-// règles que « Mes rangs »), les dates du registre des records
+// règles que « Mes niveaux d'entraînement »), les dates du registre des records
 // (js/training-log.js). Musculation : rangs et dates viennent des notes
 // musculaires complètes (js/physique-engine.js). Une date que le registre ne
 // permet pas d'établir reste inconnue : elle n'est jamais estimée.

@@ -235,7 +235,7 @@ test.describe("Accueil membre", () => {
     );
   });
 
-  test("mes rangs", async ({ page }) => {
+  test("mes niveaux d'entraînement", async ({ page }) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       [PERFORMANCE_KEY]: PERFORMANCE,
@@ -249,7 +249,7 @@ test.describe("Accueil membre", () => {
     const home = await openHome(page);
     const ranks = home.locator("[data-member-ranks]");
     await expect(
-      ranks.getByRole("heading", { name: "Mes rangs" }),
+      ranks.getByRole("heading", { name: "Mes niveaux d'entraînement" }),
     ).toBeVisible();
     await expect(
       ranks.locator('[data-member-rank="strength"]').getByRole("img"),
