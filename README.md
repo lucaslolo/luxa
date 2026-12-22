@@ -290,6 +290,7 @@ Une fraction de station est ramenée à la station complète et marquée « ≈ 
 
 « Lancer ma séance » (Physique, Force, HYROX, Hybride ; pas pour une sortie de course seule) ouvre la séance en plein écran, un exercice à la fois : séries à valider, répétitions et charge réelles, repos décompté avec un signal de fin, écran gardé allumé si le navigateur le permet.
 
+- **Séries et repos** : le repos indiqué se prend entre les séries, et aussi après la dernière, avant l'exercice suivant. Le tableau de chaque séance le dit sous le repos (`LuxaSessionMode.restGuide`), avec une phrase d'exemple au-dessus ; le décompte du mode séance annonce ce qui suit (« Repos avant : Rowing barre »). Force affiche 3 min sur les mouvements principaux et 90 s en renforcement.
 - À la fin, le formulaire de validation est rempli d'avance et reste modifiable. Un objectif est atteint si toutes les séries sont validées avec les répétitions prévues, sans baisser la charge calculée par le programme. Sinon, les répétitions retenues sont la moyenne sur les séries prévues.
 - Un exercice passé arrive sur « Non fait » : sans répétitions, il ne fait ni monter ni baisser les charges. Un exercice que le mode séance n'a pas suivi attend une réponse.
 - En Force, HYROX et Hybride, une séance réussie plus lourd que prévu fait monter les charges suivantes.

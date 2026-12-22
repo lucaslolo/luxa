@@ -464,7 +464,9 @@
     head.append(headRow);
     const body = el("tbody");
 
-    rows.forEach(({ exercise, priority, base, values, timed, note }) => {
+    const guide = window.LuxaSessionMode.restGuide(modeSteps(rows, trackerItems(rows)));
+    if (guide.intro) wrap.append(guide.intro);
+    rows.forEach(({ exercise, priority, base, values, timed, note }, rowIndex) => {
       const row = el("tr", priority ? "is-priority" : "");
       const cells = [];
       const name = el("td");
@@ -491,6 +493,7 @@
         }
         const td = el("td", "", cell[0]);
         td.dataset.label = cell[1];
+        if (cell[1] === headings[2] && guide.rests[rowIndex]) td.append(guide.rests[rowIndex]);
         row.append(td);
       });
       body.append(row);
