@@ -98,7 +98,7 @@ test("Hybride : 4 jours, une séance par jour, la course garde sa date", async (
   await form(page)
     .getByLabel("Jours d'entraînement par semaine")
     .selectOption("4");
-  await form(page).getByLabel("Séances par jour").selectOption("1");
+  await form(page).getByLabel("Organisation de mes journées").selectOption("1");
   await rest(page, ["Mardi", "Dimanche"]);
   await validateHybrid(page, {
     days: 45,
@@ -131,7 +131,9 @@ test("Hybride en douceur : pas de VMA ni d'avertissement, temps atteignables", a
 }) => {
   await seed(page, { goal: "forme" }, { ...CHAD, hyrox: "1:30:00" });
   await page.goto("/hyrox.html?formule=2");
-  await expect(form(page).getByLabel("Séances par jour")).toHaveValue("1");
+  await expect(
+    form(page).getByLabel("Organisation de mes journées"),
+  ).toHaveValue("1");
   await validateHybrid(page, {
     days: 41,
     hyroxTime: "1:05:00",

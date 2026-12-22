@@ -1401,7 +1401,7 @@
       { label: "Ton chrono HYROX", done: () => hasHyrox(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mon chrono HYROX" },
       { label: "Ton profil (âge, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
-    lastStep: "Choisis ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
+    lastStep: "Choisis une ou deux séances par jour, ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,

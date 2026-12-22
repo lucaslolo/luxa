@@ -8850,11 +8850,16 @@ body[class] .text-panel h2 em {
   color: #120402;
 }
 
-/* HYROX : choix de la formule (js/hyrox-formula.js), aspect des cartes de rythme. */
+/* HYROX : choix de la formule (js/hyrox-formula.js), première question du
+   questionnaire : même titre, même largeur et mêmes cartes que le rythme. */
 .hyrox-formulas {
   display: grid;
-  gap: 12px;
-  margin: 24px 0;
+  gap: 16px;
+  max-width: 760px;
+  margin-top: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ffffff12;
+  scroll-margin-top: 96px;
 }
 
 .hyrox-formulas[hidden] {
@@ -8863,11 +8868,31 @@ body[class] .text-panel h2 em {
 
 .hyrox-formulas h3 {
   margin: 0;
-  font-size: 20px;
+  color: var(--white);
+  font: 700 19px var(--display);
+  text-transform: uppercase;
 }
 
-.hyrox-formulas a.rhythm-option[aria-current] {
+/* Liens présentés comme les boutons radio du rythme. */
+.hyrox-formulas .rhythm-option::before {
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 1px solid #858b91;
+  border-radius: 50%;
+  content: "";
+}
+
+.hyrox-formulas .rhythm-option[aria-current] {
   border-color: var(--lime);
+  background: #c9ff000b;
+}
+
+.hyrox-formulas .rhythm-option[aria-current]::before {
+  border: 5px solid var(--lime);
+  background: #0e0f10;
 }
 
 .program-grid.programs-catalog {
