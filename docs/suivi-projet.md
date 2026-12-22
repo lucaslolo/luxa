@@ -107,7 +107,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Fait** : Dashboard, Performances, section « Musculation » (`js/physique-assessment.js`, `#musculation`), en premier : une note de 1 (bleu) à 10 (rouge) par muscle, sur une silhouette de face et de dos ; moyenne, rang et badges Musculation. Repris de la PR #25, sans les douleurs, le format 4 ni le générateur : aucune sauvegarde requise.
 - **Décisions du propriétaire (22 décembre 2026)** : notes sur 10 ; moyennes Bronze 1, Argent 3, Or 4,5, Elite 6, Champion 7,5, Chad 9, Ultime 10 ; ordre Musculation, SBD, course, HYROX.
-- **Repères des notes (version 35)** : ce que vaut chaque note, de « débutant » à « élite », sous la silhouette. L'analyse des muscles par photo est écartée pour l'instant par le propriétaire.
+- **Repères des notes (version 35)** : ce que vaut chaque note, de « débutant » à « niveau compétition », sous la silhouette ; rendus plus accessibles en version 40 à la demande du propriétaire (seuils des badges inchangés). L'analyse des muscles par photo est écartée pour l'instant par le propriétaire.
 - **PR #25** : à la mise à jour, retirer sa copie de l'évaluation (section `#evaluation`, niveaux de 1 à 6) et garder celle-ci.
 
 ### Q-1 — Questionnaire d'inscription et date de naissance
