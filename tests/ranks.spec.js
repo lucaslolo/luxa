@@ -47,7 +47,7 @@ test.describe("Badges de rang", () => {
     locator.evaluate((element) => {
       const style = getComputedStyle(element);
       return [
-        style.backgroundImage.match(/rangs-\w+\.webp/)?.[0] ?? "aucune",
+        style.backgroundImage.match(/rangs?-[\w-]+\.webp/)?.[0] ?? "aucune",
         parseFloat(style.backgroundPositionX) / 20,
       ];
     });
@@ -57,17 +57,21 @@ test.describe("Badges de rang", () => {
     ["/course.html", "rangs-course.webp"],
     ["/hyrox.html", "rangs-hyrox.webp"],
   ]) {
-    test(`${path} montre les six badges de son sport, dans l'ordre`, async ({
+    test(`${path} montre les sept badges de son sport, dans l'ordre`, async ({
       page,
     }) => {
       const response = await page.request.get(`/assets/${sheet}`);
       expect(response.status()).toBe(200);
       await page.goto(path);
       const dots = page.locator("[data-performance-ranks] .rank-dot");
-      await expect(dots).toHaveCount(6);
+      await expect(dots).toHaveCount(7);
       for (let index = 0; index < 6; index += 1) {
         expect(await badgeOf(dots.nth(index))).toEqual([sheet, index]);
       }
+      const ultimate = sheet.replace("rangs-", "rang-ultime-");
+      expect((await badgeOf(dots.nth(6)))[0]).toBe(ultimate);
+      const image = await page.request.get(`/assets/${ultimate}`);
+      expect(image.status()).toBe(200);
     });
   }
 
@@ -91,6 +95,61 @@ test.describe("Badges de rang", () => {
       expect((await badgeOf(mark("running")))[0]).toBe("rangs-course.webp");
       expect((await badgeOf(mark("hyrox")))[0]).toBe("aucune");
     });
+
+    // Profil homme de 75 kg : Ultime demande 150 / 210 / 255 kg.
+    for (const [deadlift, name] of [
+      [252.5, "Chad"],
+      [255, "Ultime"],
+    ]) {
+      test(`soulevé de terre à ${deadlift} kg : rang ${name}, volume Chad`, async ({
+        page,
+      }) => {
+        await seedStorage(page, {
+          "luxa-fit-profile-v1": SAMPLE_PROFILE,
+          [PERFORMANCE_KEY]: {
+            bench: 150,
+            squat: 210,
+            deadlift,
+            fiveKm: "15:05",
+            tenKm: "31:20",
+            hyrox: name === "Ultime" ? "0:57:00" : "0:57:01",
+          },
+        });
+        await page.goto("/dashboard.html#saisie");
+        const ranks = page.locator("[data-member-ranks]");
+        for (const label of [`Force : ${name}`, "Course : Ultime"]) {
+          await expect(
+            ranks.getByRole("img", { name: `Rang ${label}` }),
+          ).toBeVisible();
+        }
+        await expect(
+          ranks.getByRole("img", { name: `Rang HYROX : ${name}` }),
+        ).toBeVisible();
+        const strength = ranks.locator('[data-member-rank="strength"]');
+        await expect(strength).toContainText(
+          name === "Ultime" ? "Rang maximal atteint." : "99 % vers Ultime",
+        );
+        // Les programmes ne connaissent pas Ultime.
+        const known = await page.evaluate(() => {
+          const performance = window.luxaFitPerformance;
+          const tables = performance.getRankTables("homme");
+          return {
+            ranks: performance.getMemberRanks(),
+            tables: [tables.strength, tables.running, tables.hyrox].map(
+              (list) => list.map((rank) => rank.key).join(" "),
+            ),
+          };
+        });
+        expect(known.ranks).toEqual({
+          strength: "chad",
+          running: "chad",
+          hyrox: "chad",
+        });
+        for (const keys of known.tables) {
+          expect(keys).toBe("bronze argent or elite champion chad");
+        }
+      });
+    }
   });
 });
 

@@ -10,7 +10,7 @@
 //    Sans animation (prefers-reduced-motion), la carte reste telle quelle.
 (() => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad"];
+  const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
   const RANK_CLASSES = RANK_KEYS.map((key) => `rank-${key}`);
   const FILL_MS = 900;
   const PAUSE_MS = 1250;
