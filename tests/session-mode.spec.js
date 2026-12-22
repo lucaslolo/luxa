@@ -223,6 +223,29 @@ test.describe("Charges dans Physique", () => {
   });
 });
 
+// Demande du propriétaire (2026-12-22) : savoir quand se reposer, et combien de
+// temps avant de changer d'exercice, sans ouvrir le mode séance.
+for (const [program, rest] of [
+  ["physique", /entre les séries.*puis .+ avant l'exercice suivant/],
+  ["sbd", /^3 min.*entre les séries.*puis 3 min avant l'exercice suivant/],
+  ["hyrox", /^2 à 3 min.*entre les séries.*puis 2 à 3 min avant l'exercice/],
+]) {
+  test(`${program} : le tableau explique les séries et les repos`, async ({
+    page,
+  }) => {
+    await openProgram(page, program);
+    const session = firstSession(page);
+    await expect(session.locator(".rest-guide-intro")).toHaveText(
+      /^« (\d+) × .+ » : fais 1 série de .+, repose-toi, puis recommence jusqu'à \1 séries\. Après la dernière série/,
+    );
+    const label = program === "hyrox" ? "Récupération" : "Repos";
+    const cells = session.locator(`td[data-label="${label}"]`);
+    await expect(cells.first()).toHaveText(rest);
+    // Rien ne suit le dernier exercice.
+    await expect(cells.last()).not.toContainText("exercice suivant");
+  });
+}
+
 test.describe("Mode séance", () => {
   const launch = (page) =>
     firstSession(page).getByRole("button", { name: "Lancer ma séance" });
@@ -372,6 +395,28 @@ test.describe("Mode séance", () => {
     await expect(
       dialog.getByText("Repos terminé : série suivante."),
     ).toBeAttached();
+  });
+
+  test("le repos dit ce qui suit : série, puis exercice suivant", async ({
+    page,
+  }) => {
+    await openProgram(page, "sbd");
+    const names = await firstSession(page)
+      .locator("tbody td:first-child")
+      .evaluateAll((cells) => cells.map((cell) => cell.firstChild.textContent));
+    await launch(page).click();
+    const dialog = dialogOf(page);
+    const checks = dialog.getByRole("button", { name: /^Valider : série/ });
+    const count = await checks.count();
+    await checks.first().click();
+    await expect(
+      dialog.getByText("Repos avant : série suivante"),
+    ).toBeVisible();
+    for (let index = 1; index < count; index += 1)
+      await checks.nth(index).click();
+    await expect(
+      dialog.getByText(`Repos avant : ${names[1]}`, { exact: true }),
+    ).toBeVisible();
   });
 
   test("HYROX propose aussi le mode séance", async ({ page }) => {
