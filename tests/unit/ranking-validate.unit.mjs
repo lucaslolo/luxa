@@ -3,6 +3,7 @@
 // docs/superpowers/specs/2026-12-21-classements/k5a/test-supabase.mjs.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
   createHandler,
@@ -337,6 +338,18 @@ test("discipline sans version : calcul court, les autres avancent", () => {
   );
   assert.deepEqual(pending, [{ discipline: "running", reason: "no-version" }]);
   assert.ok(received < 10, `${received} performances données au moteur`);
+});
+
+test("la base n'accepte pas plus de lignes que la fonction n'en calcule", () => {
+  const read = (path) =>
+    readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
+  const [, accepted] = /user_id = member\.user_id\) > (\d+)\n/.exec(
+    read("docs/superpowers/specs/2026-12-21-classements/k4/classements.sql"),
+  );
+  const [, computed] = /const MAX_FACTS = (\d+);/.exec(
+    read("supabase/functions/ranking-validate/handler.js"),
+  );
+  assert.equal(accepted, computed);
 });
 
 test("version choisie après les performances : même résultat, ou refus clair", () => {

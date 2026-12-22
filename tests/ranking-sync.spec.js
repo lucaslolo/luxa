@@ -563,7 +563,7 @@ test.describe("Classements : page qui les utilise", () => {
   });
 
   test("plus de 1 000 lignes : toutes lues et envoyées", async ({ page }) => {
-    // Le calcul de 2 000 performances n'est pas l'objet de ce test.
+    // Le calcul de 1 900 performances n'est pas l'objet de ce test.
     await page.evaluate(() => {
       window.__fakeFunctions["ranking-validate"] = () => ({
         data: { results: [], pending: [], more: false },
@@ -573,7 +573,7 @@ test.describe("Classements : page qui les utilise", () => {
       Array.from({ length: count }, (_, index) =>
         squat(100, { id: uuid(first + index) }),
       );
-    // 1 200 lignes d'un autre appareil, 1 100 d'ici.
+    // 800 lignes d'un autre appareil, 1 100 d'ici.
     await page.evaluate(
       (list) => {
         // Le serveur peut renvoyer moins de lignes par lecture que demandé.
@@ -585,18 +585,61 @@ test.describe("Classements : page qui les utilise", () => {
           recorded_at: window.__fakeSupabaseStamp(),
         }));
       },
-      rows(1, 1200),
+      rows(1, 800),
     );
     await add(page, { performances: rows(5000, 1100) });
     await sync(page);
-    expect(await remote(page, "performances")).toHaveLength(2300);
+    expect(await remote(page, "performances")).toHaveLength(1900);
     await sync(page);
     const { performances } = await load(page);
-    expect(performances).toHaveLength(2300);
+    expect(performances).toHaveLength(1900);
     expect(performances.every((row) => row.recorded_at && !row.erased)).toBe(
       true,
     );
     expect((await state(page)).unsynced).toEqual([]);
+  });
+
+  test("limite de lignes atteinte : le membre est prévenu, le reste est calculé et synchronisé", async ({
+    page,
+  }) => {
+    await expectSyncErrors(page);
+    await page.evaluate(() => (window.__fakeSupabaseRankingLimit = 3));
+    await add(page, { choices: SETUP, performances: [squat(150)] });
+    await expect.poll(() => squatMark(page)).toBe(150);
+    // Reçu par le compte, mais pas encore calculé quand la limite est atteinte.
+    await page.evaluate(() => (window.__fakeSupabaseRankingLimit = 4));
+    const before = await calls(page, "invoke");
+    await add(page, {
+      choices: [
+        choice("target", { event: "squat" }, { discipline: "strength" }),
+      ],
+      performances: [squat(160), squat(170)],
+    });
+    await expect
+      .poll(async () => (await state(page)).error)
+      .toContain(
+        "ton compte a atteint sa limite de 2 000 performances et choix",
+      );
+    await expect.poll(() => calls(page, "invoke")).toBeGreaterThan(before);
+    expect(await remote(page, "performances")).toHaveLength(1);
+    expect(await remote(page, "choices")).toHaveLength(3);
+
+    // Rien n'est perdu sur l'appareil, et une seule requête est refaite.
+    const waiting = (await load(page)).performances.filter(
+      (row) => !row.recorded_at && !row.refused,
+    );
+    expect(waiting).toHaveLength(2);
+    const sent = await calls(page, "upsert", "ranking_performances");
+    await sync(page);
+    expect(await calls(page, "upsert", "ranking_performances")).toBe(sent + 1);
+    const { unsynced } = await state(page);
+    expect(unsynced).toEqual(["classements"]);
+
+    // De la place, par exemple après un effacement : tout repart.
+    await page.evaluate(() => (window.__fakeSupabaseRankingLimit = 0));
+    await sync(page);
+    await expect.poll(() => squatMark(page)).toBe(170);
+    expect((await state(page)).error).toBe("");
   });
 
   test("effacées sur un autre appareil : jamais renvoyées, exclues du calcul, signalées, parties à la déconnexion", async ({
