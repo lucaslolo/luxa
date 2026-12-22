@@ -6,7 +6,8 @@
 --   - ranking_choices : ses choix (catégorie, distances, version, objectif,
 --     confirmation, retrait) ;
 --   - ranking_results : résultats officiels, écrits par le serveur seulement.
--- Deux fonctions : save_ranking_results (serveur) et erase_my_rankings (membre).
+-- Trois fonctions : save_ranking_results (serveur), erase_my_rankings (membre) et
+-- check_ranking_limit (limite de lignes par membre).
 --
 -- NE PAS EXÉCUTER EN PRODUCTION sans l'accord d'installation du propriétaire :
 -- ce fichier reste dans le dossier de conception, hors de supabase/migrations/.
@@ -168,6 +169,45 @@ grant insert (user_id, id, discipline, event, category, performed_on, age,
 grant insert (user_id, id, kind, discipline, performance_id, value, noted_at)
   on public.ranking_choices to authenticated;
 grant insert on public.ranking_results to service_role;
+
+-- -----------------------------------------------------------------------------
+-- Au plus 2 000 performances et choix par membre : sans limite, un seul compte
+-- pourrait remplir la base. C'est aussi le plus grand historique que la fonction
+-- serveur accepte de calculer (MAX_FACTS, handler.js de ranking-validate).
+--
+-- Un contrôle par requête, après l'ajout : les lignes ignorées car déjà reçues ne
+-- comptent pas, un renvoi reste donc possible à la limite. Sans verrou : des
+-- requêtes simultanées peuvent la dépasser un peu, aucune ne passe ensuite.
+-- « PT413 » : l'API répond 413 avec ce code (54000, prévu par PostgreSQL, donne 500).
+-- -----------------------------------------------------------------------------
+create function public.check_ranking_limit()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1
+    from (select distinct user_id from added) as member
+    where (select count(*) from public.ranking_performances as p where p.user_id = member.user_id)
+      + (select count(*) from public.ranking_choices as c where c.user_id = member.user_id) > 2000
+  ) then
+    raise exception 'luxa-ranking-limit' using errcode = 'PT413';
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.check_ranking_limit()
+  from public, anon, authenticated, service_role;
+
+create trigger ranking_performances_limit
+  after insert on public.ranking_performances
+  referencing new table as added
+  for each statement execute function public.check_ranking_limit();
+create trigger ranking_choices_limit
+  after insert on public.ranking_choices
+  referencing new table as added
+  for each statement execute function public.check_ranking_limit();
 
 -- -----------------------------------------------------------------------------
 -- Enregistre les étapes calculées par la fonction serveur : toutes ou aucune.
