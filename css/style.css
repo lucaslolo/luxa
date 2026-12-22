@@ -9360,7 +9360,7 @@ body[class] .text-panel h2 em {
   color: var(--lime);
 }
 
-.history-state.is-abandoned {
+.history-state.is-active {
   color: #d8dbd2;
 }
 
