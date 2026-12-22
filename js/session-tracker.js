@@ -323,7 +323,7 @@
         if (mine !== latest) return;
         const result = item?.target.speed ? window.LuxaRunFile.compare(run, item) : null;
         onRun(run, result);
-        report.append(runReport(run, result, saved));
+        report.append(runReport(run, result ? item : null, saved));
         status.textContent = "Course lue : les données facultatives sont remplies. Vérifie-les, réponds à la séance, puis enregistre.";
         status.dataset.state = "success";
         announce(status.textContent);
@@ -389,7 +389,20 @@
     return `Allure prévue de ${planned} : tenue ou dépassée sur ${decimal(result.km)} km. L'allure moyenne ne se compare pas, car elle compte l'échauffement et les récupérations.`;
   }
 
-  function runReport(run, result = null, saved = null) {
+  // Parties rapides trouvées dans la course, puis conseils pour la prochaine fois.
+  function runAdvice({ parts, tips }) {
+    const nodes = [];
+    if (parts.length) nodes.push(el("p", "", `${parts.length > 1 ? `${parts.length} parties rapides trouvées` : "Partie rapide trouvée"} : ${parts.map(({ km, pace }) => `${decimal(km, 2)} km à ${paceText(pace)}`).join(", ")}.`));
+    if (!tips.length) return nodes;
+    const list = el("ul", "coach-box-list");
+    list.append(...tips.map((tip) => el("li", "", tip)));
+    nodes.push(el("p", "session-tracker-runs-title", "Conseils pour la prochaine fois"), list, el("p", "field-hint", "En côte, par vent fort ou par forte chaleur, l'allure trompe : fie-toi d'abord à ton effort."));
+    return nodes;
+  }
+
+  // `item` : exercice de course prévu, avec sa vitesse ; null sans séance prévue.
+  function runReport(run, item = null, saved = null) {
+    const result = item ? window.LuxaRunFile.compare(run, item) : null;
     const day = (date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(date);
     const pulse = run.hrAvg ? ` · ${run.hrAvg} bpm en moyenne${run.hrMax ? `, ${run.hrMax} au maximum` : ""}` : "";
     const nodes = [
@@ -404,12 +417,10 @@
     if (run.zones) {
       const total = run.zones.reduce((sum, seconds) => sum + seconds, 0);
       const share = run.zones.map((seconds) => Math.round((seconds / total) * 100));
-      const hard = (run.zones[3] + run.zones[4]) / total;
-      // La plage du membre passe avant les zones de la montre.
-      const advice = result?.kind === "steady" && !pulseReview?.range && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
-      nodes.push(el("p", "", `Zones cardiaques de ta montre : ${share.map((value, index) => `Z${index + 1} ${value} %`).join(", ")}.${advice}`));
+      nodes.push(el("p", "", `Zones cardiaques de ta montre : ${share.map((value, index) => `Z${index + 1} ${value} %`).join(", ")}.`));
     }
     if (run.paused >= 10) nodes.push(el("p", "", `Pauses non comptées dans la durée : ${clock(run.paused)}.`));
+    if (item) nodes.push(...runAdvice(window.LuxaRunFile.advise(run, item, pulseReview?.calm ?? null)));
     if (run.laps.length > 1) {
       const details = el("details", "progress-chart-values");
       details.append(el("summary", "", "Voir tour par tour"));

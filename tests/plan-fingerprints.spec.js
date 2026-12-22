@@ -33,19 +33,28 @@ async function planFingerprint(page, selector, minWeeks = 5) {
   await expect(results.locator(".sbd-week-card").first()).toBeAttached();
   const text = await results.locator(".sbd-week-card").evaluateAll((cards) =>
     cards
-      .map((card, week) =>
-        card.textContent
-          .replace(/\s+/g, " ")
-          .trim()
-          // Les jours se suivent d'une semaine à l'autre (la semaine 2
-          // commence au jour 8, pastille « J8 », demande du propriétaire, 2026-12-21). Ils
-          // sont ramenés à leur rang dans la semaine : tout le reste du plan
-          // doit donner l'empreinte d'origine.
-          .replace(
-            /(jour |J)(\d+)/gi,
-            (_, word, number) => `${word}${Number(number) - 7 * week}`,
-          ),
-      )
+      .map((card, week) => {
+        // Le mode d'emploi des séries et des repos (demande du propriétaire,
+        // 2026-12-22) s'ajoute à l'affichage sans rien changer au plan : il
+        // est retiré pour comparer le plan à son empreinte d'origine.
+        const plan = card.cloneNode(true);
+        plan
+          .querySelectorAll(".rest-guide, .rest-guide-cell")
+          .forEach((node) => node.remove());
+        return (
+          plan.textContent
+            .replace(/\s+/g, " ")
+            .trim()
+            // Les jours se suivent d'une semaine à l'autre (la semaine 2
+            // commence au jour 8, pastille « J8 », demande du propriétaire, 2026-12-21). Ils
+            // sont ramenés à leur rang dans la semaine : tout le reste du plan
+            // doit donner l'empreinte d'origine.
+            .replace(
+              /(jour |J)(\d+)/gi,
+              (_, word, number) => `${word}${Number(number) - 7 * week}`,
+            )
+        );
+      })
       .join("\n"),
   );
   // Le plan doit être complet : plusieurs semaines, chacune avec ses séances.

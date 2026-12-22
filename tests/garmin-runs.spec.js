@@ -63,6 +63,7 @@ test("historique : une course hors programme arrive et s'analyse", async ({
   await expect(block.getByRole("listitem")).toHaveCount(1);
   await block.getByRole("button", { name: /Voir l'analyse/ }).click();
   await expect(block).toContainText("5:50/km · 150 bpm en moyenne");
+  await expect(block).toContainText("Pour recevoir des conseils, choisis");
   await block.getByText("Voir tour par tour").click();
   await expect(block.getByRole("row")).toHaveCount(4);
   // La liste n'est demandée qu'une fois par page.
@@ -70,6 +71,25 @@ test("historique : une course hors programme arrive et s'analyse", async ({
     { action: "list" },
     { action: "file", id: "42" },
   ]);
+});
+
+test("historique : la course validée ce jour-là reçoit ses conseils", async ({
+  page,
+}) => {
+  await install(page);
+  const tracker = await openRunningSession(page);
+  await tracker.getByRole("button", { name: /· 3 km$/ }).click();
+  await expect(tracker.locator(".session-tracker-report")).toContainText(
+    "Conseils pour la prochaine fois",
+  );
+  await tracker.getByRole("radio", { name: "Objectif atteint" }).check();
+  await tracker.getByRole("button", { name: "Enregistrer la séance" }).click();
+  await expect(tracker.locator(".session-tracker-state")).toContainText("3 km");
+  await page.goto("/historique.html");
+  const block = historyBlock(page);
+  await block.getByRole("button", { name: /Voir l'analyse/ }).click();
+  await expect(block).toContainText("Comparée à ta séance validée ce jour-là");
+  await expect(block).toContainText("Conseils pour la prochaine fois");
 });
 
 for (const [name, options] of [
