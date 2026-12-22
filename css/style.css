@@ -3745,6 +3745,7 @@ td > .duration-picker .duration-picker-unit {
   background-image: url("../assets/rangs-hyrox.webp");
 }
 
+:is([data-assessment], [data-badge-system="physique"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="physique"] .rank-dot {
   background-image: url("../assets/rangs-musculation.webp");
 }
@@ -3770,6 +3771,7 @@ td > .duration-picker .duration-picker-unit {
   background-image: url("../assets/rang-ultime-hyrox.webp");
 }
 
+:is([data-assessment], [data-badge-system="physique"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="physique"] .rank-dot.rank-ultime {
   background-image: url("../assets/rang-ultime-musculation.webp");
 }
@@ -8677,6 +8679,235 @@ body[class] .text-panel h2 em {
   }
 }
 
+/* Dashboard : notes musculaires (silhouette de face et de dos, une note de 1 à
+   10 par muscle). Une couleur par note, du bleu au rouge en passant par le
+   violet : même famille de tons, clarté et intensité voisines. */
+[data-assessment] [data-level="1"] { --note: #59a1f6; }
+[data-assessment] [data-level="2"] { --note: #7595fb; }
+[data-assessment] [data-level="3"] { --note: #8e89fa; }
+[data-assessment] [data-level="4"] { --note: #a57cf2; }
+[data-assessment] [data-level="5"] { --note: #ba6ee3; }
+[data-assessment] [data-level="6"] { --note: #cd61cd; }
+[data-assessment] [data-level="7"] { --note: #dc53b1; }
+[data-assessment] [data-level="8"] { --note: #e84690; }
+[data-assessment] [data-level="9"] { --note: #f03b6a; }
+[data-assessment] [data-level="10"] { --note: #f33537; }
+
+.assessment {
+  margin-bottom: 48px;
+  scroll-margin-top: 150px;
+}
+
+.assessment h3 {
+  margin: 0;
+  color: var(--white);
+  font: 700 40px / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.assessment-intro {
+  max-width: 62ch;
+  margin: 12px 0 20px;
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.assessment-summary {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.assessment-summary p {
+  margin: 0;
+}
+
+.assessment-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.assessment-summary-title {
+  color: var(--white);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.assessment-note {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.assessment-layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.9fr) 1.1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.assessment-body {
+  position: sticky;
+  top: 160px;
+}
+
+.assessment-map {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.assessment-figure {
+  margin: 0;
+  text-align: center;
+}
+
+.assessment-figure svg {
+  width: 100%;
+  max-height: 420px;
+}
+
+.assessment-figure figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.body-neutral {
+  fill: #212427;
+  stroke: #34383d;
+  stroke-width: 1;
+}
+
+.body-zone {
+  fill: var(--note, #2c2f34);
+  stroke: #43484f;
+  stroke-width: 1;
+  cursor: pointer;
+  transition: fill 0.2s ease;
+}
+
+.body-zone:hover {
+  stroke: var(--white);
+}
+
+
+.body-note {
+  fill: #0d0e0f;
+  font: 700 13px var(--display);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.assessment-scale {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  max-width: 420px;
+  margin: 14px auto 0;
+}
+
+.assessment-scale span {
+  padding: 5px 0;
+  border-radius: 4px;
+  background: var(--note);
+  color: #0d0e0f;
+  font: 700 15px/1 var(--display);
+  text-align: center;
+}
+
+.assessment-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.assessment-group {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--note, var(--line));
+  background: #121315;
+  color: var(--white);
+  font-size: 14px;
+}
+
+
+.assessment-group-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.assessment-tag {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.assessment-preview {
+  margin: 18px 0 0;
+  color: var(--white);
+  font-weight: 600;
+}
+
+.assessment-date {
+  max-width: 240px;
+}
+
+.assessment-history {
+  margin-top: 18px;
+}
+
+.assessment-detail {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .assessment-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .assessment-body {
+    position: static;
+  }
+
+  .assessment-map {
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  .assessment-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .assessment-group {
+    align-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body-zone {
+    transition: none;
+  }
+}
+
 /* Mes badges (Dashboard, js/rank-badges.js) */
 .badge-cards {
   display: grid;
@@ -11282,7 +11513,7 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 html:not(.is-questionnaire) [data-questionnaire],
 .is-questionnaire main [hidden],
 .is-questionnaire:not([data-account="visitor"]) .dashboard-hero,
-.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note),
+.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment),
 .is-questionnaire .dashboard-section .section-heading,
 .is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
 .is-questionnaire :is([data-profile-status], [data-performance-status], [data-nutrition-status]):not([data-state="error"]) {
