@@ -54,6 +54,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 ### K-5a — Validation serveur, en local
 
+**Fait le 22 décembre 2026 : [fonction, tests et limites](../k5a/README.md).**
+
 - **Contenu :** fonction `ranking-validate`, qui importe le moteur de K-3 sans le réécrire.
 - **À vérifier d'abord :** import depuis `js/`, vérification du jeton, en-têtes acceptés, région d'exécution. Si l'import est impossible, copie produite par un script et contrôlée par un test.
 - **Terminé quand :** cas de [test-strategy.md](test-strategy.md), section 4, réussis et empreinte identique à celle des navigateurs. Les accès simultanés restent à prouver sur un projet de test (K-9).

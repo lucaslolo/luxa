@@ -124,7 +124,7 @@ Serveur injoignable, ou réseau coupé : le dernier résultat officiel reste aff
 - **Navigateur :** `<script src="js/ranking-engine.js">`, comme les autres scripts.
 - **Serveur :** `import "…/js/ranking-engine.js"`, puis lecture de `globalThis.LuxaRankingEngine`.
 
-Essai fait hors du dépôt sur un fichier de même forme : même résultat en script classique, en module Node et après assemblage par esbuild. Essai **non fait** dans l'environnement réel de Supabase (Deno).
+Essai fait hors du dépôt sur un fichier de même forme : même résultat en script classique, en module Node et après assemblage par esbuild. Même résultat dans l'environnement des fonctions Supabase, en local ([K-5a](../k5a/README.md)).
 
 ### 4.2 Où exécuter le serveur
 
@@ -147,7 +147,7 @@ Le dépôt n'a encore aucune fonction : ce lot ajoute un type de déploiement, �
 - Version différente entre navigateur et serveur : le résultat officiel est affiché, l'aperçu est masqué et la page propose d'actualiser.
 - Référentiel inconnu de la fonction : aucun résultat n'est écrit et les faits restent en attente.
 - Un test calcule les mêmes cas dans Node, les trois navigateurs et l'environnement de la fonction.
-- La documentation de Supabase confirme l'import de fichiers partagés par chemin relatif, avec un exemple dans `supabase/functions/`. Pour un fichier de `js/`, **c'est à vérifier en K-5a**. Solution de repli : une copie produite par un script, dont un test vérifie qu'elle est identique octet par octet. Jamais une seconde écriture à la main.
+- La documentation de Supabase confirme l'import de fichiers partagés par chemin relatif, avec un exemple dans `supabase/functions/`. Pour un fichier de `js/`, **c'est vérifié en local** ([K-5a](../k5a/README.md)) : l'outil de déploiement envoie les fichiers du site tels quels. Si un projet hébergé le refusait, solution de repli : une copie produite par un script, dont un test vérifie qu'elle est identique octet par octet. Jamais une seconde écriture à la main.
 
 ### 4.4 Sécurité de la fonction
 
@@ -271,19 +271,19 @@ La structure des sept tables, lue sans SQL lors de l'audit, correspond aux huit 
 
 ## 8. Risques et points non résolus
 
-|  N° | Risque                                                                                                                                      | Réponse prévue                                                             |
-| --: | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-|   1 | Confusion entre trois systèmes aux mêmes rangs                                                                                              | Noms distincts, page séparée ; à vérifier auprès de vrais utilisateurs     |
-|   2 | Au lancement, tous les rangs SBD sont indicatifs                                                                                            | Voulu tant que `strength-1` est candidate ; expliqué sur la page           |
-|   3 | Même officielle, `strength-1` laisse le global SBD indicatif pour beaucoup de membres : les seuils deadlift de Bronze à Or sont à confirmer | Trouver des mesures de débutants (K-1, section 7)                          |
-|   4 | Site et fonction déployés séparément                                                                                                        | Section 4.3                                                                |
-|   5 | Import du moteur depuis `js/` non testé chez Supabase                                                                                       | Vérification en K-5a, solution de repli prévue                             |
-|   6 | Région d'exécution de la fonction, avec des données de santé                                                                                | À vérifier avant K-9                                                       |
-|   7 | Performances déclarées, pas prouvées                                                                                                        | Dit clairement ; bloquant pour un classement public                        |
-|   8 | Ancien onglet ouvert à la déconnexion                                                                                                       | Propriétaire inscrit dans la copie locale, nettoyage au chargement suivant |
-|   9 | HYROX sans référentiel                                                                                                                      | Enregistrement seul ; dépend d'autorisations extérieures                   |
-|  10 | PR #25 et #28 ouvertes, qui modifient aussi `account.js`                                                                                    | Partir du `main` à jour au début de chaque lot                             |
-|  11 | SQL testé en local seulement (K-4) ; fonction serveur pas encore écrite                                                                     | Projet Supabase de test avant la production                                |
+|  N° | Risque                                                                                                                                       | Réponse prévue                                                             |
+| --: | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+|   1 | Confusion entre trois systèmes aux mêmes rangs                                                                                               | Noms distincts, page séparée ; à vérifier auprès de vrais utilisateurs     |
+|   2 | Au lancement, tous les rangs SBD sont indicatifs                                                                                             | Voulu tant que `strength-1` est candidate ; expliqué sur la page           |
+|   3 | Même officielle, `strength-1` laisse le global SBD indicatif pour beaucoup de membres : les seuils deadlift de Bronze à Or sont à confirmer  | Trouver des mesures de débutants (K-1, section 7)                          |
+|   4 | Site et fonction déployés séparément                                                                                                         | Section 4.3                                                                |
+|   5 | Import du moteur depuis `js/` : réussi en local avec les programmes de Supabase ([K-5a](../k5a/README.md)), pas encore sur un projet hébergé | Essai sur un projet de test avant K-9                                      |
+|   6 | Région d'exécution de la fonction, avec des données de santé                                                                                 | À vérifier avant K-9                                                       |
+|   7 | Performances déclarées, pas prouvées                                                                                                         | Dit clairement ; bloquant pour un classement public                        |
+|   8 | Ancien onglet ouvert à la déconnexion                                                                                                        | Propriétaire inscrit dans la copie locale, nettoyage au chargement suivant |
+|   9 | HYROX sans référentiel                                                                                                                       | Enregistrement seul ; dépend d'autorisations extérieures                   |
+|  10 | PR #25 et #28 ouvertes, qui modifient aussi `account.js`                                                                                     | Partir du `main` à jour au début de chaque lot                             |
+|  11 | SQL (K-4) et fonction serveur (K-5a) testés en local seulement                                                                               | Projet Supabase de test avant la production                                |
 
 ## 9. Historique de conception
 

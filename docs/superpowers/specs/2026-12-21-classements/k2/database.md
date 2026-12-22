@@ -182,7 +182,7 @@ Edge Function Supabase, appelée par le site après l'envoi des faits et à l'ou
 | Corps de requête contenant un rang ou un identifiant   | Ignoré                                                              |
 | Erreur du moteur                                       | Rien n'est écrit ; erreur sans donnée personnelle dans les journaux |
 
-À vérifier en K-5a : vérification du jeton avec les clés du projet, liste des en-têtes acceptés (le site envoie `x-luxa-client`), région d'exécution, import du moteur, durée avec 1 000 performances. La documentation de Supabase propose le paquet `@supabase/server` pour l'identité et les en-têtes ; l'utiliser ajoute une dépendance côté serveur, à approuver.
+Écrite et testée en local : [K-5a](../k5a/README.md), avec le détail des réponses, les limites de volume et ce qui reste à vérifier. Le paquet `@supabase/server` n'est pas utilisé.
 
 ## 9. Copie locale et synchronisation
 
