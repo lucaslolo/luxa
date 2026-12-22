@@ -8,11 +8,11 @@ Conception : [K-2, base de données](../k2/database.md). La troisième table, `r
 
 | Fichier                                  | Rôle                                                                                   |
 | ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| [classements.sql](classements.sql)       | Crée les trois tables, leurs règles d'accès et les deux fonctions                      |
-| [verification.sql](verification.sql)     | Lecture seule : 7 lignes « ok » après l'installation                                   |
+| [classements.sql](classements.sql)       | Crée les trois tables, leurs règles d'accès, la limite de lignes et les fonctions      |
+| [verification.sql](verification.sql)     | Lecture seule : 8 lignes « ok » après l'installation                                   |
 | [retour-arriere.sql](retour-arriere.sql) | Retire tout, mais **refuse d'agir si une seule ligne existe**                          |
-| [test-base.mjs](test-base.mjs)           | 26 vérifications sur PostgreSQL 17 en mémoire, jouées avec et sans les protections     |
-| [test-verrous.mjs](test-verrous.mjs)     | 7 vérifications avec plusieurs connexions sur une base PostgreSQL 16 locale et jetable |
+| [test-base.mjs](test-base.mjs)           | 27 vérifications sur PostgreSQL 17 en mémoire, jouées avec et sans les protections     |
+| [test-verrous.mjs](test-verrous.mjs)     | 8 vérifications avec plusieurs connexions sur une base PostgreSQL 16 locale et jetable |
 
 `classements.sql` n'est volontairement pas dans `supabase/migrations/`. Il y entrera, avec une date, au moment de l'installation.
 
@@ -27,6 +27,14 @@ Conception : [K-2, base de données](../k2/database.md). La troisième table, `r
 | Enregistrer un résultat calculé | Non      | Non                   | Oui              |
 
 Un membre ne voit et n'ajoute que ses propres lignes. Il ne peut donc pas s'attribuer un rang en modifiant son navigateur.
+
+## Limite de lignes par membre
+
+Un membre peut avoir au plus **2 000 performances et choix** réunis, soit environ une performance par jour pendant cinq ans. Sans limite, un seul compte pourrait remplir la base. C'est aussi le plus grand historique que la fonction serveur accepte de calculer (K-5a).
+
+- Un envoi qui dépasse la limite est refusé en entier, avec le code `PT413` (réponse 413 de l'API). Renvoyer des lignes déjà reçues reste possible.
+- Retirer une performance est aussi un choix, donc une ligne : à la limite, seul l'effacement de tous ses classements rend de la place.
+- Des envois simultanés peuvent la dépasser un peu, car ils ne se voient pas. Un verrou l'éviterait, mais ferait attendre chaque ajout derrière un calcul en cours. Dès qu'ils sont enregistrés, plus rien ne passe.
 
 ## Corrections apportées à la conception
 
@@ -57,7 +65,12 @@ Aucune table ne contient la liste des rangs : ils n'apparaissent que dans les do
 
 ## Non vérifié et à décider
 
+<<<<<<< HEAD
 - **Vraie instance Supabase.** L'API, les droits à travers elle et la fonction serveur sont essayés sur un Supabase local complet ([K-5a](../k5a/README.md)), pas sur un projet hébergé.
 - **Nombre de lignes par membre.** Il n'est pas limité : un membre malveillant pourrait remplir la base avec ses propres lignes. À décider avant K-9, dans la fonction serveur ou par un déclencheur.
 - **Même identifiant pour une performance et un choix.** La base l'accepte et le moteur ignore alors le choix. Seul un membre qui fabrique ses requêtes peut le faire, et cela ne change que son propre classement. La fonction serveur le refuse ([K-5a](../k5a/README.md)).
+=======
+- **Vraie instance Supabase.** L'API, les droits par colonne à travers elle et la fonction serveur n'ont pas été essayés. À faire sur un projet de test avant la production.
+- **Même identifiant pour une performance et un choix.** La base l'accepte et le moteur ignore alors le choix. Seul un membre qui fabrique ses requêtes peut le faire, et cela ne change que son propre classement. À refuser dans la fonction serveur (K-5a).
+>>>>>>> refonte/k-4-base
 - **Vérification par une personne.** Une performance au-delà d'un record reste « à vérifier ». Ni le moteur ni la base ne prévoient encore où enregistrer cette vérification.

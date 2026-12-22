@@ -57,7 +57,7 @@ Supabase accorde 2 secondes de calcul. Le moteur relit tout l'historique à chaq
 | Limite                                                                          | Au-delà                                                     |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Environ 100 000 / nombre de performances gestes nouveaux par appel              | `more` : 1 200 performances d'un coup demandent 15 appels   |
-| 2 000 performances et choix en tout, ou 2 000 étapes                            | 413                                                         |
+| 2 000 performances et choix en tout, ou 2 000 étapes                            | 413 ; la base refuse déjà les performances et choix au-delà |
 | 600 performances d'une discipline enregistrées avant sa catégorie ou sa version | 413 pour ce membre, tant qu'il n'efface pas ses classements |
 
 Ce lot corrige aussi une lenteur du moteur K-3 : tant qu'une discipline n'était pas prête, il recontrôlait toutes ses performances à chaque geste, soit 3,4 s pour 160. Il les contrôle maintenant une fois et ne lit chaque date qu'une fois. Aucun résultat ne change : même empreinte, donc même numéro `ENGINE`.
@@ -99,5 +99,5 @@ Tous les cas de la [stratégie de tests](../k2/test-strategy.md), section 4, son
 ## Non vérifié
 
 - **Projet Supabase hébergé :** déploiement réel, vitesse de ses machines, région d'exécution et journaux.
-- **Nombre d'appels et de lignes par membre :** non limité. Un membre malveillant peut appeler souvent la fonction ou remplir la base avec ses propres lignes. À décider avant K-9.
+- **Nombre d'appels par membre :** non limité. La base limite les lignes (K-4), donc le travail de chaque appel, mais pas leur nombre.
 - **Performances au-delà d'un record :** la procédure de vérification par une personne reste à concevoir.
