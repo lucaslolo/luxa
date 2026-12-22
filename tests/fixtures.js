@@ -564,10 +564,12 @@ function installFakeSupabase({ member = false } = {}) {
           },
           async signUp({ email, options }) {
             window.__fakeSupabaseCalls.push(["signUp", email, options.data]);
-            // Comme le déclencheur check_invitation_code, vu à travers Supabase.
+            // Comme le déclencheur check_invitation_code : message reçu tel quel.
             const expected = window.__fakeSupabaseInvitation;
             if (expected && options.data.invitation_code !== expected)
-              return error("Database error saving new user");
+              return error(
+                "luxa-invitation-refused : code d'invitation absent ou faux",
+              );
             return {
               data: { session: null, user: { id: "fake" } },
               error: null,
