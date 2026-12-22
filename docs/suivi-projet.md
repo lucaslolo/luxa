@@ -66,6 +66,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | En ligne (PR #31)                                         |
 | D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | Fusionné (PR #32)                                         |
 | S-2  | Comptes : appareil partagé, historique complet, conflit de profil                  | En ligne (PR #33)                                         |
+| S-3  | Comptes : effacement interrompu, ce qui reste est dit et un second essai termine   | PR #41, version 10                                        |
 | K-0  | Classements : règles et seuils                                                     | Branche `docs/k-0-classements`, sans PR                   |
 | K-1  | Classements : calibration SBD reproductible                                        | Branche `refonte/k-1-calibration`, sans PR                |
 | K-2  | Classements : architecture et plan de développement                                | Branche `refonte/k-2-conception`, sans PR                 |
