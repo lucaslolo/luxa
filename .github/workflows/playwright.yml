@@ -17,9 +17,11 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, format, tests unitaires et tests Playwright
+    name: Lint, format et tests unitaires
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 10
+    outputs:
+      projects: ${{ steps.projects.outputs.projects }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -42,16 +44,55 @@ jobs:
       - name: Tests unitaires
         run: npm run test:unit
 
-      - name: Installer les navigateurs Playwright
-        run: npx playwright install --with-deps
+      # Les projets et leur navigateur viennent de la configuration : un projet
+      # ajouté là-bas est testé ici sans modifier ce fichier.
+      - name: Lister les projets Playwright
+        id: projects
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
+          import config from "./playwright.config.js";
+          const projects = config.projects.map(({ name, use }) => ({
+            project: name,
+            browser: use.defaultBrowserType,
+          }));
+          console.log(`projects=${JSON.stringify(projects)}`);
+          JS
+
+  # Un job par projet de playwright.config.js, en parallèle : à la suite dans un
+  # seul job, les cinq projets approchaient de la limite de 90 minutes.
+  playwright:
+    name: Playwright (${{ matrix.project }})
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # Un navigateur en échec n'interrompt pas les autres.
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.quality.outputs.projects) }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Installer le navigateur Playwright
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Tests Playwright
-        run: npm test
+        run: npm test -- --project=${{ matrix.project }}
 
       - name: Rapport Playwright
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: playwright-report/
           retention-days: 30
