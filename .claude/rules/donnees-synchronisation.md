@@ -49,6 +49,7 @@ Règles :
   - `performance_history` n'est remplie que par le trigger `log_performance_history` (SECURITY DEFINER). Le client peut la lire et la supprimer, jamais y insérer ni la modifier.
   - Le trigger `on_auth_user_created` → `handle_new_user()` crée la ligne `profiles` à l'inscription.
   - **Inscriptions sur invitation** : le trigger `check_invitation_code` (avant l'insertion dans `auth.users`, migration `20261222180000_invitation_code.sql`) refuse un compte sans le bon code, envoyé par `signUp` dans `invitation_code` et retiré avant l'enregistrement. Le code et son interrupteur `active` sont dans `invitation_code` (une ligne, aucun droit pour le site) : ils se changent dans le Table Editor de Supabase. **Ne jamais écrire le code dans le dépôt**, qui est public. Supabase ne renvoie que « Database error saving new user ». Un compte ajouté à la main dans Supabase est refusé aussi, sauf avec `active` à false.
+  - **Sauvegardes** : chaque jour à 02 h 17 UTC, `pg_cron` lance `backups.run_daily()` (migrations `20261222181000_member_backups.sql` et `20261222181100_daily_backup_schedule.sql`), qui copie les lignes de toute table de `public` ayant une clé étrangère vers `auth.users`, et garde 14 jours. Une nouvelle table de données de membre doit donc avoir cette clé. Le schéma `backups` n'est ouvert à aucun rôle de l'API : ne jamais l'exposer. `delete_my_account()` efface aussi les copies du membre. Restauration : `docs/superpowers/specs/2026-12-22-sauvegardes/README.md`.
   - `anon` n'a aucun droit sur les tables.
 
 ## Synchronisation (`account.js`)
