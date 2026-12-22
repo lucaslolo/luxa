@@ -47,8 +47,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * effacements restent permis.
  *
  * Classements (tables `ranking_…`) : plusieurs lignes par membre, ajout seul,
- * droits, bornes et heure du serveur du script SQL du lot K-4
- * (docs/superpowers/specs/2026-12-21-classements/k4/classements.sql).
+ * droits, bornes et heure du serveur de la migration
+ * supabase/migrations/20261222150000_rankings.sql.
  * `window.__fakeSupabaseAfterWrite = (table) => "message"` : l'ajout a réussi,
  * mais sa réponse est perdue. `window.__fakeSupabaseBeforeAnswer = (table) =>
  * promesse` retarde une réponse ; `window.__fakeSupabaseMaxRows` change le

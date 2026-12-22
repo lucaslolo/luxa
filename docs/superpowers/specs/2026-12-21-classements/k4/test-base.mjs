@@ -1,4 +1,4 @@
-// Teste classements.sql, verification.sql et retour-arriere.sql sur un PostgreSQL
+// Teste la migration des classements, verification.sql et retour-arriere.sql sur un PostgreSQL
 // 17 en mémoire (PGlite). Jamais de réseau, jamais la base réelle.
 //   npm i --prefix <dossier temporaire> @electric-sql/pglite@0.3
 //   node test-base.mjs <dossier temporaire> [autre dossier de migrations]
@@ -29,7 +29,10 @@ const read = (path) => readFileSync(join(here, path), "utf8");
 const migrations = resolve(
   process.argv[3] ?? join(here, "../../../../../supabase/migrations"),
 );
-const INSTALL = read("classements.sql");
+const RANKINGS = readdirSync(migrations).find((file) =>
+  file.endsWith("_rankings.sql"),
+);
+const INSTALL = readFileSync(join(migrations, RANKINGS), "utf8");
 const VERIFY = read("verification.sql");
 const ROLLBACK = read("retour-arriere.sql");
 const PROTECTIONS = [
@@ -68,8 +71,10 @@ async function database(withProtections) {
       grant all on functions to anon, authenticated, service_role;
     grant usage on schema public to anon, authenticated, service_role;
   `);
+  // Les tests installent eux-mêmes les classements.
   for (const file of readdirSync(migrations).sort())
-    await db.exec(readFileSync(join(migrations, file), "utf8"));
+    if (file !== RANKINGS)
+      await db.exec(readFileSync(join(migrations, file), "utf8"));
   if (withProtections) for (const script of PROTECTIONS) await db.exec(script);
   return db;
 }
