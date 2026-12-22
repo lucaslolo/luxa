@@ -159,12 +159,12 @@ try {
   };
 
   await check(
-    `vérification : 7 contrôles ok sur PostgreSQL ${version}`,
+    `vérification : 8 contrôles ok sur PostgreSQL ${version}`,
     async () => {
       const rows = await admin.ok(read("verification.sql"));
       assert.deepEqual(
         rows.map((row) => row.split("|")[2]),
-        Array(7).fill("ok"),
+        Array(8).fill("ok"),
       );
     },
   );
@@ -241,6 +241,33 @@ try {
       await member.ok(addFact(A, "00000000-0000-4000-9000-000000000002"));
       await server.ok("commit;");
       assert.equal(await total(), "2");
+    },
+  );
+
+  await check(
+    "limite de lignes : dépassée par des envois simultanés, puis fermée",
+    async () => {
+      await reset();
+      const second = open();
+      await second.ok(asMember(A));
+      const addMany = (count) =>
+        `insert into public.ranking_choices (user_id, id, kind, value, noted_at)
+         select '${A}', gen_random_uuid(), 'category', '{"category":"homme"}', now()
+         from generate_series(1, ${count});`;
+      const facts = async () =>
+        (await admin.ok("select count(*) from public.ranking_choices;"))[0];
+      // Chaque requête ne voit pas l'autre : aucune attente ni blocage mutuel.
+      await member.ok("begin;");
+      await member.ok(addMany(1500));
+      await second.ok(addMany(1500));
+      await member.ok("commit;");
+      assert.equal(await facts(), "3000");
+      for (const session of [member, second])
+        assert.equal((await session.run(addMany(1))).code, "PT413");
+      assert.equal(await facts(), "3000");
+      await member.ok(ERASE);
+      await second.ok(addMany(1));
+      assert.equal(await facts(), "1");
     },
   );
 

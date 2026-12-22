@@ -33,5 +33,6 @@ drop function public.save_ranking_results(uuid, jsonb);
 drop table public.ranking_results;
 drop table public.ranking_choices;
 drop table public.ranking_performances;
+drop function public.check_ranking_limit();
 
 commit;
