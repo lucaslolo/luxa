@@ -1,5 +1,5 @@
-// Teste les accès simultanés de classements.sql avec plusieurs connexions, ce que
-// PGlite ne permet pas. Crée une base PostgreSQL jetable dans un dossier
+// Teste les accès simultanés de la migration des classements avec plusieurs
+// connexions, ce que PGlite ne permet pas. Crée une base PostgreSQL jetable dans un dossier
 // temporaire, sans port réseau, puis la supprime. Jamais la base réelle.
 //   node test-verrous.mjs <dossier bin de PostgreSQL, par exemple /usr/lib/postgresql/16/bin>
 // PostgreSQL refuse de démarrer en root : utiliser un compte ordinaire.
@@ -129,7 +129,6 @@ try {
     grant usage on schema public to anon, authenticated, service_role;`);
   for (const file of readdirSync(migrations).sort())
     await admin.ok(readFileSync(join(migrations, file), "utf8"));
-  await admin.ok(read("classements.sql"));
   await admin.ok(`insert into auth.users (id) values ('${A}'), ('${B}');`);
 
   const server = open();

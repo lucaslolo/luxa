@@ -1,6 +1,6 @@
 # K-6 : page « Mes classements », Force et Course
 
-**État au 22 décembre 2026 : écrite et testée en local seulement.** Les tables et la fonction de calcul ne sont pas installées chez Supabase : ne pas mettre cette page en ligne avant les étapes de K-9. Sans elles, les performances resteraient sur l'appareil, « En attente de validation ».
+**État au 22 décembre 2026 : écrite et testée, pas encore en ligne.** Les tables et la fonction de calcul sont installées en production. La mise en ligne demande encore les étapes 2, 3, 6 et 7 de K-9 ([plan](../k2/implementation-plan.md)) et un accord distinct du propriétaire.
 
 Conception : [K-2, interface](../k2/user-interface.md). Maquettes approuvées par le propriétaire le 22 décembre 2026.
 
@@ -56,7 +56,7 @@ Un lien « Classements » est ajouté au menu du membre sur toutes les pages, en
 
 - **K-7 :** saisie des huit stations HYROX.
 - **K-8 :** « Niveaux d'entraînement » à la place de « Mes rangs » sur les autres pages.
-- **K-9 :** numéro de version du site, installation chez Supabase, page de confidentialité.
+- **K-9 :** numéro de version du site, page de confidentialité, mise en ligne.
 
 ## Lancer les tests
 
@@ -67,5 +67,5 @@ npx playwright test tests/ranking-page.spec.js
 ## Non vérifié
 
 - **Firefox et Safari :** les tests existent, mais n'ont tourné que dans Chromium et Chrome mobile.
-- **Projet Supabase hébergé :** la page n'a été essayée qu'avec le faux Supabase des tests.
+- **Projet Supabase hébergé :** essayé dans Chromium seulement, le 22 décembre 2026, avec un compte de test supprimé ensuite : squat validé, même rang sur un ordinateur et un téléphone, effacement depuis la page Compte.
 - **Lecteur d'écran réel :** seuls l'audit axe-core, le clavier et les annonces ont été contrôlés.
