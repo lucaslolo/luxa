@@ -3,8 +3,8 @@ import { test, expect, seedStorage, inDays } from "./fixtures.js";
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
 // Le menu membre (Accueil, Mes programmes, Dashboard, Historique ; le profil est
 // dans le bouton de compte) remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
-// programme en cours au plus par pilier, et les programmes passés restent
-// consultables.
+// programme en cours au plus par pilier, et l'historique montre les programmes
+// en cours et terminés, pas les abandonnés.
 
 const LOG = "luxa-fit-training-log-v1";
 const MEMBER = 'html[data-account="member"]';
@@ -319,24 +319,32 @@ test.describe("Mes programmes", () => {
 test.describe("Historique", () => {
   test.use({ supabaseMode: "member" });
 
-  test("sans programme passé : un message, rien d'inventé", async ({
-    page,
-  }) => {
+  test("sans programme : un message, rien d'inventé", async ({ page }) => {
     await page.goto("/historique.html");
     await expect(page.locator(MEMBER)).toBeAttached();
     await expect(
-      page.getByText("Aucun programme terminé ou abandonné pour l'instant."),
+      page.getByText("Aucun programme en cours ou terminé pour l'instant."),
     ).toBeVisible();
   });
 
-  test("programmes passés : du plus récent au plus ancien, avec leur état", async ({
+  test("programmes en cours puis terminés ; les abandonnés ne sont pas affichés", async ({
     page,
   }) => {
     await seedStorage(
       page,
       journal({
+        programs: { nutrition: { since: "2026-12-05", settings: {} } },
         past: [
-          // Ancienne clôture sans motif : lue « Abandonné », jamais réécrite.
+          {
+            id: "running|2026-12-02|1",
+            program: "running",
+            since: "2026-12-02",
+            until: "2026-12-04",
+            settings: {},
+            reason: "abandoned",
+            closedBy: "member",
+          },
+          // Ancienne clôture sans motif : lue comme un abandon, jamais réécrite.
           {
             id: "physique|2026-09-01|1",
             program: "physique",
@@ -359,19 +367,21 @@ test.describe("Historique", () => {
     await page.goto("/historique.html");
     const items = page.locator(".history-list > li");
     await expect(items).toHaveCount(2);
-    await expect(items.nth(0)).toContainText("HYROX");
-    await expect(items.nth(0)).toContainText("Terminé");
-    await expect(items.nth(0)).toContainText(
+    await expect(items.nth(0)).toContainText("Nutrition");
+    await expect(items.nth(0)).toContainText("En cours");
+    await expect(items.nth(0)).toContainText("Depuis le 5 décembre 2026");
+    await expect(items.nth(1)).toContainText("HYROX");
+    await expect(items.nth(1)).toContainText("Terminé");
+    await expect(items.nth(1)).toContainText(
       "Du 5 octobre 2026 au 1er décembre 2026",
     );
-    await expect(items.nth(0)).toContainText("Clôturé automatiquement");
-    await expect(items.nth(1)).toContainText("Musculation");
-    await expect(items.nth(1)).toContainText("Abandonné");
-    // Le journal n'est pas réécrit : l'ancienne entrée garde son absence de motif.
+    await expect(items.nth(1)).toContainText("Clôturé automatiquement");
+    // Les abandonnés restent dans le journal, sans être réécrits.
     const past = await page.evaluate(
       (key) => JSON.parse(localStorage.getItem(key)).past,
       LOG,
     );
+    expect(past).toHaveLength(3);
     expect(
       past.find((entry) => entry.program === "physique").reason,
     ).toBeUndefined();
@@ -473,7 +483,7 @@ test.describe("Historique : progression, records et séances", () => {
     await expect(items.nth(3)).toContainText("1:25:00");
   });
 
-  test("programme passé : ses séances, dans l'ordre, avec leur verdict", async ({
+  test("programme terminé : ses séances, dans l'ordre, avec leur verdict", async ({
     page,
   }) => {
     await seedStorage(
@@ -492,14 +502,14 @@ test.describe("Historique : progression, records et séances", () => {
             since: "2026-09-01",
             until: "2026-10-01",
             settings: {},
-            reason: "abandoned",
+            reason: "completed",
             closedBy: "member",
           },
         ],
       }),
     );
     await page.goto("/historique.html");
-    const past = page.getByRole("region", { name: "Programmes passés" });
+    const past = page.getByRole("region", { name: "Mes programmes" });
     const summary = past.getByText(
       "Voir les séances (1 faite sur 2 enregistrées)",
     );
@@ -591,13 +601,13 @@ test.describe("Mes programmes : abandonner", () => {
       training.getByRole("navigation", { name: /Choisir un programme/ }),
     ).toBeVisible();
     await expect(page.getByRole("status")).toHaveText(
-      "Programme HYROX abandonné. Il reste dans ton historique.",
+      "Programme HYROX abandonné. Tes séances validées restent enregistrées.",
     );
     const stored = await page.evaluate(() => ({
       log: JSON.parse(localStorage.getItem("luxa-fit-training-log-v1")),
       goals: JSON.parse(localStorage.getItem("luxa-fit-goals-v1")),
     }));
-    // Nutrition continue ; seul l'entraînement est rangé dans l'historique.
+    // Nutrition continue ; seul l'entraînement est clôturé.
     expect(Object.keys(stored.log.programs)).toEqual(["nutrition"]);
     expect(stored.log.past).toHaveLength(1);
     expect(stored.log.past[0]).toMatchObject({
