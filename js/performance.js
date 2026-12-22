@@ -870,9 +870,9 @@
       const known = (list) => list.filter((rank) => PROGRAM_RANKS.includes(rank.key));
       return { ...all, strength: known(all.strength), running: known(all.running), hyrox: known(all.hyrox) };
     },
-    // Rang du membre (clé) par système, celui de « Mes rangs », sauf Ultime, qui
-    // vaut Chad pour les programmes : sous le premier seuil, on part de Bronze. null sans performances enregistrées, en tout
-    // ou pour ce système. Les programmes le figent à la validation pour doser
+    // Rang du membre (clé) par système, celui de « Mes niveaux d'entraînement »,
+    // sauf Ultime, qui vaut Chad pour les programmes : sous le premier seuil, on
+    // part de Bronze. null sans performances enregistrées, en tout ou pour ce système. Les programmes le figent à la validation pour doser
     // leur volume.
     getMemberRanks: () => {
       if (!loadPerformance().saved) return null;

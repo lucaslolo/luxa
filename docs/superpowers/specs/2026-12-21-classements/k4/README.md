@@ -1,6 +1,6 @@
 # Classements LUXA FIT — base de données (lot K-4)
 
-**État : installé en production le 22 décembre 2026**, avec l'accord du propriétaire, sous le nom `rankings` (version `20261222140829` chez Supabase). Le texte exécuté est exactement celui du fichier. Les huit contrôles de `verification.sql` sont « ok » et les sept tables existantes n'ont pas changé : mêmes nombres de lignes, colonnes, contraintes, droits, politiques et déclencheurs. Aucune page en ligne n'utilise encore ces tables.
+**État : installé en production le 22 décembre 2026**, avec l'accord du propriétaire, sous le nom `rankings` (version `20261222140829` chez Supabase). Le texte exécuté est exactement celui du fichier. Les huit contrôles de `verification.sql` sont « ok » et les sept tables existantes n'ont pas changé : mêmes nombres de lignes, colonnes, contraintes, droits, politiques et déclencheurs. Seule la page `classements.html` les utilise.
 
 Conception : [K-2, base de données](../k2/database.md). La troisième table, `ranking_results`, a été acceptée par le propriétaire le 22 décembre 2026.
 

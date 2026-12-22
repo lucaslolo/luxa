@@ -1,6 +1,6 @@
 # K-5a : validation des classements par le serveur
 
-**État au 22 décembre 2026 : fonction installée en production**, avec l'accord du propriétaire. Aucune page en ligne ne l'appelle encore.
+**État au 22 décembre 2026 : fonction installée en production**, avec l'accord du propriétaire. Seule la synchronisation des classements l'appelle ([K-5b](../k5b/README.md)).
 
 Conception : [K-2, architecture](../k2/architecture.md), section 4, et [base de données](../k2/database.md), section 8.
 

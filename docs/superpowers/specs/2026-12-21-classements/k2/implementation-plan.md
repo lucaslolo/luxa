@@ -1,6 +1,6 @@
 # Classements LUXA FIT — plan de développement (lot K-2)
 
-Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-7 sont faits. Les tables et la fonction sont installées en production depuis le 22 décembre 2026 ; la page n'est pas en ligne.** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
+Pour le propriétaire et pour les personnes qui développeront les lots. **K-3 à K-7 sont faits. Les tables, la fonction et la page sont en production depuis le 22 décembre 2026 (PR #54).** Chaque lot demande un accord explicite, une branche créée depuis le `main` à jour et une PR. Commit, fusion, SQL en production, déploiement de la fonction et mise en ligne ont chacun leur propre accord.
 
 Choix techniques et historique des décisions : [architecture.md](architecture.md).
 
@@ -88,6 +88,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 ### K-8 — « Niveaux d'entraînement »
 
+**Fait le 22 décembre 2026 sur l'accueil et le Dashboard**, seul périmètre accepté par le propriétaire : le bloc « Mes rangs » s'appelle « Mes niveaux d'entraînement ». Les programmes, la vitrine et « Mes badges » parlent toujours de rangs.
+
 - **Contenu :** textes de l'accueil, du Dashboard, des programmes et de la vitrine.
 - **Terminé quand :** seuls des textes changent, plans et niveaux identiques, tests de textes mis à jour et signalés.
 - **Accord particulier :** ce lot touche des **textes** dans des fichiers de programmes (`program-rhythm.js`, `program-coach.js`). Sans cet accord, il se limite aux pages HTML et à la vitrine.
@@ -103,11 +105,11 @@ Relever, comparer et versionner `require_current_client` et `training_log_keep_f
 Chaque étape a son propre accord :
 
 1. **fait le 22 décembre 2026**, sur le projet réel avec l'accord du propriétaire, faute de place pour un projet de test : un compte créé pour l'essai puis supprimé, deux appareils, appels simultanés ([K-4](../k4/README.md), [K-5a](../k5a/README.md)) ;
-2. page de confidentialité à jour (âge et poids datés, calcul par le serveur) ;
+2. page de confidentialité à jour (âge et poids datés, calcul par le serveur) : texte prêt sur la branche `essai/classements`, publié avec la page ;
 3. choix de l'état de chaque version : rester `candidate`, avec des rangs indicatifs, ou passer `official` si les dix conditions de [architecture.md](architecture.md), section 5.3, sont remplies ;
 4. **fait le 22 décembre 2026, sans sauvegarde** : le forfait gratuit n'en fait pas, et le propriétaire a donné son accord en le sachant. Le SQL n'ajoute que des objets nouveaux ; lignes comptées avant et après, huit contrôles « ok » ;
 5. **fait le 22 décembre 2026** : fonction installée et contrôlée. À réinstaller si le moteur change ([K-5a](../k5a/README.md)) ;
-6. version du site augmentée, fusion et mise en ligne ;
+6. version du site augmentée, fusion et mise en ligne : acceptées par le propriétaire le 22 décembre 2026, par la PR #54 ;
 7. contrôle en production avec un compte créé pour l'essai, puis suivi des erreurs.
 
 **Retour arrière :** remettre la version précédente du site et désactiver la fonction ; garder les tables, inoffensives, pour ne pas perdre de données.

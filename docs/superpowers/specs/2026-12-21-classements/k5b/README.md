@@ -1,6 +1,6 @@
 # K-5b : enregistrement et synchronisation des classements
 
-**État au 22 décembre 2026 : tables et fonction installées en production ; ce code n'est pas encore en ligne.** Seule la page du [lot K-6](../k6/README.md) charge `ranking-store.js`, et elle n'est pas en ligne : les membres ne voient rien et leurs navigateurs ne lisent pas les trois tables.
+**État au 22 décembre 2026 : en production.** Seule la page du [lot K-6](../k6/README.md) charge `ranking-store.js` : les autres ne lisent pas les trois tables.
 
 Conception : [K-2, base de données](../k2/database.md), sections 9 et 10.
 

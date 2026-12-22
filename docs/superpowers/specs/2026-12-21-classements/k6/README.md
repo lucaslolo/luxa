@@ -1,6 +1,6 @@
 # K-6 : page « Mes classements », Force et Course
 
-**État au 22 décembre 2026 : écrite et testée, pas encore en ligne.** Les tables et la fonction de calcul sont installées en production. La mise en ligne demande encore les étapes 2, 3, 6 et 7 de K-9 ([plan](../k2/implementation-plan.md)) et un accord distinct du propriétaire.
+**État au 22 décembre 2026 : en ligne, par la PR #54.** Les tables et la fonction de calcul sont installées en production. Les seuils restent « à confirmer » (`candidate`) : tous les rangs affichés sont indicatifs.
 
 Conception : [K-2, interface](../k2/user-interface.md). Maquettes approuvées par le propriétaire le 22 décembre 2026.
 

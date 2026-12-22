@@ -1,6 +1,6 @@
 # K-7 : temps des stations HYROX
 
-**État au 22 décembre 2026 : écrit et testé, pas encore en ligne.** Les tables et la fonction sont installées en production. Mêmes étapes restantes que [K-6](../k6/README.md).
+**État au 22 décembre 2026 : en ligne, par la PR #54.** Les tables et la fonction sont installées en production.
 
 Le membre garde ses temps des huit stations et suit leur évolution. **Aucun rang :** il n'existe pas encore de données assez fiables et autorisées ([conception](../conception.md), section 5).
 
