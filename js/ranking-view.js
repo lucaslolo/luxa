@@ -98,7 +98,7 @@
     "weight-out-of-range": "Pas encore de référentiel fiable pour ce poids de corps.",
     "age-out-of-range": "Pas encore de référentiel fiable pour cet âge.",
     "needs-confirmation": "À confirmer : relis cette performance pour qu'elle compte.",
-    "needs-verification": "Au-delà du record du monde : enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
+    "needs-verification": "Performance exceptionnelle : enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
     "other-category": "Ne compte pas : enregistrée dans l'autre catégorie de référence.",
     duplicate: "Ne compte pas : la même performance est déjà enregistrée.",
     withdrawn: "Retirée : elle ne compte plus.",

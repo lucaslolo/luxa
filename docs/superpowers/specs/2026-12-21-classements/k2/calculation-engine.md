@@ -45,14 +45,14 @@ Le résultat contient des clés (`too-young`, `straps`…), jamais de texte affi
 
 ### 3.1 Quatre niveaux
 
-| Niveau            | Quand                                                                   | Effet                                                                                                  |
-| ----------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| **1. Normal**     | Règles respectées, aucune alerte                                        | Compte                                                                                                 |
-| **2. Inhabituel** | Règles respectées, au moins une alerte                                  | Enregistré. Compte **après confirmation** du membre ; en attendant, aperçu seulement                   |
-| **3. À vérifier** | Meilleure que le record du monde, sans dépasser la limite (section 3.5) | Enregistré. Ne compte pas sans vérification par une personne ; la confirmation du membre ne suffit pas |
-| **4. Rejeté**     | Une règle objective est violée, dont la limite de la section 3.5        | Ne compte pas, avec la règle en cause                                                                  |
+| Niveau            | Quand                                                                       | Effet                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **1. Normal**     | Règles respectées, aucune alerte                                            | Compte                                                                                                 |
+| **2. Inhabituel** | Règles respectées, au moins une alerte                                      | Enregistré. Compte **après confirmation** du membre ; en attendant, aperçu seulement                   |
+| **3. À vérifier** | Meilleure que le repère ou le record, sans dépasser la limite (section 3.5) | Enregistré. Ne compte pas sans vérification par une personne ; la confirmation du membre ne suffit pas |
+| **4. Rejeté**     | Une règle objective est violée, dont la limite de la section 3.5            | Ne compte pas, avec la règle en cause                                                                  |
 
-**Une statistique ne rejette jamais une performance.** Dans les données de K-1, 100 résultats réels de compétition dépassent 220 % de la référence, presque tous au bench féminin : l'ancienne limite les aurait refusés. La limite de la section 3.5 n'est pas une statistique : elle vient de records réels, jamais d'un pourcentage.
+**Une statistique ne rejette jamais une performance.** Dans les données de K-1, 100 résultats réels de compétition dépassent 220 % de la référence, presque tous au bench féminin : l'ancienne limite les aurait refusés. La limite de la section 3.5 n'est pas une statistique : elle vient de temps de référence et de charges réelles, jamais d'un pourcentage.
 
 ### 3.2 Règles objectives
 
@@ -100,7 +100,7 @@ Jeu versionné `limits-1`, séparé des seuils et des alertes. Valeurs, sources 
 
 | Discipline | Record                                                                                  | Limite                                                                  |
 | ---------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Course     | Record du monde de la distance, sur la surface déclarée                                 | Allure du record du monde de la distance de référence plus courte       |
+| Course     | Temps de référence le plus rapide de `running-1`, tous âges, route ou piste             | Allure de référence de la distance plus courte                          |
 | SBD        | Charge raw la plus lourde enregistrée, même sexe, jusqu'à la tranche de poids du membre | Même recherche, jusqu'à la tranche de 10 kg de poids de corps au-dessus |
 
 - Le record et la limite eux-mêmes sont acceptés : seul un résultat strictement meilleur passe au niveau suivant.

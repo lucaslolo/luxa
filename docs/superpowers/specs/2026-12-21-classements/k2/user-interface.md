@@ -160,7 +160,7 @@ Pourquoi ce changement ?
 | Serveur injoignable       | Validation impossible pour l'instant. Ta performance est gardée.                     |
 | Aperçu différent          | Résultat recalculé : ton rang validé est Or.                                         |
 | À confirmer par le membre | À confirmer : relis cette performance pour qu'elle compte.                           |
-| À vérifier                | Au-delà du record du monde : enregistrée, sans rang tant qu'elle n'est pas vérifiée. |
+| À vérifier                | Performance exceptionnelle : enregistrée, sans rang tant qu'elle n'est pas vérifiée. |
 | Résultat impossible       | Enregistré sans rang : ce résultat dépasse la limite possible. Vérifie ta saisie.    |
 | Version candidate         | Rang indicatif : ces seuils sont encore en cours de vérification.                    |
 | Seuil provisoire          | Rang indicatif : ce seuil est provisoire.                                            |

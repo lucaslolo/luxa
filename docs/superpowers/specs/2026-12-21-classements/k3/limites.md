@@ -2,15 +2,15 @@
 
 Valeurs du jeu `limits-1` de `js/ranking-reference.js`. Un test compare ce document au fichier.
 
-**Décision du propriétaire, 22 décembre 2026 :** une performance physiquement impossible ne donne jamais de rang, même confirmée. Entre le record du monde et la limite, une vérification par une personne est exigée.
+**Décision du propriétaire, 22 décembre 2026 :** une performance physiquement impossible ne donne jamais de rang, même confirmée. Entre le repère (course) ou le record enregistré (SBD) et la limite, une vérification par une personne est exigée.
 
 ## 1. Les quatre niveaux
 
 | Niveau           | Quand                                                     | Compte ?                                      |
 | ---------------- | --------------------------------------------------------- | --------------------------------------------- |
 | **Normale**      | Aucune alerte                                             | Oui                                           |
-| **Inhabituelle** | Au moins une alerte (`alerts-1`), sans dépasser le record | Après confirmation du membre                  |
-| **À vérifier**   | Meilleure que le record, jusqu'à la limite comprise       | Non, tant qu'une personne ne l'a pas vérifiée |
+| **Inhabituelle** | Au moins une alerte (`alerts-1`), sans dépasser le repère | Après confirmation du membre                  |
+| **À vérifier**   | Meilleure que le repère, jusqu'à la limite comprise       | Non, tant qu'une personne ne l'a pas vérifiée |
 | **Impossible**   | Au-delà de la limite                                      | Jamais                                        |
 
 Dans tous les cas, la performance peut être enregistrée. **La procédure de vérification par une personne n'existe pas encore :** jusqu'à sa création, une performance « à vérifier » reste sans rang.
@@ -19,36 +19,38 @@ Aucun pourcentage ni percentile ne sert à refuser. Une performance réelle peut
 
 ## 2. Course
 
-**Règle :** l'allure moyenne ne peut pas dépasser celle du record du monde de la distance de référence plus courte. Il faudrait sinon battre ce record tout en courant plus longtemps. Le temps limite est arrondi à la seconde inférieure, au bénéfice du membre.
+**Source unique :** les temps de référence de `running-1`, donc les tables « Age Grade Road 2025 » d'Alan Jones (CC0 1.0), déjà utilisées pour les seuils. Aucune statistique de World Athletics.
 
-| Distance      | Record utilisé pour l'allure | Hommes   | Femmes                 |
-| ------------- | ---------------------------- | -------- | ---------------------- |
-| 5 km          | 3 000 m                      | 7:17.55  | 8:06.11                |
-| 10 km         | 5 000 m                      | 12:35.36 | 13:58.06               |
-| Semi-marathon | 10 000 m                     | 26:11.00 | 28:54.14               |
-| Marathon      | Semi-marathon                | 56:51    | 1:02:52 (course mixte) |
+**Repère :** temps de référence le plus rapide de la distance, tous âges confondus. Il vaut pour la route et pour la piste, car ces tables n'ont pas de temps sur piste.
 
-Source : [World Athletics, records du monde](https://www.worldathletics.org/en/stats/records), page consultée le 22 décembre 2026. Aucun de ces records n'y est marqué « en attente de ratification ».
+**Limite :** l'allure moyenne ne peut pas dépasser l'allure de référence de la distance plus courte. Il faudrait sinon courir plus longtemps à cette allure. Aucune distance de `running-1` n'est plus courte que 5 km : on prend l'allure de référence du 5 km, accélérée dans le même rapport qu'entre 10 km et 5 km. Le temps limite est arrondi à la seconde inférieure, au bénéfice du membre.
 
-Pour chaque distance, « Route » et « Piste » sont les records du monde, arrondis à la seconde supérieure. Le record de la surface déclarée s'applique. Sans record sur piste, celui de la route s'applique. Pour les femmes, le meilleur record est retenu, course mixte ou non.
+| Distance      | Calcul de la limite (`R` : repère en secondes) |
+| ------------- | ---------------------------------------------- |
+| 5 km          | `R(5 km) × [R(5 km) ÷ 5] ÷ [R(10 km) ÷ 10]`    |
+| 10 km         | `R(5 km) × 10 ÷ 5`                             |
+| Semi-marathon | `R(10 km) × 21,0975 ÷ 10`                      |
+| Marathon      | `R(semi-marathon) × 42,195 ÷ 21,0975`          |
 
 ### Course, hommes
 
-| Distance   | Limite  | Route   | Piste |
-| ---------- | ------- | ------- | ----- |
-| 5 km       | 12:09   | 12:49   | 12:36 |
-| 10 km      | 25:10   | 26:31   | 26:11 |
-| 21,0975 km | 55:14   | 56:51   | —     |
-| 42,195 km  | 1:53:42 | 1:59:30 | —     |
+| Distance   | Limite  | Repère  |
+| ---------- | ------- | ------- |
+| 5 km       | 12:26   | 12:49   |
+| 10 km      | 25:38   | 26:24   |
+| 21,0975 km | 55:41   | 57:31   |
+| 42,195 km  | 1:55:02 | 2:00:35 |
 
 ### Course, femmes
 
-| Distance   | Limite  | Route   | Piste |
-| ---------- | ------- | ------- | ----- |
-| 5 km       | 13:30   | 13:54   | 13:59 |
-| 10 km      | 27:56   | 28:46   | 28:55 |
-| 21,0975 km | 1:00:58 | 1:02:52 | —     |
-| 42,195 km  | 2:05:44 | 2:09:56 | —     |
+| Distance   | Limite  | Repère  |
+| ---------- | ------- | ------- |
+| 5 km       | 13:25   | 13:54   |
+| 10 km      | 27:48   | 28:46   |
+| 21,0975 km | 1:00:41 | 1:02:52 |
+| 42,195 km  | 2:05:44 | 2:09:56 |
+
+**Conséquence :** un temps de niveau record du monde peut être plus rapide que le repère. Il est alors « à vérifier », jamais refusé d'office.
 
 ## 3. SBD
 
@@ -155,12 +157,12 @@ Pour chaque distance, « Route » et « Piste » sont les records du monde, arro
 
 ## 4. Conséquences et limites connues
 
-1. **Un vrai record au-delà de la limite** reste sans rang jusqu'à un nouveau jeu (`limits-2`). Revoir les records une fois par an et après chaque nouveau record ratifié.
-2. **Une fausse performance sous le record** reste possible : le membre la confirme. Aucune limite ne remplace une preuve.
+1. **Une vraie performance au-delà de la limite** reste sans rang jusqu'à un nouveau jeu (`limits-2`). Revoir les limites à chaque nouvelle édition des tables ou de l'archive.
+2. **Une fausse performance sous le repère** reste possible : le membre la confirme. Aucune limite ne remplace une preuve.
 3. **L'âge et le poids de corps sont déclarés.** Le moteur ne peut pas détecter une fausse déclaration.
 4. **La limite ne dépend pas de l'âge.** Un temps de champion du monde déclaré à 70 ans est une alerte, pas un refus.
 5. **HYROX n'a aucune limite**, car il n'a aucun rang.
-6. **Droits :** World Athletics réserve l'usage de ses statistiques. Le fichier contient 20 valeurs de temps issues de ces records. À faire confirmer avant la mise en ligne.
+6. **Droits :** les deux sources sont libres (CC0 1.0 et domaine public). Une première rédaction de `limits-1`, jamais mise en ligne, utilisait 20 temps de World Athletics : elle a été remplacée avant tout usage, donc sans changer `ENGINE`.
 
 ## 5. Changer une limite
 

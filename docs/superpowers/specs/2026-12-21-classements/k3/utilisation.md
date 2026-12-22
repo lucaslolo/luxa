@@ -136,7 +136,7 @@ Une faute du code appelant lève une `TypeError` qui commence par « LuxaRanking
 | `normal`    | Aucune alerte                                                       | Oui                                           |
 | `unusual`   | Au moins une alerte                                                 | Après confirmation                            |
 | `confirmed` | Inhabituelle, confirmée par le membre                               | Oui                                           |
-| `to-verify` | Au-delà du record du monde (`above-record`)                         | Non, tant qu'une personne ne l'a pas vérifiée |
+| `to-verify` | Au-delà du repère ou du record (`above-record`)                     | Non, tant qu'une personne ne l'a pas vérifiée |
 | `rejected`  | Règle objective non respectée (`reasons`), dont `impossible-result` | Non                                           |
 
 `recordable: false` : donnée impossible ou illisible, la saisie elle-même est refusée. Dans les autres cas, la performance peut être enregistrée. `check` ne renvoie jamais `confirmed` : cet état vient d'un choix `confirmation`, sans effet sur `to-verify` et `rejected`. **La procédure de vérification par une personne n'existe pas encore :** le moteur n'a aucune entrée pour l'enregistrer.

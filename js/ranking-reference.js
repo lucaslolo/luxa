@@ -428,30 +428,31 @@
 
   // Limites des performances impossibles : règle objective, séparée des seuils
   // et des alertes. Sources, dates et calcul : k3/limites.md.
-  // Au-delà du record : pas de rang sans vérification par une personne.
+  // Au-delà du repère (road) ou du record enregistré : pas de rang sans
+  // vérification par une personne.
   // Au-delà de la limite : jamais de rang, même confirmée.
-  // Pour les changer (nouveau record) : ajouter un jeu, le désigner dans
+  // Pour les changer une fois utilisées : ajouter un jeu, le désigner dans
   // CURRENT_LIMITS et augmenter ENGINE, pour que l'historique soit recalculé.
   const LIMITS = {
     "limits-1": {
       id: "limits-1",
-      // Secondes. limit : allure du record du monde de la distance de référence
-      // plus courte. road, track : record du monde de la distance.
+      // Secondes. road : temps de référence le plus rapide de running-1, tous
+      // âges confondus. limit : calculée à partir de ces mêmes temps.
       running: {
         fiveKm: {
-          homme: { limit: 729, road: 769, track: 756 },
-          femme: { limit: 810, road: 834, track: 839 },
+          homme: { limit: 746, road: 769 },
+          femme: { limit: 805, road: 834 },
         },
         tenKm: {
-          homme: { limit: 1510, road: 1591, track: 1571 },
-          femme: { limit: 1676, road: 1726, track: 1735 },
+          homme: { limit: 1538, road: 1584 },
+          femme: { limit: 1668, road: 1726 },
         },
         halfMarathon: {
-          homme: { limit: 3314, road: 3411 },
-          femme: { limit: 3658, road: 3772 },
+          homme: { limit: 3341, road: 3451 },
+          femme: { limit: 3641, road: 3772 },
         },
         marathon: {
-          homme: { limit: 6822, road: 7170 },
+          homme: { limit: 6902, road: 7235 },
           femme: { limit: 7544, road: 7796 },
         },
       },
@@ -542,7 +543,7 @@
         },
       },
       source:
-        "World Athletics, 2026-12-22 ; openpowerlifting-2026-12-19-ff7206c5",
+        "Age Grade Road 2025 (running-1) ; openpowerlifting-2026-12-19-ff7206c5",
     },
   };
   const CURRENT_LIMITS = "limits-1";

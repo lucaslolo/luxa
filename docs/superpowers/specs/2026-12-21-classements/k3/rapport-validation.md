@@ -147,3 +147,9 @@ Les tests ignorés le sont par le dépôt lui-même (tests propres à un type d�
 **Calcul indépendant refait** (60 chiffres, paramètres lus dans K-0 et K-1) : 15 744 contrôles en course et 2 234 802 en SBD, sur les seuils, statuts, rangs et niveaux affichés. Aucun écart.
 
 **Empreintes.** `CASES_SHA` a été relevée de nouveau : les limites, la moyenne exacte, l'arrondi affiché et le champ `limitSettings` changent les résultats. `ENGINE` reste à 1, car aucun résultat n'a jamais été enregistré avec ce moteur. Les empreintes de `running-1` et `strength-1` n'ont pas changé.
+
+## 9. Limites de course sans statistiques de World Athletics
+
+Les 20 temps repris de World Athletics sont remplacés par des repères et des limites calculés depuis `running-1` ([limites](limites.md), section 2). Les seuils, les rangs et les niveaux ne changent pas : seul le contrôle des temps de niveau mondial change.
+
+`CASES_SHA` et l'empreinte de `limits-1` ont été relevées de nouveau. Sur les 5 060 cas communs, 2 changent, deux temps plus rapides que le nouveau repère ou la nouvelle limite. `ENGINE` reste à 1 et le jeu garde son nom, car aucun résultat n'a jamais été enregistré.

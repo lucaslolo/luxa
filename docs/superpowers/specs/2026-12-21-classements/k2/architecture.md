@@ -103,7 +103,7 @@ Deux pièges relevés dans le code :
 | Écrire un résultat officiel            | **Impossible**                 | **Seule autorisée**                    | Conserve, sans modification  |
 | Version des seuils                     | Fichier publié avec le site    | Même fichier, déployé avec la fonction | Garde l'identifiant utilisé  |
 
-**« Officiel » veut dire : recalculé par le serveur avec une version publiée.** Cela ne prouve pas que la performance a eu lieu : elle reste déclarée. Seule exception : au-delà d'un record du monde, une vérification par une personne est exigée avant tout rang ([calculation-engine.md](calculation-engine.md), section 3.5). Sa procédure reste à concevoir.
+**« Officiel » veut dire : recalculé par le serveur avec une version publiée.** Cela ne prouve pas que la performance a eu lieu : elle reste déclarée. Seule exception : au-delà du temps repère en course ou du record enregistré en SBD, une vérification par une personne est exigée avant tout rang ([calculation-engine.md](calculation-engine.md), section 3.5). Sa procédure reste à concevoir.
 
 ### Déroulement
 

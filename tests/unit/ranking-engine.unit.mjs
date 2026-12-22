@@ -637,7 +637,7 @@ test("un pourcentage élevé est une alerte, jamais un rejet", () => {
   for (const performance of [
     lift("squat", 355), // 186 %, record à ce poids
     lift("bench", 145, { category: "femme", body_weight_kg: 60 }), // 239 %
-    run("marathon", 7200, { age: 60 }), // 123 % à cet âge
+    run("marathon", 7240, { age: 60 }), // 123 % à cet âge
   ]) {
     const result = control(performance);
     assert.deepEqual(result, {
@@ -662,10 +662,10 @@ test("au-delà de la limite : enregistrée, jamais classée", () => {
   for (const [impossible, possible] of [
     [run("marathon", 1), null],
     [lift("deadlift", 1000, { body_weight_kg: 55 }), null],
-    [run("fiveKm", 728), run("fiveKm", 729)],
-    [run("tenKm", 1509), run("tenKm", 1510)],
-    [run("halfMarathon", 3313), run("halfMarathon", 3314)],
-    [run("marathon", 6821), run("marathon", 6822)],
+    [run("fiveKm", 745), run("fiveKm", 746)],
+    [run("tenKm", 1537), run("tenKm", 1538)],
+    [run("halfMarathon", 3340), run("halfMarathon", 3341)],
+    [run("marathon", 6901), run("marathon", 6902)],
     [
       run("marathon", 7543, { category: "femme" }),
       run("marathon", 7544, { category: "femme" }),
@@ -694,15 +694,15 @@ test("au-delà de la limite : enregistrée, jamais classée", () => {
   }
 });
 
-test("entre le record et la limite : à vérifier par une personne", () => {
+test("entre le repère ou le record et la limite : à vérifier par une personne", () => {
   const track = { conditions: { surface: "track" } };
   for (const [above, record] of [
     [run("fiveKm", 768), run("fiveKm", 769)],
-    [run("fiveKm", 755, track), run("fiveKm", 756, track)],
-    [run("tenKm", 1590), run("tenKm", 1591)],
-    [run("halfMarathon", 3410), run("halfMarathon", 3411)],
-    // Aucun record sur piste pour le marathon : celui de la route s'applique.
-    [run("marathon", 7169, track), run("marathon", 7170, track)],
+    // Le repère de la route vaut aussi pour la piste.
+    [run("fiveKm", 768, track), run("fiveKm", 769, track)],
+    [run("tenKm", 1583), run("tenKm", 1584)],
+    [run("halfMarathon", 3450), run("halfMarathon", 3451)],
+    [run("marathon", 7234, track), run("marathon", 7235, track)],
     [
       run("tenKm", 1725, { category: "femme" }),
       run("tenKm", 1726, { category: "femme" }),
@@ -713,7 +713,7 @@ test("entre le record et la limite : à vérifier par une personne", () => {
     assert.equal(result.control, "to-verify");
     assert.equal(result.recordable, true);
     assert.deepEqual(result.reasons, ["above-record"]);
-    // Le record lui-même est admis, avec ou sans confirmation du membre.
+    // Le repère ou le record lui-même est admis, avec ou sans confirmation du membre.
     assert.ok(["normal", "unusual"].includes(control(record).control));
   }
 });
