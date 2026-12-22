@@ -9062,6 +9062,33 @@ body[class] .text-panel h2 em {
   text-align: center;
 }
 
+.assessment-legend {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+  margin: 14px auto 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.assessment-legend li {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.assessment-legend span {
+  padding: 4px 0;
+  border-radius: 4px;
+  background: var(--note);
+  color: #0d0e0f;
+  font: 700 14px/1 var(--display);
+  text-align: center;
+}
+
 .assessment-groups {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
