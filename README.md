@@ -67,7 +67,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 
 - `css/style.css` : la seule feuille de style (sombre et lime ; course en bleu, salle en lime).
 - `assets/luxa-logo.png` : seule source du logo ; `luxa-logo-chrome.webp`, `luxa-logo-chrome-sm.webp`, `og-image.jpg` et les icônes en sont tirés.
-- `assets/rangs-force.webp`, `rangs-course.webp`, `rangs-hyrox.webp` : badges de rang (les badges SBD servent à Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
+- `assets/rangs-force.webp`, `rangs-course.webp`, `rangs-hyrox.webp` : badges de rang (les badges SBD servent à Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-force.webp`, `-course`, `-hyrox` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
 - `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
 - `supabase/migrations/` : schéma de la base.
 - `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
@@ -378,11 +378,11 @@ Réservé aux membres. **Depuis la refonte (R-B), Mentalité est « Bientôt dis
 
 ### Rangs (js/performance.js)
 
-Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
+Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. **Ultime**, au-dessus de Chad, se situe au-delà du top 1 % : c'est un rang d'affichage, sans effet sur les programmes, qui voient un Ultime comme un Chad (`getMemberRanks`, `getRankTables`). Ses seuils prolongent l'écart Champion → Chad en Force et en Course (VDOT 69 homme, 59 femme) ; en HYROX, ils retirent environ 8 % au chrono de Chad. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
 
-- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3). Sans profil enregistré, le calcul utilise 70 kg.
-- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
-- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10).
+- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 · Ultime 2 / 2,8 / 3,4 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3 · Ultime 1,35 / 2,25 / 2,7). Sans profil enregistré, le calcul utilise 70 kg.
+- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 · Ultime 15:05 / 31:20 / 1:09:15 / 2:25:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00 · Ultime 17:15 / 35:50 / 1:19:15 / 2:45:45). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
+- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 · Ultime 0:57 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10 · 1:04).
 - **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
 ## Base de données et comptes (Supabase)

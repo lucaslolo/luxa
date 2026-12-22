@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (version 7 du site).
+Dernière mise à jour : 22 décembre 2026, après la fusion des PR #33 à #39 (version 9 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 7** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 9** sur `main`, journal au format 3 (R-A). Les migrations de `supabase/migrations/` sont appliquées, sauf `20261222110000_data_size_limits.sql` et `20261222120000_least_privileges.sql`, que le propriétaire doit exécuter (`docs/superpowers/specs/2026-12-22-protections-base/README.md`) ; RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -20,19 +20,22 @@ Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (versi
 | 5       | Accueil : semaines types des quatre programmes, qui défilent                | #27 | 21/12/2026 |
 | 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX | #31 | 21/12/2026 |
 | 7       | « Se déconnecter » dans l'en-tête                                           | #32 | 21/12/2026 |
-| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | à venir    |
-| 9       | Date de naissance, questionnaire d'inscription                              | #35 | à venir    |
+| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | 22/12/2026 |
+| 9       | Date de naissance, questionnaire d'inscription                              | #35 | 22/12/2026 |
+
+Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38).
 
 ### PR ouvertes
 
-| PR  | Contenu                                                                 | Ce qui manque                                                                                   |
-| --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| #33 | Version 8 : comptes sur un appareil partagé, historique, profil         | vérification GitHub (Firefox et Safari compris), accord de fusion                               |
-| #35 | Version 9 : date de naissance, questionnaire d'inscription              | fusion de la PR #33 (migration `birth_date` exécutée le 22/12/2026)                             |
-| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon) | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
-| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
-| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                               |
-| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29) | #29 d'abord                                                                                     |
+| PR  | Contenu                                                                       | Ce qui manque                                                                                   |
+| --- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| #40 | Scripts étrangers bloqués par le navigateur (CSP)                             | vérification GitHub, accord de fusion                                                           |
+| #41 | Version 10 : effacement des données interrompu                                | vérification GitHub, accord de fusion                                                           |
+| #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3) | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
+| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)       | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)             | #25 d'abord, décisions ci-dessous                                                               |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)       | #29 d'abord                                                                                     |
 
 Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
@@ -61,11 +64,12 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | D-5  | Accueil : semaines types des quatre programmes, flèches des réseaux retirées       | En ligne (PR #26 et #27)                                  |
 | T-1  | Résultat du dernier jour, bilan du programme, progression par station HYROX        | En ligne (PR #31)                                         |
 | D-4  | « Se déconnecter » dans l'en-tête, retiré de la page Compte                        | Fusionné (PR #32)                                         |
-| S-2  | Comptes : appareil partagé, historique complet, conflit de profil                  | PR #33, version 8                                         |
+| S-2  | Comptes : appareil partagé, historique complet, conflit de profil                  | En ligne (PR #33)                                         |
 | K-0  | Classements : règles et seuils                                                     | Branche `docs/k-0-classements`, sans PR                   |
 | K-1  | Classements : calibration SBD reproductible                                        | Branche `refonte/k-1-calibration`, sans PR                |
 | K-2  | Classements : architecture et plan de développement                                | Branche `refonte/k-2-conception`, sans PR                 |
-| K-3  | Classements : moteur et seuils                                                     | Branche locale `refonte/k-3-moteur`, pas encore commitée  |
+| K-3  | Classements : moteur et seuils                                                     | Branche `refonte/k-3-moteur`, sans PR                     |
+| K-4  | Classements : base de données (trois tables), en local seulement                   | PR #42, posée sur K-3                                     |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
