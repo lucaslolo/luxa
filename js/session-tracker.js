@@ -399,11 +399,14 @@
     if (saved && Log.isPerformed(saved) && localISO(new Date(saved.date)) !== localISO(run.date))
       nodes.push(el("p", "", `Attention : cette séance est enregistrée au ${day(new Date(saved.date))}. Vérifie que c'est la bonne course.`));
     if (result) nodes.push(el("p", "", comparisonText(run, result)));
+    const pulseReview = window.LuxaHeartRate?.review(run, result?.kind === "steady");
+    if (pulseReview?.text) nodes.push(el("p", "", pulseReview.text));
     if (run.zones) {
       const total = run.zones.reduce((sum, seconds) => sum + seconds, 0);
       const share = run.zones.map((seconds) => Math.round((seconds / total) * 100));
       const hard = (run.zones[3] + run.zones[4]) / total;
-      const advice = result?.kind === "steady" && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
+      // La plage du membre passe avant les zones de la montre.
+      const advice = result?.kind === "steady" && !pulseReview?.range && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
       nodes.push(el("p", "", `Zones cardiaques de ta montre : ${share.map((value, index) => `Z${index + 1} ${value} %`).join(", ")}.${advice}`));
     }
     if (run.paused >= 10) nodes.push(el("p", "", `Pauses non comptées dans la durée : ${clock(run.paused)}.`));
@@ -950,9 +953,12 @@
       window.requestAnimationFrame(() => summary.focus());
     }
     const records = saved ? buildRecords(saved) : null;
-    if (launch || records) {
+    // Plage cardio : seulement si le membre a choisi de la suivre.
+    const pulse = saved ? null : window.LuxaHeartRate?.advice(planned);
+    const cardio = pulse ? el("p", "session-tracker-cardio", pulse) : null;
+    if (launch || records || cardio) {
       const block = document.createDocumentFragment();
-      block.append(...[launch, details, records].filter(Boolean));
+      block.append(...[cardio, launch, details, records].filter(Boolean));
       return block;
     }
     return details;

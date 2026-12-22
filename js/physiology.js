@@ -1,7 +1,9 @@
 // Dashboard · « Mes indicateurs physiologiques » : seuils, VMA et fréquences
 // cardiaques. Chaque mesure garde son unité, sa date et sa provenance, et
 // s'ajoute aux précédentes (journal, LuxaTrainingLog.addVital). Une estimation
-// est toujours signalée. Aucun programme ne les utilise pour l'instant.
+// est toujours signalée. Les fréquences
+// cardiaques et les seuils en bpm donnent la plage des séances de course
+// (js/heart-rate.js), si le membre l'a choisi.
 (() => {
   const Log = window.LuxaTrainingLog;
   const section = document.querySelector("[data-vitals]");
