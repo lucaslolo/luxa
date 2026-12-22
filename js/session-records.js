@@ -43,7 +43,7 @@
       const speed = item.actual.speed ?? (item.done ? item.target.speed : 0);
       const race = item.target.race && RUNS.find(({ km }) => Math.abs(km - item.target.race) < 0.5);
       if (item.kind === "run" && race && speed) keep(race.key, Math.round((race.km / speed) * 3600), faster);
-      if (item.key === "hybrid-race" && item.done && measures.seconds) keep("hyrox", measures.seconds, faster);
+      if ((item.key === "hybrid-race" || item.key === "hyrox-race") && item.done && measures.seconds) keep("hyrox", measures.seconds, faster);
     });
     // Toute la sortie, mesurée, au moins aussi longue que la distance officielle
     // et plus rapide que le record.

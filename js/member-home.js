@@ -218,16 +218,10 @@
   const isoDay = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
-  // Profil réellement enregistré, tel que stocké : jamais les valeurs par défaut.
+  // Profil réellement enregistré (âge du jour) : jamais les valeurs par défaut.
   function savedProfile() {
-    const Profile = window.LuxaAthleteProfile;
-    try {
-      if (!Profile || !Profile.load().saved) return null;
-      const raw = JSON.parse(localStorage.getItem(Profile.STORAGE_KEY));
-      return raw && typeof raw === "object" ? raw : null;
-    } catch {
-      return null;
-    }
+    const { profile, saved } = window.LuxaAthleteProfile?.load() ?? {};
+    return saved ? profile : null;
   }
 
   // Raison de n'afficher aucun chiffre de nutrition (LuxaNutritionScience.blocked).
@@ -287,7 +281,7 @@
   // Chiffres du plan en cours. Régularité : séances effectuées sur séances
   // prévues, semaines terminées seulement (null pendant la première).
   function planFigures(program, place) {
-    const all = Log.list(program, place.plan);
+    const all = Log.list(program, place.plan).filter((session) => !Log.isRaceDay(session));
     const sessions = all.filter(Log.isPerformed);
     const past = sessions.filter((session) => session.week < place.current);
     const plannedPast = place.counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);

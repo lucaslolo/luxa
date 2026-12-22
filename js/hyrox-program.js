@@ -1064,6 +1064,27 @@
       },
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
+    // Dernière semaine : résultat de la course, puis bilan du programme.
+    if (target.goal && cycle.current === weeks.length - 1) {
+      window.LuxaProgramResult.render({
+        container: results,
+        program: "hyrox",
+        plan: cycle.plan,
+        week: weeks.length - 1,
+        date: target.goal.date,
+        goal: target.seconds,
+        splits: { run: planRunPace, ...Object.fromEntries(STATION_KEYS.map((key) => [key, plan[key]])) },
+        tests: [
+          {
+            day: Log.RACE_DAY,
+            date: target.goal.date,
+            title: "HYROX · résultat de la course",
+            items: [{ key: "hyrox-race", label: `Course HYROX · objectif ${clock(target.seconds)}`, kind: "check", target: {} }],
+          },
+        ],
+      });
+    }
+    results.append(window.LuxaHyroxStations.panel({ always: true }));
   }
 
   // ---------- Données de performance ----------
@@ -1137,7 +1158,7 @@
       { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
     ],
-    lastStep: "Choisis ton rythme, tes jours de repos, ton format et ton rang visé (l'objectif chronométré est facultatif), puis valide ton programme.",
+    lastStep: "Choisis une ou deux séances par jour, ton rythme, tes jours de repos, ton format et ton rang visé (l'objectif chronométré est facultatif), puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,

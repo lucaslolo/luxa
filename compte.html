@@ -151,7 +151,7 @@
               <p class="field-hint" id="password-hint">8 caractères minimum.</p>
               <label class="account-consent">
                 <input type="checkbox" name="consent" required />
-                <span>J'accepte que LUXA FIT enregistre mes données d'entraînement et de santé (âge, poids, douleurs, allergies…) pour calculer mes programmes. <a href="confidentialite.html">Tout savoir sur mes données</a></span>
+                <span>J'accepte que LUXA FIT enregistre mes données d'entraînement et de santé (date de naissance, poids, douleurs, allergies…) pour calculer mes programmes. <a href="confidentialite.html">Tout savoir sur mes données</a></span>
               </label>
               <button class="btn btn-primary" type="submit">Créer mon compte <span>↗</span></button>
             </form>
@@ -217,20 +217,14 @@
             <ul class="account-checklist" data-account-checklist></ul>
             <div class="account-actions">
               <button class="btn btn-primary" type="button" data-sync-now>Synchroniser maintenant <span>↻</span></button>
-              <button class="btn btn-outline" type="button" data-sign-out>Se déconnecter</button>
             </div>
-            <p class="dashboard-status" data-sign-out-status role="status" aria-live="polite"></p>
-            <p class="field-hint">
-              À la déconnexion, tes données sont retirées de cet appareil. Elles
-              restent dans ton compte et reviennent à ta prochaine connexion.
-            </p>
           </article>
 
           <article class="dashboard-form account-card account-card-wide">
             <p class="eyebrow">Mes programmes</p>
             <h3>Reprendre l'entraînement</h3>
             <nav class="account-shortcuts" aria-label="Mes programmes">
-              <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Âge, objectif, douleurs</span></a>
+              <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Naissance, objectif, douleurs</span></a>
               <a href="physique.html#programme"><strong>Musculation</strong><span>Hypertrophie et force</span></a>
               <a href="force.html#programme"><strong>Force SBD</strong><span>Squat, développé, soulevé</span></a>
               <a href="course.html#programme"><strong>Course</strong><span>Du 5 km au marathon</span></a>
@@ -251,8 +245,8 @@
             <h3>Effacer mes données en ligne</h3>
             <p class="account-sync-text">
               Supprime ton profil, tes performances, ton historique, tes temps
-              HYROX, tes objectifs et tes séances validées, en ligne et sur cet
-              appareil, puis te déconnecte. Ton compte reste actif.
+              HYROX, tes objectifs, tes séances validées et ta nutrition (allergies
+              et pesées), en ligne et sur cet appareil, puis te déconnecte. Ton compte reste actif.
             </p>
             <button class="btn btn-outline btn-danger" type="button" data-delete-data>Effacer mes données en ligne</button>
             <p class="dashboard-status" data-delete-status role="status" aria-live="polite"></p>

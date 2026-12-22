@@ -338,6 +338,7 @@
           </form>
         </div>
         <div data-program-lock hidden></div>
+        <div data-heart-rate hidden></div>
         <p
           class="dashboard-status"
           data-running-status
@@ -402,7 +403,7 @@
         <p class="rank-explanation">
           Échelle personnelle, sans valeur de classement officiel, pensée pour
           tout le monde : Bronze se valide quand tu débutes, Chad est réservé
-          au top 1 %. Les quatre seuils d'un rang demandent le même niveau
+          au top 1 % et Ultime va au-delà. Les quatre seuils d'un rang demandent le même niveau
           (même VDOT) ; les seuils féminins s'appliquent si ton profil
           l'indique. Pour valider un rang, il faut atteindre le seuil sur
           chaque distance que tu as courue ; le rang global suit la distance
@@ -473,6 +474,16 @@
             <p class="rank-who">Très fort : top 1 % des pratiquants.</p>
             <p class="rank-threshold">
               5 km ≤ 17:00 · 10 km ≤ 35:15 · Semi ≤ 1:18:00 · Marathon ≤ 2:43:00
+            </p>
+          </li>
+          <li class="rank-row" data-rank-key="ultime">
+            <div class="rank-title">
+              <span class="rank-dot rank-ultime" aria-hidden="true"></span
+              ><strong>Ultime</strong>
+            </div>
+            <p class="rank-who">Exceptionnel : au-delà du top 1 %, vers le haut niveau de compétition.</p>
+            <p class="rank-threshold">
+              5 km ≤ 15:05 · 10 km ≤ 31:20 · Semi ≤ 1:09:15 · Marathon ≤ 2:25:00
             </p>
           </li>
         </ul>
@@ -596,13 +607,18 @@
     <script src="js/duration-picker.js"></script>
     <script src="js/program-week-picker.js"></script>
     <script src="js/session-records.js"></script>
+    <script src="js/run-file.js"></script>
+    <script src="js/garmin-runs.js"></script>
     <script src="js/session-tracker.js"></script>
+    <script src="js/hyrox-stations.js"></script>
+    <script src="js/program-result.js"></script>
     <script src="js/program-coach.js"></script>
     <script src="js/program-focus.js"></script>
     <script src="js/program-rhythm.js"></script>
     <script src="js/program-load.js"></script>
     <script src="js/program-lock.js"></script>
     <script src="js/athlete-profile.js"></script>
+    <script src="js/heart-rate.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/running-program.js"></script>
     <script src="js/profile-notice.js"></script>

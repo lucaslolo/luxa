@@ -4,7 +4,9 @@ import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
 test.use({ supabaseMode: "member" });
 
 const chooseGoal = async (page) => {
-  await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
+  await seedStorage(page, {
+    "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, birthDate: "1996-04-12" },
+  });
   await page.goto("/dashboard.html");
   await page
     .getByLabel("Objectif principal")

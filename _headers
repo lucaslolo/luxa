@@ -1,7 +1,14 @@
 # En-têtes HTTP de LUXA FIT (Cloudflare Workers static assets).
 # https://developers.cloudflare.com/workers/static-assets/headers/
 
+# Content-Security-Policy : seuls le site, le SDK Supabase (version exacte), le
+# projet Supabase et les polices Google sont autorisés. Les empreintes sha256
+# sont celles des scripts écrits dans les pages (<head> commun, hybride.html).
+# « unsafe-inline » ne vaut que pour les styles : les barres de progression
+# utilisent style="--progress: …". tests/unit/site-headers.unit.mjs échoue, et
+# donne la valeur attendue, si une page ou une adresse change sans cette ligne.
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-fAsjJQqUCs3F57mQKkcuhy/MPR2i3vWT2Dm76zT2Cxg=' 'sha256-4ZN9jE+z8GtHLS1FwKc0pIoWe4M5XL9WK6aoRr/RdxA=' 'sha256-C2nMsia0BToPiXrUCp17BZZJQ6ihFe/PvSG1/CBKuvs=' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://chlpbnkiaeegxdrbjeji.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin

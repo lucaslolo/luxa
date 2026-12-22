@@ -114,7 +114,7 @@
       const from = Log.addDaysISO(place.start, 7 * week);
       const shared = sharedFatigue(from, Log.addDaysISO(from, 6));
       const summary = summarize(
-        Log.list(program, plan).filter((session) => session.week === week),
+        Log.list(program, plan).filter((session) => session.week === week && !Log.isRaceDay(session)),
         counts[week],
       );
       const closed = past || (summary.planned > 0 && summary.done + summary.skipped >= summary.planned);

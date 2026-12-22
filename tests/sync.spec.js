@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.js";
+import { test, expect, signOut } from "./fixtures.js";
 
 // Synchronisation avec le compte : aucune donnée ne disparaît en silence
 // (deux appareils, panne, déconnexion, horloge décalée).
@@ -249,20 +249,18 @@ test.describe("Synchronisation en panne", () => {
     page,
   }) => {
     await record(page, 0);
-    const button = page.getByRole("button", { name: "Se déconnecter" });
-
     page.once("dialog", (dialog) => {
       expect(dialog.message()).toContain("séances et programmes");
       return dialog.dismiss();
     });
-    await button.click();
-    await expect(page.locator("[data-sign-out-status]")).toContainText(
+    await signOut(page);
+    await expect(page.locator(".account-menu-status")).toContainText(
       "Déconnexion annulée",
     );
     expect(await localDays(page)).toEqual([0]);
 
     page.once("dialog", (dialog) => dialog.accept());
-    await button.click();
+    await signOut(page);
     await expect(
       page.locator('[data-account-view="signed-out"]'),
     ).toBeVisible();

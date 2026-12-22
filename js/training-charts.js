@@ -174,7 +174,7 @@
     return figure;
   }
 
-  function lineChart({ title, points, format, lowerIsBetter, unit }) {
+  function lineChart({ title, points, format, lowerIsBetter, unit, gainUnit = "s/km" }) {
     const values = points.map((point) => point.value);
     const low = Math.min(...values);
     const high = Math.max(...values);
@@ -193,7 +193,7 @@
     const change = lowerIsBetter
       ? Math.round(size) === 0
         ? "stable"
-        : `${Math.round(size)} s/km ${gain > 0 ? "plus rapide" : "plus lent"}`
+        : `${Math.round(size)} ${gainUnit} ${gain > 0 ? "plus rapide" : "plus lent"}`
       : size < 0.25
         ? "stable"
         : `${gain > 0 ? "+" : "−"}${kg(size)}`;
@@ -282,5 +282,5 @@
     return box;
   }
 
-  window.LuxaTrainingCharts = Object.freeze({ grid, series, weeklySessions });
+  window.LuxaTrainingCharts = Object.freeze({ grid, series, weeklySessions, chart: lineChart });
 })();

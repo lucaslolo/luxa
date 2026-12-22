@@ -291,6 +291,152 @@
     }
     return box;
   }
+  // Fichier de la montre (js/run-file.js) : remplit les données facultatives et
+  // compare la course à la séance prévue. L'analyse n'est qu'affichée ; le
+  // journal garde les mêmes données qu'une saisie à la main.
+  function buildRunFile({ item, saved, onRun }) {
+    const box = el("div", "session-tracker-file");
+    const input = document.createElement("input");
+    // Sans « accept » : un téléphone grise les .fit, qu'il ne connaît pas.
+    input.type = "file";
+    input.name = "runFile";
+    const status = el("p", "dashboard-status");
+    const report = el("div", "session-tracker-report");
+    const recent = el("div", "session-tracker-runs");
+    recent.hidden = true;
+    box.append(
+      recent,
+      field("Fichier de ta montre (facultatif)", input),
+      el("p", "field-hint", "Le .zip de Garmin Connect (« Exporter l'original ») ou le .fit. Il est lu sur ton appareil et n'est ni envoyé ni gardé."),
+      status,
+      report,
+    );
+    // Dernière lecture demandée : une plus ancienne, arrivée après, est ignorée.
+    let latest = 0;
+    async function load(getFile) {
+      const mine = (latest += 1);
+      report.replaceChildren();
+      delete status.dataset.state;
+      status.textContent = "Lecture de la course…";
+      try {
+        const run = await window.LuxaRunFile.read(await getFile());
+        if (mine !== latest) return;
+        const result = item?.target.speed ? window.LuxaRunFile.compare(run, item) : null;
+        onRun(run, result);
+        report.append(runReport(run, result, saved));
+        status.textContent = "Course lue : les données facultatives sont remplies. Vérifie-les, réponds à la séance, puis enregistre.";
+        status.dataset.state = "success";
+        announce(status.textContent);
+      } catch (error) {
+        if (mine !== latest) return;
+        if (!error.readable) console.warn("Fichier de course illisible.", error);
+        status.textContent = error.readable ? error.message : "Impossible de lire ce fichier.";
+        status.dataset.state = "error";
+        announce(status.textContent);
+      }
+    }
+    input.addEventListener("change", () => {
+      const file = input.files[0];
+      if (file) load(() => file);
+    });
+    // Courses arrivées toutes seules de la montre (propriétaire seulement).
+    const Garmin = window.LuxaGarminRuns;
+    Garmin?.list().then(
+      (runs) => {
+        if (!runs?.length) return;
+        recent.append(el("p", "session-tracker-runs-title", "Tes dernières courses Garmin"));
+        runs.slice(0, 3).forEach((run) => {
+          const button = el("button", "btn btn-outline", Garmin.label(run));
+          button.type = "button";
+          button.addEventListener("click", () => {
+            input.value = "";
+            load(() => Garmin.file(run.id));
+          });
+          recent.append(button);
+        });
+        recent.hidden = false;
+      },
+      (error) => {
+        recent.append(el("p", "field-hint", error.readable ? error.message : "Impossible de lire tes courses Garmin."));
+        recent.hidden = false;
+      },
+    );
+    return box;
+  }
+
+  const localISO = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const longClock = (seconds) => (seconds < 3600 ? clock(seconds) : hoursClock(Math.round(seconds)));
+  const paceText = (seconds) => `${clock(seconds)}/km`;
+
+  // Écart avec l'allure prévue. À moins de 3 s/km, elle est tenue.
+  function paceGap(pace, target) {
+    const gap = Math.round(pace) - Math.round(target);
+    return Math.abs(gap) < 3 ? "allure tenue" : `${Math.abs(gap)} s/km plus ${gap > 0 ? "lent" : "rapide"} que prévu`;
+  }
+
+  function comparisonText(run, result) {
+    const planned = paceText(result.target);
+    if (result.kind === "steady") {
+      const distance = result.planned ? ` Distance : ${decimal(run.distance, 2)} km pour ${decimal(result.planned, 2)} km prévus.` : "";
+      return `Allure moyenne : ${paceText(result.pace)} pour ${planned} prévue (${paceGap(result.pace, result.target)}).${distance}`;
+    }
+    if (result.kind === "race") {
+      const name = `${decimal(result.km, 1)} km`;
+      return result.pace
+        ? `Tes ${name} les plus rapides d'affilée : ${longClock(result.seconds)}, soit ${paceText(result.pace)} pour ${planned} visée (${paceGap(result.pace, result.target)}).`
+        : `Cette course est plus courte que les ${name} prévus : le chrono ne peut pas être comparé.`;
+    }
+    return `Allure prévue de ${planned} : tenue ou dépassée sur ${decimal(result.km)} km. L'allure moyenne ne se compare pas, car elle compte l'échauffement et les récupérations.`;
+  }
+
+  function runReport(run, result = null, saved = null) {
+    const day = (date) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" }).format(date);
+    const pulse = run.hrAvg ? ` · ${run.hrAvg} bpm en moyenne${run.hrMax ? `, ${run.hrMax} au maximum` : ""}` : "";
+    const nodes = [
+      el("p", "coach-box-title", `Course du ${day(run.date)}`),
+      el("p", "coach-box-facts", `${decimal(run.distance, 2)} km · ${longClock(run.seconds)} · ${paceText(run.seconds / run.distance)}${pulse}`),
+    ];
+    if (saved && Log.isPerformed(saved) && localISO(new Date(saved.date)) !== localISO(run.date))
+      nodes.push(el("p", "", `Attention : cette séance est enregistrée au ${day(new Date(saved.date))}. Vérifie que c'est la bonne course.`));
+    if (result) nodes.push(el("p", "", comparisonText(run, result)));
+    const pulseReview = window.LuxaHeartRate?.review(run, result?.kind === "steady");
+    if (pulseReview?.text) nodes.push(el("p", "", pulseReview.text));
+    if (run.zones) {
+      const total = run.zones.reduce((sum, seconds) => sum + seconds, 0);
+      const share = run.zones.map((seconds) => Math.round((seconds / total) * 100));
+      const hard = (run.zones[3] + run.zones[4]) / total;
+      // La plage du membre passe avant les zones de la montre.
+      const advice = result?.kind === "steady" && !pulseReview?.range && hard > 0.5 ? " C'est intense pour une séance facile : la prochaine fois, ralentis pour rester surtout dans les zones 1 à 3." : "";
+      nodes.push(el("p", "", `Zones cardiaques de ta montre : ${share.map((value, index) => `Z${index + 1} ${value} %`).join(", ")}.${advice}`));
+    }
+    if (run.paused >= 10) nodes.push(el("p", "", `Pauses non comptées dans la durée : ${clock(run.paused)}.`));
+    if (run.laps.length > 1) {
+      const details = el("details", "progress-chart-values");
+      details.append(el("summary", "", "Voir tour par tour"));
+      const table = el("table");
+      table.setAttribute("aria-label", "Course tour par tour");
+      const row = (tag, texts) => {
+        const line = el("tr");
+        texts.forEach((text) => {
+          const cell = el(tag, "", text);
+          if (tag === "th") cell.scope = "col";
+          line.append(cell);
+        });
+        return line;
+      };
+      const head = el("thead");
+      head.append(row("th", ["Tour", "km", "min/km", "bpm"]));
+      const body = el("tbody");
+      run.laps.forEach(({ km, seconds, hr }, index) => body.append(row("td", [String(index + 1), decimal(km, 2), clock(seconds / km), hr ? String(hr) : "—"])));
+      table.append(head, body);
+      details.append(table);
+      nodes.push(details);
+    }
+    const card = el("div", "coach-box");
+    card.append(...nodes);
+    return card;
+  }
+
   // Lit ces données : { measures, on }, ou { error, name } (champ à corriger).
   function readMeasures(box, known = {}) {
     const inputOf = (name) => box.querySelector(`[name="${name}"]`);
@@ -576,13 +722,38 @@
       const known = saved?.measures ?? (elapsed >= 300 && elapsed <= 4 * 3600 ? { seconds: Math.round(elapsed / 60) * 60 } : {});
       const isRun = program === "running" || items.some((item) => item.kind === "run");
       const measuresBox = feelBox && buildMeasures({ known, isRun, askDate: !saved || !Log.isPerformed(saved) });
-      if (feelBox) form.append(feelBox, measuresBox);
+      // Données exactes de la montre : les champs de zones sont en minutes.
+      let imported = null;
+      const runItem = items.find((item) => item.kind === "run");
+      const fileBox = measuresBox && isRun && window.LuxaRunFile ? buildRunFile({ item: runItem, saved, onRun: fillFromRun }) : null;
+      if (feelBox) form.append(feelBox, ...[fileBox].filter(Boolean), measuresBox);
+      function fillFromRun(run, result) {
+        imported = run;
+        const set = (name, value) => {
+          const input = measuresBox.querySelector(`[name="${name}"]`);
+          if (input) input.value = value ?? "";
+        };
+        set("performedOn", localISO(run.date));
+        set("duration", hoursClock(run.seconds));
+        set("distance", run.distance);
+        set("hrAvg", run.hrAvg);
+        set("hrMax", run.hrMax);
+        ZONES.forEach((zone) => set(`zone${zone}`, run.zones && Math.round(run.zones[zone - 1] / 60)));
+        set("source", "mesure");
+        // Allure réalisée, seulement si le fichier la donne vraiment. La
+        // réponse (atteint ou non) reste au membre.
+        const actual = result?.pace ? rows.find((row) => row.item === runItem)?.actual : null;
+        if (!actual) return;
+        actual.querySelector('[name="pace"]').value = clock(result.pace);
+        actual.querySelector('[name="speed"]').value = (3600 / result.pace).toFixed(1);
+      }
       // Rien n'a été fait : ni effort ni données à noter.
       function syncExtras() {
         if (!feelBox) return;
         const absent = rows.every(({ answer }) => answer() === "skipped");
         feelBox.querySelector(".session-tracker-effort").hidden = absent;
         measuresBox.hidden = absent;
+        if (fileBox) fileBox.hidden = absent;
         if (stationsBox) stationsBox.hidden = absent;
       }
       syncExtras();
@@ -729,7 +900,7 @@
         // effectuée puis faite est datée du jour.
         const performed = Log.isPerformed({ items: results });
         const keepsDate = saved && (Log.isPerformed(saved) || !performed);
-        const extras = performed && measuresBox ? readMeasures(measuresBox, saved?.measures) : {};
+        const extras = performed && measuresBox ? readMeasures(measuresBox, imported ?? saved?.measures) : {};
         if (extras.error) {
           measuresBox.open = true;
           status.textContent = extras.error;
@@ -782,9 +953,12 @@
       window.requestAnimationFrame(() => summary.focus());
     }
     const records = saved ? buildRecords(saved) : null;
-    if (launch || records) {
+    // Plage cardio : seulement si le membre a choisi de la suivre.
+    const pulse = saved ? null : window.LuxaHeartRate?.advice(planned);
+    const cardio = pulse ? el("p", "session-tracker-cardio", pulse) : null;
+    if (launch || records || cardio) {
       const block = document.createDocumentFragment();
-      block.append(...[launch, details, records].filter(Boolean));
+      block.append(...[cardio, launch, details, records].filter(Boolean));
       return block;
     }
     return details;
@@ -910,5 +1084,5 @@
     return sessionList;
   }
 
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine, records: buildRecords, runReport });
 })();

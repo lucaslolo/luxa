@@ -629,7 +629,7 @@
   // copies avec leur motif et leur auteur lus par closure. Ne modifie rien.
   const pastPrograms = () =>
     readState()
-      .past.map((entry) => ({ id: entry.id, program: entry.program, since: entry.since, until: entry.until, ...closure(entry) }))
+      .past.map((entry) => ({ id: entry.id, program: entry.program, since: entry.since, until: entry.until, ...(entry.agenda ? { agenda: entry.agenda } : {}), ...closure(entry) }))
       .sort((a, b) => b.until.localeCompare(a.until) || b.since.localeCompare(a.since) || a.id.localeCompare(b.id));
 
   // Clôture le programme en cours (R-0 § 3.3) : il rejoint les programmes
@@ -678,6 +678,8 @@
   // Pendant ces 7 jours, il reste actif et toute séance s'enregistre. Sans
   // calendrier (page jamais ouverte), jamais clôturé d'office. Idempotente :
   // renvoie les programmes clôturés (liste vide le plus souvent).
+  // La course du HYROX à une séance par jour n'est pas une séance prévue : ce
+  // programme attend son résultat (RACE_DAY) avant de se clôturer.
   function settle(now = new Date()) {
     const todayISO = localISO(now);
     const closed = [];
@@ -685,8 +687,9 @@
       const agenda = active.agenda;
       if (!agenda?.end) return;
       const planned = agenda.counts.reduce((sum, count) => sum + count, 0);
-      const done = new Set(readState().sessions.filter((session) => session.program === program && session.plan === agenda.plan && isPerformed(session)).map((session) => session.id)).size;
-      const allDone = planned > 0 && done >= planned;
+      const performed = readState().sessions.filter((session) => session.program === program && session.plan === agenda.plan && isPerformed(session));
+      const done = new Set(performed.filter((session) => !isRaceDay(session)).map((session) => session.id)).size;
+      const allDone = planned > 0 && done >= planned && (program !== "hyrox" || performed.some(isRaceDay));
       if (!allDone && todayISO <= addDaysISO(agenda.end, 7)) return;
       try {
         if (close(program, { reason: "completed", by: "auto", plan: agenda.plan })) closed.push(program);
@@ -793,6 +796,16 @@
     });
     writeState({ ...state, programs: { ...state.programs, [program]: { ...active, progress: { answered: plan, lifts: known } } } });
     emit({ program });
+    return true;
+  }
+
+  // Réponses du membre à une question posée une fois (ex. « limitations »).
+  const acks = () => ({ ...readState().acks });
+  function acknowledge(subject) {
+    if (!isText(subject, 40)) return false;
+    const state = readState();
+    writeState({ ...state, acks: { ...state.acks, [subject]: new Date().toISOString() } });
+    emit({ acks: true });
     return true;
   }
 
@@ -987,8 +1000,14 @@
 
   // Temps d'une station dans un tour hybride ou une simulation : un détail du
   // tour, facultatif, qui ne compte pas dans les objectifs de la séance.
-  const isTimeDetail = (item, items) => item.kind === "time" && items.some((other) => other.kind === "rounds");
+  // De même, les temps d'une course (race-…) détaillent son résultat.
+  const isTimeDetail = (item, items) => item.kind === "time" && (item.key.startsWith("race-") || items.some((other) => other.kind === "rounds"));
   const goalsOf = (session) => session.items.filter((item) => !isTimeDetail(item, session.items));
+
+  // Résultat de la course du HYROX à une séance par jour (js/program-result.js) :
+  // rangé sous un jour qu'aucune séance n'utilise, jamais compté comme une séance.
+  const RACE_DAY = 14;
+  const isRaceDay = (session) => session.program === "hyrox" && session.day === RACE_DAY;
 
   // Numéro d'un jour dans le programme : la semaine 2 commence au jour 8.
   const dayNumber = (weekIndex, dayIndex) => weekIndex * 7 + dayIndex + 1;
@@ -1140,6 +1159,8 @@
     declineRecord,
     progressOf,
     answerProgress,
+    acks,
+    acknowledge,
     vitals,
     addVital,
     removeVital,
@@ -1149,6 +1170,8 @@
     speedAdjustment,
     timeAdjustment,
     goalsOf,
+    RACE_DAY,
+    isRaceDay,
     dayNumber,
     appliedTarget,
     roundsCap,

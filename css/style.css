@@ -500,8 +500,65 @@ h3 {
   border-color: var(--lime);
 }
 
+/* Menu du compte, ouvert par ce bouton (js/main.js). */
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  width: 230px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 16px 40px #000000a0;
+}
+
+.account-menu[hidden] {
+  display: none;
+}
+
+.account-menu-item {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu-item:hover {
+  background: #ffffff12;
+}
+
+.account-menu-item:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.account-menu-hint,
+.account-menu-status {
+  margin: 0;
+  padding: 4px 12px 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.account-menu-status:empty {
+  display: none;
+}
+
 /* Zone du compte : bouton de compte (état de la synchronisation). */
 .header-account {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -1920,16 +1977,24 @@ h2,
 
 .journey-card-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 26px;
+  min-height: 64px;
 }
 
 .journey-card-top .card-number {
   flex: 1;
-  max-width: calc(100% - 82px);
+  min-width: 0;
   line-height: 1.5;
+}
+
+/* Cartes étroites : le badge passe sous l'intitulé. */
+@media (max-width: 1180px) {
+  .journey-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .journey-card .progress-note {
@@ -2237,10 +2302,6 @@ h2,
 
   .social-arrow {
     display: none;
-  }
-
-  .journey-card-top .card-number {
-    max-width: calc(100% - 95px);
   }
 
   .program-steps {
@@ -3625,37 +3686,92 @@ td > .duration-picker .duration-picker-unit {
    11. Page Force (SBD)
    ========================================================================== */
 
+/* Rangs : une couleur de texte par rang, assortie à son badge. */
 .rank-bronze {
   color: #d8955a;
-  border-color: #79512f;
+  --rank-position: 0%;
 }
 
 .rank-argent {
   color: #c8d0d5;
-  border-color: #657078;
-  background: #1e2124;
+  --rank-position: 20%;
 }
 
 .rank-or {
-  color: #e2bd43;
-  border-color: #786326;
-  background: #211d0e;
+  color: #f0c043;
+  --rank-position: 40%;
 }
 
 .rank-elite {
-  color: #a9c5ff;
-  border-color: #4d648e;
+  color: #b592ff;
+  --rank-position: 60%;
 }
 
 .rank-champion {
-  color: var(--training-accent);
-  border-color: #718d1c;
-  background: #222528;
+  color: #ff6b78;
+  --rank-position: 80%;
 }
 
 .rank-chad {
-  color: #f07c61;
-  border-color: #874636;
+  color: #c9ff00;
+  --rank-position: 100%;
+}
+
+.rank-ultime {
+  color: #ffe7a3;
+}
+
+/* Badges : une planche par sport, six cases carrées de Bronze à Chad.
+   Le sport vient de la carte, de la ligne ou de l'échelle qui les contient. */
+.rank-logo:not(.rank-unranked) .rank-logo-mark,
+.rank-dot {
+  background-position: var(--rank-position) 50%;
+  background-repeat: no-repeat;
+  background-size: 600% 100%;
+}
+
+:is([data-rank-system="strength"], [data-member-rank="strength"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="strength"] .rank-dot {
+  background-image: url("../assets/rangs-force.webp");
+}
+
+:is([data-rank-system="running"], [data-member-rank="running"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="running"] .rank-dot {
+  background-image: url("../assets/rangs-course.webp");
+}
+
+:is([data-rank-system="hyrox"], [data-member-rank="hyrox"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="hyrox"] .rank-dot {
+  background-image: url("../assets/rangs-hyrox.webp");
+}
+
+[data-performance-ranks="physique"] .rank-dot {
+  background-image: url("../assets/rangs-musculation.webp");
+}
+
+/* Ultime : une image à part, par sport. */
+.rank-logo.rank-ultime:not(.rank-unranked) .rank-logo-mark,
+.rank-dot.rank-ultime {
+  background-size: 100% 100%;
+}
+
+:is([data-rank-system="strength"], [data-member-rank="strength"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="strength"] .rank-dot.rank-ultime {
+  background-image: url("../assets/rang-ultime-force.webp");
+}
+
+:is([data-rank-system="running"], [data-member-rank="running"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="running"] .rank-dot.rank-ultime {
+  background-image: url("../assets/rang-ultime-course.webp");
+}
+
+:is([data-rank-system="hyrox"], [data-member-rank="hyrox"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="hyrox"] .rank-dot.rank-ultime {
+  background-image: url("../assets/rang-ultime-hyrox.webp");
+}
+
+[data-performance-ranks="physique"] .rank-dot.rank-ultime {
+  background-image: url("../assets/rang-ultime-musculation.webp");
 }
 
 .rank-ladder {
@@ -3695,12 +3811,9 @@ td > .duration-picker .duration-picker-unit {
 }
 
 .rank-dot {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 10px currentColor;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
 }
 
 /* Rangs : seuils lisibles. */
@@ -3730,11 +3843,8 @@ td > .duration-picker .duration-picker-unit {
 .rank-logo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 7px 4px 4px;
-  border: 1px solid;
-  border-radius: 99px;
-  font: 700 11px var(--display);
+  gap: 8px;
+  font: 700 16px var(--display);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -3742,12 +3852,23 @@ td > .duration-picker .duration-picker-unit {
 
 .rank-logo-mark {
   display: grid;
-  width: 19px;
-  height: 19px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   place-items: center;
-  border: 1px solid currentColor;
+  font-size: 0;
+}
+
+/* Pas encore de rang : l'étoile, dans la même place que les badges. */
+.rank-unranked .rank-logo-mark::before {
+  content: "★";
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #43484f;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1;
 }
 
@@ -4042,10 +4163,6 @@ td > .duration-picker .duration-picker-unit {
 }
 
 @media (max-width: 760px) {
-  .rank-logo {
-    font-size: 12px;
-  }
-
   .rank-target-control {
     font-size: 12px;
   }
@@ -4159,10 +4276,6 @@ td > .duration-picker .duration-picker-unit {
     grid-template-columns: 1fr;
     gap: 6px;
     padding: 12px;
-  }
-
-  .rank-threshold {
-    padding-left: 19px;
   }
 
   .rank-current-note {
@@ -5408,6 +5521,53 @@ td > .duration-picker .duration-picker-unit {
   white-space: nowrap;
 }
 
+/* Neuf colonnes : sur mobile, une fiche par date, sans les valeurs absentes. */
+@media (max-width: 760px) {
+  .account-history-table.sbd-program-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .account-history-table tbody {
+    display: block;
+  }
+
+  .account-history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .account-history-table tr {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 14px;
+    border: 1px solid #ffffff14;
+    border-radius: var(--radius-small);
+  }
+
+  .account-history-table.sbd-program-table td:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+  }
+
+  .account-history-table.sbd-program-table td[data-empty]:nth-child(n) {
+    display: none;
+  }
+
+  .account-history-table td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
+
 .account-danger {
   border-color: #ff907633;
 }
@@ -6420,6 +6580,62 @@ html:has(.session-mode[open]) {
   font-size: 12px;
 }
 
+/* Fichier de la montre et analyse de la course. */
+.session-tracker-file {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.session-tracker-file[hidden] {
+  display: none;
+}
+
+.session-tracker-file input {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.session-tracker-runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.session-tracker-runs[hidden] {
+  display: none;
+}
+
+.session-tracker-runs p {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
+.session-tracker-runs-title {
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.session-tracker-report .coach-box {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 12px 0 0;
+}
+
+.session-tracker-report .progress-chart-values,
+[data-history-runs] .progress-chart-values {
+  width: 100%;
+}
+
+@media (max-width: 400px) {
+  .session-tracker-report .coach-box {
+    padding: 12px 10px;
+  }
+}
+
 /* Temps des stations d'un tour hybride ou d'une simulation. */
 .session-tracker-stations {
   min-width: 0;
@@ -6897,6 +7113,50 @@ html:has(.session-mode[open]) {
 .program-more-summary:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: -2px;
+}
+
+/* Fréquence cardiaque (js/heart-rate.js) : choix, FC max et plage. */
+.heart-rate,
+.heart-rate-form {
+  display: grid;
+  gap: 14px;
+}
+
+.heart-rate p {
+  margin: 0;
+}
+
+.heart-rate-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--white);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.heart-rate-choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lime);
+}
+
+.heart-rate-form .btn {
+  justify-self: start;
+}
+
+.heart-rate-state {
+  color: var(--white);
+}
+
+.session-tracker-cardio {
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--lime);
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 @media (max-width: 480px) {
@@ -8021,7 +8281,6 @@ html.is-member .account-gate {
   .rank-who,
   .rank-who + .rank-threshold {
     grid-column: 1;
-    padding-left: 19px;
   }
 
   .rank-who + .rank-threshold {
@@ -8290,7 +8549,6 @@ body[class] .text-panel h2 em {
 
 .rank-unranked {
   color: var(--text-soft);
-  border-color: #43484f;
 }
 
 .is-rank-demo [data-rank-fill] {
@@ -8324,19 +8582,19 @@ body[class] .text-panel h2 em {
 @keyframes rank-levelup {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 currentColor;
+    filter: drop-shadow(0 0 0 currentColor);
   }
   25% {
     transform: scale(1.28) rotate(-4deg);
-    box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
+    filter: drop-shadow(0 0 12px currentColor);
   }
   55% {
     transform: scale(0.96);
-    box-shadow: 0 0 0 14px transparent;
+    filter: drop-shadow(0 0 4px currentColor);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 transparent;
+    filter: drop-shadow(0 0 0 transparent);
   }
 }
 
@@ -8415,6 +8673,24 @@ body[class] .text-panel h2 em {
   color: var(--white);
   font: 700 18px / 1 var(--display);
   text-transform: uppercase;
+}
+
+/* Trois colonnes : le badge passe sous le sport. */
+@media (min-width: 761px) {
+  .member-rank-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+/* Colonnes étroites : le nom du rang passe sous le badge. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .member-rank .rank-logo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
 }
 
 .member-rank .progress-track span {
@@ -8797,11 +9073,16 @@ body[class] .text-panel h2 em {
   color: #120402;
 }
 
-/* HYROX : choix de la formule (js/hyrox-formula.js), aspect des cartes de rythme. */
+/* HYROX : choix de la formule (js/hyrox-formula.js), première question du
+   questionnaire : même titre, même largeur et mêmes cartes que le rythme. */
 .hyrox-formulas {
   display: grid;
-  gap: 12px;
-  margin: 24px 0;
+  gap: 16px;
+  max-width: 760px;
+  margin-top: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ffffff12;
+  scroll-margin-top: 96px;
 }
 
 .hyrox-formulas[hidden] {
@@ -8810,11 +9091,31 @@ body[class] .text-panel h2 em {
 
 .hyrox-formulas h3 {
   margin: 0;
-  font-size: 20px;
+  color: var(--white);
+  font: 700 19px var(--display);
+  text-transform: uppercase;
 }
 
-.hyrox-formulas a.rhythm-option[aria-current] {
+/* Liens présentés comme les boutons radio du rythme. */
+.hyrox-formulas .rhythm-option::before {
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border: 1px solid #858b91;
+  border-radius: 50%;
+  content: "";
+}
+
+.hyrox-formulas .rhythm-option[aria-current] {
   border-color: var(--lime);
+  background: #c9ff000b;
+}
+
+.hyrox-formulas .rhythm-option[aria-current]::before {
+  border: 5px solid var(--lime);
+  background: #0e0f10;
 }
 
 .program-grid.programs-catalog {
@@ -10676,5 +10977,385 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 @media print {
   .week-strip {
     display: none !important;
+  }
+}
+
+/* Dernier jour d'un programme : résultat final et bilan (js/program-result.js). */
+.program-result {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.program-result-card,
+.program-debrief {
+  justify-items: stretch;
+}
+
+.program-result-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.program-result-splits {
+  min-width: 0;
+}
+
+/* Une course puis sa station, côte à côte. */
+@media (min-width: 700px) {
+  .program-result-splits .session-tracker-measures-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.program-debrief-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px 28px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.program-debrief-results li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.program-debrief-name {
+  color: var(--white);
+}
+
+.program-debrief-value {
+  color: var(--white);
+  font: 700 clamp(40px, 6vw, 56px) / 1 var(--display);
+}
+
+.is-reached > .program-debrief-value {
+  color: var(--lime);
+}
+
+.program-debrief-text {
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.program-debrief-heading {
+  margin: 8px 0 0;
+  color: var(--white);
+  font: 700 17px / 1.2 var(--display);
+}
+
+.program-debrief-table .is-slower,
+.station-progress-change.is-worse {
+  color: #f2b84b;
+}
+
+.program-debrief-table .is-faster,
+.station-progress-change.is-better {
+  color: var(--lime);
+}
+
+.program-debrief-table {
+  width: 100%;
+  max-width: 760px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.program-debrief-table th,
+.program-debrief-table td {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.program-debrief-table th {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.program-debrief-table td:nth-child(-n + 2) {
+  color: var(--white);
+  font-weight: 700;
+}
+
+/* Mobile : une ligne par étape (temps, écart), le prévu et l'entraînement dessous. */
+@media (max-width: 480px) {
+  .program-debrief-table,
+  .program-debrief-table tbody {
+    display: block;
+  }
+
+  .program-debrief-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .program-debrief-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px 54px;
+    gap: 2px 6px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .program-debrief-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .program-debrief-table td:nth-child(2) {
+    grid-area: 1 / 2;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(4) {
+    grid-area: 1 / 3;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(3) {
+    grid-area: 2 / 1;
+    font-size: 13px;
+  }
+
+  .program-debrief-table td:nth-child(5) {
+    grid-area: 2 / 2 / 3 / 4;
+    font-size: 13px;
+    text-align: right;
+  }
+
+  .program-debrief-table td:nth-child(3)::before,
+  .program-debrief-table td:nth-child(5)::before {
+    content: attr(data-label) " ";
+  }
+
+  .program-debrief-table td:nth-child(5)[data-empty] {
+    display: none;
+  }
+}
+
+.program-last-debrief {
+  margin-bottom: 18px;
+}
+
+/* Progression des stations HYROX (js/hyrox-stations.js). */
+.station-progress {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.history-block[hidden] {
+  display: none;
+}
+
+.history-block .station-progress {
+  margin-top: 0;
+}
+
+.station-progress h3,
+.station-progress p {
+  margin: 0;
+}
+
+.station-progress-findings {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.station-progress-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.station-progress-item {
+  border-bottom: 1px solid var(--line);
+}
+
+.station-progress-summary,
+.station-progress-item.is-empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(118px, auto);
+  align-items: center;
+  gap: 4px 18px;
+  min-height: 52px;
+  padding: 8px 0;
+}
+
+.station-progress-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.station-progress-summary::-webkit-details-marker {
+  display: none;
+}
+
+.station-progress-summary .station-progress-name::after {
+  content: " +";
+  color: var(--muted);
+}
+
+.station-progress-details[open] .station-progress-name::after {
+  content: " −";
+}
+
+.station-progress-summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.station-progress-name {
+  color: var(--white);
+}
+
+.station-progress-time {
+  color: var(--white);
+  font: 700 22px / 1 var(--display);
+  text-align: right;
+}
+
+.station-progress-change {
+  color: var(--text-soft);
+  font-size: 14px;
+  text-align: right;
+}
+
+.station-progress-item.is-empty .station-progress-name,
+.station-progress-item.is-empty .station-progress-time {
+  color: var(--muted);
+}
+
+.station-progress-details > :not(summary) {
+  max-width: 560px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 480px) {
+  .station-progress-summary,
+  .station-progress-item.is-empty {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .station-progress-change {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}
+
+/* Questionnaire d'inscription (dashboard.html?questionnaire, js/questionnaire.js) :
+   les formulaires du Dashboard, une étape à la fois. Invisible ailleurs. */
+html:not(.is-questionnaire) [data-questionnaire],
+.is-questionnaire main [hidden],
+.is-questionnaire:not([data-account="visitor"]) .dashboard-hero,
+.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note),
+.is-questionnaire .dashboard-section .section-heading,
+.is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
+.is-questionnaire :is([data-profile-status], [data-performance-status], [data-nutrition-status]):not([data-state="error"]) {
+  display: none !important;
+}
+
+.questionnaire-head,
+.questionnaire-end,
+.is-questionnaire main .dashboard-section[id] {
+  width: min(100% - 2 * clamp(20px, 6vw, 96px), 860px);
+  margin-inline: auto;
+  padding-block: 0;
+  padding-inline: 0;
+}
+
+.questionnaire-head {
+  padding-top: clamp(28px, 4vw, 56px);
+  padding-bottom: 24px;
+}
+
+.questionnaire-step {
+  margin: 0 0 10px;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.questionnaire-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--panel-high);
+  overflow: hidden;
+}
+
+.questionnaire-track span {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transition: width 0.25s ease;
+}
+
+.questionnaire-head h1 {
+  margin: 26px 0 10px;
+  font: 800 clamp(38px, 6vw, 60px) / 1 var(--display);
+  outline: none;
+}
+
+.questionnaire-intro {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.is-questionnaire .profile-layout,
+.is-questionnaire .dashboard-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Première question visible d'un formulaire : pas de séparateur au-dessus. */
+.is-questionnaire .performance-fieldset[data-question][hidden] + .performance-fieldset:not([hidden]) {
+  margin-top: 0;
+}
+
+.questionnaire-weight {
+  max-width: 260px;
+  margin-top: 18px;
+}
+
+.questionnaire-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 0 clamp(48px, 6vw, 88px);
+}
+
+.questionnaire-actions .text-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-left: auto;
+}
+
+@media (max-width: 480px) {
+  .questionnaire-actions .btn-primary {
+    flex: 1;
+  }
+
+  .questionnaire-actions .text-link {
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .questionnaire-track span {
+    transition: none;
   }
 }

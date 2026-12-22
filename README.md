@@ -1,47 +1,78 @@
-# LUXA FIT — Refonte 2027 (maquette de l’interface)
+# LUXA FIT
 
-Première base visuelle responsive construite autour du cahier des charges : trois piliers (Nutrition, Entraînement, Mentalité), récit personnel, préparation HYROX et espace formations.
+Site personnel de coaching sportif, en français : musculation, force (SBD), course à pied et HYROX, avec nutrition et mentalité.
 
-## Lancer le prototype
+- **En ligne** : <https://luxa.lucaslolo1312.workers.dev> (Cloudflare Workers).
+- **Visiteur** : le parcours et les records de l'auteur, et la semaine type de chaque programme.
+- **Membre connecté** : son profil, ses records, ses objectifs datés, des programmes qui s'adaptent à ses séances, son historique. Les données sont synchronisées avec Supabase.
 
-Ouvrir `index.html` dans un navigateur. Aucun serveur ni package n'est nécessaire pour consulter la maquette.
+Le site est entièrement statique : ni framework, ni étape de construction.
 
-Pour développer (Node.js requis) :
+## Où trouver quoi
+
+| Document                                                                           | Contenu                                                                                                      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes                                             |
+| [`CLAUDE.md`](CLAUDE.md)                                                           | méthode, règles strictes, commandes, migrations, déploiement ; le détail technique est dans `.claude/rules/` |
+| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente                                         |
+| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                                                        |
+| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction                                     |
+
+## Lancer le site en local
+
+Node.js est nécessaire.
 
 ```sh
 npm install           # outils de développement uniquement
 npm run serve         # http://localhost:4173
-npm run check         # ESLint + Prettier + tests unitaires + tests Playwright
-npm run test:unit     # tests unitaires des calculs seuls (node:test, quelques secondes)
+npm run lint          # ESLint
+npm run format:check  # Prettier
+npm run test:unit     # calculs seuls (node:test, quelques secondes)
+npx playwright test --project=chromium --workers=2   # un navigateur
 ```
 
-Les règles du projet (architecture, données, sécurité) sont dans `CLAUDE.md`.
+Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` et `mobile-safari`. `npm run check` lance tout en même temps et peut saturer la mémoire de la machine. Les tests n'atteignent jamais la vraie base.
 
-## Fichiers
+## Pages
 
-- `index.html` : structure et sections de la page d'accueil
-- `physique.html` : construire du muscle (principes en texte, sans chiffres de poids)
-- `nutrition.html` : approche personnelle de la nutrition pour un visiteur ; pour un membre, le programme Nutrition (cible du jour, menu de 4 repas, pesées)
-- `js/nutrition-data.js`, `nutrition-science.js`, `meal-library.js`, `nutrition-preferences.js`, `nutrition-program.js` : données, calculs, plats, préférences du Dashboard et page du programme Nutrition
-- `assets/plats/` : photos des plats (une par plat, voir « Photos des plats »)
-- `mentalite.html` : repères personnels autour de la discipline, des habitudes et de l'organisation pour un visiteur ; pour un membre, « Bientôt disponible » (un programme Mentalité déjà validé reste affiché : 6 semaines, un thème par semaine)
-- `programmes.html` : « Mes programmes » du membre, par pilier (programme en cours ou catégories à choisir)
-- `historique.html` : programmes terminés et abandonnés du membre
-- `js/member-programs.js` : rendu de ces deux pages
-- `js/mindset-data.js`, `mindset-program.js` : contenu (leçons, actions, vidéos) et page du programme Mentalité
-- `hybride.html` : ancienne adresse du programme Hybride, redirige vers `hyrox.html?formule=2`
-- `force.html` et `course.html` : parcours détaillés en force et en course
-- `training.html` : pour un visiteur, le hub Physique, Force SBD, Course et HYROX, avec des générateurs adaptés aux repères et un détail semaine par semaine
-- `dashboard.html` : saisie des performances (chacune est facultative ; chaque programme indique celles dont il a besoin), suivi des rangs et des progressions
-- `css/style.css` : identité visuelle sombre / lime et responsive
-- `js/main.js` : écran de chargement, menu mobile et sélecteurs de rang sur l'accueil
-- `js/member-home.js` : accueil d'un membre connecté (objectif daté, rangs, programmes en cours et accès à la prochaine séance)
-- `js/performance.js` : stockage local des performances et mise à jour des rangs/progressions
-- `assets/luxa-logo.png` : logo transmis, seule source du logo ; `luxa-logo-chrome.webp` (écran de chargement), `luxa-logo-chrome-sm.webp` (en-tête et pied de page), `og-image.jpg` et les icônes en sont tirés
-- `assets/og-image.jpg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png` : image de partage et icônes
-- `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` : page d'erreur, installation mobile et référencement
-- `wrangler.jsonc`, `.assetsignore`, `_headers` : hébergement Cloudflare Workers (fichiers publiés, page 404, en-têtes de sécurité et cache)
-- `assets/founder-training.jpeg` : photo de sport transmise
+| Page                                        | Visiteur                                                               | Membre                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `index.html`                                | récit, programmes et semaines types qui défilent toutes les 7 secondes | son programme, sa prochaine séance, son objectif, ses rangs                                        |
+| `training.html`                             | présentation des programmes d'entraînement                             | les quatre programmes                                                                              |
+| `physique.html` (Musculation), `force.html` | parcours de l'auteur                                                   | le programme, ses séances et leur validation                                                       |
+| `course.html`, `hyrox.html`                 | parcours de l'auteur                                                   | de même ; HYROX propose 1 ou 2 séances par jour, l'analyse des temps et la progression par station |
+| `nutrition.html`                            | approche personnelle                                                   | cible du jour, menu de 4 repas, pesées                                                             |
+| `mentalite.html`                            | repères personnels                                                     | « Bientôt disponible » (un programme déjà validé reste affiché)                                    |
+| `programmes.html`                           | vitrine                                                                | « Mes programmes » : en cours, ou à choisir ; bouton « Abandonner »                                |
+| `dashboard.html`                            | vitrine                                                                | profil, records, objectifs, alimentation, temps HYROX, indicateurs physiologiques, courbes         |
+| `historique.html`                           | vitrine                                                                | courbes, records, stations HYROX, programmes passés et leur bilan                                  |
+| `compte.html`                               | connexion et inscription                                               | identité, synchronisation, effacement des données                                                  |
+| `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html` | de même                                                                                            |
+
+L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre « Mon compte » et « Se déconnecter ».
+
+## Scripts (`js/`)
+
+Le détail des modules et de leur ordre de chargement est dans `.claude/rules/javascript.md` et `.claude/rules/html-css.md`.
+
+- **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
+- **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan).
+- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
+- **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
+- **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
+- **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `supabase-config.js`.
+- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
+
+## Autres fichiers
+
+- `css/style.css` : la seule feuille de style (sombre et lime ; course en bleu, salle en lime).
+- `assets/luxa-logo.png` : seule source du logo ; `luxa-logo-chrome.webp`, `luxa-logo-chrome-sm.webp`, `og-image.jpg` et les icônes en sont tirés.
+- `assets/rangs-force.webp`, `rangs-course.webp`, `rangs-hyrox.webp`, `rangs-musculation.webp` : badges de rang (les badges SBD servent à Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-force.webp`, `-course`, `-hyrox`, `-musculation` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
+- `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
+- `supabase/migrations/` : schéma de la base.
+- `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
+
+**Vocabulaire** : dans ce document, « Physique » désigne le programme affiché « Musculation », « SBD » le programme Force, et « Hybride » la formule HYROX à 2 séances par jour. Avec Course et HYROX (1 séance par jour), cela fait cinq programmes d'entraînement sur quatre pages.
 
 ## Comment les programmes sont construits
 
@@ -155,13 +186,26 @@ Le nombre exact de fractions, de séries et de minutes par rang, la semaine de s
 ### Données sportives conservées
 
 - **Pour chaque séance** : programme, date, exercices, prévu et réalisé, effort, douleur, et, sans obligation, durée, fréquence cardiaque moyenne et maximale. En course s'ajoutent la distance et le temps dans 5 zones. Dès qu'une distance ou une fréquence est notée, le membre précise si les valeurs sont **mesurées ou estimées**. Le mode séance garde aussi le début réel, les répétitions de chaque série et propose la durée.
+- **Fichier de la montre** (Course et HYROX, `js/run-file.js`) : dans « Valider ma séance », le membre dépose le `.zip` de Garmin Connect (« Exporter l'original ») ou le `.fit`. Le fichier est lu dans le navigateur, jamais envoyé ni gardé, et le parcours GPS n'est pas lu. Il remplit la date, la durée (sans les pauses), la distance, la fréquence cardiaque et les zones, notées « mesurées » ; le membre répond lui-même à la séance et peut tout corriger. L'analyse affichée (allure, zones, tour par tour) n'est pas enregistrée : il suffit de redéposer le fichier. Comparaison avec le prévu : footing et sortie longue, allure moyenne (tenue à moins de 3 s/km) ; test ou course, les kilomètres les plus rapides d'affilée sur la distance officielle, pauses comprises ; fractions, tempo et allure HYROX, distance courue à l'allure prévue ou plus vite (1 % de marge), sans allure proposée. Une séance facile passée à plus de 50 % en zones 4 et 5 reçoit le conseil de ralentir (choix du site).
+- **Courses Garmin automatiques** (propriétaire du site seulement, `js/garmin-runs.js` et la fonction Supabase `garmin`) : les 3 dernières courses se choisissent d'un geste dans « Valider ma séance », sans fichier, et les 20 dernières s'analysent dans « Historique », même hors programme. Elles viennent de Garmin à chaque visite et ne sont pas copiées ; seule une séance validée est gardée. Installation et limites : `docs/superpowers/specs/2026-12-22-garmin-automatique/README.md`.
 - **Date de réalisation** : aujourd'hui par défaut, modifiable à la première validation.
 - **Statuts** : prévue (calendrier du programme), commencée (mode séance lancé), puis réussie, partielle, ratée ou non effectuée.
 - **États d'un programme** : actif, terminé ou abandonné (pas de brouillon : valider le questionnaire l'active). Un programme daté se termine tout seul quand toutes ses séances prévues sont faites, sinon 7 jours après sa date de fin ; pendant ces 7 jours il reste actif et sa dernière séance s'enregistre normalement. Sans date de fin, le membre clique sur « J'ai terminé ce programme » (avec confirmation), distinct de « Abandonner le programme ». Un ancien programme clôturé sans motif est lu comme abandonné.
 - **Aucune séance n'est effacée** pour faire de la place ni quand un programme change. Un programme terminé ou abandonné rejoint l'historique avec son calendrier. S'il avait été validé le jour même, ses séances changent d'identifiant (`~1`), jamais de résultat. Seul « Annuler la validation », demandé par le membre, retire une séance.
-- **Indicateurs physiologiques** (Dashboard, `js/physiology.js`) : SV1, SV2, VMA, seuil lactique, allure tempo, fréquences cardiaques maximale et de repos, avec unité, date et provenance (test personnel, laboratoire, montre, estimation). Chaque valeur s'ajoute aux précédentes. Une estimation s'affiche avec « ≈ ». Les programmes ne les utilisent pas encore.
+- **Questionnaire d'inscription** (`dashboard.html?questionnaire`, `js/questionnaire.js`) : ouvert à la première connexion d'un membre sans profil. Huit étapes : identité, entraînement et douleurs, charges, course, HYROX, seuils, alimentation, puis choix du programme d'entraînement et de nutrition. Charges, chronos et seuils sont facultatifs. « Terminer plus tard » garde ce qui est déjà enregistré ; le lien « Renseigner » de la page Compte le rouvre tant que le profil manque.
+- **Âge** : calculé chaque jour depuis la date de naissance (14 à 99 ans). Un profil d'avant cette question garde son âge jusqu'à ce que le membre donne sa date.
+- **Indicateurs physiologiques** (Dashboard, `js/physiology.js`) : SV1, SV2, VMA, seuil lactique, allure tempo, fréquences cardiaques maximale et de repos, avec unité, date et provenance (test personnel, laboratoire, montre, estimation). Chaque valeur s'ajoute aux précédentes. Une estimation s'affiche avec « ≈ ». Les fréquences cardiaques et les seuils en bpm donnent la plage cardio des séances de course ; les autres valeurs ne servent pas encore.
 - **Ancien onglet** : si un onglet resté ouvert sur une ancienne version du site enregistre une séance, les données qu'il ne connaît pas (effort, mesures, records…) sont restaurées par le site à jour. Seul cas non couvert : tous les appareils à jour sont déconnectés, donc sans copie.
 - **Limites** : le journal est une seule ligne JSON par membre dans le compte. Deux appareils qui enregistrent au même instant peuvent donc s'écraser, les anciennes versions d'un objectif ne sont pas gardées, et les séries cochées d'une séance en cours sont perdues si l'onglet est fermé avant l'enregistrement.
+
+### Fréquence cardiaque en course (js/heart-rate.js)
+
+- **Choix du membre**, désactivé au départ : « Ma fréquence cardiaque », sous un programme Course ou HYROX validé. Conseillé avec une ceinture cardio. Le choix est gardé dans les réponses du journal (`acks`, `cardio-oui` / `cardio-non`, la plus récente compte), sans nouveau champ ni migration.
+- **Aucune séance ni allure ne change** : la plage est un repère affiché avant « Valider ma séance ». Ordre des repères pour une séance facile : pouvoir parler, puis la fréquence cardiaque, puis l'allure.
+- **Plage** : séances faciles, 60 à 70 % de la réserve cardiaque (FC max − FC de repos, ajoutée à la FC de repos), ou SV1 mesuré comme plafond ; seuil, 80 à 90 % de la réserve, ou 95 à 100 % de SV2 mesuré. Ces pourcentages sont un choix du site, prudent pour le facile : le seuil réel varie d'une personne à l'autre.
+- **Pas de plage** : fractions et allure HYROX (le cœur réagit en retard, l'allure guide), test final, FC max estimée d'après l'âge, problème cardiaque ou tension dans le profil. Une FC max donnée par la montre affiche « à confirmer ».
+- **Après la course** : avec le fichier de la montre, la moyenne d'une séance facile est comparée à la plage (à la place du conseil tiré des zones de la montre). Une FC plus haute que la FC max notée est signalée, jamais enregistrée d'office.
+- **Sources** : premier seuil ventilatoire variable d'une personne à l'autre, d'où la prudence sur un pourcentage fixe ([étude sur la zone 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11986187/)) ; formules d'après l'âge, erreur typique de 11 à 12 bpm ([comparaison de neuf équations](https://pmc.ncbi.nlm.nih.gov/articles/PMC7523886)) ; test de la parole aussi efficace que la réserve cardiaque pour guider l'effort, chez des adultes sédentaires à vélo ([étude ACE](https://www.acefitness.org/education-and-resources/professional/certified/may-2018/6988/ace-sponsored-research-a-comparison-of-the-talk-test-and-percent-heart-rate-reserve)) ; dérive cardiaque avec la chaleur et la durée ([Polar](https://www.polar.com/en/guide/cardiac-drift-effect-on-training)).
 
 ### Bilan de la semaine (js/program-coach.js)
 
@@ -222,6 +266,22 @@ Moteur d'analyse de la future Musculation V2, toujours chargé par aucune page :
 - **Rang général** : moyenne des niveaux arrondie à l'entier inférieur (Chad seulement si tous les groupes évalués sont au niveau 6). Il exige une évaluation **complète** : les 6 grands groupes (pectoraux, dos, épaules, quadriceps, ischio-jambiers, fessiers) évalués. Une évaluation incomplète a une note, pas de rang ; une évaluation sans aucun groupe est invalide. Le rang retenu est celui de la **dernière évaluation complète** (une incomplète plus récente ne la remplace pas), rangées par date, puis moment d'enregistrement, puis identifiant. Sans évaluation complète : **Bronze provisoire**.
 - **Indépendance** : le rang général ne lit ni les records (niveau de force) ni l'ancienneté déclarée.
 - **Suggestions de priorités** (deux au plus, jamais enregistrées par le moteur) : les groupes les moins développés de la dernière évaluation complète. Deux au plus bas : tous deux ; plus de deux : présentés « à égalité », au choix du membre ; un seul : proposé, puis le niveau suivant (un groupe : proposé ; plusieurs : « à égalité » pour la seconde place) ; tous égaux : aucune. Un groupe non évalué n'est jamais candidat ; les avant-bras non plus tant que leurs exercices ne sont pas validés. La priorité du profil complète ensuite les places restées libres (pas celles laissées au choix du membre), avec sa source. Un record faible ne rend jamais un groupe candidat.
+
+### Résultat final et bilan du programme (js/program-result.js)
+
+La dernière semaine d'un programme daté (Force, Course, HYROX à une ou deux séances par jour), une carte en tête de la page annonce le jour du test, puis demande le résultat ce jour-là.
+
+- **Force** : la meilleure barre réussie sur chaque mouvement. **Course** : le chrono sur la distance du plan. **HYROX** : le temps total, puis, au choix, les 8 kilomètres et les 8 stations dans l'ordre de la course. La somme des étapes ne peut pas dépasser le temps total ; quand les 16 temps sont là, le reste donne la roxzone.
+- Le résultat est enregistré dans la séance du test : rien n'est noté deux fois. Le HYROX à une séance par jour n'a pas de séance le jour de la course : son résultat est rangé à part et ne compte pas parmi les séances prévues. Ce programme attend ce résultat, ou 7 jours après la date, pour se clôturer tout seul.
+- Le bilan compare le résultat à l'objectif et au niveau d'avant, compte les séances faites, les objectifs atteints et l'effort moyen, puis donne ce qui a marché et la suite. Seuils : régularité bonne dès 85 % des séances et faible sous 70 % ; station à travailler dès 3 % de retard ; baisse d'allure signalée dès 15 s par kilomètre entre les quatre premiers et les quatre derniers ; effort très élevé dès 8,5/10.
+- « Prévu » est le temps du plan le jour de la saisie ; une correction ne le change pas. Avec l'accord du membre (case cochée), les temps remplacent ceux de « Analyse de mes temps ». Un record battu est proposé, jamais enregistré d'office.
+- Le bilan reste dans l'Historique, sous le programme terminé. Un programme sans date n'a pas de test final, donc pas de bilan.
+
+### Progression des stations HYROX (js/hyrox-stations.js)
+
+« Ma progression par station » (page HYROX et Historique) réunit les temps notés après les séances des deux formules et ceux des courses. Pour chaque station : dernier temps, temps gagné ou perdu depuis le premier, écart au temps prévu ce jour-là, meilleur temps et courbe. Une ligne « Course (1 km) » suit l'allure HYROX.
+
+Une fraction de station est ramenée à la station complète et marquée « ≈ » : une moitié compte double ; un quart compte quatre fois, divisé par 0,95, car les quarts sont prescrits 5 % plus vite avec du repos.
 
 ### Mode séance (js/session-mode.js)
 
@@ -329,11 +389,12 @@ Réservé aux membres. **Depuis la refonte (R-B), Mentalité est « Bientôt dis
 
 ### Rangs (js/performance.js)
 
-Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
+Source unique pour toutes les pages et le programme HYROX. Une échelle pour tout le monde : Bronze se valide dans les premiers mois d'entraînement, Chad correspond au top 1 %, les autres rangs sont répartis entre les deux. **Ultime**, au-dessus de Chad, se situe au-delà du top 1 % : c'est un rang d'affichage, sans effet sur les programmes, qui voient un Ultime comme un Chad (`getMemberRanks`, `getRankTables`). Ses seuils prolongent l'écart Champion → Chad en Force et en Course (VDOT 69 homme, 59 femme) ; en HYROX, ils retirent environ 8 % au chrono de Chad. Chaque rang affiche à qui il correspond. Seuils homme (femme entre parenthèses) :
 
-- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3). Sans profil enregistré, le calcul utilise 70 kg.
-- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
-- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10).
+- **Force**, en multiple du poids de corps (développé couché / squat / soulevé de terre) : Bronze 0,5 / 0,75 / 1 · Argent 0,75 / 1 / 1,25 · Or 1 / 1,35 / 1,6 · Elite 1,25 / 1,65 / 2 · Champion 1,5 / 2 / 2,4 · Chad 1,75 / 2,4 / 2,9 · Ultime 2 / 2,8 / 3,4 (femme : Bronze 0,35 / 0,6 / 0,8 … Chad 1,15 / 1,9 / 2,3 · Ultime 1,35 / 2,25 / 2,7). Sans profil enregistré, le calcul utilise 70 kg.
+- **Course** (5 km / 10 km / semi / marathon, même VDOT pour un rang) : Bronze 35:00 / 1:13:00 / 2:41:00 / 5:30:00 · Argent 30:00 / 1:02:30 / 2:18:00 / 4:45:00 · Or 26:00 / 54:00 / 2:00:00 / 4:08:00 · Elite 22:30 / 46:45 / 1:43:30 / 3:35:00 · Champion 19:30 / 40:30 / 1:29:30 / 3:07:00 · Chad 17:00 / 35:15 / 1:18:00 / 2:43:00 · Ultime 15:05 / 31:20 / 1:09:15 / 2:25:00 (femme : un rang plus lent, Bronze 40:00 … Chad 19:45 / 41:00 / 1:30:45 / 3:09:00 · Ultime 17:15 / 35:50 / 1:19:15 / 2:45:45). Semi et marathon sont facultatifs ; chaque distance renseignée doit atteindre le seuil.
+- **HYROX** : Bronze = course terminée · Argent 1:55 · Or 1:40 · Elite 1:25 · Champion 1:12 · Chad 1:02 · Ultime 0:57 (femme 2:10 · 1:52 · 1:36 · 1:22 · 1:10 · 1:04).
+- **Musculation** (`physique.html`, visiteur seulement) : échelle écrite dans la page, sans calcul ni rang de membre. Le rang suit le développement des six grands groupes musculaires, noté de 1 (Bronze) à 6 (Chad) : moyenne arrondie à l'entier inférieur, jamais les charges. Repères FFMI (masse sans graisse en kg / taille² en m), indicatifs : Argent 19,5 · Or 20,5 · Elite 21,5 · Champion 22,5 · Chad 24 · Ultime 25 (femme 16 · 17 · 18 · 19 · 20,5 · 22). Choix de LUXA FIT, placés entre la médiane des 18-34 ans (18,9 et 15,4, Schutz 2002) et le haut des sportifs étudiés (25,0 au plus chez les hommes sans stéroïdes, Kouri 1995 ; 18,8 ± 2,1 chez des sportives universitaires, Harty 2019).
 - **Adaptation au profil** : à 60 ans et plus, ou en cas de douleur, les mouvements à risque sont remplacés (ex. squat barre → presse à cuisses) et l'intensité est plafonnée. Ces programmes ne remplacent pas un avis médical.
 
 ## Base de données et comptes (Supabase)
@@ -345,7 +406,7 @@ Deux univers : le visiteur découvre celui de l'auteur (récit, records, pages E
 Pour activer les comptes :
 
 1. Créer un projet sur [supabase.com](https://supabase.com).
-2. Dans **SQL Editor**, coller et exécuter `supabase/migrations/20261205000000_luxa_fit_init.sql`. Cela crée les tables `profiles`, `performances`, `performance_history` et `hyrox_race_data`. Chaque utilisateur n'accède qu'à ses propres lignes (RLS). Si le projet a été créé avec une version précédente de ce fichier, exécuter aussi `supabase/migrations/20261206000000_grant_authenticated.sql` (droits des utilisateurs connectés). Exécuter ensuite `supabase/migrations/20261207000000_goals_training_log.sql` : il crée `training_goals` et `training_log`, pour synchroniser les objectifs et les séances validées (sans lui, ils restent sur l'appareil). Puis `supabase/migrations/20261207010000_half_marathon_marathon.sql` : il ajoute les records semi-marathon et marathon (facultatifs) aux performances et à leur historique. Enfin `supabase/migrations/20261209000000_nutrition.sql` : il crée la table `nutrition` (allergies, régime, pesées, plats changés) ; sans lui, la nutrition reste sur l'appareil et le reste continue de se synchroniser. Exécuter aussi `supabase/migrations/20261212000000_goal_performance.sql` (objectif « Augmenter mes performances ») et `supabase/migrations/20261213000000_optional_performances.sql` (performances facultatives une par une : sans lui, des performances incomplètes restent sur l'appareil), puis `supabase/migrations/20261213010000_run_test.sql` (test de 12 minutes : sans lui, son résultat reste sur l'appareil).
+2. Dans **SQL Editor**, exécuter les fichiers de `supabase/migrations/` **dans l'ordre de leur date**. Ils créent les tables `profiles`, `performances`, `performance_history`, `hyrox_race_data`, `training_goals`, `training_log` et `nutrition` ; chaque utilisateur n'accède qu'à ses propres lignes (RLS). S'il en manque un, les données concernées restent sur l'appareil et le site le signale. Deux protections contre les anciens onglets s'ajoutent ensuite : `docs/superpowers/specs/2026-12-14-historique-sportif/` (format du journal) et `docs/superpowers/specs/2026-12-16-sessions-anciennes/` (version du site). **En production, tout est déjà en place** (vérifié le 21 décembre 2026).
 3. Dans **Project Settings → API**, copier la _Project URL_ et la clé _anon public_ dans `js/supabase-config.js`. **Ne jamais y mettre la clé `service_role`.**
 4. Dans **Authentication → URL Configuration** :
    - mettre `https://luxa.lucaslolo1312.workers.dev` en _Site URL_ ;
@@ -358,10 +419,11 @@ Fonctionnement :
 - Ensuite, chaque modification est synchronisée automatiquement. Deux appareils utilisés en même temps ne s'écrasent plus : séances, programmes, objectifs, pesées et allergies sont réunis (une séance annulée reste annulée) ; pour le profil, les performances et les temps HYROX, la dernière modification gagne (d'après l'heure de l'appareil).
 - **Envoi conditionnel** : l'appareil ne remplace une ligne du compte que si elle n'a pas changé depuis qu'il l'a lue (même membre, même `updated_at`). Si un autre appareil a écrit entre-temps, rien n'est écrasé : l'appareil relit le compte, refait la fusion (ou le départage), puis renvoie, 3 fois au plus. Après trois échecs, ses modifications restent sur l'appareil, signalées « à envoyer », et repartent à la synchronisation suivante.
 - **Données effacées depuis un autre appareil** (« Effacer mes données en ligne ») : un appareil qui les avait déjà synchronisées ne les renvoie jamais. Il garde sa copie et le signale sur la page Compte ; seule une déconnexion confirmée l'efface. Le site ne distingue pas un effacement volontaire d'une perte côté serveur : toute disparition est traitée comme volontaire.
-- Limites : la protection repose sur le déclencheur `set_updated_at` (heure du serveur, à la microseconde) et sur le verrouillage de ligne de PostgreSQL ; elle n'a été vérifiée qu'avec le faux Supabase des tests, pas contre une vraie instance. Un appareil resté sur une version antérieure du site écrit encore sans condition : recharger le site sur tous les appareils après une mise en ligne.
-- **Nouvelle version du site** : un onglet resté ouvert compare sa version (`APP_VERSION` dans `js/account.js`) à `/version.json` et affiche « Une nouvelle version de LUXA FIT est disponible… » avec un bouton « Actualiser ». Rien n'est rechargé sans le membre ; avant d'actualiser, le site envoie ce qui attend et dit honnêtement ce qui n'est pas encore dans le compte ou qu'une séance est en cours. Aucune déconnexion, aucune donnée effacée. **À chaque mise en ligne, augmenter le numéro dans `js/account.js` et `version.json`.** Une protection côté base (refus des écritures d'une version trop ancienne) est préparée mais pas installée : `docs/superpowers/specs/2026-12-16-sessions-anciennes/`.
+- Limites : la protection repose sur le déclencheur `set_updated_at` (heure du serveur, à la microseconde) et sur le verrouillage de ligne de PostgreSQL ; elle n'a été vérifiée qu'avec le faux Supabase des tests, pas contre une vraie instance. Une version du site antérieure à cette règle écrirait sans condition : la base refuse maintenant ses écritures (« Nouvelle version du site », ci-dessous).
+- **Nouvelle version du site** : un onglet resté ouvert compare sa version (`APP_VERSION` dans `js/account.js`) à `/version.json` et affiche « Une nouvelle version de LUXA FIT est disponible… » avec un bouton « Actualiser ». Rien n'est rechargé sans le membre ; avant d'actualiser, le site envoie ce qui attend et dit honnêtement ce qui n'est pas encore dans le compte ou qu'une séance est en cours. Aucune déconnexion, aucune donnée effacée. **À chaque mise en ligne, augmenter le numéro dans `js/account.js` et `version.json`.** Côté base, une protection refuse les écritures d'une version trop ancienne ; elle est installée depuis le 20 décembre 2026 (`docs/superpowers/specs/2026-12-16-sessions-anciennes/`).
 - Ce qui n'a pas pu être envoyé est nommé sur la page Compte (« Synchronisation incomplète »), puis renvoyé au retour du réseau.
 - Chaque changement de record est historisé côté serveur.
+- « Se déconnecter » se trouve dans l'en-tête de toutes les pages : toucher son nom ouvre un petit menu (« Mon compte », « Se déconnecter »).
 - À la déconnexion, les modifications en attente sont envoyées, puis toutes les données d'entraînement sont effacées de l'appareil ; elles reviennent à la connexion suivante. Si l'envoi échoue, une confirmation est demandée. Si la session expire toute seule, seul ce qui n'a pas été envoyé reste sur l'appareil, pour le même compte.
 
 Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne supprime pas l'utilisateur d'authentification. Pour cela, utiliser le tableau de bord Supabase ou une Edge Function avec la clé `service_role`.
@@ -370,6 +432,9 @@ Limite : le bouton « Effacer mes données en ligne » vide les tables mais ne s
 
 Le site est publié sur `https://luxa.lucaslolo1312.workers.dev`. Seuls les fichiers autorisés dans `.assetsignore` sont mis en ligne. Pour vérifier en local avec le runtime Cloudflare : `npx wrangler dev`.
 
-## À valider avant publication
+Chaque fusion dans `main` met le site en ligne en une à deux minutes. Avant chaque mise en ligne, augmenter ensemble le numéro de `js/account.js` (`APP_VERSION`) et de `version.json`.
 
-Les paiements, vidéos privées et la gestion des formations ne sont pas encore connectés. Les indicateurs affichés sont des objectifs éditoriaux et doivent être validés avant publication.
+## Pas encore disponible
+
+- Paiements, vidéos privées et formations.
+- Mentions légales, page de confidentialité et suppression complète du compte : prêtes, en attente d'informations du propriétaire (`docs/suivi-projet.md`).

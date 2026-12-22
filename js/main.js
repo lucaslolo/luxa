@@ -152,7 +152,8 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
 // ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
 // cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
 const subnav = document.querySelector(".dashboard-subnav");
-if (subnav) {
+// Le questionnaire d'inscription (js/questionnaire.js) choisit lui-même ce qu'il affiche.
+if (subnav && !document.documentElement.classList.contains("is-questionnaire")) {
   const tabs = [...subnav.querySelectorAll('a[href^="#"]')];
   const updateEnd = () =>
     subnav.classList.toggle(
@@ -241,6 +242,8 @@ const formatHyroxTime = (seconds) => {
   const totalMinutes = Math.floor(seconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = String(totalMinutes % 60).padStart(2, "0");
+  // Sous une heure, comme dans performance.js : « 57:00 ».
+  if (hours === 0) return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
   return `${hours}H${minutes}`;
 };
 
@@ -477,4 +480,91 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
   window.addEventListener("beforeprint", () =>
     elements.forEach((element) => element.classList.add("is-visible")),
   );
+})();
+
+// Menu du compte dans l'en-tête, pour un membre connecté : « Mon compte » et
+// « Se déconnecter », sur toutes les pages. Un visiteur garde le simple lien
+// « Connexion » (js/account.js en tient le texte à jour).
+(() => {
+  const account = window.LuxaAccount;
+  const link = document.querySelector(".header-account [data-account-link]");
+  if (!account || !link) return;
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const menu = el("div", "account-menu");
+  menu.id = "account-menu";
+  menu.hidden = true;
+  const page = el("a", "account-menu-item", "Mon compte");
+  page.href = link.getAttribute("href");
+  if (link.getAttribute("aria-current")) page.setAttribute("aria-current", "page");
+  const signOut = el("button", "account-menu-item", "Se déconnecter");
+  signOut.type = "button";
+  const status = el("p", "account-menu-status");
+  status.setAttribute("role", "status");
+  menu.append(page, signOut, el("p", "account-menu-hint", "Tes données quittent cet appareil et restent dans ton compte."), status);
+  link.after(menu);
+
+  const toggle = (open) => {
+    menu.hidden = !open;
+    link.setAttribute("aria-expanded", String(open));
+    if (!open) status.textContent = "";
+  };
+  const update = () => {
+    if (account.getState().user) {
+      link.setAttribute("aria-controls", menu.id);
+      if (!link.hasAttribute("aria-expanded")) link.setAttribute("aria-expanded", "false");
+    } else {
+      toggle(false);
+      link.removeAttribute("aria-expanded");
+      link.removeAttribute("aria-controls");
+    }
+  };
+  window.addEventListener("luxafit:accountchange", update);
+  update();
+
+  link.addEventListener("click", (event) => {
+    // Clic avec une touche (nouvel onglet) : le lien garde son rôle.
+    if (!account.getState().user || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    toggle(menu.hidden);
+  });
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !event.target.closest(".header-account")) toggle(false);
+  });
+  link.parentElement.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !link.parentElement.contains(event.relatedTarget)) toggle(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menu.hidden) return;
+    toggle(false);
+    link.focus();
+  });
+
+  signOut.addEventListener("click", async () => {
+    signOut.disabled = true;
+    status.textContent = "Déconnexion…";
+    try {
+      try {
+        await account.signOut();
+      } catch (error) {
+        // Des données manquent au compte : la déconnexion les effacerait.
+        if (!error.unsynced) throw error;
+        if (!window.confirm(`Pas encore enregistré dans ton compte : ${error.unsynced.join(", ")}. Si tu te déconnectes maintenant, ces modifications seront perdues. Te déconnecter quand même ?`)) {
+          status.textContent = "Déconnexion annulée : vérifie ta connexion internet, puis réessaie.";
+          return;
+        }
+        await account.signOut({ force: true });
+      }
+      link.focus();
+    } catch (error) {
+      console.warn("Déconnexion impossible.", error);
+      status.textContent = "Déconnexion impossible : vérifie ta connexion internet, puis réessaie.";
+    } finally {
+      signOut.disabled = false;
+    }
+  });
 })();

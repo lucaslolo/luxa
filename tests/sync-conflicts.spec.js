@@ -231,6 +231,45 @@ test.describe("Envoi conditionnel", () => {
     expect((await state(page)).unsynced).toEqual([]);
   });
 
+  test("pseudo changé sur un autre appareil : la modification du profil faite ici n'est pas perdue", async ({
+    page,
+  }) => {
+    const remote = () =>
+      page.evaluate(() => window.__fakeSupabaseTables.profiles?.[0]);
+    const saveProfile = (weight) =>
+      page.evaluate(
+        ([profile, kg]) => {
+          localStorage.setItem(
+            "luxa-fit-profile-v1",
+            JSON.stringify({ ...profile, weight: kg }),
+          );
+          window.dispatchEvent(new CustomEvent("luxafit:profilechange"));
+        },
+        [SAMPLE_PROFILE, weight],
+      );
+    await saveProfile(75);
+    await expect.poll(async () => (await remote())?.weight_kg).toBe(75);
+    await idle(page);
+
+    // Modifié ici, puis l'autre appareil change le pseudo : la ligne du
+    // compte est plus récente, mais son profil d'entraînement est le même.
+    await saveProfile(77);
+    await page.evaluate(() => {
+      const row = window.__fakeSupabaseTables.profiles[0];
+      row.display_name = "Nouveau pseudo";
+      row.updated_at = window.__fakeSupabaseStamp();
+    });
+    await expect.poll(async () => (await remote()).weight_kg).toBe(77);
+    await idle(page);
+    expect((await remote()).display_name).toBe("Nouveau pseudo");
+    expect(
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem("luxa-fit-profile-v1")).weight,
+      ),
+    ).toBe(77);
+    expect((await state(page)).unsynced).toEqual([]);
+  });
+
   test("après « Effacer mes données en ligne » sur cet appareil, une nouvelle séance recrée la ligne", async ({
     page,
   }) => {

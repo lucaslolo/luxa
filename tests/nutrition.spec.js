@@ -877,7 +877,7 @@ test.describe("page Nutrition", () => {
       await page.goto("/nutrition.html");
       const checklist = page.locator("[data-program-checklist]");
       await expect(checklist).toContainText(
-        "Ton profil (sexe, âge, taille, poids, séances)",
+        "Ton profil (sexe, date de naissance, taille, poids, séances)",
       );
       await expect(checklist).toContainText("Tes allergies et ton régime");
       await expect(
@@ -904,7 +904,7 @@ test.describe("page Nutrition", () => {
       await seedStorage(page, { [KEY]: PREFS });
       await page.goto("/nutrition.html");
       await expect(page.locator("[data-program-checklist]")).toContainText(
-        "Ton profil (sexe, âge, taille, poids, séances)",
+        "Ton profil (sexe, date de naissance, taille, poids, séances)",
       );
       await validate(page).click();
       await expect(

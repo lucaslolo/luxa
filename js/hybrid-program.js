@@ -1216,6 +1216,8 @@
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
     const planned = [];
+    // Séance de la course, pour le résultat final (js/program-result.js).
+    let raceTest = null;
     templates.forEach((template, weekIndex) => {
       const week = weekSessions(weekIndex);
       const card = document.createElement("article");
@@ -1259,6 +1261,9 @@
           const moment = sessions.length === 1 ? "" : part === 0 ? "matin" : "soir";
           const label = moment ? `${moment === "matin" ? "Matin" : "Soir"} · ${session.title}` : session.title;
           if (moment === "soir") block.append(textElement("p", "hybrid-gap", gapAdvice(sessions)));
+          if (raceDay) {
+            raceTest = { day: 2 * dayIndex + part, date: dates[dayIndex] ?? null, title: `HYROX · semaine ${weekIndex + 1} · jour ${Log.dayNumber(weekIndex, dayIndex)}`, items: session.rows.filter((row) => row.track).map((row) => row.track) };
+          }
           planned.push({
             week: weekIndex,
             day: 2 * dayIndex + part,
@@ -1328,6 +1333,21 @@
       },
     });
     window.LuxaProgramFocus.arrange(results, weekGrid);
+    // Dernière semaine : résultat de la course, puis bilan du programme.
+    if (schedule.current === templates.length - 1 && raceTest) {
+      const splits = splitsFor(templates.length - 1);
+      window.LuxaProgramResult.render({
+        container: results,
+        program: "hybrid",
+        plan: schedule.plan,
+        week: templates.length - 1,
+        date: goal.date,
+        goal: raceTarget,
+        splits: { run: splits.runs / 8, ...Object.fromEntries(STATION_KEYS.map((key) => [key, splits[key]])) },
+        tests: [raceTest],
+      });
+    }
+    results.append(window.LuxaHyroxStations.panel({ always: true }));
     results.hidden = false;
     return true;
   }
@@ -1379,9 +1399,9 @@
       { label: "Tes chronos 5 km et 10 km", done: () => hasRunTimes(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mes chronos" },
       { label: "Tes 1RM squat, développé couché et soulevé de terre", done: () => hasLifts(savedRecords()), href: "dashboard.html#sbd", action: "Enregistrer mes 1RM" },
       { label: "Ton chrono HYROX", done: () => hasHyrox(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mon chrono HYROX" },
-      { label: "Ton profil (âge, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+      { label: "Ton profil (date de naissance, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
     ],
-    lastStep: "Choisis ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
+    lastStep: "Choisis une ou deux séances par jour, ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
     questionnaire: [document.querySelector("[data-program-questionnaire]")],
     plan: () => currentPlan,
