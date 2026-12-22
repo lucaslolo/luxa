@@ -724,7 +724,7 @@
       const result = inspect(row);
       if (!result.recordable) return none("Vérifie ta saisie", "Une valeur n'est pas possible.");
       if (result.control === "rejected") return none("Gardée sans rang", `Elle sera enregistrée sans rang : ${View.violationText(result.reasons[0], row.event)}`);
-      if (result.control === "to-verify") return none("Vérifie ta saisie", "Au-delà du record du monde : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.");
+      if (result.control === "to-verify") return none("Vérifie ta saisie", "Performance exceptionnelle : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.");
       if (result.control === "unusual") return none("Vérifie ta saisie", unusualText(result));
       const assessed = Engine.assess({ ...row, noted_at: new Date().toISOString() }, version);
       if (assessed.reasons.length) return none("Gardée sans rang", View.REASONS[assessed.reasons[0]]);
@@ -826,7 +826,7 @@
       const line = errorLine();
       const texts = {
         unusual: `${unusualText(result).slice(0, -1)} : relis-la avant de l'enregistrer.`,
-        "to-verify": "Au-delà du record du monde : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
+        "to-verify": "Performance exceptionnelle : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
         rejected: "Ce résultat dépasse la limite possible : il sera enregistré sans rang.",
       };
       const back = () => {

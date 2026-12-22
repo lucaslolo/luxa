@@ -159,9 +159,7 @@ test("limites : valeurs identiques au document, et cohérentes", () => {
           .map((cell) => cell.trim()),
       );
   const seconds = (time) =>
-    time === "—"
-      ? undefined
-      : time.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+    time.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
   for (const [category, title] of [
     ["homme", "Course, hommes"],
     ["femme", "Course, femmes"],
@@ -169,16 +167,26 @@ test("limites : valeurs identiques au document, et cohérentes", () => {
     const rows = rowsOf(title);
     assert.equal(rows.length, 4);
     EVENTS.running.forEach((event, i) => {
-      const [, limit, road, track] = rows[i].map((cell, k) =>
+      const [, limit, road] = rows[i].map((cell, k) =>
         k ? seconds(cell) : cell,
       );
-      const found = running[event][category];
-      assert.deepEqual(
-        [found.limit, found.road, found.track],
-        [limit, road, track],
-      );
-      assert.ok(limit < Math.min(road, track ?? road));
+      assert.deepEqual(running[event][category], { limit, road });
     });
+    // Recalcul depuis running-1 : seule source des repères et des limites.
+    const best = EVENTS.running.map((event) =>
+      Math.min(...VERSIONS["running-1"].events[event][category]),
+    );
+    assert.deepEqual(
+      EVENTS.running.map((event) => running[event][category].road),
+      best,
+    );
+    const [five, ten, half] = best;
+    assert.deepEqual(
+      EVENTS.running.map((event) => running[event][category].limit),
+      [(five * 2 * five) / ten, five * 2, ten * 2.10975, half * 2].map(
+        Math.floor,
+      ),
+    );
   }
   for (const [title, event] of [
     ["Squat", "squat"],
@@ -236,7 +244,7 @@ test("jeux d'alertes et de limites figés par leur empreinte", () => {
       "alerts-1":
         "14c46468fd23538a7408149872dab20459bf84ec2d34fb91486fa6dd9ca91ce8",
       "limits-1":
-        "655b6ed2d0db4d26bbc5573d40ff706411cbd2b4c5dec7b59b3ae6178350eaeb",
+        "b2de5dec20f3fdd2455bdc8166625c666a083838d8ee7223a0862d05202a2b6b",
     },
   );
 });

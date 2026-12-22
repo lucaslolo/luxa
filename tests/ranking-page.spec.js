@@ -409,8 +409,8 @@ test.describe("Ajouter une performance", () => {
   for (const [load_kg, preview, message] of [
     [
       350,
-      "Au-delà du record du monde : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
-      "Au-delà du record du monde : enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
+      "Performance exceptionnelle : elle sera enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
+      "Performance exceptionnelle : enregistrée, sans rang tant qu'elle n'est pas vérifiée.",
     ],
     [
       400,

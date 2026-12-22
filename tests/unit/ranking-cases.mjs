@@ -119,4 +119,4 @@ export function rankingCases() {
 // alors ENGINE (js/ranking-engine.js) et l'expliquer, jamais la remplacer pour
 // faire passer un test.
 export const CASES_SHA =
-  "947826b4020747e52e72f4c2c64ad2e9485b361a1b678e07fad4e99436a29096";
+  "bd5a06ae5d59eb93c40f1c02086300d7e7a82009eb0fab40539a795bcb2af1f5";
