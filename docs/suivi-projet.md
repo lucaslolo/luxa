@@ -29,17 +29,22 @@ Dernière mise à jour : 22 décembre 2026, après l'installation des tables et 
 | 20      | « Mes badges » : de Bronze à Ultime, avec ceux qui restent à débloquer                                           | #56 | 22/12/2026 |
 | 21      | Notes musculaires de 1 à 10, badges Musculation                                                                  | #58 | 22/12/2026 |
 | 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
+| 23      | Sous-badges par mouvement et par distance                                                                        | #59 | 22/12/2026 |
+| 24      | Animation et son au passage de rang                                                                              | #60 | 22/12/2026 |
+| 25      | Inscriptions avec un code d'invitation                                                                           | #61 | 22/12/2026 |
+| 26      | Animation et son pour les rangs Musculation                                                                      | #62 | 22/12/2026 |
+| 27      | Message clair si le code d'invitation est faux                                                                   | #65 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
 ### PR ouvertes
 
-| PR  | Contenu                                                                                                 | Ce qui manque                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| #54 | Classements K-0 à K-8, réunis (remplace #42, #44, #48, #49 et #51) ; tables et fonction déjà installées | tests verts sur les cinq navigateurs ; fusion acceptée par le propriétaire le 22/12/2026        |
-| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                                          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
-| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                                       | #25 d'abord, décisions ci-dessous                                                               |
-| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                                 | #29 d'abord                                                                                     |
+| PR  | Contenu                                                                 | Ce qui manque                                                                                             |
+| --- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| #PR | Podium des membres (version 29)                                         | installer `20261222200000_member_podium.sql` en production, avec l'accord du propriétaire, puis fusionner |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer           |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                                         |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29) | #29 d'abord                                                                                               |
 
 Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
@@ -80,6 +85,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-6  | Classements : page « Mes classements », Force et Course                            | PR #54 (d'abord #49)                                      |
 | K-7  | Classements : temps des stations HYROX, sans rang                                  | PR #54 (d'abord #51)                                      |
 | K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
+| K-9  | Classements : podium des membres                                                   | PR #PR                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -102,6 +108,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### K-9 — Podium des membres (version 29)
+
+- **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
+- **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
+- **Données** : migration `20261222200000_member_podium.sql`, **pas encore installée** ; le RLS des classements ne change pas. Conception, limites et installation : `docs/superpowers/specs/2026-12-22-podium-membres/README.md`.
+- **À confirmer par le propriétaire** : la participation choisie et le pseudonyme (choix de Claude, pas encore commentés).
 
 ### P-E — Notes musculaires (version 21)
 

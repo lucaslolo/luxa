@@ -65,6 +65,8 @@ Sans la migration, la page fonctionne et n'affiche pas la section du podium.
 - Un pseudonyme peut choquer ou usurper un prénom. Il n'y a pas de signalement : le
   propriétaire supprime la ligne dans `podium_members`, depuis Supabase.
 - Les moins de 18 ans n'ont pas de rang, donc pas de place au podium.
+- Remettre un membre dans l'état d'une copie de sauvegarde remet aussi son choix de
+  ce jour-là : s'il a quitté le podium depuis, il y revient. Lui demander.
 - Une copie de sauvegarde remise en place échouerait si le pseudonyme a été repris
   entre-temps par un autre : en choisir un nouveau pour ce membre.
 
