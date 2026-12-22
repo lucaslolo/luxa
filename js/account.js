@@ -798,6 +798,7 @@
   // (eu-north-1) ; sans région, elles s'exécutent au plus près du membre.
   const RANKING_REGION = "eu-central-1";
   const RANKING_CALLS = 50;
+  const RANKING_FULL = "PT413"; // limite de lignes par membre atteinte (base)
 
   // Copie du membre connecté, ou copie vide.
   function rankingCopy() {
@@ -921,6 +922,7 @@
   async function syncRankings() {
     if (unavailableExtras.has("rankings") || (!window.LuxaRankingStore && !isDirty("rankings"))) return;
     const { id } = state.user;
+    let isFull = false;
     try {
       await readRankings(id);
       // Catégorie et version d'abord, sinon le moteur ne peut rien calculer ; une
@@ -931,12 +933,17 @@
       if (!settings || !performances || !decisions) await readRankings(id);
     } catch (error) {
       if (error?.code === MEMBER_LEFT) return;
-      if (!isMissingTable(error)) throw error;
-      unavailableExtras.add("rankings");
-      console.warn("Classements non synchronisés : leurs tables ne sont pas installées dans Supabase.");
-      return;
+      if (isMissingTable(error)) {
+        unavailableExtras.add("rankings");
+        console.warn("Classements non synchronisés : leurs tables ne sont pas installées dans Supabase.");
+        return;
+      }
+      if (error?.code !== RANKING_FULL) throw error;
+      isFull = true;
     }
+    // Même à la limite : ce que le compte a reçu doit être calculé.
     validateRankings();
+    if (isFull) throw new Error("classements : ton compte a atteint sa limite de 2 000 performances et choix");
     const rows = rankingRows(rankingCopy());
     const refused = rows.filter((row) => row.refused).length;
     if (refused) throw new Error(`classements : ${refused} ligne${refused > 1 ? "s" : ""} refusée${refused > 1 ? "s" : ""} par le serveur`);

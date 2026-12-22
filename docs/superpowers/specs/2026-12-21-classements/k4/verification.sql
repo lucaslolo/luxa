@@ -1,8 +1,8 @@
 -- LUXA FIT — Vérification des tables des classements (lecture seule).
 --
--- Une seule requête, 7 lignes. Après l'exécution de classements.sql, chaque ligne
+-- Une seule requête, 8 lignes. Après l'exécution de classements.sql, chaque ligne
 -- doit afficher « ok ». Une ligne « échec » nomme le contrôle défaillant, et la
--- colonne detail dit ce qui ne va pas. Avant l'installation, les sept lignes sont
+-- colonne detail dit ce qui ne va pas. Avant l'installation, les huit lignes sont
 -- en échec, sauf la dernière, qui ne dépend que du projet Supabase.
 --
 -- Lit uniquement le catalogue de PostgreSQL : ni donnée des membres, ni écriture.
@@ -122,7 +122,9 @@ accordes_colonnes as (
 ),
 fonctions (signature, definer, role) as (
   values ('public.save_ranking_results(uuid, jsonb)', false, 'service_role'),
-    ('public.erase_my_rankings()', true, 'authenticated')
+    ('public.erase_my_rankings()', true, 'authenticated'),
+    -- Aucun rôle de l'API : seuls les déclencheurs l'appellent.
+    ('public.check_ranking_limit()', false, '')
 ),
 controles (n, controle, detail) as (
   select 1, 'Les 3 tables ont les colonnes prévues',
@@ -165,7 +167,7 @@ controles (n, controle, detail) as (
        where c.colonnes <> c.attendues or coalesce(c.autre_droit, false)
      ) e)
   union all
-  select 6, 'Les 2 fonctions : mode, search_path vide, propriétaire et droits d''exécution',
+  select 6, 'Les 3 fonctions : mode, search_path vide, propriétaire et droits d''exécution',
     (select string_agg(f.signature, ', ' order by f.signature)
      from fonctions f
      left join pg_proc p on p.oid = to_regprocedure(f.signature)
@@ -179,7 +181,17 @@ controles (n, controle, detail) as (
          where r.rolname in ('anon', 'authenticated', 'service_role')
            and has_function_privilege(r.oid, p.oid, 'execute') <> (r.rolname = f.role)))
   union all
-  select 7, 'service_role n''est pas soumis au RLS (réglage de Supabase)',
+  -- tgtype 4 : après l'ajout, une fois par requête.
+  select 7, 'Limite de lignes par membre : un déclencheur actif sur les 2 tables de faits',
+    (select string_agg(t.nom, ', ' order by t.nom)
+     from presentes t
+     where t.nom <> 'ranking_results' and not exists (
+       select 1 from pg_trigger g
+       where g.tgrelid = t.oid and g.tgname = t.nom || '_limit'
+         and g.tgfoid = to_regprocedure('public.check_ranking_limit()')
+         and g.tgenabled in ('O', 'A') and g.tgtype = 4 and g.tgqual is null))
+  union all
+  select 8, 'service_role n''est pas soumis au RLS (réglage de Supabase)',
     (select 'service_role absent ou soumis au RLS'
      where not exists (
        select 1 from pg_roles where rolname = 'service_role' and rolbypassrls))
