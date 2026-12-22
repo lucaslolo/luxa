@@ -879,6 +879,14 @@
       const ranks = getRanks(activeData, rankTables());
       return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, activeData) ? (rank ? (PROGRAM_RANKS.includes(rank.key) ? rank.key : PROGRAM_RANKS.at(-1)) : "bronze") : null]));
     },
+    // Rangs obtenus (Ultime compris, de Bronze au plus haut) avec ces valeurs, en
+    // kg ou en secondes, pour le gabarit du membre : { strength: [{ key, name }], … }.
+    getObtainedRanks: (amounts) => {
+      const values = Object.entries(amounts).map(([key, value]) => [key, value === null ? "" : ["bench", "squat", "deadlift"].includes(key) ? value : canonicalHyroxTime(value)]);
+      const data = normalizePerformance(Object.fromEntries(values)) ?? EMPTY;
+      const ranks = getRanks(data, rankTables());
+      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, data) && rank ? RANK_META.slice(0, rank.index + 1) : []]));
+    },
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();

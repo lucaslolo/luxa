@@ -97,6 +97,7 @@
       <nav class="dashboard-subnav" aria-label="Sections du dashboard" data-requires-account="dashboard">
         <a href="#profil">Profil</a>
         <a href="#saisie">Performances</a>
+        <a href="#badges">Badges</a>
         <a href="#ameliorer">Objectifs</a>
         <a href="#physiologie">Physiologie</a>
       </nav>
@@ -517,6 +518,20 @@
         </p>
       </section>
 
+      <section class="dashboard-section" id="badges" aria-labelledby="badges-title" data-requires-account="dashboard">
+        <div class="section-heading">
+          <div>
+            <h2 id="badges-title">Mes badges</h2>
+          </div>
+          <p class="section-intro">
+            Tous les rangs que tu as obtenus, avec leur date quand LUXA FIT la
+            connaît. «&nbsp;Enregistré le&nbsp;» est le jour où tu as noté ta performance.
+            Les badges Force sont calculés avec ton poids actuel.
+          </p>
+        </div>
+        <div class="badge-cards" data-badges></div>
+      </section>
+
       <section
         class="dashboard-section coach-section"
         id="ameliorer"
@@ -804,6 +819,7 @@
     <script src="js/main.js"></script>
     <script src="js/duration-picker.js"></script>
     <script src="js/rank-levelup.js"></script>
+    <script src="js/rank-badges.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/nutrition-preferences.js"></script>
     <script src="js/training-charts.js"></script>
