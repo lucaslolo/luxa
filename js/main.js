@@ -241,6 +241,8 @@ const formatHyroxTime = (seconds) => {
   const totalMinutes = Math.floor(seconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = String(totalMinutes % 60).padStart(2, "0");
+  // Sous une heure, comme dans performance.js : « 57:00 ».
+  if (hours === 0) return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
   return `${hours}H${minutes}`;
 };
 
