@@ -1,10 +1,11 @@
-// « Mes badges » (Dashboard) : les rangs obtenus par sport et leur date.
+// « Mes badges » (Dashboard) : les sept rangs de chaque sport, avec la date de
+// ceux qui sont obtenus ; les autres sont grisés, « À débloquer ».
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
 // règles que « Mes rangs »), les dates du registre des records
 // (js/training-log.js). Musculation : rangs et dates viennent des notes
-// musculaires complètes (js/physique-engine.js). Une date que le registre ne permet pas d'établir reste
-// inconnue : elle n'est jamais estimée.
+// musculaires complètes (js/physique-engine.js). Une date que le registre ne
+// permet pas d'établir reste inconnue : elle n'est jamais estimée.
 (() => {
   const root = document.querySelector("[data-badges]");
   if (!root) return;
@@ -19,7 +20,7 @@
     running: { label: "Course", keys: ["fiveKm", "tenKm", "halfMarathon", "marathon"], empty: "Enregistre un chrono de course pour obtenir ton premier badge." },
     hyrox: { label: "HYROX", keys: ["hyrox"], empty: "Termine une course HYROX et enregistre ton chrono pour obtenir ton premier badge." },
   };
-  const RANK_COUNT = 7;
+  const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
 
   const pad = (value) => String(value).padStart(2, "0");
   function localDay(dateTime) {
@@ -51,7 +52,7 @@
     return states;
   }
 
-  // Badges d'un sport : [{ key, name, date }]. Un rang est daté du jour depuis
+  // Badges obtenus d'un sport : [{ key, date }]. Un rang est daté du jour depuis
   // lequel les performances le tiennent sans interruption : une valeur baissée
   // est une correction.
   function badgesOf(system) {
@@ -74,7 +75,7 @@
       const typed = records.some((entry) => entry.on === reached.on && entry.previous === null && entry.source === "saisie" && localDay(entry.at) === entry.on);
       return `${typed ? "Enregistré" : "Obtenu"} le ${displayDay(reached.on)}`;
     }
-    return Performance.getObtainedRanks(now)[system].map(({ key, name }) => ({ key, name, date: dateOf(key) }));
+    return Performance.getObtainedRanks(now)[system].map(({ key }) => ({ key, date: dateOf(key) }));
   }
 
   // Musculation : rangs jusqu'à celui des dernières notes complètes, datés du
@@ -87,7 +88,7 @@
     if (!entries.length) return [];
     return keys.slice(0, entries.at(-1).rank + 1).map((key, index) => {
       const reached = entries[entries.findLastIndex(({ rank }) => rank < index) + 1];
-      return { key, name: Performance.getRankName(key), date: `Obtenu le ${displayDay(reached.on)}` };
+      return { key, date: `Obtenu le ${displayDay(reached.on)}` };
     });
   }
 
@@ -98,13 +99,26 @@
     return node;
   }
 
-  function buildBadge({ key, name, date }) {
-    const item = element("li", "badge-item");
+  function lockIcon() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "badge-lock");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10h2Zm2 0h6V7a3 3 0 0 0-6 0v3Z");
+    svg.append(path);
+    return svg;
+  }
+
+  // Sans date : le rang n'est pas encore obtenu.
+  function buildBadge(key, date) {
+    const item = element("li", date ? "badge-item" : "badge-item is-locked");
     const badge = element("span", `rank-logo rank-${key}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
-    badge.append(mark, element("span", "rank-logo-name", name));
-    item.append(badge, element("p", "badge-date", date));
+    badge.append(mark, element("span", "rank-logo-name", Performance.getRankName(key)));
+    item.append(badge, element("p", "badge-date", date ?? "À débloquer"));
+    if (!date) item.append(lockIcon());
     return item;
   }
 
@@ -115,11 +129,10 @@
         const card = element("article", "badge-card");
         card.dataset.badgeSystem = system;
         const head = element("div", "badge-card-head");
-        head.append(element("h3", "", label), element("p", "", `${badges.length} sur ${RANK_COUNT}`));
+        head.append(element("h3", "", label), element("p", "", `${badges.length} sur ${RANK_KEYS.length}`));
         const list = element("ul", "badge-list");
-        // Le plus haut rang d'abord.
-        list.append(...badges.reverse().map(buildBadge));
-        card.append(head, badges.length ? list : element("p", "badge-empty", empty));
+        list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date)));
+        card.append(head, ...(badges.length ? [] : [element("p", "badge-empty", empty)]), list);
         return card;
       }),
     );

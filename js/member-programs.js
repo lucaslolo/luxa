@@ -2,11 +2,11 @@
 // (historique.html) : les programmes du membre rangés par pilier (refonte,
 // R-B). Un programme en cours par pilier, avec le lien vers sa page ; sans
 // programme, les catégories du pilier. L'historique (R-H1) réunit les courbes
-// de progression (LuxaTrainingCharts), les records datés et les programmes
-// passés (terminés ou abandonnés) avec leur bilan (LuxaProgramResult) et leurs
-// séances, et la progression par station HYROX : consultables, jamais
-// reprenables. Aucune donnée propre : tout vient de LuxaTrainingLog. Un programme
-// s'abandonne ici (avec confirmation) ou sur sa page, qui propose aussi
+// de progression (LuxaTrainingCharts), les records datés et les programmes en
+// cours ou terminés (jamais les abandonnés, qui restent dans le journal) avec
+// leur bilan (LuxaProgramResult) et leurs séances, et la progression par station
+// HYROX : consultables, jamais reprenables. Aucune donnée propre : tout vient de
+// LuxaTrainingLog. Un programme s'abandonne ici (avec confirmation) ou sur sa page, qui propose aussi
 // « J'ai terminé ce programme ».
 (() => {
   const pillarsBody = document.querySelector("[data-programs-pillars]");
@@ -107,7 +107,7 @@
     const choices = el("div", "program-lock-actions");
     choices.append(no, yes);
     box.append(
-      el("p", "", `Abandonner ton programme ${name} ? Il reste consultable dans ton historique, et tu pourras en créer un nouveau.`),
+      el("p", "", `Abandonner ton programme ${name} ? Tes séances validées restent enregistrées, et tu pourras en créer un nouveau.`),
       choices,
     );
     const toggle = (open) => {
@@ -128,7 +128,7 @@
         if (status) status.textContent = "Le programme n'a pas pu être abandonné. Réessaie.";
         return;
       }
-      if (status) status.textContent = `Programme ${name} abandonné. Il reste dans ton historique.`;
+      if (status) status.textContent = `Programme ${name} abandonné. Tes séances validées restent enregistrées.`;
       const title = document.getElementById(`pillar-${Log.pillarOf(program)}`);
       if (title) {
         title.tabIndex = -1;
@@ -256,13 +256,13 @@
     return list;
   }
 
-  // Séances d'un programme passé : celles de son programme entre son départ et
-  // sa clôture, de la plus ancienne à la plus récente.
+  // Séances d'un programme : celles entre son départ et sa clôture (sans clôture
+  // s'il est en cours), de la plus ancienne à la plus récente.
   function pastSessions(entry) {
     const sessions = Log.list(entry.program)
       .filter((session) => {
         const day = localDay(session.date);
-        return day >= entry.since && day <= entry.until;
+        return day >= entry.since && (!entry.until || day <= entry.until);
       })
       .sort((a, b) => a.date.localeCompare(b.date));
     const details = el("details", "history-sessions");
@@ -285,19 +285,20 @@
   }
 
   function historyList() {
-    const past = Log.pastPrograms();
-    if (!past.length) return el("p", "member-home-empty", "Aucun programme terminé ou abandonné pour l'instant.");
+    const active = PILLARS.flatMap(({ key }) => Log.activeOfPillar(key)).map((program) => ({ program, since: Log.activeProgram(program).since }));
+    const completed = Log.pastPrograms().filter((entry) => entry.reason === "completed");
+    if (!active.length && !completed.length) return el("p", "member-home-empty", "Aucun programme en cours ou terminé pour l'instant.");
     const list = el("ol", "history-list");
-    past.forEach((entry) => {
+    [...active, ...completed].forEach((entry) => {
       const item = el("li", "dashboard-form history-item");
       item.dataset.pastProgram = entry.program;
+      const running = !entry.until;
       const head = el("div", "history-item-head");
-      const completed = entry.reason === "completed";
-      head.append(el("h3", "", PROGRAMS[entry.program]?.name || entry.program), el("span", `history-state is-${completed ? "completed" : "abandoned"}`, completed ? "Terminé" : "Abandonné"));
-      item.append(head, el("p", "history-dates", `Du ${formatDate(entry.since)} au ${formatDate(entry.until)}`));
-      if (completed && entry.closedBy === "auto") item.append(el("p", "field-hint", "Clôturé automatiquement à la fin du plan."));
+      head.append(el("h3", "", PROGRAMS[entry.program]?.name || entry.program), el("span", `history-state is-${running ? "active" : "completed"}`, running ? "En cours" : "Terminé"));
+      item.append(head, el("p", "history-dates", running ? `Depuis le ${formatDate(entry.since)}` : `Du ${formatDate(entry.since)} au ${formatDate(entry.until)}`));
+      if (entry.closedBy === "auto") item.append(el("p", "field-hint", "Clôturé automatiquement à la fin du plan."));
       // Programme daté terminé : résultat final et bilan.
-      const debrief = completed ? window.LuxaProgramResult?.debriefOf(entry) : null;
+      const debrief = running ? null : window.LuxaProgramResult?.debriefOf(entry);
       if (debrief) item.append(window.LuxaProgramResult.debriefCard(debrief, 4));
       item.append(pastSessions(entry));
       list.append(item);
