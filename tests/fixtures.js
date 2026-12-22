@@ -34,7 +34,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * `window.__fakeSupabaseMissing = ["nutrition"]` (à poser dans un init script)
  * simule des tables absentes : toute requête dessus renvoie l'erreur PGRST205.
  * `window.__fakeSupabaseFail = { training_log: "message" }` fait échouer toute
- * requête sur une table (réseau coupé, par exemple).
+ * requête sur une table (réseau coupé, par exemple) ; la clé `signOut` fait
+ * échouer la déconnexion.
  * `window.__fakeSupabaseOldPerformances = true` simule une base sans la
  * migration 20261213000000 : une performance incomplète est refusée (23502).
  * `window.__fakeSupabaseMissingColumns = ["run_test_meters"]` refuse ces
@@ -306,6 +307,8 @@ function installFakeSupabase({ member = false } = {}) {
             return { data: {}, error: null };
           },
           async signOut() {
+            const failure = window.__fakeSupabaseFail?.signOut;
+            if (failure) return { error: { message: failure } };
             sessionStorage.setItem(SIGNED_OUT, "1");
             listeners.forEach((callback) => callback("SIGNED_OUT", null));
             return { error: null };

@@ -1,4 +1,4 @@
-import { test, expect, signOut } from "./fixtures.js";
+import { test, expect, SAMPLE_PROFILE, signOut } from "./fixtures.js";
 
 test.describe("Compte : sans Supabase configuré", () => {
   test("la page explique que le site fonctionne sans compte", async ({
@@ -246,5 +246,122 @@ test.describe("Compte : membre connecté", () => {
       .getByRole("button", { name: "Effacer mes données en ligne" })
       .click();
     expect(message).toContain("nutrition");
+  });
+
+  // Un profil et une séance dans le compte et sur l'appareil, puis l'effacement.
+  const seedMember = async (page) => {
+    await page.goto("/dashboard.html");
+    await page.evaluate((profile) => {
+      localStorage.setItem("luxa-fit-profile-v1", JSON.stringify(profile));
+      window.dispatchEvent(new CustomEvent("luxafit:profilechange"));
+      window.LuxaTrainingLog.record({
+        program: "physique",
+        plan: "bloc-test",
+        week: 0,
+        day: 0,
+        title: "Séance 1",
+        items: [{ key: "squat", label: "Squat", kind: "check", done: true }],
+      });
+    }, SAMPLE_PROFILE);
+    await expect.poll(() => remote(page)).toEqual({ weight: 75, sessions: 1 });
+    await page.goto("/compte.html");
+    await expect(page.locator("[data-sync-title]")).toHaveText(
+      "Données synchronisées",
+    );
+  };
+  const remote = (page) =>
+    page.evaluate(() => {
+      const { profiles = [], training_log: log = [] } =
+        window.__fakeSupabaseTables;
+      return {
+        weight: profiles[0]?.weight_kg ?? null,
+        sessions: log[0]?.data.sessions.length ?? 0,
+      };
+    });
+  const local = (page) =>
+    page.evaluate(() => ({
+      profile: localStorage.getItem("luxa-fit-profile-v1") !== null,
+      log: localStorage.getItem("luxa-fit-training-log-v1") !== null,
+    }));
+  const erase = async (page) => {
+    page.once("dialog", (dialog) => dialog.accept());
+    await page
+      .getByRole("button", { name: "Effacer mes données en ligne" })
+      .click();
+  };
+  const fail = (page, failures) =>
+    page.evaluate((value) => {
+      window.__fakeSupabaseFail = value;
+    }, failures);
+
+  test("un effacement interrompu dit ce qui reste, puis un second essai termine", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(page, { training_log: "Failed to fetch" });
+    await erase(page);
+
+    const status = page.locator("[data-delete-status]");
+    await expect(status).toContainText(
+      "Pas encore effacé : séances et programmes.",
+    );
+    await expect(status).toContainText("Connexion au serveur impossible");
+    expect(await remote(page)).toEqual({ weight: null, sessions: 1 });
+    // L'appareil suit le compte : seul ce qui reste en ligne y est encore.
+    expect(await local(page)).toEqual({ profile: false, log: true });
+
+    // La synchronisation ne renvoie rien, et n'accuse pas un autre appareil.
+    await fail(page, {});
+    await page.evaluate(() => window.LuxaAccount.syncNow());
+    expect(await page.evaluate(() => window.LuxaAccount.getState().error)).toBe(
+      "",
+    );
+    expect(await remote(page)).toEqual({ weight: null, sessions: 1 });
+
+    await erase(page);
+    await expect(
+      page.locator('[data-account-view="signed-out"]'),
+    ).toBeVisible();
+    expect(await remote(page)).toEqual({ weight: null, sessions: 0 });
+    expect(await local(page)).toEqual({ profile: false, log: false });
+  });
+
+  test("réseau coupé : rien n'est retiré de l'appareil et le message le dit", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(
+      page,
+      Object.fromEntries(
+        [
+          "profiles",
+          "performances",
+          "performance_history",
+          "hyrox_race_data",
+          "training_goals",
+          "training_log",
+          "nutrition",
+        ].map((table) => [table, "Failed to fetch"]),
+      ),
+    );
+    await erase(page);
+    await expect(page.locator("[data-delete-status]")).toHaveText(
+      "L'effacement n'a pas abouti. Connexion au serveur impossible. Vérifie ta connexion internet. Recommence pour tout effacer.",
+    );
+    expect(await local(page)).toEqual({ profile: true, log: true });
+    expect(await remote(page)).toEqual({ weight: 75, sessions: 1 });
+  });
+
+  test("effacement réussi mais déconnexion en échec : le message ne dit pas que rien n'est effacé", async ({
+    page,
+  }) => {
+    await seedMember(page);
+    await fail(page, { signOut: "Failed to fetch" });
+    await erase(page);
+    await expect(page.locator("[data-delete-status]")).toContainText(
+      "Tes données ont été effacées, en ligne et sur cet appareil, mais la déconnexion a échoué.",
+    );
+    expect(await remote(page)).toEqual({ weight: null, sessions: 0 });
+    expect(await local(page)).toEqual({ profile: false, log: false });
   });
 });
