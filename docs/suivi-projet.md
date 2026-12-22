@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 22 décembre 2026, après l'installation des tables et de la fonction des classements chez Supabase (version 15 du site).
+Dernière mise à jour : 22 décembre 2026, après l'installation des tables et de la fonction des classements chez Supabase et la publication de leur page (version 22 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 15** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 22** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -24,7 +24,8 @@ Dernière mise à jour : 22 décembre 2026, après l'installation des tables et 
 | 9       | Date de naissance, questionnaire d'inscription                                                                   | #35 | 22/12/2026 |
 | 10      | Effacement des données interrompu : ce qui reste est dit, second essai                                           | #41 | 22/12/2026 |
 | 15      | Page Confidentialité et mentions légales, suppression du compte                                                  | #28 | 22/12/2026 |
-| 20      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
+| 18      | Même ordre partout : Musculation, Force SBD, Course à pied, HYROX                                                | #57 | 22/12/2026 |
+| 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
