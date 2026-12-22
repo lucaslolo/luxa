@@ -187,7 +187,7 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    expect(images).toHaveLength(21);
+    expect(images).toHaveLength(28);
     expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
       true,
     );

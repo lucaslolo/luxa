@@ -3,16 +3,19 @@
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
 // règles que « Mes rangs »), les dates du registre des records
-// (js/training-log.js). Une date que le registre ne permet pas d'établir reste
-// inconnue : elle n'est jamais estimée.
+// (js/training-log.js). Musculation : rangs et dates viennent des notes
+// musculaires complètes (js/physique-engine.js). Une date que le registre ne
+// permet pas d'établir reste inconnue : elle n'est jamais estimée.
 (() => {
   const root = document.querySelector("[data-badges]");
   if (!root) return;
   const Performance = window.luxaFitPerformance;
   const Log = window.LuxaTrainingLog;
-  if (!Performance || !Log) throw new Error("Les badges nécessitent js/performance.js et js/training-log.js.");
+  const Engine = window.LuxaPhysiqueEngine;
+  if (!Performance || !Log || !Engine) throw new Error("Les badges nécessitent js/performance.js, js/training-log.js et js/physique-engine.js.");
 
   const SYSTEMS = {
+    physique: { label: "Musculation", empty: "Note tes muscles dans Performances, section Musculation, pour obtenir ton premier badge." },
     strength: { label: "Force", keys: ["bench", "squat", "deadlift"], empty: "Enregistre tes trois charges (développé couché, squat, soulevé de terre) pour obtenir ton premier badge." },
     running: { label: "Course", keys: ["fiveKm", "tenKm", "halfMarathon", "marathon"], empty: "Enregistre un chrono de course pour obtenir ton premier badge." },
     hyrox: { label: "HYROX", keys: ["hyrox"], empty: "Termine une course HYROX et enregistre ton chrono pour obtenir ton premier badge." },
@@ -53,6 +56,7 @@
   // lequel les performances le tiennent sans interruption : une valeur baissée
   // est une correction.
   function badgesOf(system) {
+    if (system === "physique") return physiqueBadges();
     const { keys } = SYSTEMS[system];
     const now = Object.fromEntries(keys.map((key) => [key, Performance.getAmount(key)]));
     const all = Log.records();
@@ -72,6 +76,20 @@
       return `${typed ? "Enregistré" : "Obtenu"} le ${displayDay(reached.on)}`;
     }
     return Performance.getObtainedRanks(now)[system].map(({ key }) => ({ key, date: dateOf(key) }));
+  }
+
+  // Musculation : rangs jusqu'à celui des dernières notes complètes, datés du
+  // jour depuis lequel les notes les tiennent sans interruption.
+  function physiqueBadges() {
+    const keys = Engine.ASSESSMENT_RANKS.map(({ key }) => key);
+    const entries = Log.assessments()
+      .map((entry) => ({ on: entry.on, rank: keys.indexOf(Engine.scoreAssessment(entry).rank) }))
+      .filter(({ rank }) => rank >= 0);
+    if (!entries.length) return [];
+    return keys.slice(0, entries.at(-1).rank + 1).map((key, index) => {
+      const reached = entries[entries.findLastIndex(({ rank }) => rank < index) + 1];
+      return { key, date: `Obtenu le ${displayDay(reached.on)}` };
+    });
   }
 
   function element(tag, className, text) {

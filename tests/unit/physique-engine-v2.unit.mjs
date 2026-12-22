@@ -254,61 +254,38 @@ test("analyzePeriod et loggedVolume donnent le même volume par muscle", () => {
 
 // --- Note et rang général -------------------------------------------------
 
-test("note : (moyenne − 1) × 2 au demi-point, égalité vers le bas", () => {
-  // 8 groupes, somme 25 : moyenne 3,125, note 4,25 → 4,0 (égalité vers le bas).
+test("note : moyenne sur 10, au demi-point inférieur", () => {
+  // 7 groupes, somme 52 : moyenne 7,43 → 7, jamais surestimée.
   assert.equal(
-    P.scoreAssessment({ muscles: { ...MAJORS(3), biceps: 3, triceps: 4 } })
+    P.scoreAssessment({ muscles: { ...MAJORS(7), biceps: 10 } }).overall,
+    7,
+  );
+  // 8 groupes, somme 60 : moyenne 7,5.
+  assert.equal(
+    P.scoreAssessment({ muscles: { ...MAJORS(7), biceps: 9, triceps: 9 } })
       .overall,
-    4,
+    7.5,
   );
-  // 8 groupes, somme 27 : moyenne 3,375, note 4,75 → 4,5 (égalité vers le bas).
-  assert.equal(
-    P.scoreAssessment({ muscles: { ...MAJORS(3), biceps: 4, triceps: 5 } })
-      .overall,
-    4.5,
-  );
-  // 9 groupes, somme 30 : note 4,67 → 4,5 (le plus proche).
-  assert.equal(
-    P.scoreAssessment({
-      muscles: { ...MAJORS(3), biceps: 4, triceps: 4, abs: 4 },
-    }).overall,
-    4.5,
-  );
-  // 10 groupes, somme 33 : note 4,6 → 4,5 ; 10 groupes, somme 34 : note 4,8 → 5.
-  assert.equal(
-    P.scoreAssessment({
-      muscles: { ...MAJORS(3), biceps: 4, triceps: 4, abs: 4, calves: 3 },
-    }).overall,
-    4.5,
-  );
-  assert.equal(
-    P.scoreAssessment({
-      muscles: { ...MAJORS(3), biceps: 4, triceps: 4, abs: 4, calves: 4 },
-    }).overall,
-    5,
-  );
-  // Bornes, sans -0.
-  assert.ok(Object.is(P.scoreAssessment({ muscles: ALL(1) }).overall, 0));
-  assert.equal(P.scoreAssessment({ muscles: ALL(6) }).overall, 10);
+  assert.equal(P.scoreAssessment({ muscles: ALL(1) }).overall, 1);
+  assert.equal(P.scoreAssessment({ muscles: ALL(10) }).overall, 10);
 });
 
 test("note : calcul exact pour toutes les combinaisons, valeur gardée par le journal R-A", () => {
   const cases = [];
   for (let count = 1; count <= 11; count += 1) {
-    for (let sum = count; sum <= 6 * count; sum += 1) {
+    for (let sum = count; sum <= 10 * count; sum += 1) {
       const muscles = {};
       let rest = sum;
       P.GROUPS.slice(0, count).forEach((group, index) => {
-        const level = Math.min(6, rest - (count - index - 1));
-        muscles[group] = level;
-        rest -= level;
+        const note = Math.min(10, rest - (count - index - 1));
+        muscles[group] = note;
+        rest -= note;
       });
       const { overall } = P.scoreAssessment({ muscles });
-      // Référence indépendante, en fractions : demi-points = 4 × (somme − nombre) / nombre.
-      const whole = Math.floor((4 * (sum - count)) / count);
-      const remainder = 4 * (sum - count) - whole * count; // reste exact, entier
-      const expected = (2 * remainder > count ? whole + 1 : whole) / 2;
-      assert.equal(overall, expected, `${count} groupes, somme ${sum}`);
+      // Référence indépendante, en entiers : plus grand demi-point ≤ moyenne.
+      let halves = 0;
+      while ((halves + 1) * count <= 2 * sum) halves += 1;
+      assert.equal(overall, halves / 2, `${count} groupes, somme ${sum}`);
       cases.push(assessment(`c${count}-${sum}`, "2026-12-01", muscles));
       cases.at(-1).overall = overall;
     }
@@ -334,22 +311,38 @@ test("note : calcul exact pour toutes les combinaisons, valeur gardée par le jo
     fresh.localStorage.getItem(fresh.LuxaTrainingLog.STORAGE_KEY),
   ).assessments;
   assert.equal(kept.length, cases.length);
-  kept.forEach((entry, index) =>
-    assert.equal(entry.overall, cases[index].overall),
-  );
+  kept.forEach((entry, index) => {
+    assert.equal(entry.overall, cases[index].overall);
+    assert.deepEqual(entry.muscles, cases[index].muscles);
+  });
 });
 
-test("rang : moyenne arrondie à l'entier inférieur, Chad seulement à 6", () => {
-  const nearChad = { ...ALL(6), calves: 5 };
-  const score = P.scoreAssessment({ muscles: nearChad });
-  assert.equal(score.level, 5);
-  assert.equal(score.rank, "champion");
-  assert.equal(P.scoreAssessment({ muscles: ALL(6) }).rank, "chad");
-  assert.equal(
-    P.scoreAssessment({ muscles: { ...MAJORS(4), biceps: 3 } }).rank,
-    "or",
-  ); // 3,857
-  assert.equal(P.scoreAssessment({ muscles: MAJORS(1) }).rank, "bronze");
+test("rang : seuils 1, 3, 4,5, 6, 7,5, 9 et 10 de moyenne ; Ultime à 10 partout", () => {
+  const rank = (muscles) => P.scoreAssessment({ muscles }).rank;
+  // Moyenne exacte de 6 groupes, juste au seuil puis juste en dessous.
+  const sum = (total) => {
+    const muscles = MAJORS(Math.floor(total / 6));
+    P.MAJOR_GROUPS.slice(0, total % 6).forEach(
+      (group) => (muscles[group] += 1),
+    );
+    return muscles;
+  };
+  for (const [key, floor, below] of [
+    ["argent", 18, "bronze"],
+    ["or", 27, "argent"],
+    ["elite", 36, "or"],
+    ["champion", 45, "elite"],
+    ["chad", 54, "champion"],
+    ["ultime", 60, "chad"],
+  ]) {
+    assert.equal(rank(sum(floor)), key);
+    assert.equal(rank(sum(floor - 1)), below);
+  }
+  assert.equal(rank(MAJORS(1)), "bronze");
+  assert.equal(rank({ ...ALL(10), calves: 9 }), "chad");
+  // Niveau des programmes : de 1 à 6, Ultime garde celui de Chad.
+  assert.equal(P.scoreAssessment({ muscles: ALL(10) }).level, 6);
+  assert.equal(P.scoreAssessment({ muscles: ALL(9) }).level, 6);
   assert.deepEqual(plain(P.RANK_KEYS), [
     "bronze",
     "argent",
@@ -375,7 +368,7 @@ test("évaluation complète seulement avec les 6 grands groupes", () => {
   assert.equal(score.valid, true);
   assert.equal(score.complete, false);
   assert.equal(score.groups, 10);
-  assert.equal(score.overall, 6);
+  assert.equal(score.overall, 4);
   assert.equal(score.level, null);
   assert.equal(score.rank, null);
   assert.deepEqual(plain(score.missing), ["glutes"]);
@@ -388,7 +381,7 @@ test("évaluation sans aucun groupe : invalide, ni note ni rang", () => {
     {},
     undefined,
     { chest: 0 },
-    { chest: 7 },
+    { chest: 11 },
     { chest: 2.5 },
     { inconnu: 3 },
   ]) {
@@ -408,7 +401,7 @@ test("rang général : la dernière évaluation complète, même si une incompl�
   ];
   const rank = P.generalRank({ assessments });
   assert.equal(rank.provisional, false);
-  assert.equal(rank.rank, "elite");
+  assert.equal(rank.rank, "argent");
   assert.deepEqual(plain(rank.from), { id: "b", on: "2026-11-01" });
   assert.equal(P.latestComplete(assessments).id, "b");
 });
@@ -418,7 +411,7 @@ test("rang général : ordre date, puis enregistrement, puis identifiant", () =>
     assessment("z", "2026-12-01", MAJORS(5), "2026-12-01T08:00:00.000Z"),
     assessment("a", "2026-12-01", MAJORS(3), "2026-12-01T09:00:00.000Z"),
   ];
-  assert.equal(P.generalRank(sameDay).rank, "or");
+  assert.equal(P.generalRank(sameDay).rank, "argent");
   const sameMoment = [
     assessment("b", "2026-12-01", MAJORS(2), "2026-12-01T09:00:00.000Z"),
     assessment("a", "2026-12-01", MAJORS(4), "2026-12-01T09:00:00.000Z"),
