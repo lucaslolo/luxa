@@ -41,7 +41,7 @@ Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le que
 
 | PR  | Contenu                                                                 | Ce qui manque                                                                                             |
 | --- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| #PR | Podium des membres (version 29)                                         | installer `20261222200000_member_podium.sql` en production, avec l'accord du propriétaire, puis fusionner |
+| #72 | Podium des membres (version 29)                                         | installer `20261222200000_member_podium.sql` en production, avec l'accord du propriétaire, puis fusionner |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer           |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                                         |
 | #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29) | #29 d'abord                                                                                               |
@@ -85,7 +85,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-6  | Classements : page « Mes classements », Force et Course                            | PR #54 (d'abord #49)                                      |
 | K-7  | Classements : temps des stations HYROX, sans rang                                  | PR #54 (d'abord #51)                                      |
 | K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
-| K-9  | Classements : podium des membres                                                   | PR #PR                                                    |
+| K-9  | Classements : podium des membres                                                   | PR #72                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
