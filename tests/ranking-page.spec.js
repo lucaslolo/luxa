@@ -1045,9 +1045,10 @@ test.describe("Accessibilité (axe-core)", () => {
   });
 });
 
-test.describe("Clavier et petits écrans", () => {
+test.describe("Petit écran", () => {
+  test.use({ realFonts: true, viewport: { width: 320, height: 640 } });
+
   test("320 px : rien ne déborde, écrans et fenêtres", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
     await open(page);
     expect(await overflow(page)).toEqual([0]);
     await seed(page, [...SBD, run("marathon", 36725)], {
@@ -1067,7 +1068,9 @@ test.describe("Clavier et petits écrans", () => {
     await fill(page, { time: "10:12:05" });
     expect(await overflow(page)).toEqual([0, 0]);
   });
+});
 
+test.describe("Clavier et menu", () => {
   test("clavier : la fenêtre garde le focus, le rend, et protège la saisie", async ({
     page,
     isMobile,

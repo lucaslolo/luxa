@@ -118,7 +118,8 @@ export const axe = async (page, name) => {
   ).toEqual([]);
 };
 export const overflow = (page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    await document.fonts.ready;
     const nodes = [
       document.documentElement,
       ...document.querySelectorAll("dialog[open]"),
