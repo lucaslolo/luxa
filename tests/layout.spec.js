@@ -127,13 +127,15 @@ test.describe("membre", () => {
   });
 });
 
-test("Mes programmes : la vitrine défile au clavier sur mobile", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto("/programmes.html");
-  await expect(page.locator(".account-gate-features")).toHaveAttribute(
-    "tabindex",
-    "0",
-  );
-});
+for (const name of ["programmes", "classements", "historique"]) {
+  test(`${name}.html : la vitrine défile au clavier sur mobile`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(`/${name}.html`);
+    await expect(page.locator(".account-gate-features")).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+  });
+}
