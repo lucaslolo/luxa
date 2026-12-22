@@ -163,6 +163,23 @@ Ce que disent les études, et leurs limites :
 
 Le nombre exact de fractions, de séries et de minutes par rang, la semaine de simulation à −25 % et l'alternance des stations sont des choix d'entraînement du site, pas des résultats d'études.
 
+### Version 3 des plans : sécurité et logique
+
+Les programmes validés depuis cette révision portent `config.engine` = `hyrox-3`, `hybrid-3`, `running-3`, `sbd-2` ou `physique-2`. **Un programme validé avant garde exactement son plan** ; pour profiter des corrections, il faut valider un nouveau programme. Les règles de la version 2 restent valables, sauf :
+
+- **Douleurs, HYROX à 2 séances par jour** : squat, développé couché et soulevé de terre sont remplacés par la variante de la bibliothèque quand le profil les écarte, comme dans la formule à 1 séance par jour. Avec une douleur déclarée : traîneaux au poids de course, pas de sauts pogo, tendons à charge légère.
+- **Problème cardiaque ou tension** (Course et HYROX) : pas d'intervalles, de seuil ni d'allure de course à l'entraînement, tout se court en endurance facile ; les temps visés des stations sont allongés de 25 % ; la page demande un avis médical avant de commencer et avant la course. Ce n'est pas un avis médical.
+- **Force, profil prudent** (moins de 18 ans, IMC de 35 ou plus) : test de 5 répétitions avec 2 à 3 répétitions en réserve au lieu d'une tentative maximale.
+- **Force avec date** : la décharge tombe toujours juste avant la semaine de test. Les vagues de 4 semaines sont précédées, si la durée l'exige, de vagues de 3 (2 de charge + 1 de décharge) ; 6 semaines : deux semaines d'accumulation, progression, intensification, décharge, test.
+- **HYROX, 1 séance par jour** :
+  - les huit stations tournent : les tours hybrides suivent l'ordre de la course d'une semaine à l'autre, le travail ciblé prend tes lacunes ou, sans temps de station, deux stations différentes chaque semaine ;
+  - squat sous le repère du rang : une série de squat en plus, mais traîneaux et sac au poids de course au plus ;
+  - semaine allégée : intervalles de 800 m à l'allure 10 km, moins nombreux ;
+  - course datée : plus de stations, de force ni d'intervalles les deux derniers jours, et 20 min très faciles la veille.
+- **Musculation** : un exercice retiré faute de temps peut servir dans une autre séance de la semaine ; la semaine allégée a toujours au moins une série de moins par exercice, gainage compris.
+
+Les 25 %, les durées de footing et l'ordre de rotation des stations sont des choix d'entraînement du site, pas des résultats d'études.
+
 ### Stations trop faciles, tendons et mobilité (HYROX)
 
 Ce contenu s'applique aux programmes HYROX (les deux formules) qui portent `config.contentFrom`, la date à partir de laquelle il vaut : posée à la validation d'un nouveau programme, ou par le bouton « Mettre à jour mon programme » d'un programme déjà en cours. Les semaines terminées avant cette date ne changent pas, ni un programme sans cette date.
