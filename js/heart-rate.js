@@ -70,10 +70,10 @@
       : `Cardio : ${rangeText(range)} sur la partie au seuil, après 3 à 5 minutes d'effort. L'allure reste ton repère principal.`;
   }
 
-  // Course lue dans le fichier de la montre : { range, text }. `range` dit si la
-  // moyenne a été comparée à la plage du membre.
+  // Course lue dans le fichier de la montre : { calm, text }. `calm` dit si la
+  // moyenne ne dépasse pas la plage du membre ; null si elle n'est pas comparée.
   function review(run, isEasy) {
-    if (!isOn() || heartIssue()) return { range: false, text: "" };
+    if (!isOn() || heartIssue()) return { calm: null, text: "" };
     const { easy } = ranges();
     const parts = [];
     const range = Boolean(isEasy && easy && run.hrAvg);
@@ -85,7 +85,7 @@
     }
     const max = measured("fcmax");
     if (max && run.hrMax > max) parts.push(`Tu es monté à ${run.hrMax} bpm, plus que ta FC max notée (${max}). Si tu portais une ceinture, mets-la à jour dans « Ma fréquence cardiaque ».`);
-    return { range, text: parts.join(" ") };
+    return { calm: range ? run.hrAvg <= easy.high : null, text: parts.join(" ") };
   }
 
   // ---- Bloc « Ma fréquence cardiaque » -------------------------------------------

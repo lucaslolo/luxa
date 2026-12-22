@@ -992,7 +992,9 @@
       });
       head.append(headRow);
       const body = document.createElement("tbody");
-      rows.forEach((rowData) => {
+      const guide = window.LuxaSessionMode.restGuide(rows.map((row) => ({ dose: row.dose, rest: row.rest, item: row.track })));
+      if (guide.intro) wrap.append(guide.intro);
+      rows.forEach((rowData, rowIndex) => {
         const row = document.createElement("tr");
         const name = textElement("td", "", rowData.name);
         name.dataset.label = headings[0];
@@ -1003,6 +1005,7 @@
           cell.dataset.label = headings[index + 1];
           row.append(cell);
         });
+        if (guide.rests[rowIndex]) row.lastElementChild.append(guide.rests[rowIndex]);
         body.append(row);
       });
       table.append(head, body);

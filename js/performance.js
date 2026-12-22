@@ -907,6 +907,9 @@
     },
     // Rangs atteints avec un seul mouvement de force, sans tenir compte des deux autres.
     getObtainedLiftRanks: (key, value) => rankTables().strength.filter((rank) => value !== null && value >= rank[key]),
+    // Station HYROX : temps maximum de chaque rang, tiré du chrono HYROX de ce rang
+    // (estimation, js/hyrox-race-data.js). Bronze (null) : station terminée.
+    getStationLimits: (key) => rankTables().hyrox.map((rank) => ({ key: rank.key, seconds: rank.seconds ? window.luxaHyroxRaceData.stationTargets(rank.seconds)[key] : null })),
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();
