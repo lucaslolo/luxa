@@ -1,16 +1,16 @@
 # Protections de la base : migrations manquantes, limites de taille, droits
 
-**État : préparé et testé sur une base locale le 22 décembre 2026. Rien n'est exécuté en production.** L'exécution demande l'accord du propriétaire.
+**État : en production depuis le 22 décembre 2026, avec l'accord du propriétaire.** Avant l'exécution, les contrôles 1 et 2 de `verification.sql` étaient « ok ». Après, les cinq le sont, le nombre de lignes des sept tables et les politiques RLS sont inchangés. Supabase a enregistré les deux migrations sous ses propres horodatages, différents de ceux des fichiers.
 
 ## Ce que contient le lot
 
 | Migration                                | Rôle                                                                                                                                       | En production           |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
 | `20261222100000_protection_triggers.sql` | Reprend `training_log_keep_format` et `require_current_client`, installés depuis le SQL Editor. Une base neuve les reçoit avec les autres. | Inutile : déjà en place |
-| `20261222110000_data_size_limits.sql`    | Limite le journal à 8 Mo, les objectifs, la nutrition et les temps HYROX à 1 Mo, et les limitations du profil à 6 valeurs                  | À exécuter              |
-| `20261222120000_least_privileges.sql`    | Retire aux membres connectés les droits que le site n'utilise pas (`TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`)                        | À exécuter              |
+| `20261222110000_data_size_limits.sql`    | Limite le journal à 8 Mo, les objectifs, la nutrition et les temps HYROX à 1 Mo, et les limitations du profil à 6 valeurs                  | Exécutée le 22/12/2026  |
+| `20261222120000_least_privileges.sql`    | Retire aux membres connectés les droits que le site n'utilise pas (`TRUNCATE`, `REFERENCES`, `TRIGGER`, `MAINTAIN`)                        | Exécutée le 22/12/2026  |
 
-Le site ne change pas : aucune page, aucun script, aucun numéro de version. Les deux migrations à exécuter sont indépendantes l'une de l'autre et des autres PR.
+Le site ne change pas : aucune page, aucun script, aucun numéro de version. Les deux dernières migrations sont indépendantes l'une de l'autre et des autres PR.
 
 ## Pourquoi ces limites
 
@@ -22,7 +22,7 @@ Reste sans limite : le nombre de lignes de `performance_history` (une par perfor
 
 ## Exécution en production
 
-À faire par le propriétaire, dans le SQL Editor de Supabase.
+Fait le 22 décembre 2026. Procédure à suivre pour une autre base, dans le SQL Editor de Supabase :
 
 1. Exécuter [`verification.sql`](verification.sql). Attendu avant : contrôles 1 et 2 « ok ». Sinon, ne pas continuer.
 2. Coller tout `supabase/migrations/20261222110000_data_size_limits.sql`, puis exécuter.
@@ -47,4 +47,4 @@ node test-protections.mjs <dossier temporaire>
 
 13 vérifications sur PostgreSQL 17 en mémoire : protections identiques à celles de la production sur une base neuve, relance sans effet, données intactes, opérations du site permises, droits inutiles refusés, isolation entre membres, inscription, tailles exactes à la limite et un octet au-dessus, annulation complète, suppression du compte.
 
-**Non vérifié** : l'état réel des droits en production, que `verification.sql` montrera à l'étape 1, et le comportement d'une vraie instance Supabase (PGlite ne reproduit ni PostgREST ni Supabase Auth).
+**Limite de ces tests** : PGlite ne reproduit ni PostgREST ni Supabase Auth. L'état de la production est contrôlé par `verification.sql`.
