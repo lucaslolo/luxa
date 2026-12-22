@@ -181,6 +181,11 @@ test.describe("Première visite", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Mes classements",
     );
+    await expect(view(page).locator("[data-ranking-card] h2")).toHaveText([
+      "Force SBD",
+      "Course",
+      "HYROX",
+    ]);
     await expect(card(page, "strength")).toContainText(
       "Provisoire : 1 mouvement sur 3. Il manque ton bench et ton deadlift, la tendance peut changer.",
     );
@@ -772,6 +777,10 @@ test.describe("Seuils", () => {
     const before = await load(page);
     await page.getByLabel("Âge (ans)").fill("28");
     await page.getByLabel("Poids (kg)").fill("70");
+    const groups = await view(page)
+      .locator("optgroup")
+      .evaluateAll((nodes) => nodes.map(({ label }) => label));
+    expect(groups).toEqual(["Force SBD", "Course"]);
     const rows = view(page).locator(".ranking-scale tbody tr");
     await expect(rows).toHaveText([
       /Bronze\s*61 kg\s*Confirmé/,
