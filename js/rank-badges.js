@@ -34,7 +34,7 @@
     hyrox: {
       label: "Par station",
       names: Stations.STATIONS,
-      note: "Bronze : station complète terminée. Les temps des autres rangs sont estimés d'après le chrono HYROX de chaque rang, pas mesurés sur de vraies courses.",
+      note: "Bronze : station complète terminée. Ultime : temps médian des Elite 15, les meilleurs athlètes HYROX, avec les charges Pro. Les temps des rangs entre les deux sont estimés d'après le chrono HYROX de chaque rang.",
     },
   };
   const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
