@@ -18,7 +18,7 @@ test("le choix des séances par jour change de questionnaire", async ({
   await expect(page.getByLabel("Rang visé")).toBeVisible();
 
   await links.nth(1).click();
-  await expect(page).toHaveURL(/hyrox\.html\?formule=2#programme$/);
+  await expect(page).toHaveURL(/hyrox\.html\?formule=2#seances-par-jour$/);
   await expect(links.nth(1)).toHaveAttribute("aria-current", "true");
   await expect(links.nth(0)).not.toHaveAttribute("aria-current", "true");
   await expect(page.getByLabel("Distance course")).toBeVisible();
@@ -26,6 +26,27 @@ test("le choix des séances par jour change de questionnaire", async ({
   // L'analyse des splits reste disponible dans les deux formules.
   await expect(page.locator("#analyse-temps")).toBeVisible();
 });
+
+for (const formula of [1, 2]) {
+  test(`formule ${formula} : le choix est la première question, juste au-dessus du rythme`, async ({
+    page,
+  }) => {
+    await page.goto(`/hyrox.html?formule=${formula}#seances-par-jour`);
+    const block = page.locator("[data-hyrox-formulas]");
+    const rhythm = page.locator("[data-program-rhythm]");
+    // Au changement de formule, la page revient sur le choix.
+    await expect(block).toBeInViewport({ ratio: 1 });
+    await expect(rhythm).toBeVisible();
+    const [above, below] = [
+      await block.boundingBox(),
+      await rhythm.boundingBox(),
+    ];
+    const gap = below.y - (above.y + above.height);
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThan(60);
+    expect(Math.abs(above.width - below.width)).toBeLessThan(2);
+  });
+}
 
 test("ancienne adresse : hybride.html ouvre la formule à 2 séances par jour", async ({
   page,
@@ -38,7 +59,7 @@ test("ancienne adresse : hybride.html ouvre la formule à 2 séances par jour", 
 test("programme reçu d'un autre onglet : la page passe à sa formule", async ({
   page,
 }) => {
-  await page.goto("/hyrox.html");
+  await page.goto("/hyrox.html#seances-par-jour");
   await expect(page.locator("[data-hyrox-validate]")).toBeVisible();
   await page.evaluate(
     ([key, since]) => {
@@ -54,7 +75,7 @@ test("programme reçu d'un autre onglet : la page passe à sa formule", async ({
     },
     [LOG, inDays(0)],
   );
-  await expect(page).toHaveURL(/formule=2/);
+  await expect(page).toHaveURL(/formule=2#programme$/);
   await expect(page.locator("#hybrid-program-results")).toBeAttached();
   await expect(choice(page)).toBeHidden();
 });

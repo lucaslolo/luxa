@@ -41,6 +41,59 @@ test.describe("Rangs : une échelle pour tout le monde", () => {
   });
 });
 
+test.describe("Badges de rang", () => {
+  // Planche et case (0 à 5) réellement affichées par un badge.
+  const badgeOf = (locator) =>
+    locator.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.backgroundImage.match(/rangs-\w+\.webp/)?.[0] ?? "aucune",
+        parseFloat(style.backgroundPositionX) / 20,
+      ];
+    });
+
+  for (const [path, sheet] of [
+    ["/force.html", "rangs-force.webp"],
+    ["/course.html", "rangs-course.webp"],
+    ["/hyrox.html", "rangs-hyrox.webp"],
+  ]) {
+    test(`${path} montre les six badges de son sport, dans l'ordre`, async ({
+      page,
+    }) => {
+      const response = await page.request.get(`/assets/${sheet}`);
+      expect(response.status()).toBe(200);
+      await page.goto(path);
+      const dots = page.locator("[data-performance-ranks] .rank-dot");
+      await expect(dots).toHaveCount(6);
+      for (let index = 0; index < 6; index += 1) {
+        expect(await badgeOf(dots.nth(index))).toEqual([sheet, index]);
+      }
+    });
+  }
+
+  test.describe("membre", () => {
+    test.use({ supabaseMode: "member" });
+
+    test("chaque sport a son badge ; sans rang, l'étoile neutre reste", async ({
+      page,
+    }) => {
+      await seedStorage(page, {
+        "luxa-fit-profile-v1": SAMPLE_PROFILE,
+        [PERFORMANCE_KEY]: { ...BASE, hyrox: "" },
+      });
+      await page.goto("/dashboard.html#saisie");
+      const mark = (system) =>
+        page.locator(`[data-member-rank="${system}"] .rank-logo-mark`);
+      await expect(
+        page.getByRole("img", { name: "Rang Force : Argent" }),
+      ).toBeVisible();
+      expect(await badgeOf(mark("strength"))).toEqual(["rangs-force.webp", 1]);
+      expect((await badgeOf(mark("running")))[0]).toBe("rangs-course.webp");
+      expect((await badgeOf(mark("hyrox")))[0]).toBe("aucune");
+    });
+  });
+});
+
 test.describe("Semi-marathon et marathon", () => {
   test.use({ supabaseMode: "member" });
 

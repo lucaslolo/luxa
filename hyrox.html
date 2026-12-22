@@ -146,13 +146,13 @@
       <section class="text-panel program-section" id="programme" data-requires-account="hyrox">
         <p class="eyebrow">Ton programme</p>
         <h2>Un entraînement<br /><em>complet et hybride.</em></h2>
-        <div class="hyrox-formulas" data-hyrox-formulas>
+        <div class="hyrox-formulas" id="seances-par-jour" data-hyrox-formulas>
           <h3 id="hyrox-formulas-title">Combien de séances par jour ?</h3>
           <nav class="rhythm-options" aria-labelledby="hyrox-formulas-title">
-            <a class="rhythm-option" href="hyrox.html?formule=1#programme" data-hyrox-formula-link="1">
+            <a class="rhythm-option" href="hyrox.html?formule=1#seances-par-jour" data-hyrox-formula-link="1">
               <span class="rhythm-option-text"><strong>1 séance par jour</strong><small>Course, force et stations sur huit semaines, ou jusqu&#39;à ta course. Le travail va à tes plus gros écarts.</small></span>
             </a>
-            <a class="rhythm-option" href="hyrox.html?formule=2#programme" data-hyrox-formula-link="2">
+            <a class="rhythm-option" href="hyrox.html?formule=2#seances-par-jour" data-hyrox-formula-link="2">
               <span class="rhythm-option-text"><strong>2 séances par jour</strong><small>Course le matin, salle le soir, jusqu&#39;à la date de ta course. La formule la plus exigeante.</small></span>
             </a>
           </nav>
@@ -350,7 +350,7 @@
           <p class="detail-body">
             Cette formule combine la course et la salle, de maintenant jusqu'à ta
             course HYROX. Tu choisis ton rythme, tes jours d'entraînement (3 à 6),
-            tes jours de repos, et une ou deux séances par jour. Ton rang (le plus
+            tes jours de repos, et des journées complètes ou allégées. Ton rang (le plus
             bas entre Course et HYROX) dose le volume. Les jours à deux séances,
             cours le matin et va en salle le soir. Elle part
             de ton temps HYROX visé, de la distance et du chrono de course que tu
@@ -364,10 +364,10 @@
             <fieldset class="performance-fieldset">
               <legend>Mes journées</legend>
               <label class="performance-field" for="hybrid-per-day">
-                Séances par jour
+                Organisation de mes journées
                 <select class="sbd-level-select" id="hybrid-per-day" data-hybrid-per-day>
-                  <option value="2">Jusqu'à deux : course le matin, salle le soir</option>
-                  <option value="1">Une seule, en alternant course et salle</option>
+                  <option value="2">Complètes : jusqu'à 2 séances</option>
+                  <option value="1">Allégées : 1 séance</option>
                 </select>
               </label>
             </fieldset>
