@@ -131,8 +131,8 @@
   //   lift : [séries, répétitions, % max, % de départ]
   // Calcul 3 (README « Version 3 des plans ») : exercices et allures adaptés aux
   // douleurs et au problème cardiaque déclarés dans le profil.
-  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée baisse
-  // vraiment de 40 %, footings, séries de force et activation compris.
+  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée et celle
+  // de la course baissent vraiment de 40 %, footings et séries de force compris.
   const ENGINE = "hybrid-4";
   const REVISED_ENGINES = ["hybrid-3", ENGINE];
   const MODERN_ENGINES = ["hybrid-2", ...REVISED_ENGINES];
@@ -965,8 +965,9 @@
       const buildIndex = templates.slice(0, weekIndex).filter((template) => weekKind(template) === "build").length;
       // Les plans courts (moins de 5 semaines de charge) s'arrêtent sous le pic.
       const step = Math.min(1, buildIndex / Math.max(buildWeeks - 1, 4));
-      // Semaine allégée du calcul 4 : 60 % des volumes de la semaine précédente.
-      const recovery = planEngine === ENGINE && kind === "deload";
+      // Calcul 4 : 60 % des volumes de la dernière semaine de charge, en semaine
+      // allégée comme en semaine de course.
+      const recovery = planEngine === ENGINE && (kind === "deload" || kind === "taper");
       const loadIndex = recovery ? buildIndex - 1 : buildIndex;
       const volumeStep = Math.min(1, loadIndex / Math.max(buildWeeks - 1, 4));
       const range = (min, max) => Math.round(min + (max - min) * volumeStep);
@@ -980,7 +981,7 @@
       // Volume du jour : −40 % en semaine allégée, −50 % des jours 1 à 4 en
       // affûtage (calcul 2 : −40 % puis −60 %, et −25 % autour de la simulation).
       const pretaper = kind === "pretaper";
-      const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" || pretaper ? 0.6 : kind === "taper" ? (modern ? 0.4 : 0.5) : modern && kind === "simulation" ? 0.75 : eased ? Coach.LIGHT_VOLUME : 1)));
+      const volume = (value) => Math.max(1, Math.round(value * (kind === "deload" || recovery || pretaper ? 0.6 : kind === "taper" ? (modern ? 0.4 : 0.5) : modern && kind === "simulation" ? 0.75 : eased ? Coach.LIGHT_VOLUME : 1)));
       // Calcul 2 : un footing dure au moins 20 min, même en semaine allégée.
       const easyMinutes = (value) => (modern && !recovery ? Math.max(20, volume(value)) : volume(value));
       const stationSets = volume(range(...volumeLevel.stations));
@@ -1029,7 +1030,7 @@
       const jumps = kind === "build" && volumeLevel.jumps && !athlete.conservative && !athlete.lowImpact && !(revised && athlete.painful) && !easy;
       const monday = [
         kind === "deload" || calm
-          ? footing("hybrid-recovery-easy", recovery && calm ? volume(30) : 30, recovery ? 0 : 6)
+          ? footing("hybrid-recovery-easy", recovery && calm ? volume(30) : 30, kind === "deload" && recovery ? 0 : 6)
           : thresholdWeek
             ? thresholdSession
             : {
@@ -1316,7 +1317,7 @@
           "p",
           "sbd-week-meta",
           week.kind === "taper"
-            ? `Volume réduit ${revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
+            ? `Volume réduit ${planEngine === ENGINE ? "d'environ 40 %" : revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
             : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${planEngine === ENGINE ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
         ),
       );

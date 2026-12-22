@@ -301,3 +301,23 @@ test("Semaine de récupération : un programme validé avant ne change pas", asy
   const weeks = await plan(page);
   expect(kilometres(weeks[3]) / kilometres(weeks[2])).toBeCloseTo(0.8, 1);
 });
+
+// Dernière semaine avant la course, comparée à la dernière semaine de charge.
+for (const [program, settings, volumeOf] of [
+  ["running", { sessions: 4, rank: "or" }, kilometres],
+  ["hybrid", { sessions: 6, rank: "or", perDay: 2 }, minutes],
+  ["hyrox", { sessions: 3, rank: "or", target: "auto" }, setsOf],
+]) {
+  test(`Dernière semaine avant le jour J (${program}) : environ 40 % de volume en moins`, async ({
+    page,
+  }) => {
+    await open(page, program, settings);
+    const weeks = await plan(page);
+    const load = weeks.findLast(
+      ({ phase }) => !/allégée|Affûtage|Simulation/.test(phase),
+    );
+    const kept = volumeOf(weeks.at(-1)) / volumeOf(load);
+    expect(kept).toBeGreaterThan(0.4);
+    expect(kept).toBeLessThan(0.7);
+  });
+}

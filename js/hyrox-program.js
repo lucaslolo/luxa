@@ -165,8 +165,9 @@
   // README « Sources ») : l'affûtage baisse le volume, pas l'intensité.
   // Calcul 3 (README « Version 3 des plans ») : les huit stations tournent, plus
   // de stations les deux derniers jours, profils prudents mieux protégés.
-  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée fait 40 %
-  // de volume en moins que la semaine de charge précédente.
+  // Calcul 4 (README « Semaine de récupération ») : la semaine allégée et la
+  // dernière semaine avant la course font 40 % de volume en moins que la dernière
+  // semaine de charge.
   const ENGINE = "hyrox-4";
   const REVISED_ENGINES = ["hyrox-3", ENGINE];
   const DATED_ENGINES = ["hyrox-2", ...REVISED_ENGINES];
@@ -725,9 +726,13 @@
       // Allégées à la demande du membre (jamais la simulation ni l'affûtage).
       return { ...week, light: !week.deload && !week.taper && template !== 6 && Log.isLight(active, cycle.plan, index) };
     });
-    // Calcul 4 : semaine de charge qui précède une semaine allégée, dont elle
-    // garde 60 % du volume ; null pour les autres semaines et les anciens plans.
-    const loadBefore = (weekIndex) => (planEngine === ENGINE && weeks[weekIndex].template === 3 ? { ...weeks[weekIndex - 1], light: false } : null);
+    // Calcul 4 : dernière semaine de charge avant une semaine allégée (3) ou la
+    // semaine de la course (7), qui en garde 60 % du volume ; null pour les autres
+    // semaines et les anciens plans.
+    const loadBefore = (weekIndex) => {
+      if (planEngine !== ENGINE || ![3, 7].includes(weeks[weekIndex].template)) return null;
+      return { ...weeks.slice(0, weekIndex).findLast(({ template }) => ![3, 6, 7, 8].includes(template)), light: false };
+    };
     const setsText = (weekIndex, sets) => (loadBefore(weekIndex) ? recover(sets) : sets);
     const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
     const speed = Log ? Log.speedAdjustment("hyrox", undefined, [...Goals.runBaseKeys([5, 10], savedRecords()), "hyrox"]) : { factor: 1, samples: 0 };
@@ -986,7 +991,7 @@
       }
       let rounds = lighten(week, plannedRounds(weekIndex, week));
       // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
-      if (week.race) rounds = Math.min(rounds, 2);
+      if (week.race && !loadBefore(weekIndex)) rounds = Math.min(rounds, 2);
       if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
       const picks = revised ? fromRotation(roundsBefore(weekIndex), rounds) : Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
       const easyRounds = calm || (week.deload && !week.race);
@@ -1106,7 +1111,7 @@
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : loadBefore(index) ? "volume réduit d'environ 40 % par rapport à la semaine précédente, garde de la fraîcheur" : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : loadBefore(index) ? `volume réduit d'environ 40 % par rapport à la ${week.template === 7 ? "dernière semaine de charge" : "semaine précédente"}, garde de la fraîcheur` : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";

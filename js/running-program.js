@@ -215,8 +215,8 @@
   // révision fondée sur les études (README « Sources ») garde son plan.
   // Calcul 3 (README « Version 3 des plans ») : pas de séance rapide avec un
   // problème cardiaque déclaré dans le profil.
-  // Calcul 4 (README « Semaine de récupération ») : semaine allégée à 60 % des
-  // kilomètres de la semaine de charge précédente, sortie longue comprise.
+  // Calcul 4 (README « Semaine de récupération ») : semaine allégée et dernière
+  // semaine (course comprise) à 60 % des kilomètres de la semaine de charge.
   const ENGINE = "running-4";
   const REVISED_ENGINES = ["running-3", ENGINE];
   const planEngine = () => Log.configOf("running", activePlan.active).engine;
@@ -254,7 +254,7 @@
         // marathon).
         const minimumOtherRunsKm = Math.max(0, frequency - 1) * (isLong(distance) ? 4 : 1.5);
         totalKm = Math.max(
-          heldVolume * (modern() ? 0.5 : 0.7),
+          heldVolume * (recoveryVolume() ?? (modern() ? 0.5 : 0.7)),
           testSessionKm + minimumOtherRunsKm,
         );
       } else if (isDeload) {

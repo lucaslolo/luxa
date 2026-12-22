@@ -182,7 +182,8 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : « Pour la séance de récupération on diminue le volume de 40 % ».
 - **Fait** : la semaine allégée prévue par les cinq programmes garde 60 % du volume de la semaine précédente (`README.md`, « Semaine de récupération »). Les programmes déjà validés ne changent pas.
-- **Lecture retenue** : la semaine de récupération du plan. La semaine allégée à la demande du membre reste à −25 %, l'affûtage et le test ne changent pas.
+- **Précision du propriétaire** : la dernière semaine avant le jour J est aussi à −40 % (au lieu de −50 à −60 %).
+- **Lecture retenue** : les semaines de récupération du plan et la dernière avant la course. La semaine allégée à la demande du membre reste à −25 %, l'avant-dernière semaine et le test de Force ne changent pas.
 
 ### S-3 — Logique et sécurité des programmes
 
