@@ -176,7 +176,7 @@ version.json            numéro de version du site
 
 - `wrangler.jsonc` : Worker `luxa`, assets servis depuis la racine du dépôt, `404.html` pour les adresses inconnues, redirection de `/page.html` vers `/page`.
 - `.assetsignore` est une **liste blanche** : tout est exclu, sauf `*.html`, `css/`, `js/`, `assets/`, `site.webmanifest`, `robots.txt`, `sitemap.xml` et `version.json` (jamais en cache, `_headers`). Un **nouveau fichier public à la racine** doit y être ajouté, sinon il renverra 404 en production. Inversement, rien d'autre ne doit être publié : README, migrations SQL, configuration, tests.
-- `_headers` : en-têtes de sécurité (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) et cache. Cloudflare le lit sans le publier.
+- `_headers` : en-têtes de sécurité (`Content-Security-Policy`, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, HSTS) et cache. Cloudflare le lit sans le publier. `scripts/serve.mjs` envoie les mêmes en-têtes en local et pendant les tests. La politique de sécurité du contenu n'autorise que le site, le SDK Supabase à sa version exacte, le projet Supabase et Google Fonts : un script de page modifié, une nouvelle version du SDK ou un nouveau service extérieur demande de mettre à jour cette ligne (`tests/unit/site-headers.unit.mjs` donne la valeur attendue). Ne jamais l'élargir pour faire passer un test.
 - Vérification locale avec le vrai runtime : `npx wrangler dev`, puis `/README.md` doit renvoyer 404 et les en-têtes doivent être présents.
 - `account.js` redirige les liens d'e-mail Supabase vers `compte.html`. Dans Supabase (Authentication → URL Configuration), _Site URL_ et _Redirect URLs_ doivent pointer vers le domaine Cloudflare.
 
