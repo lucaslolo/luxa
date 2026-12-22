@@ -70,6 +70,19 @@ test.describe("Passage de rang : membre", () => {
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
 
+    // Le passage de rang s'affiche d'abord en plein écran.
+    const show = page.getByRole("dialog", { name: "Force : rang Or" });
+    await expect(show).toBeVisible();
+    await show.getByRole("button", { name: "Couper le son" }).click();
+    await expect(
+      show.getByRole("button", { name: "Activer le son" }),
+    ).toBeVisible();
+    // Un clic pendant la charge passe directement à l'explosion.
+    await show.locator("canvas").click({ position: { x: 20, y: 200 } });
+    await expect(show).toContainText("Argent → Or");
+    await show.getByRole("button", { name: "Continuer" }).click();
+    await expect(show).toHaveCount(0);
+
     await expect(ranks.getByRole("status")).toHaveText(
       "Niveau supérieur ! Force : rang Or.",
     );
@@ -79,6 +92,47 @@ test.describe("Passage de rang : membre", () => {
     await expect(strength.locator(".rank-levelup-chip")).toContainText(
       "Niveau supérieur · Rang Or",
     );
+  });
+
+  test("deux sports montent : deux écrans à la suite, image fixe sans animation", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": { ...PERFORMANCE, fiveKm: "", tenKm: "" },
+    });
+    await page.goto("/dashboard.html#saisie");
+    await page.evaluate(() => {
+      const form = document.querySelector("[data-performance-form]");
+      Object.entries({
+        bench: "80",
+        squat: "105",
+        deadlift: "125",
+        fiveKm: "25:30",
+      }).forEach(([name, value]) => {
+        form.elements.namedItem(name).value = value;
+      });
+      form.requestSubmit();
+    });
+    const strength = page.getByRole("dialog", { name: "Force : rang Or" });
+    await expect(strength).toContainText("Niveau supérieur · Force");
+    await strength.getByRole("button", { name: "Continuer" }).click();
+    const running = page.getByRole("dialog", { name: "Course : rang Or" });
+    await expect(running).toContainText("Premier badge · Course");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Une performance qui ne change pas le rang ne montre rien.
+    await page.evaluate(() => {
+      const form = document.querySelector("[data-performance-form]");
+      form.elements.namedItem("bench").value = "81";
+      form.requestSubmit();
+    });
+    await expect(page.locator("[data-performance-status]")).toContainText(
+      "Performances enregistrées",
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("sans données, mes rangs invitent à renseigner mes repères", async ({
