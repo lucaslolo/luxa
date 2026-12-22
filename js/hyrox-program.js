@@ -163,7 +163,10 @@
 
   // Calcul 2 (programmes validés depuis la révision fondée sur les études,
   // README « Sources ») : l'affûtage baisse le volume, pas l'intensité.
-  const ENGINE = "hyrox-2";
+  // Calcul 3 (README « Version 3 des plans ») : les huit stations tournent, plus
+  // de stations les deux derniers jours, profils prudents mieux protégés.
+  const ENGINE = "hyrox-3";
+  const DATED_ENGINES = ["hyrox-2", ENGINE];
   const WEEKS_2 = [
     ...WEEKS.slice(0, 7),
     { ...WEEKS[7], race: true, squat: [2, 3, 80], bench: 70 },
@@ -298,7 +301,7 @@
     const lifts = {};
     if (!Profile || !Exercises) {
       Object.keys(LIFTS).forEach((key) => { lifts[key] = { substitute: false }; });
-      return { lifts, conservative: false, swaps: [], weight: null, sex: null };
+      return { lifts, conservative: false, cardio: false, swaps: [], weight: null, sex: null };
     }
     const { profile, saved } = Profile.load();
     const flags = saved ? Profile.flags(profile) : {};
@@ -318,6 +321,7 @@
     return {
       lifts,
       conservative: Boolean(flags.conservative),
+      cardio: Boolean(flags.cardio),
       swaps,
       weight: saved ? profile.weight : null,
       sex: saved ? profile.sex : null,
@@ -555,7 +559,13 @@
     const schedule = target.goal ? Rhythm.schedule(target.goal, 3, 24, choice, Log.dayOffsets(sessionCount).at(-1) + 1) : null;
     // Version du calcul, enregistrée à la validation : un programme d'avant la
     // révision, ou sans date de course, garde son plan.
-    const modern = Boolean(schedule) && Log.configOf("hyrox", active).engine === ENGINE;
+    const { engine: planEngine } = Log.configOf("hyrox", active);
+    const modern = Boolean(schedule) && DATED_ENGINES.includes(planEngine);
+    const revised = planEngine === ENGINE;
+    // Problème cardiaque (calcul 3) : tout se court en aisance respiratoire, et
+    // les stations se font 25 % moins vite que le temps visé.
+    const calm = revised && athlete.cardio;
+    const calmFactor = calm ? 1.25 : 1;
     const cycle = schedule
       ? { plan: schedule.plan, current: schedule.current, start: schedule.start, final: schedule.final }
       : Log.cycle("hyrox", WEEKS.length);
@@ -637,16 +647,16 @@
       textElement(
         "p",
         "",
-        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : guessed ? `estimé à partir de ton ${performance.hyroxFrom}, à confirmer en course` : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. ${demand} : ${level.count} séances par semaine, intensité RPE ${level.rpe}.`,
+        `Chrono de départ ${clock(current.total)} (${current.fromSplits ? "somme de tes splits" : guessed ? `estimé à partir de ton ${performance.hyroxFrom}, à confirmer en course` : "chrono du Dashboard"}), ${reachedLabel}. Il faut gagner ${clock(Math.max(0, current.total - target.seconds))}. ${demand} : ${level.count} séances par semaine, ${revised ? "effort moyen" : "intensité"} RPE ${level.rpe}.`,
       ),
     );
     const diagnosis = [];
     diagnosis.push(
       current.estimated.length === STATION_KEYS.length
-        ? "Aucun temps de station saisi : saisis-les dans « Analyse de mes temps » pour que le programme cible tes lacunes. En attendant, le travail de station est équilibré."
+        ? "Aucun temps de station saisi : saisis-les dans « Analyse de mes temps » pour que le programme cible tes lacunes. En attendant, " + (revised ? "les stations tournent d'une semaine à l'autre." : "le travail de station est équilibré.")
         : stationGaps.length
         ? `Lacunes en station : ${stationGaps.map((g) => `${STATIONS[g.key].name} (+${Math.round(g.percent)} %)`).join(", ")}. Elles reçoivent le travail ciblé de la semaine.`
-        : "Aucune station ne s'écarte nettement de sa cible : le travail de station reste équilibré.",
+        : `Aucune station ne s'écarte nettement de sa cible : ${revised ? "les stations tournent d'une semaine à l'autre" : "le travail de station reste équilibré"}.`,
     );
     if (runGap && runGap.percent >= 5) diagnosis.push(`Course : ${pace(current.runs / analysis.runs.length)} en moyenne pour ${pace(targetRunPace)} visé, c'est un axe prioritaire.`);
     if (roxGap && roxGap.percent >= 10) diagnosis.push(`Roxzone : ${clock(current.rox)} pour ${clock(targets.rox)} visé ; travaille les transitions.`);
@@ -666,8 +676,9 @@
       ? "Enregistre squat, développé couché et soulevé de terre dans le Dashboard pour adapter les charges."
       : !bodyweight
         ? "Renseigne ton poids dans le Dashboard pour comparer ton squat et ton développé couché aux exigences du rang."
-        : `Squat ${formatWeight(performance.squatMax)} kg (${squatRatio.toFixed(2).replace(".", ",")} × poids de corps, repère ${target.rank.name} : ×${String(needSquat).replace(".", ",")}) — ${squatLimiter ? "à renforcer : traîneaux et fentes en version lourde" : "suffisant : traîneaux et fentes au rythme de course"}. Développé couché ${formatWeight(performance.benchMax)} kg (${benchRatio.toFixed(2).replace(".", ",")} ×, repère ×${String(needBench).replace(".", ",")}) — ${benchLimiter ? "à renforcer pour les burpees et wall balls" : "suffisant, entretenu"}.`;
+        : `Squat ${formatWeight(performance.squatMax)} kg (${squatRatio.toFixed(2).replace(".", ",")} × poids de corps, repère ${target.rank.name} : ×${String(needSquat).replace(".", ",")}) — ${squatLimiter ? (revised ? "à renforcer : une série de squat en plus, traîneaux et fentes au poids de course au plus" : "à renforcer : traîneaux et fentes en version lourde") : "suffisant : traîneaux et fentes au rythme de course"}. Développé couché ${formatWeight(performance.benchMax)} kg (${benchRatio.toFixed(2).replace(".", ",")} ×, repère ×${String(needBench).replace(".", ",")}) — ${benchLimiter ? "à renforcer pour les burpees et wall balls" : "suffisant, entretenu"}.`;
     heading.append(textElement("p", "hyrox-race-insight", `${engine} ${strength}`));
+    if (calm) heading.append(textElement("p", "hyrox-race-insight", "Problème cardiaque ou tension dans ton profil : pas d'intervalles, toute la course en aisance respiratoire et des stations moins rapides. Demande l'avis de ton médecin avant de commencer et avant la course."));
     if (athlete.swaps.length) heading.append(textElement("p", "hyrox-race-insight", `Force adaptée à ton profil : ${athlete.swaps.join(" ; ")}.`));
     const update = Stations.updateBox("hyrox", active, {
       onUpdate: (message) => setStatus(message, "success"),
@@ -704,6 +715,9 @@
     // ----- Calendrier : 8 semaines, ou jusqu'à la date de course -----
     const weeks = planTemplates(schedule ? schedule.weeks : WEEKS.length, modern).map((template, index) => {
       const week = { ...(modern ? WEEKS_2 : WEEKS)[template], template };
+      // Calcul 3 : la semaine allégée garde des intervalles, moins nombreux, à
+      // l'allure 10 km (jamais des fractions courtes à l'allure du footing).
+      if (revised && template === 3) Object.assign(week, { interval: 800, pace: "tenKm" });
       // Allégées à la demande du membre (jamais la simulation ni l'affûtage).
       return { ...week, light: !week.deload && !week.taper && template !== 6 && Log.isLight(active, cycle.plan, index) };
     });
@@ -793,7 +807,7 @@
       const factor = stationFactor(key, weekIndex);
       const { name, half } = STATIONS[key];
       const { distance, share, label, note } = full ? { distance: "Station complète", share: 1, label: "station complète", note: "" } : Stations.lap(easeOf(key, weekIndex), key, half);
-      const seconds = plan[key] * share * factor;
+      const seconds = plan[key] * share * factor * calmFactor;
       return {
         name,
         dose: distance,
@@ -818,14 +832,14 @@
       const n = deload ? Math.max(1, Math.ceil(sets / 2)) : sets;
       const drillOf = (count, rest) => Stations.drill(easeOf(key, weekIndex), { sets: count, rest, quarter: st.quarter, half: st.half });
       const { sets: count, distance, mark, time } = drillOf(n, "");
-      const splitSeconds = time(plan[key]) * timeFactor;
+      const splitSeconds = time(plan[key]) * timeFactor * calmFactor;
       const split = clock(splitSeconds);
       const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
       const rows = [];
       switch (key) {
         case "sledPush":
         case "sledPull":
-          if (squatLimiter && !deload) {
+          if (squatLimiter && !deload && !revised) {
             rows.push({ name: `${st.name} lourd`, dose: `${n} × ${st.quarter}`, intensity: heavy(key, weekIndex), rest: "90 s" });
             rows.push({ name: `${st.name} au poids de course`, dose: `2 × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}`, rest: "90 s", track });
           } else {
@@ -833,7 +847,7 @@
           }
           break;
         case "sandbagLunges":
-          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${squatLimiter && !deload ? heavy(key, weekIndex) : weightFor(key)} · en ${split}`, rest: "60 s", track });
+          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${squatLimiter && !deload && !revised ? heavy(key, weekIndex) : weightFor(key)} · en ${split}`, rest: "60 s", track });
           break;
         case "farmersCarry":
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}, sans poser`, rest: "60 s", track });
@@ -847,7 +861,7 @@
           if (benchLimiter) rows.push({ name: "Pompes lestées ou strictes", dose: "3 × 8", intensity: "RPE 8", rest: "60 s" });
           break;
         default:
-          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split} (${clock(plan[key] / 2)}/500 m)`, rest: "1 min", track });
+          rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split} (${clock((plan[key] * calmFactor) / 2)}/500 m)`, rest: "1 min", track });
       }
       return rows.map((row) => {
         if (row.track !== track) return row;
@@ -859,9 +873,16 @@
 
     const priorityOrder = [...stationGaps.map((g) => g.key), ...STATION_KEYS.filter((k) => !stationGaps.some((g) => g.key === k))];
 
+    // Calcul 3 : les tours parcourent, dans l'ordre de la course, les stations qui
+    // ne sont pas déjà travaillées en lacunes ; sans lacune connue, le travail
+    // ciblé prend deux autres stations chaque semaine.
+    const rotation = STATION_KEYS.filter((key) => !stationGaps.some((gap) => gap.key === key));
+    const fromRotation = (start, count) => Array.from({ length: Math.min(count, rotation.length) }, (_, index) => rotation[(start + index) % rotation.length]);
+    const roundsBefore = (weekIndex) => weeks.slice(0, weekIndex).reduce((sum, week, index) => sum + levelFor(index).hybridRounds[week.template], 0);
+
     function gapRows(weekIndex, week) {
       const sets = lighten(week, levelFor(weekIndex).gapSets[week.template]);
-      const keys = stationGaps.length ? stationGaps.map((g) => g.key) : priorityOrder.slice(0, 2);
+      const keys = stationGaps.length ? stationGaps.map((g) => g.key) : revised ? fromRotation(4 + 2 * weekIndex, 2) : priorityOrder.slice(0, 2);
       const rows = keys.flatMap((key) => stationRows(key, sets, week.deload, weekIndex));
       if (roxGap && roxGap.percent >= 10) rows.push({ name: "Transitions", dose: "6 × (sortie de station → 100 m → entrée)", intensity: "Rythme de course", rest: "60 s", track: { key: "hyrox-transitions", label: "Transitions · 6 répétitions", kind: "check", target: {} } });
       if (current.penalty > 0) rows.push({ name: "Normes", dose: "2 × 10 burpees broad jumps + 2 × 15 wall balls", intensity: "Filmés pour vérifier l'amplitude", rest: "90 s", track: { key: "hyrox-normes", label: "Normes · burpees et wall balls validés", kind: "check", target: {} } });
@@ -895,8 +916,21 @@
       };
     }
 
+    const roundTo5 = (minutes) => Math.round(minutes / 5) * 5;
+    // Footing court : veille et avant-veille de la course, ou à la place des
+    // intervalles avec un problème cardiaque.
+    const easyRun = (minutes, weekIndex, intro = "Aisance respiratoire : tu dois pouvoir parler.") => ({
+      name: "Course",
+      focus: "Facile",
+      intro,
+      rows: [
+        { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
+      ],
+    });
+
     function runSession(weekIndex, week) {
       const level = levelFor(weekIndex);
+      if (calm) return easyRun(roundTo5(lighten(week, week.deload || week.taper ? 20 : 30)), weekIndex);
       // En douceur : jamais plus vite que l'allure 10 km, sans répétition ajoutée.
       const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
       let reps = level.intervalReps[week.template] + (runningLimiter && !week.deload && !week.taper && !easy ? 1 : 0);
@@ -923,7 +957,7 @@
           focus: "Simulation",
           intro: `${level.simulation.label[0].toUpperCase()}${level.simulation.label.slice(1)} dans l'ordre de course. Roxzone rapide, note tes temps.`,
           rows: [
-            { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: `course à ${paceFor("target", weekIndex)}`, rest: "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
+            { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: calm ? `course ${paceLabel("easy", weekIndex)}` : `course à ${paceFor("target", weekIndex)}`, rest: calm ? "Marche dès que tu ne peux plus parler" : "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
             ...order.map((k) => roundStation(k, true, weekIndex)),
           ],
         };
@@ -932,14 +966,17 @@
       // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
       if (week.race) rounds = Math.min(rounds, 2);
       if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
-      const picks = Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
-      const runPace = week.deload && !week.race ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
+      const picks = revised ? fromRotation(roundsBefore(weekIndex), rounds) : Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
+      const easyRounds = calm || (week.deload && !week.race);
+      const runPace = easyRounds ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
+      const oneKm = revised && easyRounds ? `1 km facile à ${paceFor("easy", weekIndex)}` : `1 km à ${runPace}`;
+      const count = `${rounds} tour${revised && rounds < 2 ? "" : "s"}`;
       return {
         name: "HYROX",
-        focus: "Course + lacunes",
-        intro: "Enchaîne sans pause, transitions rapides.",
+        focus: revised ? "Course + stations" : "Course + lacunes",
+        intro: calm ? "Enchaîne sans te presser : marche dès que tu ne peux plus parler." : "Enchaîne sans pause, transitions rapides.",
         rows: [
-          { name: "Tours hybrides", dose: `${rounds} tours`, intensity: `1 km à ${runPace} + station`, rest: "Sans pause", track: { key: "hyrox-hybrid", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
+          { name: "Tours hybrides", dose: count, intensity: `${oneKm} + station`, rest: calm ? "Marche si besoin" : "Sans pause", track: { key: "hyrox-hybrid", label: `Tours hybrides · ${count}`, kind: "rounds", target: { rounds } } },
           ...[...new Set(picks)].map((k) => roundStation(k, false, weekIndex)),
         ],
       };
@@ -952,7 +989,7 @@
         focus: "Facile",
         intro: "Aisance respiratoire : tu dois pouvoir parler.",
         rows: [
-          { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: week.deload ? "—" : "puis 6 × 20 s d'accélération", track: runItem("hyrox-long-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
+          { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: week.deload || calm ? "—" : "puis 6 × 20 s d'accélération", track: runItem("hyrox-long-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
         ],
       };
     }
@@ -965,6 +1002,7 @@
       if (week.deload) {
         return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: "30 min", intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", "Footing · 30 min", "easy", weekIndex, "Vitesse moyenne") }] };
       }
+      if (calm) return easyRun(week.taper ? 20 : roundTo5(lighten(week, 35)), weekIndex);
       const n = week.taper ? 2 : lighten(week, 3 + Math.floor(week.template / 3), 2);
       return {
         name: "Course",
@@ -1028,10 +1066,19 @@
       const dates = cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex: index, count: sessions.length, final: cycle.final || null, raceIsSession: false }) : [];
       // Semaine de course : moins de séances si les jours de repos l'imposent.
       if (dates.length) sessions.length = Math.min(sessions.length, dates.length);
+      // Calcul 3 : ni stations, ni force, ni allure de course les deux derniers
+      // jours ; la veille, 20 minutes très faciles.
+      if (revised && week.race && target.goal) {
+        const eve = Log.addDaysISO(target.goal.date, -1);
+        dates.forEach((date, day) => {
+          if (date === eve) sessions[day] = easyRun(20, index, "Veille de course : très facile, pour garder du tonus sans fatigue. Tu peux aussi te reposer.");
+          else if (date === Log.addDaysISO(eve, -1) && sessions[day].focus !== "Facile") sessions[day] = easyRun(25, index, "Deux jours avant la course : facile, plus de stations.");
+        });
+      }
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : week.deload ? "volume réduit, garde de la fraîcheur" : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";

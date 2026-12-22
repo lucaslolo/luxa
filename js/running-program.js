@@ -213,8 +213,12 @@
   };
   // Version du calcul, enregistrée à la validation : un programme d'avant la
   // révision fondée sur les études (README « Sources ») garde son plan.
-  const ENGINE = "running-2";
-  const modern = () => Log.configOf("running", activePlan.active).engine === ENGINE;
+  // Calcul 3 (README « Version 3 des plans ») : pas de séance rapide avec un
+  // problème cardiaque déclaré dans le profil.
+  const ENGINE = "running-3";
+  const planEngine = () => Log.configOf("running", activePlan.active).engine;
+  const modern = () => ["running-2", ENGINE].includes(planEngine());
+  const calm = () => planEngine() === ENGINE && Boolean(getProfileFlags().cardio);
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
@@ -278,7 +282,13 @@
     return roundDistance(distanceKm + (isLong(distance) ? 1 : 2.5));
   }
 
-  function getSessionRoles(frequency, isFinal, isDeload, distance, weekNumber, isTaper) {
+  // Problème cardiaque : les séances rapides deviennent des footings.
+  function getSessionRoles(...week) {
+    const roles = sessionRoles(...week);
+    return calm() ? roles.map((role) => (["quality", "tempo", "tuneup"].includes(role.type) ? { ...role, type: "easy" } : role)) : roles;
+  }
+
+  function sessionRoles(frequency, isFinal, isDeload, distance, weekNumber, isTaper) {
     const rolesByFrequency = {
       2: [
         { type: "quality", weight: 0.42 },
@@ -549,7 +559,7 @@
     )}/km (${formatSpeed(
       pace,
     )}), en aisance respiratoire (RPE 3–4/10, conversation possible). Ralentis si tu ne peux plus parler confortablement.${
-      type !== "long" && !context.isDeload
+      type !== "long" && !context.isDeload && !calm()
         ? " Termine par 4 à 6 accélérations progressives de 20 s, récupération complète en marchant."
         : ""
     }`;
@@ -690,7 +700,7 @@
         weekKm: week.totalKm,
         weekIndex: week.index,
         weekNumber: week.weekNumber,
-        specific: isLong(context.distance) && week.isSpecific && !week.isDeload && !week.isFinal,
+        specific: isLong(context.distance) && week.isSpecific && !week.isDeload && !week.isFinal && !calm(),
       }),
     );
   }
@@ -922,7 +932,9 @@
       .join(", ");
     const decimal = (value) => value.toFixed(1).replace(".", ",");
     let insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Allures de départ : facile ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km, seuil ${formatPace(startPaces.threshold)}/km, intervalles ${formatPace(startPaces.interval)}/km. Ce niveau correspond à ${equivalents}. Environ 80 % du volume reste en endurance facile.`;
-    if (isLong(settings.distance)) {
+    if (calm()) {
+      insight = `VDOT actuel : ${decimal(vdots.current)}, VDOT de l'objectif : ${decimal(vdots.goal)} (méthode Jack Daniels). Problème cardiaque ou tension dans ton profil : aucune séance rapide, tout le plan se court en aisance respiratoire, de ${formatPace(startPaces.easyFast)} à ${formatPace(startPaces.easySlow)}/km. Demande l'avis de ton médecin avant de commencer et avant ${isLong(settings.distance) ? "la course" : "le test final"}.`;
+    } else if (isLong(settings.distance)) {
       insight += ` En fin de préparation, la sortie longue se termine à allure course (jusqu'à ${formatKm(Math.max(...weeks.map((week) => week.longKm)))} au total)${settings.distance === 42 ? " et les deux dernières semaines servent d'affûtage" : ""}.`;
     }
     if (fasterByPercent > 8) {

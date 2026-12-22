@@ -177,6 +177,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
+### S-3 — Logique et sécurité des programmes
+
+- **Demande** : vérifier que les programmes sont logiques et sans erreur, puis corriger les 10 erreurs trouvées et les textes faux.
+- **Fait** : version 3 des plans (`README.md`, « Version 3 des plans »). Les programmes déjà validés ne changent pas.
+- **Reste à décider** : sortie longue parfois plus courte qu'une autre séance, seuil sur 5 et 10 km à 4 séances, affûtage de la Course, repos des 1000 m en HYROX à 2 séances par jour, progression « En douceur » en Force, mollets et abdos des séances courtes, répétitions de l'objectif « Santé ».
+
 ### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
 
 - **Demande** : si les temps des stations sont beaucoup trop simples, moins de récupération ou plus de longueur ; le samedi, renforcer les tendons et travailler la mobilité du coureur au lieu de la mobilité et du gainage.
