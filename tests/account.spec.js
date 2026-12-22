@@ -168,6 +168,7 @@ test.describe("Compte : accord sur les données de santé", () => {
     await form.locator('input[name="displayName"]').fill("Alex");
     await form.locator('input[name="email"]').fill("alex@example.com");
     await form.locator('input[name="password"]').fill("motdepasse1");
+    await form.getByLabel("Code d'invitation").fill("LUXA-ESSAI-1");
     const submit = form.getByRole("button", { name: /Créer mon compte/ });
     const calls = () =>
       page.evaluate(() => window.__fakeSupabaseCalls.map(([name]) => name));
@@ -180,6 +181,48 @@ test.describe("Compte : accord sur les données de santé", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: /Confidentialité/ }),
     ).toBeVisible();
+  });
+});
+
+test.describe("Compte : inscription sur invitation", () => {
+  test.use({ supabaseMode: "fake" });
+
+  test("pas de compte sans code, code faux expliqué, bon code accepté", async ({
+    page,
+  }) => {
+    await page.goto("/compte.html#inscription");
+    await page.evaluate(() => {
+      window.__fakeSupabaseInvitation = "LUXA-ESSAI-1";
+    });
+    const form = page.getByRole("tabpanel", { name: "Créer un compte" });
+    await form.getByLabel("Prénom ou pseudo").fill("Alex");
+    await form.getByLabel("Adresse e-mail").fill("alex@example.com");
+    await form.locator('input[name="password"]').fill("motdepasse1");
+    await form.getByRole("checkbox").check();
+    const code = form.getByLabel("Code d'invitation");
+    const submit = form.getByRole("button", { name: /Créer mon compte/ });
+    const status = page.locator("[data-auth-status]");
+    const signUps = () =>
+      page.evaluate(() =>
+        window.__fakeSupabaseCalls
+          .filter(([name]) => name === "signUp")
+          .map(([, , data]) => data.invitation_code),
+      );
+
+    await submit.click();
+    expect(await signUps()).toEqual([]);
+
+    await code.fill("AUTRE-CODE");
+    await submit.click();
+    await expect(status).toContainText("le code d'invitation n'est pas le bon");
+    await expect(form.getByLabel("Adresse e-mail")).toHaveValue(
+      "alex@example.com",
+    );
+
+    await code.fill(" LUXA-ESSAI-1 ");
+    await submit.click();
+    await expect(status).toContainText("Compte créé");
+    expect(await signUps()).toEqual(["AUTRE-CODE", "LUXA-ESSAI-1"]);
   });
 });
 

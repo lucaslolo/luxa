@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 24;
+  const APP_VERSION = 25;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1257,14 +1257,22 @@
 
   const api = {
     getState: () => ({ ...state }),
-    async signUp({ email, password, displayName }) {
+    async signUp({ email, password, displayName, invitationCode }) {
       const supabase = await getClient();
       const data = await check(
         supabase.auth.signUp({
           email,
           password,
-          // Date de l'accord donné dans le formulaire (données de santé).
-          options: { data: { display_name: displayName, health_consent_at: new Date().toISOString() }, emailRedirectTo: redirectTo() },
+          options: {
+            data: {
+              display_name: displayName,
+              // Date de l'accord donné dans le formulaire (données de santé).
+              health_consent_at: new Date().toISOString(),
+              // Vérifié puis retiré par la base (déclencheur check_invitation_code).
+              invitation_code: invitationCode,
+            },
+            emailRedirectTo: redirectTo(),
+          },
         }),
       );
       return { needsConfirmation: !data.session };

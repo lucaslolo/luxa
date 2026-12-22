@@ -544,8 +544,12 @@ function installFakeSupabase({ member = false } = {}) {
             listeners.forEach((callback) => callback("SIGNED_IN", { user }));
             return { data: { user }, error: null };
           },
-          async signUp({ email }) {
-            window.__fakeSupabaseCalls.push(["signUp", email]);
+          async signUp({ email, options }) {
+            window.__fakeSupabaseCalls.push(["signUp", email, options.data]);
+            // Comme le déclencheur check_invitation_code, vu à travers Supabase.
+            const expected = window.__fakeSupabaseInvitation;
+            if (expected && options.data.invitation_code !== expected)
+              return error("Database error saving new user");
             return {
               data: { session: null, user: { id: "fake" } },
               error: null,

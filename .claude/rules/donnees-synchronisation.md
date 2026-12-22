@@ -48,6 +48,7 @@ Règles :
   - Le RLS est actif partout, avec des politiques « propriétaire uniquement » (`(select auth.uid()) = user_id`).
   - `performance_history` n'est remplie que par le trigger `log_performance_history` (SECURITY DEFINER). Le client peut la lire et la supprimer, jamais y insérer ni la modifier.
   - Le trigger `on_auth_user_created` → `handle_new_user()` crée la ligne `profiles` à l'inscription.
+  - **Inscriptions sur invitation** : le trigger `check_invitation_code` (avant l'insertion dans `auth.users`, migration `20261222180000_invitation_code.sql`) refuse un compte sans le bon code, envoyé par `signUp` dans `invitation_code` et retiré avant l'enregistrement. Le code et son interrupteur `active` sont dans `invitation_code` (une ligne, aucun droit pour le site) : ils se changent dans le Table Editor de Supabase. **Ne jamais écrire le code dans le dépôt**, qui est public. Supabase ne renvoie que « Database error saving new user ». Un compte ajouté à la main dans Supabase est refusé aussi, sauf avec `active` à false.
   - `anon` n'a aucun droit sur les tables.
 
 ## Synchronisation (`account.js`)
