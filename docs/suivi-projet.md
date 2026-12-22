@@ -30,7 +30,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion de la PR #32 (versi
 | --- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | #33 | Version 8 : comptes sur un appareil partagé, historique, profil         | vérification GitHub (Firefox et Safari compris), accord de fusion                               |
 | #35 | Version 9 : date de naissance, questionnaire d'inscription              | fusion de la PR #33, migration `birth_date`, vérification GitHub, accord de fusion              |
-| #41 | Version 10 : effacement des données interrompu (posée sur #35)          | #35 d'abord, vérification GitHub, accord de fusion                                             |
+| #41 | Version 10 : effacement des données interrompu (posée sur #35)          | #35 d'abord, vérification GitHub, accord de fusion                                              |
 | #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon) | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)       | #25 d'abord, décisions ci-dessous                                                               |
