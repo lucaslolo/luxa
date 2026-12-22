@@ -158,6 +158,7 @@ css/style.css           feuille unique (thème sombre / lime, responsive)
 js/*.js                 scripts navigateur classiques (pas de modules ES)
 assets/                 images optimisées (webp) et icônes
 supabase/migrations/    schéma SQL versionné
+supabase/functions/     fonctions serveur Supabase (garmin : courses de la montre, installée)
 scripts/serve.mjs       serveur de développement (Node, ESM)
 tests/                  tests Playwright de bout en bout, et tests/unit/ (node:test)
 docs/                   suivi du projet (suivi-projet.md), outils, conceptions

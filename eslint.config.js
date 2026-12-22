@@ -14,6 +14,7 @@ const luxaGlobals = {
   LuxaAthleteProfile: "readonly",
   LuxaExercises: "readonly",
   LuxaPhysiqueEngine: "readonly",
+  LuxaGarminRuns: "readonly",
   LuxaGoals: "readonly",
   LuxaMeals: "readonly",
   LuxaMindset: "readonly",
