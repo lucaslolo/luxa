@@ -38,6 +38,9 @@ test.describe("Dashboard : rubriques", () => {
   test("une saisie non enregistrée reste là quand on change de rubrique", async ({
     page,
   }) => {
+    // Remplir le champ lance un défilement fluide : Playwright touchait l'onglet
+    // pendant ce mouvement, 22 px à côté. Sans animation, la page ne bouge plus.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/dashboard.html#saisie");
     const squat = page
       .locator("[data-performance-form]")
