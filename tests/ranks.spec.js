@@ -49,7 +49,7 @@ test.describe("Rangs : une échelle pour tout le monde", () => {
       "Tu débutes",
     );
     await expect(ladder.locator('[data-rank-key="or"]')).toContainText(
-      "Moyenne 3 sur 6",
+      "Moyenne 4,5 sur 10",
     );
     await expect(ladder).not.toContainText("kg");
     await expect(ladder).not.toContainText("Rang actuel");

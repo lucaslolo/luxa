@@ -240,7 +240,10 @@ test.describe("Dashboard : mes badges", () => {
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
-    await page.getByRole("button", { name: "Continuer" }).click();
+    await page
+      .getByRole("dialog", { name: "Force : rang Or" })
+      .getByRole("button", { name: "Continuer" })
+      .click();
     await page.getByRole("link", { name: "Badges", exact: true }).click();
     await expect(badge(page, "strength", "Or")).toContainText(
       `Obtenu le ${day(inDays(0))}`,
@@ -254,8 +257,8 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    // Trois sports, trois mouvements et quatre distances de sept rangs.
-    expect(images).toHaveLength(70);
+    // Quatre sports, trois mouvements et quatre distances de sept rangs.
+    expect(images).toHaveLength(77);
     expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
       true,
     );

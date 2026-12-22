@@ -8,6 +8,7 @@
 //   data-duration="hms"  : h:mm:ss
 //   data-duration="auto" : mm:ss sous une heure, h:mm:ss au-delà
 //   data-duration-parts="ms" : seulement les minutes (0 à 99) et les secondes
+//   data-duration-hours="24" : heures proposées, 9 au plus sans cet attribut
 // Un champ vide correspond à 0 h 00 min 00 s.
 (() => {
   const SELECTOR = "input[data-duration]";
@@ -90,7 +91,7 @@
     input.setAttribute("aria-hidden", "true");
 
     const name = baseName(input);
-    const hours = withHours ? createSelect(`${name}, heures`, MAX_HOURS, String) : null;
+    const hours = withHours ? createSelect(`${name}, heures`, Number(input.dataset.durationHours) || MAX_HOURS, String) : null;
     const minutes = createSelect(`${name}, minutes`, hours ? 59 : 99, pad);
     const seconds = createSelect(`${name}, secondes`, 59, pad);
     const picker = document.createElement("span");

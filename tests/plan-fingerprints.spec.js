@@ -28,7 +28,7 @@ const RECORDS = {
   hyrox: "1:25:00",
 };
 
-async function planFingerprint(page, selector) {
+async function planFingerprint(page, selector, minWeeks = 5) {
   const results = page.locator(selector);
   await expect(results.locator(".sbd-week-card").first()).toBeAttached();
   const text = await results.locator(".sbd-week-card").evaluateAll((cards) =>
@@ -49,7 +49,9 @@ async function planFingerprint(page, selector) {
       .join("\n"),
   );
   // Le plan doit être complet : plusieurs semaines, chacune avec ses séances.
-  expect(await results.locator(".sbd-week-card").count()).toBeGreaterThan(4);
+  expect(
+    await results.locator(".sbd-week-card").count(),
+  ).toBeGreaterThanOrEqual(minWeeks);
   expect(text.length).toBeGreaterThan(5000);
   return createHash("sha256").update(text).digest("hex");
 }
@@ -108,5 +110,56 @@ test("HYROX daté : plan inchangé", async ({ page }) => {
   await asOldProgram(page);
   expect(await planFingerprint(page, "#hyrox-program-results")).toBe(
     "661790c8a96dc1c49cf8f7a7080b8d5d7116beb7a0a020f1721d335e16203769",
+  );
+});
+
+// Musculation, Force et Course : relevées sur `main` (f159699) avant le lot K-3
+// des classements, qui ne doit changer aucun programme.
+for (const [name, url, button, selector, expected] of [
+  [
+    "Musculation",
+    "/physique.html",
+    /Valider mon programme Musculation/,
+    "[data-physique-program]",
+    "ead91428b10e5d86f60f1450bb886801251c17f22fe0db2939ed74fdf8fe599e",
+  ],
+  [
+    "Force",
+    "/force.html",
+    /Valider mon bloc/,
+    "#sbd-program-results",
+    "ebf3999cc798fd2d3d4b4c732cf15494a696dabed7784c6747750f475764ff77",
+  ],
+]) {
+  test(`${name} : plan inchangé`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: button }).click();
+    // Ces deux programmes durent quatre semaines.
+    expect(await planFingerprint(page, selector, 4)).toBe(expected);
+  });
+}
+
+test("Course datée : plan inchangé", async ({ page }) => {
+  await seedStorage(page, {
+    "luxa-fit-goals-v1": {
+      running: {
+        date: RACE_DAY,
+        start: "2027-01-04",
+        distance: 10,
+        time: 2700,
+        weeklyKm: 30,
+        longestKm: 10,
+        frequency: 4,
+      },
+    },
+    "luxa-fit-training-log-v1": {
+      sessions: [],
+      starts: { running: "2027-01-04" },
+      programs: { running: { since: "2027-01-04", settings: { rank: "or" } } },
+    },
+  });
+  await page.goto("/course.html");
+  expect(await planFingerprint(page, "#running-program-results")).toBe(
+    "097e120db0662120ca27366a22a46a70013bd899679cbfd60ff0fea485c5e49b",
   );
 });

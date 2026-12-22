@@ -1,0 +1,805 @@
+discipline;epreuve;categorie;age;poids_kg;rang;seuil_pct;reference;formule;source;athletes_voisins;publie_k0;recalcule;identique
+course;5 km;Homme;18;;Bronze;30;769;reference*100/seuil;age-grade-2025-hommes;;42:43;42:43;oui
+course;5 km;Homme;18;;Argent;40;769;reference*100/seuil;age-grade-2025-hommes;;32:02;32:02;oui
+course;5 km;Homme;18;;Or;50;769;reference*100/seuil;age-grade-2025-hommes;;25:38;25:38;oui
+course;5 km;Homme;18;;Elite;60;769;reference*100/seuil;age-grade-2025-hommes;;21:21;21:21;oui
+course;5 km;Homme;18;;Champion;70;769;reference*100/seuil;age-grade-2025-hommes;;18:18;18:18;oui
+course;5 km;Homme;18;;Chad;80;769;reference*100/seuil;age-grade-2025-hommes;;16:01;16:01;oui
+course;5 km;Homme;30;;Bronze;30;769;reference*100/seuil;age-grade-2025-hommes;;42:43;42:43;oui
+course;5 km;Homme;30;;Argent;40;769;reference*100/seuil;age-grade-2025-hommes;;32:02;32:02;oui
+course;5 km;Homme;30;;Or;50;769;reference*100/seuil;age-grade-2025-hommes;;25:38;25:38;oui
+course;5 km;Homme;30;;Elite;60;769;reference*100/seuil;age-grade-2025-hommes;;21:21;21:21;oui
+course;5 km;Homme;30;;Champion;70;769;reference*100/seuil;age-grade-2025-hommes;;18:18;18:18;oui
+course;5 km;Homme;30;;Chad;80;769;reference*100/seuil;age-grade-2025-hommes;;16:01;16:01;oui
+course;5 km;Homme;40;;Bronze;30;812;reference*100/seuil;age-grade-2025-hommes;;45:06;45:06;oui
+course;5 km;Homme;40;;Argent;40;812;reference*100/seuil;age-grade-2025-hommes;;33:50;33:50;oui
+course;5 km;Homme;40;;Or;50;812;reference*100/seuil;age-grade-2025-hommes;;27:04;27:04;oui
+course;5 km;Homme;40;;Elite;60;812;reference*100/seuil;age-grade-2025-hommes;;22:33;22:33;oui
+course;5 km;Homme;40;;Champion;70;812;reference*100/seuil;age-grade-2025-hommes;;19:20;19:20;oui
+course;5 km;Homme;40;;Chad;80;812;reference*100/seuil;age-grade-2025-hommes;;16:55;16:55;oui
+course;5 km;Homme;50;;Bronze;30;876;reference*100/seuil;age-grade-2025-hommes;;48:40;48:40;oui
+course;5 km;Homme;50;;Argent;40;876;reference*100/seuil;age-grade-2025-hommes;;36:30;36:30;oui
+course;5 km;Homme;50;;Or;50;876;reference*100/seuil;age-grade-2025-hommes;;29:12;29:12;oui
+course;5 km;Homme;50;;Elite;60;876;reference*100/seuil;age-grade-2025-hommes;;24:20;24:20;oui
+course;5 km;Homme;50;;Champion;70;876;reference*100/seuil;age-grade-2025-hommes;;20:51;20:51;oui
+course;5 km;Homme;50;;Chad;80;876;reference*100/seuil;age-grade-2025-hommes;;18:15;18:15;oui
+course;5 km;Homme;60;;Bronze;30;952;reference*100/seuil;age-grade-2025-hommes;;52:53;52:53;oui
+course;5 km;Homme;60;;Argent;40;952;reference*100/seuil;age-grade-2025-hommes;;39:40;39:40;oui
+course;5 km;Homme;60;;Or;50;952;reference*100/seuil;age-grade-2025-hommes;;31:44;31:44;oui
+course;5 km;Homme;60;;Elite;60;952;reference*100/seuil;age-grade-2025-hommes;;26:26;26:26;oui
+course;5 km;Homme;60;;Champion;70;952;reference*100/seuil;age-grade-2025-hommes;;22:40;22:40;oui
+course;5 km;Homme;60;;Chad;80;952;reference*100/seuil;age-grade-2025-hommes;;19:50;19:50;oui
+course;5 km;Homme;70;;Bronze;30;1046;reference*100/seuil;age-grade-2025-hommes;;58:06;58:06;oui
+course;5 km;Homme;70;;Argent;40;1046;reference*100/seuil;age-grade-2025-hommes;;43:35;43:35;oui
+course;5 km;Homme;70;;Or;50;1046;reference*100/seuil;age-grade-2025-hommes;;34:52;34:52;oui
+course;5 km;Homme;70;;Elite;60;1046;reference*100/seuil;age-grade-2025-hommes;;29:03;29:03;oui
+course;5 km;Homme;70;;Champion;70;1046;reference*100/seuil;age-grade-2025-hommes;;24:54;24:54;oui
+course;5 km;Homme;70;;Chad;80;1046;reference*100/seuil;age-grade-2025-hommes;;21:47;21:47;oui
+course;5 km;Homme;80;;Bronze;30;1242;reference*100/seuil;age-grade-2025-hommes;;1:09:00;1:09:00;oui
+course;5 km;Homme;80;;Argent;40;1242;reference*100/seuil;age-grade-2025-hommes;;51:45;51:45;oui
+course;5 km;Homme;80;;Or;50;1242;reference*100/seuil;age-grade-2025-hommes;;41:24;41:24;oui
+course;5 km;Homme;80;;Elite;60;1242;reference*100/seuil;age-grade-2025-hommes;;34:30;34:30;oui
+course;5 km;Homme;80;;Champion;70;1242;reference*100/seuil;age-grade-2025-hommes;;29:34;29:34;oui
+course;5 km;Homme;80;;Chad;80;1242;reference*100/seuil;age-grade-2025-hommes;;25:52;25:52;oui
+course;5 km;Femme;18;;Bronze;30;838;reference*100/seuil;age-grade-2025-femmes;;46:33;46:33;oui
+course;5 km;Femme;18;;Argent;40;838;reference*100/seuil;age-grade-2025-femmes;;34:55;34:55;oui
+course;5 km;Femme;18;;Or;50;838;reference*100/seuil;age-grade-2025-femmes;;27:56;27:56;oui
+course;5 km;Femme;18;;Elite;60;838;reference*100/seuil;age-grade-2025-femmes;;23:16;23:16;oui
+course;5 km;Femme;18;;Champion;70;838;reference*100/seuil;age-grade-2025-femmes;;19:57;19:57;oui
+course;5 km;Femme;18;;Chad;80;838;reference*100/seuil;age-grade-2025-femmes;;17:27;17:27;oui
+course;5 km;Femme;30;;Bronze;30;837;reference*100/seuil;age-grade-2025-femmes;;46:30;46:30;oui
+course;5 km;Femme;30;;Argent;40;837;reference*100/seuil;age-grade-2025-femmes;;34:52;34:52;oui
+course;5 km;Femme;30;;Or;50;837;reference*100/seuil;age-grade-2025-femmes;;27:54;27:54;oui
+course;5 km;Femme;30;;Elite;60;837;reference*100/seuil;age-grade-2025-femmes;;23:15;23:15;oui
+course;5 km;Femme;30;;Champion;70;837;reference*100/seuil;age-grade-2025-femmes;;19:55;19:55;oui
+course;5 km;Femme;30;;Chad;80;837;reference*100/seuil;age-grade-2025-femmes;;17:26;17:26;oui
+course;5 km;Femme;40;;Bronze;30;878;reference*100/seuil;age-grade-2025-femmes;;48:46;48:46;oui
+course;5 km;Femme;40;;Argent;40;878;reference*100/seuil;age-grade-2025-femmes;;36:35;36:35;oui
+course;5 km;Femme;40;;Or;50;878;reference*100/seuil;age-grade-2025-femmes;;29:16;29:16;oui
+course;5 km;Femme;40;;Elite;60;878;reference*100/seuil;age-grade-2025-femmes;;24:23;24:23;oui
+course;5 km;Femme;40;;Champion;70;878;reference*100/seuil;age-grade-2025-femmes;;20:54;20:54;oui
+course;5 km;Femme;40;;Chad;80;878;reference*100/seuil;age-grade-2025-femmes;;18:17;18:17;oui
+course;5 km;Femme;50;;Bronze;30;971;reference*100/seuil;age-grade-2025-femmes;;53:56;53:56;oui
+course;5 km;Femme;50;;Argent;40;971;reference*100/seuil;age-grade-2025-femmes;;40:27;40:27;oui
+course;5 km;Femme;50;;Or;50;971;reference*100/seuil;age-grade-2025-femmes;;32:22;32:22;oui
+course;5 km;Femme;50;;Elite;60;971;reference*100/seuil;age-grade-2025-femmes;;26:58;26:58;oui
+course;5 km;Femme;50;;Champion;70;971;reference*100/seuil;age-grade-2025-femmes;;23:07;23:07;oui
+course;5 km;Femme;50;;Chad;80;971;reference*100/seuil;age-grade-2025-femmes;;20:13;20:13;oui
+course;5 km;Femme;60;;Bronze;30;1094;reference*100/seuil;age-grade-2025-femmes;;1:00:46;1:00:46;oui
+course;5 km;Femme;60;;Argent;40;1094;reference*100/seuil;age-grade-2025-femmes;;45:35;45:35;oui
+course;5 km;Femme;60;;Or;50;1094;reference*100/seuil;age-grade-2025-femmes;;36:28;36:28;oui
+course;5 km;Femme;60;;Elite;60;1094;reference*100/seuil;age-grade-2025-femmes;;30:23;30:23;oui
+course;5 km;Femme;60;;Champion;70;1094;reference*100/seuil;age-grade-2025-femmes;;26:02;26:02;oui
+course;5 km;Femme;60;;Chad;80;1094;reference*100/seuil;age-grade-2025-femmes;;22:47;22:47;oui
+course;5 km;Femme;70;;Bronze;30;1254;reference*100/seuil;age-grade-2025-femmes;;1:09:40;1:09:40;oui
+course;5 km;Femme;70;;Argent;40;1254;reference*100/seuil;age-grade-2025-femmes;;52:15;52:15;oui
+course;5 km;Femme;70;;Or;50;1254;reference*100/seuil;age-grade-2025-femmes;;41:48;41:48;oui
+course;5 km;Femme;70;;Elite;60;1254;reference*100/seuil;age-grade-2025-femmes;;34:50;34:50;oui
+course;5 km;Femme;70;;Champion;70;1254;reference*100/seuil;age-grade-2025-femmes;;29:51;29:51;oui
+course;5 km;Femme;70;;Chad;80;1254;reference*100/seuil;age-grade-2025-femmes;;26:07;26:07;oui
+course;5 km;Femme;80;;Bronze;30;1479;reference*100/seuil;age-grade-2025-femmes;;1:22:10;1:22:10;oui
+course;5 km;Femme;80;;Argent;40;1479;reference*100/seuil;age-grade-2025-femmes;;1:01:37;1:01:37;oui
+course;5 km;Femme;80;;Or;50;1479;reference*100/seuil;age-grade-2025-femmes;;49:18;49:18;oui
+course;5 km;Femme;80;;Elite;60;1479;reference*100/seuil;age-grade-2025-femmes;;41:05;41:05;oui
+course;5 km;Femme;80;;Champion;70;1479;reference*100/seuil;age-grade-2025-femmes;;35:12;35:12;oui
+course;5 km;Femme;80;;Chad;80;1479;reference*100/seuil;age-grade-2025-femmes;;30:48;30:48;oui
+course;10 km;Homme;18;;Bronze;30;1613;reference*100/seuil;age-grade-2025-hommes;;1:29:36;1:29:36;oui
+course;10 km;Homme;18;;Argent;40;1613;reference*100/seuil;age-grade-2025-hommes;;1:07:12;1:07:12;oui
+course;10 km;Homme;18;;Or;50;1613;reference*100/seuil;age-grade-2025-hommes;;53:46;53:46;oui
+course;10 km;Homme;18;;Elite;60;1613;reference*100/seuil;age-grade-2025-hommes;;44:48;44:48;oui
+course;10 km;Homme;18;;Champion;70;1613;reference*100/seuil;age-grade-2025-hommes;;38:24;38:24;oui
+course;10 km;Homme;18;;Chad;80;1613;reference*100/seuil;age-grade-2025-hommes;;33:36;33:36;oui
+course;10 km;Homme;30;;Bronze;30;1584;reference*100/seuil;age-grade-2025-hommes;;1:28:00;1:28:00;oui
+course;10 km;Homme;30;;Argent;40;1584;reference*100/seuil;age-grade-2025-hommes;;1:06:00;1:06:00;oui
+course;10 km;Homme;30;;Or;50;1584;reference*100/seuil;age-grade-2025-hommes;;52:48;52:48;oui
+course;10 km;Homme;30;;Elite;60;1584;reference*100/seuil;age-grade-2025-hommes;;44:00;44:00;oui
+course;10 km;Homme;30;;Champion;70;1584;reference*100/seuil;age-grade-2025-hommes;;37:42;37:42;oui
+course;10 km;Homme;30;;Chad;80;1584;reference*100/seuil;age-grade-2025-hommes;;33:00;33:00;oui
+course;10 km;Homme;40;;Bronze;30;1644;reference*100/seuil;age-grade-2025-hommes;;1:31:20;1:31:20;oui
+course;10 km;Homme;40;;Argent;40;1644;reference*100/seuil;age-grade-2025-hommes;;1:08:30;1:08:30;oui
+course;10 km;Homme;40;;Or;50;1644;reference*100/seuil;age-grade-2025-hommes;;54:48;54:48;oui
+course;10 km;Homme;40;;Elite;60;1644;reference*100/seuil;age-grade-2025-hommes;;45:40;45:40;oui
+course;10 km;Homme;40;;Champion;70;1644;reference*100/seuil;age-grade-2025-hommes;;39:08;39:08;oui
+course;10 km;Homme;40;;Chad;80;1644;reference*100/seuil;age-grade-2025-hommes;;34:15;34:15;oui
+course;10 km;Homme;50;;Bronze;30;1783;reference*100/seuil;age-grade-2025-hommes;;1:39:03;1:39:03;oui
+course;10 km;Homme;50;;Argent;40;1783;reference*100/seuil;age-grade-2025-hommes;;1:14:17;1:14:17;oui
+course;10 km;Homme;50;;Or;50;1783;reference*100/seuil;age-grade-2025-hommes;;59:26;59:26;oui
+course;10 km;Homme;50;;Elite;60;1783;reference*100/seuil;age-grade-2025-hommes;;49:31;49:31;oui
+course;10 km;Homme;50;;Champion;70;1783;reference*100/seuil;age-grade-2025-hommes;;42:27;42:27;oui
+course;10 km;Homme;50;;Chad;80;1783;reference*100/seuil;age-grade-2025-hommes;;37:08;37:08;oui
+course;10 km;Homme;60;;Bronze;30;1947;reference*100/seuil;age-grade-2025-hommes;;1:48:10;1:48:10;oui
+course;10 km;Homme;60;;Argent;40;1947;reference*100/seuil;age-grade-2025-hommes;;1:21:07;1:21:07;oui
+course;10 km;Homme;60;;Or;50;1947;reference*100/seuil;age-grade-2025-hommes;;1:04:54;1:04:54;oui
+course;10 km;Homme;60;;Elite;60;1947;reference*100/seuil;age-grade-2025-hommes;;54:05;54:05;oui
+course;10 km;Homme;60;;Champion;70;1947;reference*100/seuil;age-grade-2025-hommes;;46:21;46:21;oui
+course;10 km;Homme;60;;Chad;80;1947;reference*100/seuil;age-grade-2025-hommes;;40:33;40:33;oui
+course;10 km;Homme;70;;Bronze;30;2145;reference*100/seuil;age-grade-2025-hommes;;1:59:10;1:59:10;oui
+course;10 km;Homme;70;;Argent;40;2145;reference*100/seuil;age-grade-2025-hommes;;1:29:22;1:29:22;oui
+course;10 km;Homme;70;;Or;50;2145;reference*100/seuil;age-grade-2025-hommes;;1:11:30;1:11:30;oui
+course;10 km;Homme;70;;Elite;60;2145;reference*100/seuil;age-grade-2025-hommes;;59:35;59:35;oui
+course;10 km;Homme;70;;Champion;70;2145;reference*100/seuil;age-grade-2025-hommes;;51:04;51:04;oui
+course;10 km;Homme;70;;Chad;80;2145;reference*100/seuil;age-grade-2025-hommes;;44:41;44:41;oui
+course;10 km;Homme;80;;Bronze;30;2514;reference*100/seuil;age-grade-2025-hommes;;2:19:40;2:19:40;oui
+course;10 km;Homme;80;;Argent;40;2514;reference*100/seuil;age-grade-2025-hommes;;1:44:45;1:44:45;oui
+course;10 km;Homme;80;;Or;50;2514;reference*100/seuil;age-grade-2025-hommes;;1:23:48;1:23:48;oui
+course;10 km;Homme;80;;Elite;60;2514;reference*100/seuil;age-grade-2025-hommes;;1:09:50;1:09:50;oui
+course;10 km;Homme;80;;Champion;70;2514;reference*100/seuil;age-grade-2025-hommes;;59:51;59:51;oui
+course;10 km;Homme;80;;Chad;80;2514;reference*100/seuil;age-grade-2025-hommes;;52:22;52:22;oui
+course;10 km;Femme;18;;Bronze;30;1758;reference*100/seuil;age-grade-2025-femmes;;1:37:40;1:37:40;oui
+course;10 km;Femme;18;;Argent;40;1758;reference*100/seuil;age-grade-2025-femmes;;1:13:15;1:13:15;oui
+course;10 km;Femme;18;;Or;50;1758;reference*100/seuil;age-grade-2025-femmes;;58:36;58:36;oui
+course;10 km;Femme;18;;Elite;60;1758;reference*100/seuil;age-grade-2025-femmes;;48:50;48:50;oui
+course;10 km;Femme;18;;Champion;70;1758;reference*100/seuil;age-grade-2025-femmes;;41:51;41:51;oui
+course;10 km;Femme;18;;Chad;80;1758;reference*100/seuil;age-grade-2025-femmes;;36:37;36:37;oui
+course;10 km;Femme;30;;Bronze;30;1729;reference*100/seuil;age-grade-2025-femmes;;1:36:03;1:36:03;oui
+course;10 km;Femme;30;;Argent;40;1729;reference*100/seuil;age-grade-2025-femmes;;1:12:02;1:12:02;oui
+course;10 km;Femme;30;;Or;50;1729;reference*100/seuil;age-grade-2025-femmes;;57:38;57:38;oui
+course;10 km;Femme;30;;Elite;60;1729;reference*100/seuil;age-grade-2025-femmes;;48:01;48:01;oui
+course;10 km;Femme;30;;Champion;70;1729;reference*100/seuil;age-grade-2025-femmes;;41:10;41:10;oui
+course;10 km;Femme;30;;Chad;80;1729;reference*100/seuil;age-grade-2025-femmes;;36:01;36:01;oui
+course;10 km;Femme;40;;Bronze;30;1794;reference*100/seuil;age-grade-2025-femmes;;1:39:40;1:39:40;oui
+course;10 km;Femme;40;;Argent;40;1794;reference*100/seuil;age-grade-2025-femmes;;1:14:45;1:14:45;oui
+course;10 km;Femme;40;;Or;50;1794;reference*100/seuil;age-grade-2025-femmes;;59:48;59:48;oui
+course;10 km;Femme;40;;Elite;60;1794;reference*100/seuil;age-grade-2025-femmes;;49:50;49:50;oui
+course;10 km;Femme;40;;Champion;70;1794;reference*100/seuil;age-grade-2025-femmes;;42:42;42:42;oui
+course;10 km;Femme;40;;Chad;80;1794;reference*100/seuil;age-grade-2025-femmes;;37:22;37:22;oui
+course;10 km;Femme;50;;Bronze;30;1956;reference*100/seuil;age-grade-2025-femmes;;1:48:40;1:48:40;oui
+course;10 km;Femme;50;;Argent;40;1956;reference*100/seuil;age-grade-2025-femmes;;1:21:30;1:21:30;oui
+course;10 km;Femme;50;;Or;50;1956;reference*100/seuil;age-grade-2025-femmes;;1:05:12;1:05:12;oui
+course;10 km;Femme;50;;Elite;60;1956;reference*100/seuil;age-grade-2025-femmes;;54:20;54:20;oui
+course;10 km;Femme;50;;Champion;70;1956;reference*100/seuil;age-grade-2025-femmes;;46:34;46:34;oui
+course;10 km;Femme;50;;Chad;80;1956;reference*100/seuil;age-grade-2025-femmes;;40:45;40:45;oui
+course;10 km;Femme;60;;Bronze;30;2205;reference*100/seuil;age-grade-2025-femmes;;2:02:30;2:02:30;oui
+course;10 km;Femme;60;;Argent;40;2205;reference*100/seuil;age-grade-2025-femmes;;1:31:52;1:31:52;oui
+course;10 km;Femme;60;;Or;50;2205;reference*100/seuil;age-grade-2025-femmes;;1:13:30;1:13:30;oui
+course;10 km;Femme;60;;Elite;60;2205;reference*100/seuil;age-grade-2025-femmes;;1:01:15;1:01:15;oui
+course;10 km;Femme;60;;Champion;70;2205;reference*100/seuil;age-grade-2025-femmes;;52:30;52:30;oui
+course;10 km;Femme;60;;Chad;80;2205;reference*100/seuil;age-grade-2025-femmes;;45:56;45:56;oui
+course;10 km;Femme;70;;Bronze;30;2526;reference*100/seuil;age-grade-2025-femmes;;2:20:20;2:20:20;oui
+course;10 km;Femme;70;;Argent;40;2526;reference*100/seuil;age-grade-2025-femmes;;1:45:15;1:45:15;oui
+course;10 km;Femme;70;;Or;50;2526;reference*100/seuil;age-grade-2025-femmes;;1:24:12;1:24:12;oui
+course;10 km;Femme;70;;Elite;60;2526;reference*100/seuil;age-grade-2025-femmes;;1:10:10;1:10:10;oui
+course;10 km;Femme;70;;Champion;70;2526;reference*100/seuil;age-grade-2025-femmes;;1:00:08;1:00:08;oui
+course;10 km;Femme;70;;Chad;80;2526;reference*100/seuil;age-grade-2025-femmes;;52:37;52:37;oui
+course;10 km;Femme;80;;Bronze;30;3004;reference*100/seuil;age-grade-2025-femmes;;2:46:53;2:46:53;oui
+course;10 km;Femme;80;;Argent;40;3004;reference*100/seuil;age-grade-2025-femmes;;2:05:10;2:05:10;oui
+course;10 km;Femme;80;;Or;50;3004;reference*100/seuil;age-grade-2025-femmes;;1:40:08;1:40:08;oui
+course;10 km;Femme;80;;Elite;60;3004;reference*100/seuil;age-grade-2025-femmes;;1:23:26;1:23:26;oui
+course;10 km;Femme;80;;Champion;70;3004;reference*100/seuil;age-grade-2025-femmes;;1:11:31;1:11:31;oui
+course;10 km;Femme;80;;Chad;80;3004;reference*100/seuil;age-grade-2025-femmes;;1:02:35;1:02:35;oui
+course;Semi;Homme;18;;Bronze;30;3504;reference*100/seuil;age-grade-2025-hommes;;3:14:40;3:14:40;oui
+course;Semi;Homme;18;;Argent;40;3504;reference*100/seuil;age-grade-2025-hommes;;2:26:00;2:26:00;oui
+course;Semi;Homme;18;;Or;50;3504;reference*100/seuil;age-grade-2025-hommes;;1:56:48;1:56:48;oui
+course;Semi;Homme;18;;Elite;60;3504;reference*100/seuil;age-grade-2025-hommes;;1:37:20;1:37:20;oui
+course;Semi;Homme;18;;Champion;70;3504;reference*100/seuil;age-grade-2025-hommes;;1:23:25;1:23:25;oui
+course;Semi;Homme;18;;Chad;80;3504;reference*100/seuil;age-grade-2025-hommes;;1:13:00;1:13:00;oui
+course;Semi;Homme;30;;Bronze;30;3451;reference*100/seuil;age-grade-2025-hommes;;3:11:43;3:11:43;oui
+course;Semi;Homme;30;;Argent;40;3451;reference*100/seuil;age-grade-2025-hommes;;2:23:47;2:23:47;oui
+course;Semi;Homme;30;;Or;50;3451;reference*100/seuil;age-grade-2025-hommes;;1:55:02;1:55:02;oui
+course;Semi;Homme;30;;Elite;60;3451;reference*100/seuil;age-grade-2025-hommes;;1:35:51;1:35:51;oui
+course;Semi;Homme;30;;Champion;70;3451;reference*100/seuil;age-grade-2025-hommes;;1:22:10;1:22:10;oui
+course;Semi;Homme;30;;Chad;80;3451;reference*100/seuil;age-grade-2025-hommes;;1:11:53;1:11:53;oui
+course;Semi;Homme;40;;Bronze;30;3581;reference*100/seuil;age-grade-2025-hommes;;3:18:56;3:18:56;oui
+course;Semi;Homme;40;;Argent;40;3581;reference*100/seuil;age-grade-2025-hommes;;2:29:12;2:29:12;oui
+course;Semi;Homme;40;;Or;50;3581;reference*100/seuil;age-grade-2025-hommes;;1:59:22;1:59:22;oui
+course;Semi;Homme;40;;Elite;60;3581;reference*100/seuil;age-grade-2025-hommes;;1:39:28;1:39:28;oui
+course;Semi;Homme;40;;Champion;70;3581;reference*100/seuil;age-grade-2025-hommes;;1:25:15;1:25:15;oui
+course;Semi;Homme;40;;Chad;80;3581;reference*100/seuil;age-grade-2025-hommes;;1:14:36;1:14:36;oui
+course;Semi;Homme;50;;Bronze;30;3895;reference*100/seuil;age-grade-2025-hommes;;3:36:23;3:36:23;oui
+course;Semi;Homme;50;;Argent;40;3895;reference*100/seuil;age-grade-2025-hommes;;2:42:17;2:42:17;oui
+course;Semi;Homme;50;;Or;50;3895;reference*100/seuil;age-grade-2025-hommes;;2:09:50;2:09:50;oui
+course;Semi;Homme;50;;Elite;60;3895;reference*100/seuil;age-grade-2025-hommes;;1:48:11;1:48:11;oui
+course;Semi;Homme;50;;Champion;70;3895;reference*100/seuil;age-grade-2025-hommes;;1:32:44;1:32:44;oui
+course;Semi;Homme;50;;Chad;80;3895;reference*100/seuil;age-grade-2025-hommes;;1:21:08;1:21:08;oui
+course;Semi;Homme;60;;Bronze;30;4270;reference*100/seuil;age-grade-2025-hommes;;3:57:13;3:57:13;oui
+course;Semi;Homme;60;;Argent;40;4270;reference*100/seuil;age-grade-2025-hommes;;2:57:55;2:57:55;oui
+course;Semi;Homme;60;;Or;50;4270;reference*100/seuil;age-grade-2025-hommes;;2:22:20;2:22:20;oui
+course;Semi;Homme;60;;Elite;60;4270;reference*100/seuil;age-grade-2025-hommes;;1:58:36;1:58:36;oui
+course;Semi;Homme;60;;Champion;70;4270;reference*100/seuil;age-grade-2025-hommes;;1:41:40;1:41:40;oui
+course;Semi;Homme;60;;Chad;80;4270;reference*100/seuil;age-grade-2025-hommes;;1:28:57;1:28:57;oui
+course;Semi;Homme;70;;Bronze;30;4725;reference*100/seuil;age-grade-2025-hommes;;4:22:30;4:22:30;oui
+course;Semi;Homme;70;;Argent;40;4725;reference*100/seuil;age-grade-2025-hommes;;3:16:52;3:16:52;oui
+course;Semi;Homme;70;;Or;50;4725;reference*100/seuil;age-grade-2025-hommes;;2:37:30;2:37:30;oui
+course;Semi;Homme;70;;Elite;60;4725;reference*100/seuil;age-grade-2025-hommes;;2:11:15;2:11:15;oui
+course;Semi;Homme;70;;Champion;70;4725;reference*100/seuil;age-grade-2025-hommes;;1:52:30;1:52:30;oui
+course;Semi;Homme;70;;Chad;80;4725;reference*100/seuil;age-grade-2025-hommes;;1:38:26;1:38:26;oui
+course;Semi;Homme;80;;Bronze;30;5580;reference*100/seuil;age-grade-2025-hommes;;5:10:00;5:10:00;oui
+course;Semi;Homme;80;;Argent;40;5580;reference*100/seuil;age-grade-2025-hommes;;3:52:30;3:52:30;oui
+course;Semi;Homme;80;;Or;50;5580;reference*100/seuil;age-grade-2025-hommes;;3:06:00;3:06:00;oui
+course;Semi;Homme;80;;Elite;60;5580;reference*100/seuil;age-grade-2025-hommes;;2:35:00;2:35:00;oui
+course;Semi;Homme;80;;Champion;70;5580;reference*100/seuil;age-grade-2025-hommes;;2:12:51;2:12:51;oui
+course;Semi;Homme;80;;Chad;80;5580;reference*100/seuil;age-grade-2025-hommes;;1:56:15;1:56:15;oui
+course;Semi;Femme;18;;Bronze;30;3897;reference*100/seuil;age-grade-2025-femmes;;3:36:30;3:36:30;oui
+course;Semi;Femme;18;;Argent;40;3897;reference*100/seuil;age-grade-2025-femmes;;2:42:22;2:42:22;oui
+course;Semi;Femme;18;;Or;50;3897;reference*100/seuil;age-grade-2025-femmes;;2:09:54;2:09:54;oui
+course;Semi;Femme;18;;Elite;60;3897;reference*100/seuil;age-grade-2025-femmes;;1:48:15;1:48:15;oui
+course;Semi;Femme;18;;Champion;70;3897;reference*100/seuil;age-grade-2025-femmes;;1:32:47;1:32:47;oui
+course;Semi;Femme;18;;Chad;80;3897;reference*100/seuil;age-grade-2025-femmes;;1:21:11;1:21:11;oui
+course;Semi;Femme;30;;Bronze;30;3780;reference*100/seuil;age-grade-2025-femmes;;3:30:00;3:30:00;oui
+course;Semi;Femme;30;;Argent;40;3780;reference*100/seuil;age-grade-2025-femmes;;2:37:30;2:37:30;oui
+course;Semi;Femme;30;;Or;50;3780;reference*100/seuil;age-grade-2025-femmes;;2:06:00;2:06:00;oui
+course;Semi;Femme;30;;Elite;60;3780;reference*100/seuil;age-grade-2025-femmes;;1:45:00;1:45:00;oui
+course;Semi;Femme;30;;Champion;70;3780;reference*100/seuil;age-grade-2025-femmes;;1:30:00;1:30:00;oui
+course;Semi;Femme;30;;Chad;80;3780;reference*100/seuil;age-grade-2025-femmes;;1:18:45;1:18:45;oui
+course;Semi;Femme;40;;Bronze;30;3929;reference*100/seuil;age-grade-2025-femmes;;3:38:16;3:38:16;oui
+course;Semi;Femme;40;;Argent;40;3929;reference*100/seuil;age-grade-2025-femmes;;2:43:42;2:43:42;oui
+course;Semi;Femme;40;;Or;50;3929;reference*100/seuil;age-grade-2025-femmes;;2:10:58;2:10:58;oui
+course;Semi;Femme;40;;Elite;60;3929;reference*100/seuil;age-grade-2025-femmes;;1:49:08;1:49:08;oui
+course;Semi;Femme;40;;Champion;70;3929;reference*100/seuil;age-grade-2025-femmes;;1:33:32;1:33:32;oui
+course;Semi;Femme;40;;Chad;80;3929;reference*100/seuil;age-grade-2025-femmes;;1:21:51;1:21:51;oui
+course;Semi;Femme;50;;Bronze;30;4309;reference*100/seuil;age-grade-2025-femmes;;3:59:23;3:59:23;oui
+course;Semi;Femme;50;;Argent;40;4309;reference*100/seuil;age-grade-2025-femmes;;2:59:32;2:59:32;oui
+course;Semi;Femme;50;;Or;50;4309;reference*100/seuil;age-grade-2025-femmes;;2:23:38;2:23:38;oui
+course;Semi;Femme;50;;Elite;60;4309;reference*100/seuil;age-grade-2025-femmes;;1:59:41;1:59:41;oui
+course;Semi;Femme;50;;Champion;70;4309;reference*100/seuil;age-grade-2025-femmes;;1:42:35;1:42:35;oui
+course;Semi;Femme;50;;Chad;80;4309;reference*100/seuil;age-grade-2025-femmes;;1:29:46;1:29:46;oui
+course;Semi;Femme;60;;Bronze;30;4887;reference*100/seuil;age-grade-2025-femmes;;4:31:30;4:31:30;oui
+course;Semi;Femme;60;;Argent;40;4887;reference*100/seuil;age-grade-2025-femmes;;3:23:37;3:23:37;oui
+course;Semi;Femme;60;;Or;50;4887;reference*100/seuil;age-grade-2025-femmes;;2:42:54;2:42:54;oui
+course;Semi;Femme;60;;Elite;60;4887;reference*100/seuil;age-grade-2025-femmes;;2:15:45;2:15:45;oui
+course;Semi;Femme;60;;Champion;70;4887;reference*100/seuil;age-grade-2025-femmes;;1:56:21;1:56:21;oui
+course;Semi;Femme;60;;Chad;80;4887;reference*100/seuil;age-grade-2025-femmes;;1:41:48;1:41:48;oui
+course;Semi;Femme;70;;Bronze;30;5644;reference*100/seuil;age-grade-2025-femmes;;5:13:33;5:13:33;oui
+course;Semi;Femme;70;;Argent;40;5644;reference*100/seuil;age-grade-2025-femmes;;3:55:10;3:55:10;oui
+course;Semi;Femme;70;;Or;50;5644;reference*100/seuil;age-grade-2025-femmes;;3:08:08;3:08:08;oui
+course;Semi;Femme;70;;Elite;60;5644;reference*100/seuil;age-grade-2025-femmes;;2:36:46;2:36:46;oui
+course;Semi;Femme;70;;Champion;70;5644;reference*100/seuil;age-grade-2025-femmes;;2:14:22;2:14:22;oui
+course;Semi;Femme;70;;Chad;80;5644;reference*100/seuil;age-grade-2025-femmes;;1:57:35;1:57:35;oui
+course;Semi;Femme;80;;Bronze;30;6792;reference*100/seuil;age-grade-2025-femmes;;6:17:20;6:17:20;oui
+course;Semi;Femme;80;;Argent;40;6792;reference*100/seuil;age-grade-2025-femmes;;4:43:00;4:43:00;oui
+course;Semi;Femme;80;;Or;50;6792;reference*100/seuil;age-grade-2025-femmes;;3:46:24;3:46:24;oui
+course;Semi;Femme;80;;Elite;60;6792;reference*100/seuil;age-grade-2025-femmes;;3:08:40;3:08:40;oui
+course;Semi;Femme;80;;Champion;70;6792;reference*100/seuil;age-grade-2025-femmes;;2:41:42;2:41:42;oui
+course;Semi;Femme;80;;Chad;80;6792;reference*100/seuil;age-grade-2025-femmes;;2:21:30;2:21:30;oui
+course;Marathon;Homme;18;;Bronze;30;7474;reference*100/seuil;age-grade-2025-hommes;;6:55:13;6:55:13;oui
+course;Marathon;Homme;18;;Argent;40;7474;reference*100/seuil;age-grade-2025-hommes;;5:11:25;5:11:25;oui
+course;Marathon;Homme;18;;Or;50;7474;reference*100/seuil;age-grade-2025-hommes;;4:09:08;4:09:08;oui
+course;Marathon;Homme;18;;Elite;60;7474;reference*100/seuil;age-grade-2025-hommes;;3:27:36;3:27:36;oui
+course;Marathon;Homme;18;;Champion;70;7474;reference*100/seuil;age-grade-2025-hommes;;2:57:57;2:57:57;oui
+course;Marathon;Homme;18;;Chad;80;7474;reference*100/seuil;age-grade-2025-hommes;;2:35:42;2:35:42;oui
+course;Marathon;Homme;30;;Bronze;30;7235;reference*100/seuil;age-grade-2025-hommes;;6:41:56;6:41:56;oui
+course;Marathon;Homme;30;;Argent;40;7235;reference*100/seuil;age-grade-2025-hommes;;5:01:27;5:01:27;oui
+course;Marathon;Homme;30;;Or;50;7235;reference*100/seuil;age-grade-2025-hommes;;4:01:10;4:01:10;oui
+course;Marathon;Homme;30;;Elite;60;7235;reference*100/seuil;age-grade-2025-hommes;;3:20:58;3:20:58;oui
+course;Marathon;Homme;30;;Champion;70;7235;reference*100/seuil;age-grade-2025-hommes;;2:52:15;2:52:15;oui
+course;Marathon;Homme;30;;Chad;80;7235;reference*100/seuil;age-grade-2025-hommes;;2:30:43;2:30:43;oui
+course;Marathon;Homme;40;;Bronze;30;7395;reference*100/seuil;age-grade-2025-hommes;;6:50:50;6:50:50;oui
+course;Marathon;Homme;40;;Argent;40;7395;reference*100/seuil;age-grade-2025-hommes;;5:08:07;5:08:07;oui
+course;Marathon;Homme;40;;Or;50;7395;reference*100/seuil;age-grade-2025-hommes;;4:06:30;4:06:30;oui
+course;Marathon;Homme;40;;Elite;60;7395;reference*100/seuil;age-grade-2025-hommes;;3:25:25;3:25:25;oui
+course;Marathon;Homme;40;;Champion;70;7395;reference*100/seuil;age-grade-2025-hommes;;2:56:04;2:56:04;oui
+course;Marathon;Homme;40;;Chad;80;7395;reference*100/seuil;age-grade-2025-hommes;;2:34:03;2:34:03;oui
+course;Marathon;Homme;50;;Bronze;30;8072;reference*100/seuil;age-grade-2025-hommes;;7:28:26;7:28:26;oui
+course;Marathon;Homme;50;;Argent;40;8072;reference*100/seuil;age-grade-2025-hommes;;5:36:20;5:36:20;oui
+course;Marathon;Homme;50;;Or;50;8072;reference*100/seuil;age-grade-2025-hommes;;4:29:04;4:29:04;oui
+course;Marathon;Homme;50;;Elite;60;8072;reference*100/seuil;age-grade-2025-hommes;;3:44:13;3:44:13;oui
+course;Marathon;Homme;50;;Champion;70;8072;reference*100/seuil;age-grade-2025-hommes;;3:12:11;3:12:11;oui
+course;Marathon;Homme;50;;Chad;80;8072;reference*100/seuil;age-grade-2025-hommes;;2:48:10;2:48:10;oui
+course;Marathon;Homme;60;;Bronze;30;8885;reference*100/seuil;age-grade-2025-hommes;;8:13:36;8:13:36;oui
+course;Marathon;Homme;60;;Argent;40;8885;reference*100/seuil;age-grade-2025-hommes;;6:10:12;6:10:12;oui
+course;Marathon;Homme;60;;Or;50;8885;reference*100/seuil;age-grade-2025-hommes;;4:56:10;4:56:10;oui
+course;Marathon;Homme;60;;Elite;60;8885;reference*100/seuil;age-grade-2025-hommes;;4:06:48;4:06:48;oui
+course;Marathon;Homme;60;;Champion;70;8885;reference*100/seuil;age-grade-2025-hommes;;3:31:32;3:31:32;oui
+course;Marathon;Homme;60;;Chad;80;8885;reference*100/seuil;age-grade-2025-hommes;;3:05:06;3:05:06;oui
+course;Marathon;Homme;70;;Bronze;30;9880;reference*100/seuil;age-grade-2025-hommes;;9:08:53;9:08:53;oui
+course;Marathon;Homme;70;;Argent;40;9880;reference*100/seuil;age-grade-2025-hommes;;6:51:40;6:51:40;oui
+course;Marathon;Homme;70;;Or;50;9880;reference*100/seuil;age-grade-2025-hommes;;5:29:20;5:29:20;oui
+course;Marathon;Homme;70;;Elite;60;9880;reference*100/seuil;age-grade-2025-hommes;;4:34:26;4:34:26;oui
+course;Marathon;Homme;70;;Champion;70;9880;reference*100/seuil;age-grade-2025-hommes;;3:55:14;3:55:14;oui
+course;Marathon;Homme;70;;Chad;80;9880;reference*100/seuil;age-grade-2025-hommes;;3:25:50;3:25:50;oui
+course;Marathon;Homme;80;;Bronze;30;11634;reference*100/seuil;age-grade-2025-hommes;;10:46:20;10:46:20;oui
+course;Marathon;Homme;80;;Argent;40;11634;reference*100/seuil;age-grade-2025-hommes;;8:04:45;8:04:45;oui
+course;Marathon;Homme;80;;Or;50;11634;reference*100/seuil;age-grade-2025-hommes;;6:27:48;6:27:48;oui
+course;Marathon;Homme;80;;Elite;60;11634;reference*100/seuil;age-grade-2025-hommes;;5:23:10;5:23:10;oui
+course;Marathon;Homme;80;;Champion;70;11634;reference*100/seuil;age-grade-2025-hommes;;4:37:00;4:37:00;oui
+course;Marathon;Homme;80;;Chad;80;11634;reference*100/seuil;age-grade-2025-hommes;;4:02:22;4:02:22;oui
+course;Marathon;Femme;18;;Bronze;30;8458;reference*100/seuil;age-grade-2025-femmes;;7:49:53;7:49:53;oui
+course;Marathon;Femme;18;;Argent;40;8458;reference*100/seuil;age-grade-2025-femmes;;5:52:25;5:52:25;oui
+course;Marathon;Femme;18;;Or;50;8458;reference*100/seuil;age-grade-2025-femmes;;4:41:56;4:41:56;oui
+course;Marathon;Femme;18;;Elite;60;8458;reference*100/seuil;age-grade-2025-femmes;;3:54:56;3:54:56;oui
+course;Marathon;Femme;18;;Champion;70;8458;reference*100/seuil;age-grade-2025-femmes;;3:21:22;3:21:22;oui
+course;Marathon;Femme;18;;Chad;80;8458;reference*100/seuil;age-grade-2025-femmes;;2:56:12;2:56:12;oui
+course;Marathon;Femme;30;;Bronze;30;7809;reference*100/seuil;age-grade-2025-femmes;;7:13:50;7:13:50;oui
+course;Marathon;Femme;30;;Argent;40;7809;reference*100/seuil;age-grade-2025-femmes;;5:25:22;5:25:22;oui
+course;Marathon;Femme;30;;Or;50;7809;reference*100/seuil;age-grade-2025-femmes;;4:20:18;4:20:18;oui
+course;Marathon;Femme;30;;Elite;60;7809;reference*100/seuil;age-grade-2025-femmes;;3:36:55;3:36:55;oui
+course;Marathon;Femme;30;;Champion;70;7809;reference*100/seuil;age-grade-2025-femmes;;3:05:55;3:05:55;oui
+course;Marathon;Femme;30;;Chad;80;7809;reference*100/seuil;age-grade-2025-femmes;;2:42:41;2:42:41;oui
+course;Marathon;Femme;40;;Bronze;30;8054;reference*100/seuil;age-grade-2025-femmes;;7:27:26;7:27:26;oui
+course;Marathon;Femme;40;;Argent;40;8054;reference*100/seuil;age-grade-2025-femmes;;5:35:35;5:35:35;oui
+course;Marathon;Femme;40;;Or;50;8054;reference*100/seuil;age-grade-2025-femmes;;4:28:28;4:28:28;oui
+course;Marathon;Femme;40;;Elite;60;8054;reference*100/seuil;age-grade-2025-femmes;;3:43:43;3:43:43;oui
+course;Marathon;Femme;40;;Champion;70;8054;reference*100/seuil;age-grade-2025-femmes;;3:11:45;3:11:45;oui
+course;Marathon;Femme;40;;Chad;80;8054;reference*100/seuil;age-grade-2025-femmes;;2:47:47;2:47:47;oui
+course;Marathon;Femme;50;;Bronze;30;8664;reference*100/seuil;age-grade-2025-femmes;;8:01:20;8:01:20;oui
+course;Marathon;Femme;50;;Argent;40;8664;reference*100/seuil;age-grade-2025-femmes;;6:01:00;6:01:00;oui
+course;Marathon;Femme;50;;Or;50;8664;reference*100/seuil;age-grade-2025-femmes;;4:48:48;4:48:48;oui
+course;Marathon;Femme;50;;Elite;60;8664;reference*100/seuil;age-grade-2025-femmes;;4:00:40;4:00:40;oui
+course;Marathon;Femme;50;;Champion;70;8664;reference*100/seuil;age-grade-2025-femmes;;3:26:17;3:26:17;oui
+course;Marathon;Femme;50;;Chad;80;8664;reference*100/seuil;age-grade-2025-femmes;;3:00:30;3:00:30;oui
+course;Marathon;Femme;60;;Bronze;30;9788;reference*100/seuil;age-grade-2025-femmes;;9:03:46;9:03:46;oui
+course;Marathon;Femme;60;;Argent;40;9788;reference*100/seuil;age-grade-2025-femmes;;6:47:50;6:47:50;oui
+course;Marathon;Femme;60;;Or;50;9788;reference*100/seuil;age-grade-2025-femmes;;5:26:16;5:26:16;oui
+course;Marathon;Femme;60;;Elite;60;9788;reference*100/seuil;age-grade-2025-femmes;;4:31:53;4:31:53;oui
+course;Marathon;Femme;60;;Champion;70;9788;reference*100/seuil;age-grade-2025-femmes;;3:53:02;3:53:02;oui
+course;Marathon;Femme;60;;Chad;80;9788;reference*100/seuil;age-grade-2025-femmes;;3:23:55;3:23:55;oui
+course;Marathon;Femme;70;;Bronze;30;11366;reference*100/seuil;age-grade-2025-femmes;;10:31:26;10:31:26;oui
+course;Marathon;Femme;70;;Argent;40;11366;reference*100/seuil;age-grade-2025-femmes;;7:53:35;7:53:35;oui
+course;Marathon;Femme;70;;Or;50;11366;reference*100/seuil;age-grade-2025-femmes;;6:18:52;6:18:52;oui
+course;Marathon;Femme;70;;Elite;60;11366;reference*100/seuil;age-grade-2025-femmes;;5:15:43;5:15:43;oui
+course;Marathon;Femme;70;;Champion;70;11366;reference*100/seuil;age-grade-2025-femmes;;4:30:37;4:30:37;oui
+course;Marathon;Femme;70;;Chad;80;11366;reference*100/seuil;age-grade-2025-femmes;;3:56:47;3:56:47;oui
+course;Marathon;Femme;80;;Bronze;30;14029;reference*100/seuil;age-grade-2025-femmes;;12:59:23;12:59:23;oui
+course;Marathon;Femme;80;;Argent;40;14029;reference*100/seuil;age-grade-2025-femmes;;9:44:32;9:44:32;oui
+course;Marathon;Femme;80;;Or;50;14029;reference*100/seuil;age-grade-2025-femmes;;7:47:38;7:47:38;oui
+course;Marathon;Femme;80;;Elite;60;14029;reference*100/seuil;age-grade-2025-femmes;;6:29:41;6:29:41;oui
+course;Marathon;Femme;80;;Champion;70;14029;reference*100/seuil;age-grade-2025-femmes;;5:34:01;5:34:01;oui
+course;Marathon;Femme;80;;Chad;80;14029;reference*100/seuil;age-grade-2025-femmes;;4:52:16;4:52:16;oui
+sbd;Squat;Homme;20-34;55;Bronze;35;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;49.5;49.5;oui
+sbd;Squat;Homme;20-34;55;Argent;55;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;77.5;77.5;oui
+sbd;Squat;Homme;20-34;55;Or;70;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;99;99;oui
+sbd;Squat;Homme;20-34;55;Elite;85;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;120;120;oui
+sbd;Squat;Homme;20-34;55;Champion;100;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;141;141;oui
+sbd;Squat;Homme;20-34;55;Chad;129;140.729;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;182;182;oui
+sbd;Squat;Homme;20-34;60;Bronze;35;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;53.5;53.5;oui
+sbd;Squat;Homme;20-34;60;Argent;55;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;84;84;oui
+sbd;Squat;Homme;20-34;60;Or;70;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;107;107;oui
+sbd;Squat;Homme;20-34;60;Elite;85;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;130;130;oui
+sbd;Squat;Homme;20-34;60;Champion;100;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;152.5;152.5;oui
+sbd;Squat;Homme;20-34;60;Chad;129;152.403;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;197;197;oui
+sbd;Squat;Homme;20-34;65;Bronze;35;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;57.5;57.5;oui
+sbd;Squat;Homme;20-34;65;Argent;55;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;90;90;oui
+sbd;Squat;Homme;20-34;65;Or;70;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;114.5;114.5;oui
+sbd;Squat;Homme;20-34;65;Elite;85;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;139;139;oui
+sbd;Squat;Homme;20-34;65;Champion;100;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;163.5;163.5;oui
+sbd;Squat;Homme;20-34;65;Chad;129;163.261;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;211;211;oui
+sbd;Squat;Homme;20-34;70;Bronze;35;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;61;61;oui
+sbd;Squat;Homme;20-34;70;Argent;55;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;95.5;95.5;oui
+sbd;Squat;Homme;20-34;70;Or;70;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;121.5;121.5;oui
+sbd;Squat;Homme;20-34;70;Elite;85;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;147.5;147.5;oui
+sbd;Squat;Homme;20-34;70;Champion;100;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;173.5;173.5;oui
+sbd;Squat;Homme;20-34;70;Chad;129;173.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;224;224;oui
+sbd;Squat;Homme;20-34;75;Bronze;35;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;64;64;oui
+sbd;Squat;Homme;20-34;75;Argent;55;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;100.5;100.5;oui
+sbd;Squat;Homme;20-34;75;Or;70;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;128;128;oui
+sbd;Squat;Homme;20-34;75;Elite;85;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;155.5;155.5;oui
+sbd;Squat;Homme;20-34;75;Champion;100;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;183;183;oui
+sbd;Squat;Homme;20-34;75;Chad;129;182.666;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;236;236;oui
+sbd;Squat;Homme;20-34;80;Bronze;35;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;67;67;oui
+sbd;Squat;Homme;20-34;80;Argent;55;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;105.5;105.5;oui
+sbd;Squat;Homme;20-34;80;Or;70;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;134;134;oui
+sbd;Squat;Homme;20-34;80;Elite;85;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;163;163;oui
+sbd;Squat;Homme;20-34;80;Champion;100;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;191.5;191.5;oui
+sbd;Squat;Homme;20-34;80;Chad;129;191.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;247;247;oui
+sbd;Squat;Homme;20-34;85;Bronze;35;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;70;70;oui
+sbd;Squat;Homme;20-34;85;Argent;55;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;110;110;oui
+sbd;Squat;Homme;20-34;85;Or;70;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;139.5;139.5;oui
+sbd;Squat;Homme;20-34;85;Elite;85;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;169.5;169.5;oui
+sbd;Squat;Homme;20-34;85;Champion;100;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;199.5;199.5;oui
+sbd;Squat;Homme;20-34;85;Chad;129;199.260;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;257.5;257.5;oui
+sbd;Squat;Homme;20-34;90;Bronze;35;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;72.5;72.5;oui
+sbd;Squat;Homme;20-34;90;Argent;55;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;114;114;oui
+sbd;Squat;Homme;20-34;90;Or;70;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;145;145;oui
+sbd;Squat;Homme;20-34;90;Elite;85;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;176;176;oui
+sbd;Squat;Homme;20-34;90;Champion;100;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;207;207;oui
+sbd;Squat;Homme;20-34;90;Chad;129;206.607;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;267;267;oui
+sbd;Squat;Homme;20-34;95;Bronze;35;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;75;75;oui
+sbd;Squat;Homme;20-34;95;Argent;55;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;117.5;117.5;oui
+sbd;Squat;Homme;20-34;95;Or;70;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;149.5;149.5;oui
+sbd;Squat;Homme;20-34;95;Elite;85;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;181.5;181.5;oui
+sbd;Squat;Homme;20-34;95;Champion;100;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;213.5;213.5;oui
+sbd;Squat;Homme;20-34;95;Chad;129;213.374;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;275.5;275.5;oui
+sbd;Squat;Homme;20-34;100;Bronze;35;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;77;77;oui
+sbd;Squat;Homme;20-34;100;Argent;55;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;121;121;oui
+sbd;Squat;Homme;20-34;100;Or;70;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;154;154;oui
+sbd;Squat;Homme;20-34;100;Elite;85;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;187;187;oui
+sbd;Squat;Homme;20-34;100;Champion;100;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;220;220;oui
+sbd;Squat;Homme;20-34;100;Chad;129;219.599;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;283.5;283.5;oui
+sbd;Squat;Homme;20-34;110;Bronze;35;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;81;81;oui
+sbd;Squat;Homme;20-34;110;Argent;55;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;127;127;oui
+sbd;Squat;Homme;20-34;110;Or;70;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;161.5;161.5;oui
+sbd;Squat;Homme;20-34;110;Elite;85;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;196;196;oui
+sbd;Squat;Homme;20-34;110;Champion;100;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;231;231;oui
+sbd;Squat;Homme;20-34;110;Chad;129;230.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;297.5;297.5;oui
+sbd;Squat;Homme;20-34;120;Bronze;35;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;84;84;oui
+sbd;Squat;Homme;20-34;120;Argent;55;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;132;132;oui
+sbd;Squat;Homme;20-34;120;Or;70;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;168;168;oui
+sbd;Squat;Homme;20-34;120;Elite;85;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;204;204;oui
+sbd;Squat;Homme;20-34;120;Champion;100;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;240;240;oui
+sbd;Squat;Homme;20-34;120;Chad;129;239.779;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;309.5;309.5;oui
+sbd;Squat;Homme;20-34;130;Bronze;35;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;87;87;oui
+sbd;Squat;Homme;20-34;130;Argent;55;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;136.5;136.5;oui
+sbd;Squat;Homme;20-34;130;Or;70;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;173.5;173.5;oui
+sbd;Squat;Homme;20-34;130;Elite;85;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;210.5;210.5;oui
+sbd;Squat;Homme;20-34;130;Champion;100;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;247.5;247.5;oui
+sbd;Squat;Homme;20-34;130;Chad;129;247.461;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;319.5;319.5;oui
+sbd;Bench;Homme;20-34;55;Bronze;35;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;33;33;oui
+sbd;Bench;Homme;20-34;55;Argent;55;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;51.5;51.5;oui
+sbd;Bench;Homme;20-34;55;Or;70;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;65.5;65.5;oui
+sbd;Bench;Homme;20-34;55;Elite;85;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;79;79;oui
+sbd;Bench;Homme;20-34;55;Champion;100;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;93;93;oui
+sbd;Bench;Homme;20-34;55;Chad;130;92.891;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;121;121;oui
+sbd;Bench;Homme;20-34;60;Bronze;35;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;35.5;35.5;oui
+sbd;Bench;Homme;20-34;60;Argent;55;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;55.5;55.5;oui
+sbd;Bench;Homme;20-34;60;Or;70;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;70.5;70.5;oui
+sbd;Bench;Homme;20-34;60;Elite;85;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;85.5;85.5;oui
+sbd;Bench;Homme;20-34;60;Champion;100;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;100.5;100.5;oui
+sbd;Bench;Homme;20-34;60;Chad;130;100.331;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;130.5;130.5;oui
+sbd;Bench;Homme;20-34;65;Bronze;35;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;38;38;oui
+sbd;Bench;Homme;20-34;65;Argent;55;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;59;59;oui
+sbd;Bench;Homme;20-34;65;Or;70;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;75.5;75.5;oui
+sbd;Bench;Homme;20-34;65;Elite;85;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;91.5;91.5;oui
+sbd;Bench;Homme;20-34;65;Champion;100;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;107.5;107.5;oui
+sbd;Bench;Homme;20-34;65;Chad;130;107.252;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;139.5;139.5;oui
+sbd;Bench;Homme;20-34;70;Bronze;35;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;40;40;oui
+sbd;Bench;Homme;20-34;70;Argent;55;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;63;63;oui
+sbd;Bench;Homme;20-34;70;Or;70;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;80;80;oui
+sbd;Bench;Homme;20-34;70;Elite;85;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;97;97;oui
+sbd;Bench;Homme;20-34;70;Champion;100;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;114;114;oui
+sbd;Bench;Homme;20-34;70;Chad;130;113.679;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;148;148;oui
+sbd;Bench;Homme;20-34;75;Bronze;35;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;42;42;oui
+sbd;Bench;Homme;20-34;75;Argent;55;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;66;66;oui
+sbd;Bench;Homme;20-34;75;Or;70;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;84;84;oui
+sbd;Bench;Homme;20-34;75;Elite;85;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;102;102;oui
+sbd;Bench;Homme;20-34;75;Champion;100;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;120;120;oui
+sbd;Bench;Homme;20-34;75;Chad;130;119.638;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;156;156;oui
+sbd;Bench;Homme;20-34;80;Bronze;35;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;44;44;oui
+sbd;Bench;Homme;20-34;80;Argent;55;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;69;69;oui
+sbd;Bench;Homme;20-34;80;Or;70;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;88;88;oui
+sbd;Bench;Homme;20-34;80;Elite;85;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;106.5;106.5;oui
+sbd;Bench;Homme;20-34;80;Champion;100;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;125.5;125.5;oui
+sbd;Bench;Homme;20-34;80;Chad;130;125.158;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;163;163;oui
+sbd;Bench;Homme;20-34;85;Bronze;35;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;46;46;oui
+sbd;Bench;Homme;20-34;85;Argent;55;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;72;72;oui
+sbd;Bench;Homme;20-34;85;Or;70;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;91.5;91.5;oui
+sbd;Bench;Homme;20-34;85;Elite;85;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;111;111;oui
+sbd;Bench;Homme;20-34;85;Champion;100;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;130.5;130.5;oui
+sbd;Bench;Homme;20-34;85;Chad;130;130.267;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;169.5;169.5;oui
+sbd;Bench;Homme;20-34;90;Bronze;35;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;47.5;47.5;oui
+sbd;Bench;Homme;20-34;90;Argent;55;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;74.5;74.5;oui
+sbd;Bench;Homme;20-34;90;Or;70;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;94.5;94.5;oui
+sbd;Bench;Homme;20-34;90;Elite;85;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;115;115;oui
+sbd;Bench;Homme;20-34;90;Champion;100;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;135;135;oui
+sbd;Bench;Homme;20-34;90;Chad;130;134.990;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;175.5;175.5;oui
+sbd;Bench;Homme;20-34;95;Bronze;35;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;49;49;oui
+sbd;Bench;Homme;20-34;95;Argent;55;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;77;77;oui
+sbd;Bench;Homme;20-34;95;Or;70;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;98;98;oui
+sbd;Bench;Homme;20-34;95;Elite;85;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;118.5;118.5;oui
+sbd;Bench;Homme;20-34;95;Champion;100;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;139.5;139.5;oui
+sbd;Bench;Homme;20-34;95;Chad;130;139.353;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;181.5;181.5;oui
+sbd;Bench;Homme;20-34;100;Bronze;35;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;50.5;50.5;oui
+sbd;Bench;Homme;20-34;100;Argent;55;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;79;79;oui
+sbd;Bench;Homme;20-34;100;Or;70;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;100.5;100.5;oui
+sbd;Bench;Homme;20-34;100;Elite;85;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;122;122;oui
+sbd;Bench;Homme;20-34;100;Champion;100;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;143.5;143.5;oui
+sbd;Bench;Homme;20-34;100;Chad;130;143.381;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;186.5;186.5;oui
+sbd;Bench;Homme;20-34;110;Bronze;35;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;53;53;oui
+sbd;Bench;Homme;20-34;110;Argent;55;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;83;83;oui
+sbd;Bench;Homme;20-34;110;Or;70;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;105.5;105.5;oui
+sbd;Bench;Homme;20-34;110;Elite;85;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;128;128;oui
+sbd;Bench;Homme;20-34;110;Champion;100;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;151;151;oui
+sbd;Bench;Homme;20-34;110;Chad;130;150.519;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;196;196;oui
+sbd;Bench;Homme;20-34;120;Bronze;35;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;55;55;oui
+sbd;Bench;Homme;20-34;120;Argent;55;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;86.5;86.5;oui
+sbd;Bench;Homme;20-34;120;Or;70;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;110;110;oui
+sbd;Bench;Homme;20-34;120;Elite;85;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;133.5;133.5;oui
+sbd;Bench;Homme;20-34;120;Champion;100;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;157;157;oui
+sbd;Bench;Homme;20-34;120;Chad;130;156.569;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;204;204;oui
+sbd;Bench;Homme;20-34;130;Bronze;35;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;57;57;oui
+sbd;Bench;Homme;20-34;130;Argent;55;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;89;89;oui
+sbd;Bench;Homme;20-34;130;Or;70;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;113.5;113.5;oui
+sbd;Bench;Homme;20-34;130;Elite;85;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;137.5;137.5;oui
+sbd;Bench;Homme;20-34;130;Champion;100;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;162;162;oui
+sbd;Bench;Homme;20-34;130;Chad;130;161.672;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;210.5;210.5;oui
+sbd;Deadlift;Homme;20-34;55;Bronze;35;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;61.5;61.5;oui
+sbd;Deadlift;Homme;20-34;55;Argent;55;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;96.5;96.5;oui
+sbd;Deadlift;Homme;20-34;55;Or;70;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;123;123;oui
+sbd;Deadlift;Homme;20-34;55;Elite;85;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;149.5;149.5;oui
+sbd;Deadlift;Homme;20-34;55;Champion;100;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;175.5;175.5;oui
+sbd;Deadlift;Homme;20-34;55;Chad;125;175.396;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;442;219.5;219.5;oui
+sbd;Deadlift;Homme;20-34;60;Bronze;35;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;65.5;65.5;oui
+sbd;Deadlift;Homme;20-34;60;Argent;55;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;103;103;oui
+sbd;Deadlift;Homme;20-34;60;Or;70;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;131;131;oui
+sbd;Deadlift;Homme;20-34;60;Elite;85;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;159;159;oui
+sbd;Deadlift;Homme;20-34;60;Champion;100;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;187;187;oui
+sbd;Deadlift;Homme;20-34;60;Chad;125;186.967;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2197;234;234;oui
+sbd;Deadlift;Homme;20-34;65;Bronze;35;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;69.5;69.5;oui
+sbd;Deadlift;Homme;20-34;65;Argent;55;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;109;109;oui
+sbd;Deadlift;Homme;20-34;65;Or;70;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;138.5;138.5;oui
+sbd;Deadlift;Homme;20-34;65;Elite;85;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;168;168;oui
+sbd;Deadlift;Homme;20-34;65;Champion;100;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;197.5;197.5;oui
+sbd;Deadlift;Homme;20-34;65;Chad;125;197.414;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6257;247;247;oui
+sbd;Deadlift;Homme;20-34;70;Bronze;35;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;72.5;72.5;oui
+sbd;Deadlift;Homme;20-34;70;Argent;55;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;114;114;oui
+sbd;Deadlift;Homme;20-34;70;Or;70;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;145;145;oui
+sbd;Deadlift;Homme;20-34;70;Elite;85;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;176;176;oui
+sbd;Deadlift;Homme;20-34;70;Champion;100;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;207;207;oui
+sbd;Deadlift;Homme;20-34;70;Chad;125;206.828;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10440;259;259;oui
+sbd;Deadlift;Homme;20-34;75;Bronze;35;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;75.5;75.5;oui
+sbd;Deadlift;Homme;20-34;75;Argent;55;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;118.5;118.5;oui
+sbd;Deadlift;Homme;20-34;75;Or;70;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;151;151;oui
+sbd;Deadlift;Homme;20-34;75;Elite;85;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;183.5;183.5;oui
+sbd;Deadlift;Homme;20-34;75;Champion;100;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;215.5;215.5;oui
+sbd;Deadlift;Homme;20-34;75;Chad;125;215.294;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;15171;269.5;269.5;oui
+sbd;Deadlift;Homme;20-34;80;Bronze;35;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;78.5;78.5;oui
+sbd;Deadlift;Homme;20-34;80;Argent;55;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;123;123;oui
+sbd;Deadlift;Homme;20-34;80;Or;70;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;156.5;156.5;oui
+sbd;Deadlift;Homme;20-34;80;Elite;85;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;189.5;189.5;oui
+sbd;Deadlift;Homme;20-34;80;Champion;100;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;223;223;oui
+sbd;Deadlift;Homme;20-34;80;Chad;125;222.895;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;22349;279;279;oui
+sbd;Deadlift;Homme;20-34;85;Bronze;35;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;80.5;80.5;oui
+sbd;Deadlift;Homme;20-34;85;Argent;55;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;126.5;126.5;oui
+sbd;Deadlift;Homme;20-34;85;Or;70;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;161;161;oui
+sbd;Deadlift;Homme;20-34;85;Elite;85;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;195.5;195.5;oui
+sbd;Deadlift;Homme;20-34;85;Champion;100;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;230;230;oui
+sbd;Deadlift;Homme;20-34;85;Chad;125;229.705;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24588;287.5;287.5;oui
+sbd;Deadlift;Homme;20-34;90;Bronze;35;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;83;83;oui
+sbd;Deadlift;Homme;20-34;90;Argent;55;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;130;130;oui
+sbd;Deadlift;Homme;20-34;90;Or;70;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;165.5;165.5;oui
+sbd;Deadlift;Homme;20-34;90;Elite;85;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;200.5;200.5;oui
+sbd;Deadlift;Homme;20-34;90;Champion;100;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;236;236;oui
+sbd;Deadlift;Homme;20-34;90;Chad;125;235.793;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;24388;295;295;oui
+sbd;Deadlift;Homme;20-34;95;Bronze;35;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;84.5;84.5;oui
+sbd;Deadlift;Homme;20-34;95;Argent;55;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;133;133;oui
+sbd;Deadlift;Homme;20-34;95;Or;70;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;169;169;oui
+sbd;Deadlift;Homme;20-34;95;Elite;85;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;205.5;205.5;oui
+sbd;Deadlift;Homme;20-34;95;Champion;100;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;241.5;241.5;oui
+sbd;Deadlift;Homme;20-34;95;Chad;125;241.222;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;20524;302;302;oui
+sbd;Deadlift;Homme;20-34;100;Bronze;35;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;86.5;86.5;oui
+sbd;Deadlift;Homme;20-34;100;Argent;55;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;135.5;135.5;oui
+sbd;Deadlift;Homme;20-34;100;Or;70;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;172.5;172.5;oui
+sbd;Deadlift;Homme;20-34;100;Elite;85;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;209.5;209.5;oui
+sbd;Deadlift;Homme;20-34;100;Champion;100;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;246.5;246.5;oui
+sbd;Deadlift;Homme;20-34;100;Chad;125;246.051;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;18113;308;308;oui
+sbd;Deadlift;Homme;20-34;110;Bronze;35;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;89;89;oui
+sbd;Deadlift;Homme;20-34;110;Argent;55;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;140;140;oui
+sbd;Deadlift;Homme;20-34;110;Or;70;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;178;178;oui
+sbd;Deadlift;Homme;20-34;110;Elite;85;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;216;216;oui
+sbd;Deadlift;Homme;20-34;110;Champion;100;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;254.5;254.5;oui
+sbd;Deadlift;Homme;20-34;110;Chad;125;254.110;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;8597;318;318;oui
+sbd;Deadlift;Homme;20-34;120;Bronze;35;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;91.5;91.5;oui
+sbd;Deadlift;Homme;20-34;120;Argent;55;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;143.5;143.5;oui
+sbd;Deadlift;Homme;20-34;120;Or;70;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;182.5;182.5;oui
+sbd;Deadlift;Homme;20-34;120;Elite;85;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;221.5;221.5;oui
+sbd;Deadlift;Homme;20-34;120;Champion;100;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;260.5;260.5;oui
+sbd;Deadlift;Homme;20-34;120;Chad;125;260.336;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6587;325.5;325.5;oui
+sbd;Deadlift;Homme;20-34;130;Bronze;35;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;93;93;oui
+sbd;Deadlift;Homme;20-34;130;Argent;55;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;146;146;oui
+sbd;Deadlift;Homme;20-34;130;Or;70;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;186;186;oui
+sbd;Deadlift;Homme;20-34;130;Elite;85;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;225.5;225.5;oui
+sbd;Deadlift;Homme;20-34;130;Champion;100;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;265.5;265.5;oui
+sbd;Deadlift;Homme;20-34;130;Chad;125;265.030;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1462;331.5;331.5;oui
+sbd;Squat;Femme;20-34;43;Bronze;35;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;28.5;28.5;oui
+sbd;Squat;Femme;20-34;43;Argent;55;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;45;45;oui
+sbd;Squat;Femme;20-34;43;Or;70;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;57;57;oui
+sbd;Squat;Femme;20-34;43;Elite;85;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;69;69;oui
+sbd;Squat;Femme;20-34;43;Champion;100;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;81;81;oui
+sbd;Squat;Femme;20-34;43;Chad;137;80.956;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;111;111;oui
+sbd;Squat;Femme;20-34;45;Bronze;35;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;30;30;oui
+sbd;Squat;Femme;20-34;45;Argent;55;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;47;47;oui
+sbd;Squat;Femme;20-34;45;Or;70;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;60;60;oui
+sbd;Squat;Femme;20-34;45;Elite;85;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;72.5;72.5;oui
+sbd;Squat;Femme;20-34;45;Champion;100;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;85.5;85.5;oui
+sbd;Squat;Femme;20-34;45;Chad;137;85.139;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;117;117;oui
+sbd;Squat;Femme;20-34;50;Bronze;35;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;33.5;33.5;oui
+sbd;Squat;Femme;20-34;50;Argent;55;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;52.5;52.5;oui
+sbd;Squat;Femme;20-34;50;Or;70;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;66.5;66.5;oui
+sbd;Squat;Femme;20-34;50;Elite;85;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;81;81;oui
+sbd;Squat;Femme;20-34;50;Champion;100;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;95;95;oui
+sbd;Squat;Femme;20-34;50;Chad;137;94.720;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;130;130;oui
+sbd;Squat;Femme;20-34;55;Bronze;35;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;36.5;36.5;oui
+sbd;Squat;Femme;20-34;55;Argent;55;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;57;57;oui
+sbd;Squat;Femme;20-34;55;Or;70;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;72.5;72.5;oui
+sbd;Squat;Femme;20-34;55;Elite;85;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;88;88;oui
+sbd;Squat;Femme;20-34;55;Champion;100;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;103.5;103.5;oui
+sbd;Squat;Femme;20-34;55;Chad;137;103.049;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;141.5;141.5;oui
+sbd;Squat;Femme;20-34;60;Bronze;35;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;39;39;oui
+sbd;Squat;Femme;20-34;60;Argent;55;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;61;61;oui
+sbd;Squat;Femme;20-34;60;Or;70;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;77.5;77.5;oui
+sbd;Squat;Femme;20-34;60;Elite;85;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;94;94;oui
+sbd;Squat;Femme;20-34;60;Champion;100;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;110.5;110.5;oui
+sbd;Squat;Femme;20-34;60;Chad;137;110.171;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;151;151;oui
+sbd;Squat;Femme;20-34;65;Bronze;35;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;41;41;oui
+sbd;Squat;Femme;20-34;65;Argent;55;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;64;64;oui
+sbd;Squat;Femme;20-34;65;Or;70;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;81.5;81.5;oui
+sbd;Squat;Femme;20-34;65;Elite;85;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;99;99;oui
+sbd;Squat;Femme;20-34;65;Champion;100;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;116.5;116.5;oui
+sbd;Squat;Femme;20-34;65;Chad;137;116.163;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;159.5;159.5;oui
+sbd;Squat;Femme;20-34;70;Bronze;35;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;42.5;42.5;oui
+sbd;Squat;Femme;20-34;70;Argent;55;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;67;67;oui
+sbd;Squat;Femme;20-34;70;Or;70;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;85;85;oui
+sbd;Squat;Femme;20-34;70;Elite;85;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;103;103;oui
+sbd;Squat;Femme;20-34;70;Champion;100;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;121.5;121.5;oui
+sbd;Squat;Femme;20-34;70;Chad;137;121.115;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;166;166;oui
+sbd;Squat;Femme;20-34;75;Bronze;35;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;44;44;oui
+sbd;Squat;Femme;20-34;75;Argent;55;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;69;69;oui
+sbd;Squat;Femme;20-34;75;Or;70;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;88;88;oui
+sbd;Squat;Femme;20-34;75;Elite;85;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;106.5;106.5;oui
+sbd;Squat;Femme;20-34;75;Champion;100;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;125.5;125.5;oui
+sbd;Squat;Femme;20-34;75;Chad;137;125.126;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;171.5;171.5;oui
+sbd;Squat;Femme;20-34;80;Bronze;35;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;45;45;oui
+sbd;Squat;Femme;20-34;80;Argent;55;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;71;71;oui
+sbd;Squat;Femme;20-34;80;Or;70;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;90;90;oui
+sbd;Squat;Femme;20-34;80;Elite;85;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;109.5;109.5;oui
+sbd;Squat;Femme;20-34;80;Champion;100;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;128.5;128.5;oui
+sbd;Squat;Femme;20-34;80;Chad;137;128.291;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;176;176;oui
+sbd;Squat;Femme;20-34;85;Bronze;35;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;46;46;oui
+sbd;Squat;Femme;20-34;85;Argent;55;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;72;72;oui
+sbd;Squat;Femme;20-34;85;Or;70;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;91.5;91.5;oui
+sbd;Squat;Femme;20-34;85;Elite;85;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;111.5;111.5;oui
+sbd;Squat;Femme;20-34;85;Champion;100;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;131;131;oui
+sbd;Squat;Femme;20-34;85;Chad;137;130.703;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;179.5;179.5;oui
+sbd;Squat;Femme;20-34;90;Bronze;35;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;46.5;46.5;oui
+sbd;Squat;Femme;20-34;90;Argent;55;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;73;73;oui
+sbd;Squat;Femme;20-34;90;Or;70;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;93;93;oui
+sbd;Squat;Femme;20-34;90;Elite;85;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;113;113;oui
+sbd;Squat;Femme;20-34;90;Champion;100;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;132.5;132.5;oui
+sbd;Squat;Femme;20-34;90;Chad;137;132.450;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;181.5;181.5;oui
+sbd;Squat;Femme;20-34;95;Bronze;35;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;47;47;oui
+sbd;Squat;Femme;20-34;95;Argent;55;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;73.5;73.5;oui
+sbd;Squat;Femme;20-34;95;Or;70;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;94;94;oui
+sbd;Squat;Femme;20-34;95;Elite;85;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;114;114;oui
+sbd;Squat;Femme;20-34;95;Champion;100;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;134;134;oui
+sbd;Squat;Femme;20-34;95;Chad;137;133.610;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;183.5;183.5;oui
+sbd;Squat;Femme;20-34;100;Bronze;35;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;47;47;oui
+sbd;Squat;Femme;20-34;100;Argent;55;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;74;74;oui
+sbd;Squat;Femme;20-34;100;Or;70;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;94;94;oui
+sbd;Squat;Femme;20-34;100;Elite;85;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;114.5;114.5;oui
+sbd;Squat;Femme;20-34;100;Champion;100;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;134.5;134.5;oui
+sbd;Squat;Femme;20-34;100;Chad;137;134.257;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;184;184;oui
+sbd;Bench;Femme;20-34;43;Bronze;35;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;16;16;oui
+sbd;Bench;Femme;20-34;43;Argent;55;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;25;25;oui
+sbd;Bench;Femme;20-34;43;Or;70;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;32;32;oui
+sbd;Bench;Femme;20-34;43;Elite;85;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;38.5;38.5;oui
+sbd;Bench;Femme;20-34;43;Champion;100;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;45.5;45.5;oui
+sbd;Bench;Femme;20-34;43;Chad;146;45.127;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;66;66;oui
+sbd;Bench;Femme;20-34;45;Bronze;35;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;17;17;oui
+sbd;Bench;Femme;20-34;45;Argent;55;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;26.5;26.5;oui
+sbd;Bench;Femme;20-34;45;Or;70;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;33.5;33.5;oui
+sbd;Bench;Femme;20-34;45;Elite;85;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;40.5;40.5;oui
+sbd;Bench;Femme;20-34;45;Champion;100;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;47.5;47.5;oui
+sbd;Bench;Femme;20-34;45;Chad;146;47.423;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;69.5;69.5;oui
+sbd;Bench;Femme;20-34;50;Bronze;35;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;18.5;18.5;oui
+sbd;Bench;Femme;20-34;50;Argent;55;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;29;29;oui
+sbd;Bench;Femme;20-34;50;Or;70;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;37;37;oui
+sbd;Bench;Femme;20-34;50;Elite;85;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;45;45;oui
+sbd;Bench;Femme;20-34;50;Champion;100;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;53;53;oui
+sbd;Bench;Femme;20-34;50;Chad;146;52.585;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;77;77;oui
+sbd;Bench;Femme;20-34;55;Bronze;35;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;20;20;oui
+sbd;Bench;Femme;20-34;55;Argent;55;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;31.5;31.5;oui
+sbd;Bench;Femme;20-34;55;Or;70;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;40;40;oui
+sbd;Bench;Femme;20-34;55;Elite;85;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;48.5;48.5;oui
+sbd;Bench;Femme;20-34;55;Champion;100;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;57;57;oui
+sbd;Bench;Femme;20-34;55;Chad;146;56.933;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;83.5;83.5;oui
+sbd;Bench;Femme;20-34;60;Bronze;35;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;21.5;21.5;oui
+sbd;Bench;Femme;20-34;60;Argent;55;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;33.5;33.5;oui
+sbd;Bench;Femme;20-34;60;Or;70;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;42.5;42.5;oui
+sbd;Bench;Femme;20-34;60;Elite;85;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;51.5;51.5;oui
+sbd;Bench;Femme;20-34;60;Champion;100;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;61;61;oui
+sbd;Bench;Femme;20-34;60;Chad;146;60.508;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;88.5;88.5;oui
+sbd;Bench;Femme;20-34;65;Bronze;35;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;22.5;22.5;oui
+sbd;Bench;Femme;20-34;65;Argent;55;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;35;35;oui
+sbd;Bench;Femme;20-34;65;Or;70;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;44.5;44.5;oui
+sbd;Bench;Femme;20-34;65;Elite;85;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;54;54;oui
+sbd;Bench;Femme;20-34;65;Champion;100;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;63.5;63.5;oui
+sbd;Bench;Femme;20-34;65;Chad;146;63.370;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;93;93;oui
+sbd;Bench;Femme;20-34;70;Bronze;35;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;23;23;oui
+sbd;Bench;Femme;20-34;70;Argent;55;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;36.5;36.5;oui
+sbd;Bench;Femme;20-34;70;Or;70;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;46;46;oui
+sbd;Bench;Femme;20-34;70;Elite;85;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;56;56;oui
+sbd;Bench;Femme;20-34;70;Champion;100;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;66;66;oui
+sbd;Bench;Femme;20-34;70;Chad;146;65.588;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;96;96;oui
+sbd;Bench;Femme;20-34;75;Bronze;35;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;24;24;oui
+sbd;Bench;Femme;20-34;75;Argent;55;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;37;37;oui
+sbd;Bench;Femme;20-34;75;Or;70;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;47.5;47.5;oui
+sbd;Bench;Femme;20-34;75;Elite;85;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;57.5;57.5;oui
+sbd;Bench;Femme;20-34;75;Champion;100;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;67.5;67.5;oui
+sbd;Bench;Femme;20-34;75;Chad;146;67.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;98.5;98.5;oui
+sbd;Bench;Femme;20-34;80;Bronze;35;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;24;24;oui
+sbd;Bench;Femme;20-34;80;Argent;55;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;38;38;oui
+sbd;Bench;Femme;20-34;80;Or;70;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;48;48;oui
+sbd;Bench;Femme;20-34;80;Elite;85;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;58.5;58.5;oui
+sbd;Bench;Femme;20-34;80;Champion;100;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;68.5;68.5;oui
+sbd;Bench;Femme;20-34;80;Chad;146;68.377;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;100;100;oui
+sbd;Bench;Femme;20-34;85;Bronze;35;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;24.5;24.5;oui
+sbd;Bench;Femme;20-34;85;Argent;55;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;38;38;oui
+sbd;Bench;Femme;20-34;85;Or;70;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;48.5;48.5;oui
+sbd;Bench;Femme;20-34;85;Elite;85;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;59;59;oui
+sbd;Bench;Femme;20-34;85;Champion;100;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;69.5;69.5;oui
+sbd;Bench;Femme;20-34;85;Chad;146;69.084;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;101;101;oui
+sbd;Bench;Femme;20-34;90;Bronze;35;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;24.5;24.5;oui
+sbd;Bench;Femme;20-34;90;Argent;55;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;38.5;38.5;oui
+sbd;Bench;Femme;20-34;90;Or;70;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;49;49;oui
+sbd;Bench;Femme;20-34;90;Elite;85;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;59.5;59.5;oui
+sbd;Bench;Femme;20-34;90;Champion;100;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;69.5;69.5;oui
+sbd;Bench;Femme;20-34;90;Chad;146;69.413;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;101.5;101.5;oui
+sbd;Bench;Femme;20-34;95;Bronze;35;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;24.5;24.5;oui
+sbd;Bench;Femme;20-34;95;Argent;55;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;38.5;38.5;oui
+sbd;Bench;Femme;20-34;95;Or;70;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;49;49;oui
+sbd;Bench;Femme;20-34;95;Elite;85;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;59.5;59.5;oui
+sbd;Bench;Femme;20-34;95;Champion;100;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;69.5;69.5;oui
+sbd;Bench;Femme;20-34;95;Chad;146;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;101.5;101.5;oui
+sbd;Bench;Femme;20-34;100;Bronze;35;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;24.5;24.5;oui
+sbd;Bench;Femme;20-34;100;Argent;55;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;38.5;38.5;oui
+sbd;Bench;Femme;20-34;100;Or;70;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;49;49;oui
+sbd;Bench;Femme;20-34;100;Elite;85;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;59.5;59.5;oui
+sbd;Bench;Femme;20-34;100;Champion;100;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;69.5;69.5;oui
+sbd;Bench;Femme;20-34;100;Chad;146;69.453;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;101.5;101.5;oui
+sbd;Deadlift;Femme;20-34;43;Bronze;35;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;37;37;oui
+sbd;Deadlift;Femme;20-34;43;Argent;55;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;57.5;57.5;oui
+sbd;Deadlift;Femme;20-34;43;Or;70;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;73.5;73.5;oui
+sbd;Deadlift;Femme;20-34;43;Elite;85;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;89;89;oui
+sbd;Deadlift;Femme;20-34;43;Champion;100;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;105;105;oui
+sbd;Deadlift;Femme;20-34;43;Chad;132;104.509;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;212;138;138;oui
+sbd;Deadlift;Femme;20-34;45;Bronze;35;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;38.5;38.5;oui
+sbd;Deadlift;Femme;20-34;45;Argent;55;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;60;60;oui
+sbd;Deadlift;Femme;20-34;45;Or;70;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;76.5;76.5;oui
+sbd;Deadlift;Femme;20-34;45;Elite;85;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;93;93;oui
+sbd;Deadlift;Femme;20-34;45;Champion;100;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;109;109;oui
+sbd;Deadlift;Femme;20-34;45;Chad;132;108.831;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1190;144;144;oui
+sbd;Deadlift;Femme;20-34;50;Bronze;35;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;41.5;41.5;oui
+sbd;Deadlift;Femme;20-34;50;Argent;55;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;65.5;65.5;oui
+sbd;Deadlift;Femme;20-34;50;Or;70;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;83;83;oui
+sbd;Deadlift;Femme;20-34;50;Elite;85;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;101;101;oui
+sbd;Deadlift;Femme;20-34;50;Champion;100;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;118.5;118.5;oui
+sbd;Deadlift;Femme;20-34;50;Chad;132;118.480;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;3531;156.5;156.5;oui
+sbd;Deadlift;Femme;20-34;55;Bronze;35;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;44.5;44.5;oui
+sbd;Deadlift;Femme;20-34;55;Argent;55;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;70;70;oui
+sbd;Deadlift;Femme;20-34;55;Or;70;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;89;89;oui
+sbd;Deadlift;Femme;20-34;55;Elite;85;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;108;108;oui
+sbd;Deadlift;Femme;20-34;55;Champion;100;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;127;127;oui
+sbd;Deadlift;Femme;20-34;55;Chad;132;126.568;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6665;167.5;167.5;oui
+sbd;Deadlift;Femme;20-34;60;Bronze;35;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;47;47;oui
+sbd;Deadlift;Femme;20-34;60;Argent;55;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;73.5;73.5;oui
+sbd;Deadlift;Femme;20-34;60;Or;70;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;93.5;93.5;oui
+sbd;Deadlift;Femme;20-34;60;Elite;85;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;113.5;113.5;oui
+sbd;Deadlift;Femme;20-34;60;Champion;100;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;133.5;133.5;oui
+sbd;Deadlift;Femme;20-34;60;Chad;132;133.234;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;9737;176;176;oui
+sbd;Deadlift;Femme;20-34;65;Bronze;35;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;49;49;oui
+sbd;Deadlift;Femme;20-34;65;Argent;55;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;76.5;76.5;oui
+sbd;Deadlift;Femme;20-34;65;Or;70;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;97.5;97.5;oui
+sbd;Deadlift;Femme;20-34;65;Elite;85;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;118;118;oui
+sbd;Deadlift;Femme;20-34;65;Champion;100;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;139;139;oui
+sbd;Deadlift;Femme;20-34;65;Chad;132;138.625;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;11279;183;183;oui
+sbd;Deadlift;Femme;20-34;70;Bronze;35;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;50.5;50.5;oui
+sbd;Deadlift;Femme;20-34;70;Argent;55;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;79;79;oui
+sbd;Deadlift;Femme;20-34;70;Or;70;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;100.5;100.5;oui
+sbd;Deadlift;Femme;20-34;70;Elite;85;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;121.5;121.5;oui
+sbd;Deadlift;Femme;20-34;70;Champion;100;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;143;143;oui
+sbd;Deadlift;Femme;20-34;70;Chad;132;142.885;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;10438;189;189;oui
+sbd;Deadlift;Femme;20-34;75;Bronze;35;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;51.5;51.5;oui
+sbd;Deadlift;Femme;20-34;75;Argent;55;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;80.5;80.5;oui
+sbd;Deadlift;Femme;20-34;75;Or;70;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;102.5;102.5;oui
+sbd;Deadlift;Femme;20-34;75;Elite;85;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;124.5;124.5;oui
+sbd;Deadlift;Femme;20-34;75;Champion;100;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;146.5;146.5;oui
+sbd;Deadlift;Femme;20-34;75;Chad;132;146.152;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;7769;193;193;oui
+sbd;Deadlift;Femme;20-34;80;Bronze;35;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;52;52;oui
+sbd;Deadlift;Femme;20-34;80;Argent;55;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;82;82;oui
+sbd;Deadlift;Femme;20-34;80;Or;70;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;104;104;oui
+sbd;Deadlift;Femme;20-34;80;Elite;85;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;126.5;126.5;oui
+sbd;Deadlift;Femme;20-34;80;Champion;100;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;149;149;oui
+sbd;Deadlift;Femme;20-34;80;Chad;132;148.551;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;6048;196.5;196.5;oui
+sbd;Deadlift;Femme;20-34;85;Bronze;35;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;53;53;oui
+sbd;Deadlift;Femme;20-34;85;Argent;55;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;83;83;oui
+sbd;Deadlift;Femme;20-34;85;Or;70;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;105.5;105.5;oui
+sbd;Deadlift;Femme;20-34;85;Elite;85;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;128;128;oui
+sbd;Deadlift;Femme;20-34;85;Champion;100;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;150.5;150.5;oui
+sbd;Deadlift;Femme;20-34;85;Chad;132;150.195;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;4797;198.5;198.5;oui
+sbd;Deadlift;Femme;20-34;90;Bronze;35;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;53;53;oui
+sbd;Deadlift;Femme;20-34;90;Argent;55;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;83.5;83.5;oui
+sbd;Deadlift;Femme;20-34;90;Or;70;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;106;106;oui
+sbd;Deadlift;Femme;20-34;90;Elite;85;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;129;129;oui
+sbd;Deadlift;Femme;20-34;90;Champion;100;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;151.5;151.5;oui
+sbd;Deadlift;Femme;20-34;90;Chad;132;151.186;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2683;200;200;oui
+sbd;Deadlift;Femme;20-34;95;Bronze;35;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;53.5;53.5;oui
+sbd;Deadlift;Femme;20-34;95;Argent;55;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;83.5;83.5;oui
+sbd;Deadlift;Femme;20-34;95;Or;70;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;106.5;106.5;oui
+sbd;Deadlift;Femme;20-34;95;Elite;85;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;129;129;oui
+sbd;Deadlift;Femme;20-34;95;Champion;100;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;152;152;oui
+sbd;Deadlift;Femme;20-34;95;Chad;132;151.614;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;2077;200.5;200.5;oui
+sbd;Deadlift;Femme;20-34;100;Bronze;35;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;53.5;53.5;oui
+sbd;Deadlift;Femme;20-34;100;Argent;55;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;83.5;83.5;oui
+sbd;Deadlift;Femme;20-34;100;Or;70;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;106.5;106.5;oui
+sbd;Deadlift;Femme;20-34;100;Elite;85;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;129;129;oui
+sbd;Deadlift;Femme;20-34;100;Champion;100;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;152;152;oui
+sbd;Deadlift;Femme;20-34;100;Chad;132;151.646;exp(a+b*x+c*x^2)*seuil/100;openpowerlifting-2026-12-19;1194;200.5;200.5;oui

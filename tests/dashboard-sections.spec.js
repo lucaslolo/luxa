@@ -55,6 +55,7 @@ test.describe("Dashboard : rubriques", () => {
     ["course-a-pied", "saisie"],
     ["test-12-minutes", "saisie"],
     ["hyrox-performance", "saisie"],
+    ["musculation", "saisie"],
   ]) {
     test(`le lien #${hash} ouvre sa rubrique, sans cacher la cible sous les onglets`, async ({
       page,

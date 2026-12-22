@@ -50,8 +50,8 @@
 // l'univers LUXA FIT et invite à créer un compte.
 //
 // La valeur de data-requires-account donne le contexte de la vitrine :
-// dashboard, programmes, historique, physique, force, course, hyrox ou
-// nutrition. La vitrine se place
+// dashboard, programmes, classements, historique, physique, force, course,
+// hyrox ou nutrition. La vitrine se place
 // devant le premier élément réservé sans data-no-teaser ; s'il n'y en a aucun
 // (menu, pied de page, encart des pages auteur), aucune vitrine n'est construite.
 //
@@ -77,6 +77,10 @@
     historique: {
       title: ["Ton historique,", "programme après programme."],
       lead: "Chaque programme terminé ou abandonné reste consultable : tu vois d'où tu pars et le chemin parcouru.",
+    },
+    classements: {
+      title: ["Où en es-tu", "vraiment ?"],
+      lead: "Tes performances en force et en course, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad, et ton évolution gardée au même endroit.",
     },
     physique: {
       title: ["Ton programme Musculation,", "construit pour toi."],

@@ -55,7 +55,7 @@ const totalSets = async (page) => {
   return cells.reduce((sum, text) => sum + (Number.parseInt(text, 10) || 0), 0);
 };
 
-test("rangs du membre : les mêmes que « Mes rangs », Bronze sous le premier seuil", async ({
+test("rangs du membre : les mêmes que « Mes niveaux d'entraînement », Bronze sous le premier seuil", async ({
   page,
 }) => {
   await seed(page, { ...CHAMPION, bench: 20, hyrox: "1:30:00" });
