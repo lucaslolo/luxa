@@ -5369,6 +5369,57 @@ td > .duration-picker .duration-picker-unit {
   accent-color: var(--lime);
 }
 
+.account-consent a {
+  color: var(--white);
+}
+
+/* ----- Confidentialité et mentions légales ----- */
+.legal-page {
+  display: grid;
+  gap: 40px;
+  max-width: 760px;
+  padding: 0 clamp(20px, 6vw, 80px) 80px;
+  color: var(--text-soft);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.legal-page h2 {
+  margin: 0 0 12px;
+  color: var(--white);
+  font: 700 28px / 1.1 var(--display);
+}
+
+.legal-page p,
+.legal-page ul,
+.legal-page dl {
+  margin: 0 0 12px;
+}
+
+.legal-page ul {
+  padding-left: 20px;
+}
+
+.legal-page dt {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.legal-page dd {
+  margin: 0 0 14px;
+}
+
+.legal-page a {
+  color: var(--white);
+  text-decoration: underline;
+}
+
+.legal-page mark {
+  padding: 1px 4px;
+  background: #f2b84b;
+  color: #0d0f11;
+}
+
 .account-benefits {
   display: grid;
   gap: 16px;

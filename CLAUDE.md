@@ -153,7 +153,7 @@ Un test isolé : `npx playwright test tests/dashboard.spec.js --project=chromium
 ## Structure
 
 ```
-*.html                  14 pages (index, training, physique, force, course, hyrox, dashboard, compte, nutrition, mentalite, programmes, classements, historique, 404) et hybride.html, simple redirection vers hyrox.html
+*.html                  15 pages (confidentialite, index, training, physique, force, course, hyrox, dashboard, compte, nutrition, mentalite, programmes, classements, historique, 404) et hybride.html, simple redirection vers hyrox.html
 css/style.css           feuille unique (thème sombre / lime, responsive)
 js/*.js                 scripts navigateur classiques (pas de modules ES)
 assets/                 images optimisées (webp) et icônes

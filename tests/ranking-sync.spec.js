@@ -837,6 +837,20 @@ test.describe("Classements : page qui les utilise", () => {
     expect(await local(page)).toBeNull();
   });
 
+  test("« Supprimer mon compte » emporte les classements, en ligne et sur l'appareil", async ({
+    page,
+  }) => {
+    await add(page, { choices: SETUP, performances: [squat(150)] });
+    await expect.poll(() => squatMark(page)).toBe(150);
+    await page.evaluate(() => {
+      window.__fakeSupabaseDeleteAccount = true;
+      return window.LuxaAccount.deleteAccount();
+    });
+    for (const part of ["performances", "choices", "results"])
+      expect(await remote(page, part)).toEqual([]);
+    expect(await local(page)).toBeNull();
+  });
+
   test("copie d'une version plus récente du site : rien n'est réécrit ni envoyé", async ({
     page,
   }) => {

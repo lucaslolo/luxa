@@ -486,23 +486,32 @@ function installFakeSupabase({ member = false } = {}) {
     "ranking_choices",
     "ranking_performances",
   ];
-  // Seule fonction SQL ouverte aux membres : erase_my_rankings.
+  // Les deux fonctions SQL ouvertes aux membres. Celle qui supprime le compte est
+  // absente tant qu'un test ne pose pas `window.__fakeSupabaseDeleteAccount`.
   async function rpc(name) {
     window.__fakeSupabaseCalls.push(["rpc", name]);
     const failure = window.__fakeSupabaseFail?.[name];
     if (failure) return error(failure);
     const missing = window.__fakeSupabaseMissing || [];
-    if (name !== "erase_my_rankings" || missing.includes(name))
+    const erased = {
+      erase_my_rankings: missing.includes("erase_my_rankings")
+        ? null
+        : RANKING_TABLES,
+      delete_my_account: window.__fakeSupabaseDeleteAccount
+        ? Object.keys(tables)
+        : null,
+    }[name];
+    if (!erased)
       return {
         data: null,
         error: {
           code: "PGRST202",
-          message: `Could not find the function public.${name}`,
+          message: `Could not find the function public.${name} in the schema cache`,
         },
       };
-    RANKING_TABLES.forEach((table) => {
+    erased.forEach((table) => {
       tables[table] = (tables[table] || []).filter(
-        (row) => row.user_id !== user.id,
+        (row) => (row.user_id ?? row.id) !== user.id,
       );
     });
     persist();
@@ -698,6 +707,10 @@ export const PAGES = [
   { path: "/programmes.html", title: /Mes programmes/ },
   { path: "/classements.html", title: /Classements/ },
   { path: "/historique.html", title: /Historique/ },
+  {
+    path: "/confidentialite.html",
+    title: /Confidentialité et mentions légales/,
+  },
 ];
 
 /** Profil valide, au format de luxa-fit-profile-v1. */

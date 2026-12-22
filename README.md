@@ -439,4 +439,3 @@ Chaque fusion dans `main` met le site en ligne en une à deux minutes. Avant cha
 ## Pas encore disponible
 
 - Paiements, vidéos privées et formations.
-- Mentions légales, page de confidentialité et suppression complète du compte : prêtes, en attente d'informations du propriétaire (`docs/suivi-projet.md`).

@@ -18,6 +18,7 @@ const MEMBER_MENU = {
   Historique: "historique.html",
 };
 const HTML_PAGES = [
+  "confidentialite",
   "index",
   "training",
   "physique",
