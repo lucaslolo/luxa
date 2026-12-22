@@ -10,13 +10,13 @@ Le site est entièrement statique : ni framework, ni étape de construction.
 
 ## Où trouver quoi
 
-| Document                                                                           | Contenu                                                                  |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes         |
-| [`CLAUDE.md`](CLAUDE.md)                                                           | règles de travail, architecture, données, sécurité, tests                |
-| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente     |
-| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                    |
-| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction |
+| Document                                                                           | Contenu                                                                                                      |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `README.md` (ce fichier)                                                           | installation, fichiers, règles de calcul des programmes, comptes                                             |
+| [`CLAUDE.md`](CLAUDE.md)                                                           | méthode, règles strictes, commandes, migrations, déploiement ; le détail technique est dans `.claude/rules/` |
+| [`docs/suivi-projet.md`](docs/suivi-projet.md)                                     | ce qui est en ligne, ce qui est en préparation, décisions en attente                                         |
+| [`docs/developpement/skills-et-outils.md`](docs/developpement/skills-et-outils.md) | outils de développement et garde-fous                                                                        |
+| `docs/superpowers/`                                                                | conceptions et plans d'origine, datés : l'état au jour de leur rédaction                                     |
 
 ## Lancer le site en local
 
@@ -53,7 +53,7 @@ L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre
 
 ## Scripts (`js/`)
 
-Le détail des modules et de leur ordre de chargement est dans `CLAUDE.md`.
+Le détail des modules et de leur ordre de chargement est dans `.claude/rules/javascript.md` et `.claude/rules/html-css.md`.
 
 - **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
 - **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan).
