@@ -11,10 +11,13 @@ import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteHeaders } from "./site-headers.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PORT = Number(process.env.PORT) || 4173;
 const HOST = process.env.HOST || "127.0.0.1";
+// Mêmes en-têtes de sécurité qu'en production (`_headers`, règle `/*`).
+const HEADERS = siteHeaders();
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -63,7 +66,7 @@ function send(response, status, file, method) {
     "Content-Type":
       TYPES[extname(file).toLowerCase()] || "application/octet-stream",
     "Cache-Control": "no-store",
-    "X-Content-Type-Options": "nosniff",
+    ...HEADERS,
   });
   if (method === "HEAD") return response.end();
   createReadStream(file).pipe(response);

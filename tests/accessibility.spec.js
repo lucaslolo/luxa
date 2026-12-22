@@ -38,6 +38,11 @@ test.describe("Accessibilité (axe-core)", () => {
     "audit lancé sur chromium (desktop) et mobile-safari seulement",
   );
 
+  // axe relit lui-même les feuilles de style par le réseau, ce que la politique de
+  // sécurité du site interdit aux scripts. Elle est donc levée pour cet outil
+  // seulement ; content-security-policy.spec.js la vérifie sur toutes les pages.
+  test.use({ bypassCSP: true });
+
   for (const [mode, nom] of [
     ["fake", "visiteur"],
     ["member", "membre"],
