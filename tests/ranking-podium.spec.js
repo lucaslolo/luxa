@@ -80,8 +80,9 @@ async function openPodium(page, { boards = {}, taken = [], hash } = {}) {
   );
   await open(page, hash);
 }
-const podium = (page) =>
-  page.getByRole("region", { name: "Podium des membres" });
+// Par classe et non par rôle : Firefox plante quand Playwright puis la page (axe,
+// evaluateAll) lisent tous deux le nom d'une même zone (ariaLabelledByElements).
+const podium = (page) => page.locator(".ranking-podium");
 const places = (page) => podium(page).locator(".ranking-place");
 const pick = (page, name) =>
   podium(page).getByRole("button", { name, exact: true });
@@ -131,6 +132,9 @@ test("personne ne participe sans l'avoir choisi, puis entre à sa place", async 
     "Tu n'y apparais pas : les autres membres ne voient rien de toi.",
   );
   expect(await joined(page)).toEqual([]);
+  await expect(
+    page.getByRole("region", { name: "Podium des membres" }),
+  ).toBeVisible();
 
   await pick(page, "Participer au podium").click();
   // Ce que les autres verront est dit avant d'accepter.
@@ -331,7 +335,7 @@ test("pas installé dans la base : aucune section, la page reste entière", asyn
   await open(page);
   await seed(page, SBD);
   await expect(card(page, "strength")).toBeVisible();
-  await expect(podium(page)).toHaveCount(0);
+  await expect(podium(page)).toBeHidden();
 });
 
 test("première visite : le podium se consulte avant toute performance", async ({
