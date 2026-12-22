@@ -6539,12 +6539,35 @@ html:has(.session-mode[open]) {
   font-size: 14px;
 }
 
+.session-tracker-runs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.session-tracker-runs[hidden] {
+  display: none;
+}
+
+.session-tracker-runs p {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
+.session-tracker-runs-title {
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .session-tracker-report .coach-box {
   grid-template-columns: minmax(0, 1fr);
   margin: 12px 0 0;
 }
 
-.session-tracker-report .progress-chart-values {
+.session-tracker-report .progress-chart-values,
+[data-history-runs] .progress-chart-values {
   width: 100%;
 }
 

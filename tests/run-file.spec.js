@@ -1,10 +1,4 @@
-import {
-  test,
-  expect,
-  seedStorage,
-  inDays,
-  SAMPLE_PROFILE,
-} from "./fixtures.js";
+import { test, expect, openRunningSession } from "./fixtures.js";
 import { fitFile, zipFile } from "./run-file-builder.js";
 
 // Fichier de la montre (.zip de Garmin Connect ou .fit) déposé dans
@@ -16,45 +10,6 @@ const LOG = "luxa-fit-training-log-v1";
 const readLog = (page) =>
   page.evaluate((key) => JSON.parse(localStorage.getItem(key)), LOG);
 
-// Programme Course commencé il y a 3 jours.
-async function openRunning(page) {
-  const since = inDays(-3);
-  await seedStorage(page, {
-    "luxa-fit-profile-v1": SAMPLE_PROFILE,
-    "luxa-fit-performance-v1": {
-      bench: 100,
-      squat: 140,
-      deadlift: 170,
-      fiveKm: "22:30",
-      tenKm: "46:00",
-      hyrox: "1:15:00",
-    },
-    "luxa-fit-goals-v1": {
-      running: {
-        distance: 10,
-        time: 2700,
-        weeklyKm: 30,
-        longestKm: 10,
-        frequency: 3,
-        start: since,
-        date: inDays(81),
-      },
-    },
-    [LOG]: {
-      sessions: [],
-      starts: { running: since },
-      programs: { running: { since, settings: { rank: "or" } } },
-    },
-  });
-  await page.goto("/course.html");
-  await expect(page.locator(".sbd-week-card").first()).toBeAttached();
-  const tracker = page
-    .locator(".sbd-week-card:not([hidden]) .session-tracker")
-    .first();
-  await tracker.locator("summary").first().click();
-  await expect(tracker.locator("form")).toBeVisible();
-  return tracker;
-}
 const drop = (tracker, name, buffer) =>
   tracker
     .getByLabel("Fichier de ta montre")
@@ -68,7 +23,7 @@ const yesterday = () => new Date(Date.now() - 864e5);
 test("le .zip de Garmin Connect remplit la séance, sans répondre à la place du membre", async ({
   page,
 }) => {
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   const start = yesterday();
   await drop(
     tracker,
@@ -113,7 +68,7 @@ test("le .zip de Garmin Connect remplit la séance, sans répondre à la place d
 test("ni le fichier ni le parcours ne sont gardés ou envoyés", async ({
   page,
 }) => {
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   const sent = [];
   page.on("request", (request) => sent.push(request.postData() ?? ""));
   await drop(tracker, "course.fit", fitFile({ start: yesterday() }));
@@ -134,7 +89,7 @@ test("ni le fichier ni le parcours ne sont gardés ou envoyés", async ({
 });
 
 test("séance facile courue trop fort : c'est dit", async ({ page }) => {
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   await drop(
     tracker,
     "course.fit",
@@ -146,7 +101,7 @@ test("séance facile courue trop fort : c'est dit", async ({ page }) => {
 });
 
 test("mauvais fichier : message clair, rien n'est rempli", async ({ page }) => {
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   await drop(tracker, "notes.fit", Buffer.from("ceci n'est pas une course"));
   await expect(status(tracker)).toContainText("n'est pas reconnu");
   await drop(tracker, "photos.zip", zipFile("photo.jpg", Buffer.from("x")));
@@ -161,7 +116,7 @@ test("mauvais fichier : message clair, rien n'est rempli", async ({ page }) => {
 });
 
 test("masqué pour une séance non faite", async ({ page }) => {
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   await expect(tracker.getByLabel("Fichier de ta montre")).toBeVisible();
   await tracker.getByRole("radio", { name: "Non fait" }).check();
   await expect(tracker.getByLabel("Fichier de ta montre")).toBeHidden();
@@ -169,7 +124,7 @@ test("masqué pour une séance non faite", async ({ page }) => {
 
 test("à 320 px, l'analyse tient dans le formulaire", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  const tracker = await openRunning(page);
+  const tracker = await openRunningSession(page);
   await drop(
     tracker,
     "course-du-dimanche-matin.zip",
