@@ -269,7 +269,7 @@ const describeSchema = async (db) =>
       select 'fonction', p.oid::regprocedure::text, pg_get_functiondef(p.oid), p.proacl::text
       from pg_proc p
       where p.pronamespace in ('public'::regnamespace, 'auth'::regnamespace)
-        and p.proname not in ('save_ranking_results', 'erase_my_rankings')
+        and p.proname not in ('save_ranking_results', 'erase_my_rankings', 'check_ranking_limit')
       order by 1, 2`)
   ).rows;
 const verify = async (db) => {
@@ -281,7 +281,7 @@ const verify = async (db) => {
   }
 };
 const results = (rows) => rows.map((row) => row.resultat);
-const OK = Array(7).fill("ok");
+const OK = Array(8).fill("ok");
 const failsAsOne = async (db, sql, expected) => {
   await assert.rejects(db.exec(sql), expected);
   await db.exec("rollback");
@@ -308,7 +308,7 @@ async function suite(label, withProtections) {
     "vérification : en échec avant l'installation, sauf Supabase",
     async () => {
       assert.deepEqual(results(await verify(db)), [
-        ...Array(6).fill("échec"),
+        ...Array(7).fill("échec"),
         "ok",
       ]);
     },
@@ -316,7 +316,7 @@ async function suite(label, withProtections) {
 
   await db.exec(INSTALL);
 
-  await check("installation : 7 contrôles ok en lecture seule", async () => {
+  await check("installation : 8 contrôles ok en lecture seule", async () => {
     const rows = await verify(db);
     assert.deepEqual(results(rows), OK, JSON.stringify(rows));
   });
@@ -382,7 +382,19 @@ async function suite(label, withProtections) {
       [6, "alter function public.erase_my_rankings() security invoker"],
       [6, "alter function public.erase_my_rankings() set search_path = public"],
       [6, "alter function public.erase_my_rankings() owner to anon"],
-      [7, "alter role service_role nobypassrls"],
+      [
+        6,
+        "grant execute on function public.check_ranking_limit() to authenticated",
+      ],
+      [
+        7,
+        "alter table public.ranking_choices disable trigger ranking_choices_limit",
+      ],
+      [
+        7,
+        "drop trigger ranking_performances_limit on public.ranking_performances",
+      ],
+      [8, "alter role service_role nobypassrls"],
     ];
     for (const [n, sql] of gaps) {
       await db.exec(`begin; ${sql};`);
@@ -904,6 +916,51 @@ async function suite(label, withProtections) {
     );
   });
 
+  await check("limite : 2 000 performances et choix par membre", async () => {
+    const FULL = code("PT413", /^luxa-ranking-limit$/);
+    const total = async (user) =>
+      (await count(db, "ranking_performances", user)) +
+      (await count(db, "ranking_choices", user));
+    const runs = (n, user = A) =>
+      Array.from({ length: n }, () => performance("running", {}, user));
+    const targets = (n) =>
+      Array.from({ length: n }, () =>
+        choice("target", { level: 5 }, { discipline: "running" }),
+      );
+
+    await as(db, A, "select public.erase_my_rankings()");
+    const others = await total(B);
+    // Les deux tables comptent ensemble, et un envoi refusé n'ajoute rien.
+    const lastRuns = runs(1000);
+    await send(db, A, "ranking_performances", lastRuns);
+    const lastTargets = targets(999);
+    await send(db, A, "ranking_choices", lastTargets);
+    await assert.rejects(send(db, A, "ranking_choices", targets(2)), FULL);
+    await assert.rejects(send(db, A, "ranking_performances", runs(2)), FULL);
+    assert.equal(await total(A), 1999);
+    await send(db, A, "ranking_performances", runs(1));
+    assert.equal(await total(A), 2000);
+    await assert.rejects(send(db, A, "ranking_performances", runs(1)), FULL);
+    await assert.rejects(send(db, A, "ranking_choices", targets(1)), FULL);
+    await assert.rejects(send(db, A, "ranking_performances", runs(2001)), FULL);
+
+    // À la limite : un renvoi passe sans rien ajouter, sauf s'il contient du neuf.
+    assert.deepEqual(await send(db, A, "ranking_performances", lastRuns), []);
+    assert.deepEqual(await send(db, A, "ranking_choices", lastTargets), []);
+    await assert.rejects(
+      send(db, A, "ranking_performances", [...lastRuns, ...runs(1)]),
+      FULL,
+    );
+    assert.equal(await total(A), 2000);
+
+    // Un autre membre n'est pas gêné. Effacer rend la place.
+    await send(db, B, "ranking_performances", runs(1, B));
+    assert.equal(await total(B), others + 1);
+    await as(db, A, "select public.erase_my_rankings()");
+    await send(db, A, "ranking_performances", runs(1));
+    assert.equal(await total(A), 1);
+  });
+
   await check("enregistrement : toutes les étapes ou aucune", async () => {
     const lift = performance("strength");
     const run = performance("running");
@@ -1140,7 +1197,7 @@ async function suite(label, withProtections) {
       const { rows } = await db.query(`
         select relname from pg_class where relname like 'ranking\\_%'
         union all
-        select proname from pg_proc where proname in ('save_ranking_results', 'erase_my_rankings')`);
+        select proname from pg_proc where proname in ('save_ranking_results', 'erase_my_rankings', 'check_ranking_limit')`);
       assert.deepEqual(rows, []);
       await db.exec(INSTALL);
       assert.deepEqual(results(await verify(db)), OK);
