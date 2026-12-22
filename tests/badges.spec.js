@@ -185,6 +185,14 @@ test.describe("Dashboard : mes badges", () => {
       "10 km",
       "Semi-marathon",
       "Marathon",
+      "SkiErg",
+      "Sled Push",
+      "Sled Pull",
+      "Burpee Broad Jump",
+      "Rameur",
+      "Farmers Carry",
+      "Sandbag Lunges",
+      "Wall Balls",
     ]);
     await expect(part(page, "Squat").locator("summary")).toContainText(
       /Argent\s*2 sur 7/,
@@ -223,6 +231,121 @@ test.describe("Dashboard : mes badges", () => {
     await expect(bench.getByRole("listitem")).toHaveCount(7);
   });
 
+  // Rameur, homme : Argent 6:36, Or 5:50, Elite 5:13, Champion 4:41.
+  const station = (key, label, seconds, on, week) => ({
+    program: "hyrox",
+    plan: "essai",
+    week,
+    day: 1,
+    title: "Lacunes",
+    date: new Date(`${on}T12:00:00`).toISOString(),
+    items: [
+      { key, label, kind: "time", done: true, target: {}, actual: { seconds } },
+    ],
+  });
+  const STATION_IDS =
+    "skiErg sledPush sledPull burpees row farmersCarry sandbagLunges wallBalls".split(
+      " ",
+    );
+  async function openStations(page, format) {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-hyrox-race-v1": {
+        version: 1,
+        profile: { format, division: "open", gender: "men", ageGroup: "25-29" },
+        segments: STATION_IDS.flatMap((id, index) => [
+          { id: `run${index + 1}`, seconds: null },
+          { id, seconds: id === "sledPush" ? 180 : null },
+        ]),
+        runTotalSeconds: null,
+        roxzoneSeconds: null,
+        bestRunSeconds: null,
+        penaltySeconds: 0,
+      },
+      [LOG_KEY]: {
+        format: 3,
+        starts: {},
+        programs: {},
+        records: [],
+        sessions: [
+          station(
+            "station-row",
+            "Rameur · station complète · prévu 6:00",
+            345,
+            inDays(-20),
+            1,
+          ),
+          station(
+            "station-row",
+            "Rameur · station complète · prévu 5:00",
+            280,
+            inDays(-5),
+            2,
+          ),
+          station(
+            "station-skiErg",
+            "SkiErg · 4 × 250 m · prévu 1:00",
+            50,
+            inDays(-3),
+            3,
+          ),
+        ],
+      },
+    });
+    await page.goto("/dashboard.html#badges");
+  }
+  const rank = (row, name) =>
+    row.getByRole("listitem").filter({ hasText: new RegExp(`^${name}`) });
+
+  test("stations HYROX : temps complets seulement, dates connues, seuils annoncés comme estimés", async ({
+    page,
+  }) => {
+    await openStations(page, "solo");
+    await expect(card(page, "hyrox")).toContainText("estimés");
+    const row = part(page, "Rameur");
+    await expect(row.locator("summary")).toContainText(/Champion\s*5 sur 7/);
+    await row.locator("summary").click();
+    await expect(rank(row, "Or")).toContainText(
+      `Obtenu le ${day(inDays(-20))}`,
+    );
+    await expect(rank(row, "Elite")).toContainText(
+      `Obtenu le ${day(inDays(-5))}`,
+    );
+    await expect(rank(row, "Chad")).toContainText("À débloquer : 4:14");
+    // Temps de course du Dashboard : la date n'est pas connue.
+    const sled = part(page, "Sled Push");
+    await expect(sled.locator("summary")).toContainText(/Champion\s*5 sur 7/);
+    await sled.locator("summary").click();
+    await expect(rank(sled, "Champion")).toContainText("Date inconnue");
+    // Un quart de station ne donne aucun badge.
+    await expect(part(page, "SkiErg").locator("summary")).toContainText(
+      /À renseigner\s*0 sur 7/,
+    );
+    // Toutes les images de la station existent.
+    const urls = await row
+      .locator(".badge-item .rank-logo-mark")
+      .evaluateAll((marks) =>
+        marks.map((mark) =>
+          getComputedStyle(mark).backgroundImage.slice(5, -2),
+        ),
+      );
+    expect(new Set(urls).size).toBe(7);
+    for (const url of urls)
+      expect((await page.request.get(url)).status()).toBe(200);
+  });
+
+  test("stations HYROX : une course en doubles ne donne pas de badge", async ({
+    page,
+  }) => {
+    await openStations(page, "doubles");
+    await expect(part(page, "Sled Push").locator("summary")).toContainText(
+      /À renseigner\s*0 sur 7/,
+    );
+    await expect(part(page, "Rameur").locator("summary")).toContainText(
+      /5 sur 7/,
+    );
+  });
+
   test("un record enregistré ajoute le badge et sa date, sans recharger", async ({
     page,
   }) => {
@@ -257,11 +380,11 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    // Quatre sports, trois mouvements et quatre distances de sept rangs.
-    expect(images).toHaveLength(77);
-    expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
-      true,
-    );
+    // Quatre sports, trois mouvements, quatre distances et huit stations.
+    expect(images).toHaveLength(133);
+    expect(
+      images.every((image) => /(rangs?|station)-[\w-]+\.webp/.test(image)),
+    ).toBe(true);
   });
 });
 

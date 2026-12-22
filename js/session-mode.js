@@ -6,6 +6,7 @@
 (() => {
   const DRAFT_KEY = "luxa-session-draft";
   const MAX_SETS = 20;
+  const NEXT_SET = "série suivante";
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -34,7 +35,7 @@
   }
 
   function setCount({ item, dose }) {
-    const planned = item?.target.sets ?? item?.target.rounds ?? Number(/^(\d+) (?:×|séries|tours)/.exec(dose || "")?.[1] ?? 1);
+    const planned = item?.target.sets ?? item?.target.rounds ?? Number(/^(\d+)(?: à \d+)? (?:×|séries|tours)/.exec(dose || "")?.[1] ?? 1);
     return Math.min(MAX_SETS, Math.max(1, planned));
   }
 
@@ -48,6 +49,55 @@
       else out.push({ ...step, parts: [] });
     });
     return out;
+  }
+
+  // ---- Quand se reposer, et combien de temps ----------------------------------
+  // Mêmes règles que le décompte du mode séance : le repos indiqué se prend
+  // après chaque série, y compris la dernière, avant l'exercice suivant.
+  const between = (item) => (item?.kind === "run" ? "entre les répétitions" : "entre les séries");
+  const isRepeated = ({ dose }) => !/^1 ×/.test(dose) && /×|séries|tours/.test(dose);
+
+  // Précisions placées sous le repos d'un exercice. `next` : un autre exercice suit.
+  function restLines(step, next, stations = 0) {
+    const { rest, item } = step;
+    if (item?.kind === "rounds") {
+      const again = setCount(step) > stations ? " Liste finie : reprends au début." : "";
+      return stations ? [`Un tour = 1 km de course, puis une station de la liste, dans l'ordre.${again}`] : [];
+    }
+    if (rest === "—") return next ? ["enchaîne avec l'exercice suivant"] : [];
+    if (rest.startsWith("puis")) return [];
+    return [
+      ...(isRepeated(step) ? [between(item)] : []),
+      ...(next ? [`${isRepeated(step) ? `puis ${rest} ` : ""}avant l'exercice suivant`] : []),
+    ];
+  }
+
+  // Mode d'emploi d'un tableau de séance. steps : [{ dose, rest, item }], une
+  // par ligne. `intro` : phrase d'exemple tirée du premier exercice à séries,
+  // `rests` : précisions de chaque ligne (null si rien à préciser).
+  // La classe rest-guide est ignorée par tests/plan-fingerprints.spec.js.
+  function restGuide(steps) {
+    const rests = steps.map((step, index) => {
+      if (step.item?.optional) return null;
+      const after = steps.slice(index + 1);
+      const lines = restLines(step, after.some((other) => !other.item?.optional), after.filter((other) => other.item?.optional).length);
+      if (!lines.length) return null;
+      const node = el("small", "rest-guide");
+      node.append(...lines.map((line) => el("span", "", line)));
+      return node;
+    });
+    const example = steps
+      .filter((step) => step.item?.kind === "strength")
+      .map((step) => /^(\d+) × (.+?)(?: à .*)?$/.exec(step.dose))
+      .find((match) => match && Number(match[1]) > 1);
+    if (!example) return { intro: null, rests };
+    const [, sets, reps] = example;
+    const intro = el(
+      "p",
+      "rest-guide rest-guide-intro",
+      `« ${sets} × ${reps} » : fais 1 série de ${reps}${/^[\d–-]+$/.test(reps) ? " répétitions" : ""}, repose-toi, puis recommence jusqu'à ${sets} séries.${steps.length > 1 ? " Après la dernière série, repose-toi encore, puis passe à l'exercice suivant." : ""}`,
+    );
+    return { intro, rests };
   }
 
   // Utile dès qu'il y a des séries à compter ; une sortie de course seule se
@@ -87,6 +137,8 @@
       startedAt: draft?.startedAt ?? new Date().toISOString(),
       step: Math.min(steps.length, Math.max(0, Math.trunc(Number(draft?.step)) || 0)),
       restEnd: Number(draft?.restEnd) || 0,
+      // Ce qui suit le repos en cours : la série suivante, ou un exercice.
+      restBefore: String(draft?.restBefore || NEXT_SET),
       sound: draft?.sound !== false,
       steps: steps.map((step, index) => {
         const known = draft?.steps?.[index]?.name === step.name ? draft.steps[index] : null;
@@ -162,8 +214,9 @@
       sound.textContent = state.sound ? "Couper le son" : "Activer le son";
     };
     syncSound();
+    const restLabel = el("span", "session-mode-rest-label");
     timer.append(
-      el("span", "session-mode-rest-label", "Repos"),
+      restLabel,
       time,
       button("btn btn-outline", "+15 s", () => startRest(Math.max(0, remaining()) + 15)),
       button("btn btn-outline", "Passer", () => stopRest()),
@@ -191,12 +244,13 @@
       }
       stopRest();
       beep();
-      status.textContent = "Repos terminé : série suivante.";
+      status.textContent = `Repos terminé : ${state.restBefore}.`;
     }
     function runTimer() {
       window.clearInterval(interval);
       timer.hidden = remaining() <= 0;
       if (timer.hidden) return;
+      restLabel.textContent = `Repos avant : ${state.restBefore}`;
       time.textContent = clock(remaining());
       interval = window.setInterval(tick, 250);
     }
@@ -262,9 +316,12 @@
         check.setAttribute("aria-pressed", String(set.done));
         row.classList.toggle("is-done", set.done);
         if (!set.done) return;
-        const last = state.step === steps.length - 1 && data.sets.every((entry) => entry.done);
-        if (last) stopRest();
-        else startRest(restSeconds(step.rest));
+        const complete = data.sets.every((entry) => entry.done);
+        if (complete && state.step === steps.length - 1) stopRest();
+        else {
+          state.restBefore = complete ? steps[state.step + 1].name : step.item?.kind === "rounds" ? "tour suivant" : NEXT_SET;
+          startRest(restSeconds(step.rest));
+        }
         // La série suivante (ou les boutons) reste visible au-dessus du repos.
         const next = row.nextElementSibling ?? body.querySelector(".session-mode-nav");
         next.scrollIntoView({ block: "nearest" });
@@ -304,7 +361,8 @@
       if (state.step === 0 && config.intro) nodes.push(el("p", "session-mode-intro", config.intro));
       nodes.push(title, el("p", "session-mode-dose", [step.dose, step.detail].filter(Boolean).join(" · ")));
       if (restSeconds(step.rest)) {
-        const rest = el("p", "session-mode-hint", `Repos : ${step.rest} `);
+        const lines = restLines(step, state.step < steps.length - 1);
+        const rest = el("p", "session-mode-hint", `Repos : ${step.rest} ${lines.join(", ")} `);
         rest.append(sound);
         nodes.push(rest);
       }
@@ -393,6 +451,7 @@
   window.LuxaSessionMode = Object.freeze({
     open,
     isUseful,
+    restGuide,
     hasDraft: (id) => readDraft(id) !== null,
     discard: (id) => {
       if (readDraft(id)) clearDraft();

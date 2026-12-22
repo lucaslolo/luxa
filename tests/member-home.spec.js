@@ -287,6 +287,26 @@ test.describe("Accueil membre", () => {
 test.describe("Accueil membre : mise en page", () => {
   test.use({ supabaseMode: "member", realFonts: true });
 
+  // Demande du propriétaire (22/12/2026) : les rangs au centre, pas à gauche.
+  test("les rangs sont au centre de leur colonne", async ({ page }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: { ...PERFORMANCE, hyrox: "" },
+    });
+    const home = await openHome(page);
+    const middle = async (locator) => {
+      const box = await locator.boundingBox();
+      return box.x + box.width / 2;
+    };
+    const rows = home.locator("[data-member-rank]");
+    await expect(rows).toHaveCount(3);
+    for (const row of await rows.all()) {
+      const center = await middle(row);
+      const badge = await middle(row.locator(".rank-logo-mark"));
+      expect(Math.abs(badge - center)).toBeLessThanOrEqual(1);
+    }
+  });
+
   for (const [label, seed] of [
     ["sans programme", {}],
     [

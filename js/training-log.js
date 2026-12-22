@@ -573,6 +573,22 @@
     }
   }
 
+  // Nouveau contenu des séances HYROX (stations plus exigeantes, tendons et
+  // mobilité) : `config.contentFrom` porte la date à partir de laquelle il
+  // s'applique, posée à la validation ou quand le membre met son programme à
+  // jour. Sans elle, le plan ne change pas.
+  function refreshContent(program) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const config = normalizeConfig({ ...active.config, contentFrom: localISO(new Date()) });
+    writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
+    emit({ program });
+    return true;
+  }
+  // Vrai pour une semaine qui se termine à cette date ou après.
+  const hasNewContent = (active, weekStart) => isISODate(active?.config?.contentFrom) && addDaysISO(weekStart, 6) >= active.config.contentFrom;
+
   // ---- Semaines allégées ------------------------------------------------------
   const weekId = (plan, week) => `${plan}|${week}`;
   // `active` : programme validé, lu une seule fois par rendu (activeProgram).
@@ -1018,6 +1034,17 @@
     return { factor: ratios.length ? clamp(average(ratios), 0.5, 1.5) : 1, samples: ratios.length };
   }
 
+  // Station trop facile, d'après le dernier temps noté : 0 (non), 1 (temps visé
+  // raccourci d'au moins 10 %) ou 2 (d'au moins 20 %). Jamais après une séance
+  // dure (effort de 8 ou plus) ou douloureuse : aller vite n'y était pas facile.
+  function stationEase(program, key) {
+    const { factor } = timeAdjustment(program, key);
+    if (factor > 0.9) return 0;
+    const last = itemHistory(program, key).findLast((item) => item.kind === "time" && item.actual.seconds);
+    if (!last || last.pain || effortLevel(last) >= 3) return 0;
+    return factor > 0.8 ? 1 : 2;
+  }
+
   // Temps d'une station dans un tour hybride ou une simulation : un détail du
   // tour, facultatif, qui ne compte pas dans les objectifs de la séance.
   // De même, les temps d'une course (race-…) détaillent son résultat.
@@ -1191,6 +1218,9 @@
     strengthAdjustment,
     speedAdjustment,
     timeAdjustment,
+    stationEase,
+    refreshContent,
+    hasNewContent,
     goalsOf,
     RACE_DAY,
     isRaceDay,

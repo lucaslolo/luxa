@@ -139,6 +139,29 @@
       },
     },
   ];
+  // Répartition d'un chrono HYROX entre les huit stations, en secondes : profil
+  // rapide (1 h) et profil moyen (1 h 45 et plus). Mêmes valeurs et même calcul
+  // que stationShare dans js/hyrox-program.js (vérifié par un test).
+  const STATION_PROFILES = {
+    skiErg: { fast: 220, average: 275 },
+    sledPush: { fast: 150, average: 187 },
+    sledPull: { fast: 200, average: 299 },
+    burpees: { fast: 170, average: 336 },
+    row: { fast: 230, average: 293 },
+    farmersCarry: { fast: 80, average: 131 },
+    sandbagLunges: { fast: 220, average: 320 },
+    wallBalls: { fast: 210, average: 431 },
+  };
+  // Temps estimé de chaque station pour ce chrono total.
+  function stationTargets(totalSeconds) {
+    const mix = Math.min(1, Math.max(0, (totalSeconds - 3600) / (6300 - 3600)));
+    const shape = Object.entries(STATION_PROFILES).map(([key, { fast, average }]) => [key, fast + (average - fast) * mix]);
+    const sum = shape.reduce((total, [, seconds]) => total + seconds, 0);
+    const runShare = 0.5 - 0.03 * mix;
+    const roxShare = 0.055 + 0.03 * mix;
+    const stations = totalSeconds * (1 - runShare - roxShare);
+    return Object.fromEntries(shape.map(([key, seconds]) => [key, Math.round((stations * seconds) / sum)]));
+  }
   const summaryKeys = [
     "runTotalSeconds",
     "roxzoneSeconds",
@@ -486,6 +509,7 @@
     storageKey,
     analyze,
     getSnapshot,
+    stationTargets,
     getLoadWarning: () => loadWarning,
     updateSegment,
     updateSummary,
