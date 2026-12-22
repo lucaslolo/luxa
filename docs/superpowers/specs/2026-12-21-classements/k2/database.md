@@ -1,6 +1,8 @@
 # Classements LUXA FIT — base de données et validation serveur (lot K-2)
 
-Pour le propriétaire et pour les lots K-4 et K-5. **Le SQL de ce document n'a jamais été exécuté**, ni en production ni ailleurs. Il fixe la conception et servira de base à la migration.
+Pour le propriétaire et pour les lots K-4 et K-5. **Rien n'est installé en production.** Le SQL a été écrit et testé en local au lot K-4.
+
+**Amendement du 22 décembre 2026**, après les essais de K-4 : `numeric` sans précision et heures lisibles (3 et 4), contrôles de `save_ranking_results` et droits (6 et 7). Détail : [K-4](../k4/README.md).
 
 Vue d'ensemble et historique des décisions : [architecture.md](architecture.md).
 
@@ -49,24 +51,24 @@ Les deux tables sont écrites par le membre. Y ranger un rang reviendrait à cro
 
 ## 3. `ranking_performances`
 
-| Colonne          | Type           | Vide permis  | Règle                                                                     |
-| ---------------- | -------------- | ------------ | ------------------------------------------------------------------------- |
-| `user_id`        | `uuid`         | Non          | Membre ; suppression en cascade avec le compte                            |
-| `id`             | `uuid`         | Non          | Créé par l'appareil, pour enregistrer hors ligne et renvoyer sans doublon |
-| `discipline`     | `text`         | Non          | `running`, `strength`, `hyrox`                                            |
-| `event`          | `text`         | Non          | Épreuve de la discipline                                                  |
-| `category`       | `text`         | Non          | `homme` ou `femme` : catégorie de **référence** du jour de la saisie      |
-| `performed_on`   | `date`         | Non          | Jour réel de la performance                                               |
-| `age`            | `smallint`     | Non          | Âge ce jour-là, 14 à 99                                                   |
-| `body_weight_kg` | `numeric(5,1)` | SBD : non    | Poids ce jour-là ; toujours vide hors SBD                                 |
-| `load_kg`        | `numeric(5,1)` | SBD : non    | Charge réellement soulevée, par demi-kilo                                 |
-| `seconds`        | `integer`      | Autres : non | Temps écoulé, 1 à 359 999 s (99:59:59)                                    |
-| `context`        | `text`         | HYROX : non  | `isolated` ou `competition`                                               |
-| `division`       | `text`         | HYROX : non  | `open` ou `pro` ; femmes ou hommes vient de `category`                    |
-| `conditions`     | `jsonb`        | Non          | Conditions déclarées                                                      |
-| `proof`          | `text`         | Oui          | Lien ou note, 500 caractères au plus                                      |
-| `noted_at`       | `timestamptz`  | Non          | Heure de l'appareil ; identique pour toutes les lignes d'un même geste    |
-| `recorded_at`    | `timestamptz`  | Non          | Heure du serveur ; le membre ne peut pas la fournir                       |
+| Colonne          | Type          | Vide permis  | Règle                                                                     |
+| ---------------- | ------------- | ------------ | ------------------------------------------------------------------------- |
+| `user_id`        | `uuid`        | Non          | Membre ; suppression en cascade avec le compte                            |
+| `id`             | `uuid`        | Non          | Créé par l'appareil, pour enregistrer hors ligne et renvoyer sans doublon |
+| `discipline`     | `text`        | Non          | `running`, `strength`, `hyrox`                                            |
+| `event`          | `text`        | Non          | Épreuve de la discipline                                                  |
+| `category`       | `text`        | Non          | `homme` ou `femme` : catégorie de **référence** du jour de la saisie      |
+| `performed_on`   | `date`        | Non          | Jour réel de la performance                                               |
+| `age`            | `smallint`    | Non          | Âge ce jour-là, 14 à 99                                                   |
+| `body_weight_kg` | `numeric`     | SBD : non    | Poids ce jour-là, au dixième ; toujours vide hors SBD                     |
+| `load_kg`        | `numeric`     | SBD : non    | Charge réellement soulevée, par demi-kilo ; jamais arrondie               |
+| `seconds`        | `integer`     | Autres : non | Temps écoulé, 1 à 359 999 s (99:59:59)                                    |
+| `context`        | `text`        | HYROX : non  | `isolated` ou `competition`                                               |
+| `division`       | `text`        | HYROX : non  | `open` ou `pro` ; femmes ou hommes vient de `category`                    |
+| `conditions`     | `jsonb`       | Non          | Conditions déclarées                                                      |
+| `proof`          | `text`        | Oui          | Lien ou note, 500 caractères au plus                                      |
+| `noted_at`       | `timestamptz` | Non          | Heure de l'appareil ; identique pour toutes les lignes d'un même geste    |
+| `recorded_at`    | `timestamptz` | Non          | Heure du serveur ; le membre ne peut pas la fournir                       |
 
 Clés d'épreuve, reprises des modules actuels :
 
@@ -133,206 +135,17 @@ Une ligne par étape officielle d'une discipline. Écrite par la fonction serveu
 - Un changement d'objectif (`target`) ne crée pas d'étape.
 - Le classement officiel actuel est la ligne de plus grande `position`.
 
-## 6. SQL proposé (non exécuté)
+## 6. SQL
 
-```sql
-begin;
-set local lock_timeout = '5s';
+Le fichier de référence est [classements.sql](../k4/classements.sql), avec sa [vérification](../k4/verification.sql) et son [retour arrière](../k4/retour-arriere.sql). La première version de ce SQL, jamais installée, reste dans l'historique Git ; elle contient quatre défauts corrigés depuis.
 
-create table public.ranking_performances (
-  user_id uuid not null references auth.users (id) on delete cascade,
-  id uuid not null,
-  discipline text not null,
-  event text not null,
-  category text not null check (category in ('homme', 'femme')),
-  performed_on date not null check (performed_on >= date '1970-01-01'),
-  age smallint not null check (age between 14 and 99),
-  body_weight_kg numeric(5, 1) check (body_weight_kg between 30 and 300),
-  load_kg numeric(5, 1) check (load_kg > 0 and load_kg <= 1000 and load_kg * 2 = trunc(load_kg * 2)),
-  seconds integer check (seconds between 1 and 359999),
-  context text check (context in ('isolated', 'competition')),
-  division text check (division in ('open', 'pro')),
-  conditions jsonb not null
-    check (jsonb_typeof(conditions) = 'object' and char_length(conditions::text) <= 2000),
-  proof text check (char_length(proof) between 1 and 500),
-  noted_at timestamptz not null,
-  recorded_at timestamptz not null default clock_timestamp(),
-  primary key (user_id, id),
-  -- Un jour d'avance toléré : le serveur est en UTC, le membre non.
-  constraint ranking_performances_not_future
-    check (performed_on <= (recorded_at at time zone 'UTC')::date + 1),
-  constraint ranking_performances_event check (
-    (discipline = 'running' and event in ('fiveKm', 'tenKm', 'halfMarathon', 'marathon'))
-    or (discipline = 'strength' and event in ('squat', 'bench', 'deadlift'))
-    or (discipline = 'hyrox' and event in (
-      'skiErg', 'sledPush', 'sledPull', 'burpees',
-      'row', 'farmersCarry', 'sandbagLunges', 'wallBalls'))
-  ),
-  constraint ranking_performances_measure check (
-    case discipline
-      when 'strength' then load_kg is not null and body_weight_kg is not null and seconds is null
-      else seconds is not null and load_kg is null and body_weight_kg is null
-    end
-  ),
-  constraint ranking_performances_hyrox check (
-    case discipline
-      when 'hyrox' then context is not null and division is not null
-      else context is null and division is null
-    end
-  )
-);
+### Points contrôlés en K-4
 
-create table public.ranking_choices (
-  user_id uuid not null references auth.users (id) on delete cascade,
-  id uuid not null,
-  kind text not null check (kind in
-    ('category', 'distances', 'version', 'target', 'confirmation', 'withdrawal')),
-  discipline text check (discipline in ('running', 'strength', 'hyrox')),
-  performance_id uuid,
-  value jsonb not null
-    check (jsonb_typeof(value) = 'object' and char_length(value::text) <= 500),
-  noted_at timestamptz not null,
-  recorded_at timestamptz not null default clock_timestamp(),
-  primary key (user_id, id),
-  -- Le couple (membre, performance) interdit de désigner la ligne d'un autre.
-  foreign key (user_id, performance_id)
-    references public.ranking_performances (user_id, id) on delete cascade,
-  constraint ranking_choices_discipline
-    check ((discipline is not null) = (kind in ('version', 'target'))),
-  constraint ranking_choices_performance
-    check ((performance_id is not null) = (kind in ('confirmation', 'withdrawal')))
-);
-
-create index ranking_choices_performance_idx
-  on public.ranking_choices (user_id, performance_id)
-  where performance_id is not null;
-
-create table public.ranking_results (
-  user_id uuid not null references auth.users (id) on delete cascade,
-  discipline text not null check (discipline in ('running', 'strength', 'hyrox')),
-  position integer not null check (position > 0),
-  cause text not null check (cause in (
-    'performance', 'confirmation', 'withdrawal', 'correction', 'distances',
-    'category', 'version', 'recalculation', 'batch')),
-  covers uuid[] not null,
-  reference_version text check (char_length(reference_version) between 1 and 40),
-  reference_state text check (reference_state in ('candidate', 'official')),
-  engine_version smallint not null check (engine_version > 0),
-  assessments jsonb not null check (jsonb_typeof(assessments) = 'array'),
-  standing jsonb not null check (jsonb_typeof(standing) = 'object'),
-  computed_at timestamptz not null default clock_timestamp(),
-  primary key (user_id, discipline, position),
-  constraint ranking_results_covers
-    check ((cardinality(covers) = 0) = (cause = 'recalculation')),
-  constraint ranking_results_reference
-    check ((reference_version is null) = (reference_state is null))
-);
-
-alter table public.ranking_performances enable row level security;
-alter table public.ranking_choices enable row level security;
-alter table public.ranking_results enable row level security;
-
-create policy "Classements, performances : lecture par son propriétaire"
-  on public.ranking_performances for select to authenticated
-  using ((select auth.uid()) = user_id);
-create policy "Classements, performances : ajout par son propriétaire"
-  on public.ranking_performances for insert to authenticated
-  with check ((select auth.uid()) = user_id);
-create policy "Classements, choix : lecture par son propriétaire"
-  on public.ranking_choices for select to authenticated
-  using ((select auth.uid()) = user_id);
-create policy "Classements, choix : ajout par son propriétaire"
-  on public.ranking_choices for insert to authenticated
-  with check ((select auth.uid()) = user_id);
-create policy "Classements, résultats : lecture par son propriétaire"
-  on public.ranking_results for select to authenticated
-  using ((select auth.uid()) = user_id);
-
--- Tout retirer (y compris TRUNCATE, que le RLS ne filtre pas), puis accorder.
-revoke all on public.ranking_performances, public.ranking_choices, public.ranking_results
-  from public, anon, authenticated, service_role;
-grant select on public.ranking_performances, public.ranking_choices, public.ranking_results
-  to authenticated, service_role;
--- recorded_at est absent : seul le serveur le remplit.
-grant insert (user_id, id, discipline, event, category, performed_on, age,
-  body_weight_kg, load_kg, seconds, context, division, conditions, proof, noted_at)
-  on public.ranking_performances to authenticated;
-grant insert (user_id, id, kind, discipline, performance_id, value, noted_at)
-  on public.ranking_choices to authenticated;
-grant insert on public.ranking_results to service_role;
-
--- Enregistre les étapes calculées par la fonction serveur. Ne calcule rien.
-create function public.save_ranking_results(member uuid, steps jsonb)
-returns void
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-begin
-  -- Un seul enregistrement ou effacement à la fois pour un membre.
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended('luxa-ranking:' || member::text, 0));
-  -- Des faits effacés depuis la lecture : rien n'est enregistré.
-  if exists (
-    select 1
-    from pg_catalog.jsonb_array_elements(steps) as step,
-      pg_catalog.jsonb_array_elements_text(step -> 'covers') as fact
-    where not exists (
-      select 1 from public.ranking_performances p
-      where p.user_id = member and p.id = fact::uuid)
-    and not exists (
-      select 1 from public.ranking_choices c
-      where c.user_id = member and c.id = fact::uuid)
-  ) then
-    raise exception 'luxa-ranking-stale' using errcode = 'P0001';
-  end if;
-  insert into public.ranking_results (
-    user_id, discipline, position, cause, covers,
-    reference_version, reference_state, engine_version, assessments, standing)
-  select member, step ->> 'discipline', (step ->> 'position')::integer, step ->> 'cause',
-    array(select pg_catalog.jsonb_array_elements_text(step -> 'covers')::uuid),
-    step ->> 'reference_version', step ->> 'reference_state',
-    (step ->> 'engine_version')::smallint, step -> 'assessments', step -> 'standing'
-  from pg_catalog.jsonb_array_elements(steps) as step;
-end;
-$$;
-revoke all on function public.save_ranking_results(uuid, jsonb)
-  from public, anon, authenticated;
-grant execute on function public.save_ranking_results(uuid, jsonb) to service_role;
-
--- Effacement complet, demandé par le membre pour lui-même.
-create function public.erase_my_rankings()
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  me uuid := (select auth.uid());
-begin
-  if me is null then
-    raise exception 'Connexion requise' using errcode = '42501';
-  end if;
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended('luxa-ranking:' || me::text, 0));
-  delete from public.ranking_results where user_id = me;
-  delete from public.ranking_choices where user_id = me;
-  delete from public.ranking_performances where user_id = me;
-end;
-$$;
-revoke all on function public.erase_my_rankings() from public, anon;
-grant execute on function public.erase_my_rankings() to authenticated;
-
-commit;
-```
-
-### Points à contrôler en K-4
-
-- Les politiques s'ajoutent aux droits : sans droit `UPDATE` ni `DELETE`, ces actions échouent même pour son propriétaire.
-- `(recorded_at at time zone 'UTC')::date` ne dépend que de la ligne : une restauration ne peut pas échouer parce que le temps a passé.
+- Les politiques s'ajoutent aux droits : sans droit `UPDATE` ni `DELETE`, ces actions échouent même pour son propriétaire. **Testé.**
+- `(recorded_at at time zone 'UTC')::date` ne dépend que de la ligne : une restauration ne peut pas échouer parce que le temps a passé. **Testé.**
 - `replacedBy` n'est pas contrôlé par la base. Le moteur ignore un identifiant inconnu.
-- Le second verrou attend le premier : un résultat ne peut pas réapparaître après un effacement. À vérifier avec deux connexions réelles.
-- Vérifier que l'ajout par `service_role` fonctionne avec le RLS du projet.
+- Le second verrou attend le premier : un résultat ne peut pas réapparaître après un effacement. **Testé avec plusieurs connexions**, sur PostgreSQL 16 en local.
+- L'ajout par `service_role` fonctionne car ce rôle n'est pas soumis au RLS, réglage que `verification.sql` contrôle. **Testé en local**, à confirmer sur un projet Supabase.
 
 ## 7. Droits et fonctions
 
@@ -345,7 +158,7 @@ commit;
 
 | Fonction               | Droits d'exécution             | Justification                                                                                         |
 | ---------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `save_ranking_results` | `service_role`, `INVOKER`      | Enregistrer toutes les étapes ou aucune, et refuser des faits disparus                                |
+| `save_ranking_results` | `service_role`, `INVOKER`      | Enregistrer toutes les étapes ou aucune, refuser des faits disparus ou une étape manquante            |
 | `erase_my_rankings`    | `authenticated`, **`DEFINER`** | Seule façon d'effacer. Aucun paramètre : un membre ne peut effacer que ses lignes. `search_path` vide |
 
 `require_current_client` n'est pas ajouté à ces tables : une ancienne version du site les ignore. À reconsidérer si le format change. Sa présence hors du dépôt est traitée dans [architecture.md](architecture.md), section 7.2.

@@ -283,7 +283,7 @@ La structure des sept tables, lue sans SQL lors de l'audit, correspond aux huit 
 |   8 | Ancien onglet ouvert à la déconnexion                                                                                                       | Propriétaire inscrit dans la copie locale, nettoyage au chargement suivant |
 |   9 | HYROX sans référentiel                                                                                                                      | Enregistrement seul ; dépend d'autorisations extérieures                   |
 |  10 | PR #25 et #28 ouvertes, qui modifient aussi `account.js`                                                                                    | Partir du `main` à jour au début de chaque lot                             |
-|  11 | SQL et fonction jamais exécutés                                                                                                             | Tests en mémoire, puis projet Supabase de test                             |
+|  11 | SQL testé en local seulement (K-4) ; fonction serveur pas encore écrite                                                                     | Projet Supabase de test avant la production                                |
 
 ## 9. Historique de conception
 
@@ -314,7 +314,7 @@ K-0 n'est pas modifié. Ces points feront l'objet d'une proposition versionnée.
 
 ## 10. À valider avant l'implémentation
 
-1. Troisième table `ranking_results`, ajoutée pour que le résultat officiel ne vienne jamais du navigateur.
+1. Troisième table `ranking_results`, ajoutée pour que le résultat officiel ne vienne jamais du navigateur. **Acceptée le 22 décembre 2026.**
 2. Edge Function Supabase : nouveau type de déploiement, avec clé privilégiée côté serveur.
 3. Statuts proposés pour les zones que K-1 n'a pas tranchées ([calculation-engine.md](calculation-engine.md), section 4.4).
 4. Valeurs de départ des alertes ([calculation-engine.md](calculation-engine.md), section 3.3).

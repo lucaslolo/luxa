@@ -45,6 +45,8 @@ Les cinq points de [architecture.md](architecture.md), section 10 :
 
 ### K-4 — Base, en local seulement
 
+**Fait le 22 décembre 2026 : [fichiers, tests et limites](../k4/README.md).**
+
 - **Contenu :** fichier SQL (trois tables, deux fonctions), vérification en lecture seule, retour arrière et tests sur PostgreSQL en mémoire.
 - **Emplacement :** dossier de conception. Le fichier n'entre dans `supabase/migrations/` qu'avec l'accord d'installation.
 - **Terminé quand :** tous les cas de [test-strategy.md](test-strategy.md), section 3, réussissent.
