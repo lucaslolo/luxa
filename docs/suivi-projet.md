@@ -23,6 +23,7 @@ Dernière mise à jour : 22 décembre 2026, après la fusion des PR #33 à #41 e
 | 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | 22/12/2026 |
 | 9       | Date de naissance, questionnaire d'inscription                              | #35 | 22/12/2026 |
 | 10      | Effacement des données interrompu : ce qui reste est dit, second essai      | #41 | 22/12/2026 |
+| 15      | Page Confidentialité et mentions légales, suppression du compte             | #28 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -32,7 +33,6 @@ Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le que
 | --- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3)         | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
 | #44 | Classements K-5a : calcul des rangs par le serveur, testé en local (posée sur la #42) | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)               | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
 | #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                        | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
 | #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                     | #25 d'abord, décisions ci-dessous                                                               |
 | #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)               | #29 d'abord                                                                                     |
@@ -78,11 +78,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ## Décisions qui attendent le propriétaire
 
 - **Mise en ligne de la PR #25** (version du site suivante : évaluation, douleurs, journal au format 4) : seulement après une sauvegarde vérifiée des 7 tables Supabase, faite juste avant. Aucun SQL à écrire : le déclencheur `training_log_keep_format` accepte déjà le format 4.
-- **Mentions légales et confidentialité (PR #28)** : nom ou raison sociale, adresse, e-mail de contact, responsable de la publication, région du serveur Supabase, date ; relecture par une personne compétente ; script SQL de suppression du compte à exécuter. À décider aussi : âge minimum à l'inscription, et faut-il redemander leur accord aux membres déjà inscrits (données de santé) ?
+- **Mentions légales et confidentialité (PR #28)** : page complétée le 22 décembre 2026 avec les informations du propriétaire (site personnel et gratuit, Belgique, sans adresse postale). À revoir si le site rapporte de l'argent. Restent conseillés : la relecture par une personne compétente, et l'accord des membres déjà inscrits, dont l'ancien texte ne citait pas les données de santé.
 - **Musculation V2 (PR #29)** : ajouter un second exercice de mollets ? Que faire du plafond de séries dépassé en Powerbuilding, rang Champion ou Chad, 5 ou 6 séances ?
 - **Valeurs chiffrées de Musculation V2** (V1 à V15) : validées le 20 décembre 2026, dans `chiffrage-p2.md` (PR #25).
 - **Avant-bras** (exercices dédiés) et **corrections anatomiques** : reportés par le propriétaire.
-- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production). Chaque fusion demande un accord pour cette PR précise ; les PR #25 et #28 à #30 attendent en plus les points ci-dessus.
+- **Fusions** : toujours faites par le propriétaire ou avec son accord (une fusion publie en production). Chaque fusion demande un accord pour cette PR précise ; les PR #25, #29 et #30 attendent en plus les points ci-dessus.
 
 ## Bugs et limites connus
 
@@ -106,7 +106,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : remplacer l'âge par la date de naissance ; après la création du compte, un questionnaire qui remplit le profil, les temps et les charges, puis demande le programme d'entraînement et de nutrition.
 - **Fait** : l'âge est calculé chaque jour depuis la date de naissance ; un ancien profil garde son âge jusqu'à ce que le membre donne sa date. Questionnaire en 8 étapes avec les formulaires du Dashboard ; seuls le profil et l'alimentation sont demandés, le reste est facultatif. Le programme Nutrition est créé à la fin ; le programme d'entraînement se termine sur sa page (rythme, repos, objectif, date).
 - **Données** : migration `20261222000000_birth_date.sql` (une colonne ajoutée, rien de modifié), exécutée en production le 22 décembre 2026 (colonne, contrainte, RLS et politiques vérifiées).
-- **Branche** : posée sur la PR #33. Limite d'âge inchangée (14 à 99 ans) ; l'âge minimum reste à décider (PR #28).
+- **Branche** : posée sur la PR #33. Limite d'âge inchangée (14 à 99 ans) ; 14 ans est au-dessus du minimum belge de 13 ans pour un service en ligne.
 - **Version du site** : 9.
 
 ### S-2 — Comptes : appareil partagé, historique et conflit de profil
