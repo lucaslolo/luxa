@@ -539,6 +539,21 @@
   };
   let lastMemberRanks = null;
 
+  // Passages de rang en plein écran (js/rank-show.js), l'un après l'autre. Pas
+  // dans le questionnaire d'inscription : le membre déclare son niveau.
+  let rankShows = Promise.resolve();
+  function showPromotions(before, after) {
+    if (!window.LuxaRankShow || document.documentElement.classList.contains("is-questionnaire")) return;
+    const memberTables = rankTables();
+    const reached = (system, data) => (hasSystemData(system, data) ? getRanks(data, memberTables)[system] : null);
+    Object.entries(SYSTEM_LABELS).forEach(([system, label]) => {
+      const from = reached(system, before);
+      const to = reached(system, after);
+      if (!to || (from && from.index >= to.index)) return;
+      rankShows = rankShows.then(() => window.LuxaRankShow.play({ system, label, from: from?.key ?? null, to: to.key }));
+    });
+  }
+
   function hasSystemData(system, data) {
     if (system === "strength") return ["bench", "squat", "deadlift"].every((lift) => Number(data[lift]) > 0);
     if (system === "running") return RUN_DISTANCES.some((key) => parseDuration(data[key]) > 0);
@@ -636,7 +651,8 @@
     const status = container.querySelector("[data-member-ranks-status]");
     if (promoted.length && status) {
       status.textContent = `Niveau supérieur ! ${promoted.map(({ system, rank }) => `${SYSTEM_LABELS[system]} : rang ${rank.name}`).join(" · ")}.`;
-      promoted.forEach(({ badge, rank }) => window.LuxaRankLevelUp?.celebrate(badge, { label: `Rang ${rank.name}` }));
+      // Le badge de la page s'anime une fois l'écran de passage refermé.
+      rankShows.then(() => promoted.forEach(({ badge, rank }) => window.LuxaRankLevelUp?.celebrate(badge, { label: `Rang ${rank.name}` })));
     }
     lastMemberRanks = Object.fromEntries(
       Object.keys(SYSTEM_LABELS).map((system) => [system, hasSystemData(system, data) && ranks[system] ? ranks[system].index : -1]),
@@ -787,6 +803,7 @@
 
       const previous = activeData;
       activeData = normalized;
+      showPromotions(previous, activeData);
       render(activeData, { celebrate: true });
       setStatus("Performances enregistrées. Tes programmes sont à jour.", "success");
       window.dispatchEvent(
@@ -813,6 +830,7 @@
     const normalized = normalizePerformance({ ...activeData, [key]: ["bench", "squat", "deadlift"].includes(key) ? value : canonicalHyroxTime(value) });
     if (!normalized || !savePerformance(normalized)) return false;
     activeData = normalized;
+    showPromotions(previous, activeData);
     render(activeData);
     window.dispatchEvent(new CustomEvent("luxafit:performancechange", { detail: { ...activeData } }));
     trackRecords(previous, activeData, { source: "seance", ...details });

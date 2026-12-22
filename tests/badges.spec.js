@@ -240,6 +240,7 @@ test.describe("Dashboard : mes badges", () => {
     await form
       .getByRole("button", { name: /Enregistrer mes performances/ })
       .click();
+    await page.getByRole("button", { name: "Continuer" }).click();
     await page.getByRole("link", { name: "Badges", exact: true }).click();
     await expect(badge(page, "strength", "Or")).toContainText(
       `Obtenu le ${day(inDays(0))}`,

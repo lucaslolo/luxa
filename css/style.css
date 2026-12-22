@@ -8728,6 +8728,169 @@ body[class] .text-panel h2 em {
   }
 }
 
+/* Passage de rang en plein écran (js/rank-show.js) */
+.rank-show {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #050507;
+  color: #fff;
+  --rank-show-color: #ff9a4d;
+}
+
+.rank-show-argent {
+  --rank-show-color: #cfe4f5;
+}
+
+.rank-show-or {
+  --rank-show-color: #ffcf3f;
+}
+
+.rank-show-elite {
+  --rank-show-color: #b26bff;
+}
+
+.rank-show-champion {
+  --rank-show-color: #ff5a3c;
+}
+
+.rank-show-chad {
+  --rank-show-color: #c9ff00;
+}
+
+.rank-show-ultime {
+  --rank-show-color: #ffe08a;
+}
+
+.rank-show-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rank-show-text {
+  position: absolute;
+  inset: 61% 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  text-align: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.is-revealed .rank-show-text {
+  visibility: visible;
+}
+
+.rank-show-label,
+.rank-show-step {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-shadow: 0 1px 10px #000;
+}
+
+.rank-show-name {
+  display: flex;
+  margin: 0;
+  color: var(--rank-show-color);
+  font: 900 clamp(68px, min(21vw, 21vh), 190px) / 0.86 var(--display);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 26px var(--rank-show-color),
+    0 6px 0 #000;
+}
+
+.rank-show-close {
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
+.rank-show-mute {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #ffffff66;
+  border-radius: 99px;
+  background: #050507b3;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-revealed .rank-show-name span {
+    animation: rank-show-letter 620ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+    animation-delay: calc(var(--index) * 60ms);
+  }
+
+  .is-revealed :is(.rank-show-label, .rank-show-step, .rank-show-close) {
+    animation: rank-show-in 400ms ease-out 700ms backwards;
+  }
+
+  .rank-show-chad.is-revealed .rank-show-name {
+    animation: rank-show-glitch 1.9s steps(1) 900ms infinite;
+  }
+}
+
+@keyframes rank-show-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(-70vh) scale(3.4) rotate(24deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(12px) scale(1.12, 0.78);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes rank-show-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes rank-show-glitch {
+  0%,
+  100% {
+    transform: none;
+  }
+  4% {
+    transform: translate(-9px, 3px) skewX(-14deg);
+  }
+  8% {
+    transform: translate(8px, -3px) skewX(9deg);
+  }
+  12% {
+    transform: none;
+  }
+  60% {
+    transform: translate(6px, 0) skewX(18deg);
+  }
+  63% {
+    transform: none;
+  }
+}
+
 /* Mes badges (Dashboard, js/rank-badges.js) */
 .badge-cards {
   display: grid;
