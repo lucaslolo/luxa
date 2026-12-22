@@ -28,16 +28,17 @@ Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le que
 
 ### PR ouvertes
 
-| PR  | Contenu                                                                                  | Ce qui manque                                                                                   |
-| --- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3)            | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
-| #44 | Classements K-5a : calcul des rangs par le serveur, testé en local (posée sur la #42)    | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #48 | Classements K-5b : enregistrement et synchronisation, testés en local (posée sur la #44) | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #49 | Classements K-6 : page « Mes classements », testée en local (posée sur la #48)           | relecture ; ne pas mettre en ligne avant l'installation chez Supabase                           |
-| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)                  | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
-| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                           | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
-| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                        | #25 d'abord, décisions ci-dessous                                                               |
-| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                  | #29 d'abord                                                                                     |
+| PR  | Contenu                                                                                   | Ce qui manque                                                                                   |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3)             | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
+| #44 | Classements K-5a : calcul des rangs par le serveur, testé en local (posée sur la #42)     | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
+| #48 | Classements K-5b : enregistrement et synchronisation, testés en local (posée sur la #44)  | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
+| #49 | Classements K-6 : page « Mes classements », testée en local (posée sur la #48)            | relecture ; ne pas mettre en ligne avant l'installation chez Supabase                           |
+| #51 | Classements K-7 : temps des stations HYROX, sans rang, testés en local (posée sur la #49) | relecture ; ne pas mettre en ligne avant l'installation chez Supabase                           |
+| #28 | Confidentialité, mentions légales, « Supprimer mon compte » (brouillon)                   | informations du propriétaire, relecture, script SQL à exécuter, numéro de version à changer     |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                            | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                         | #25 d'abord, décisions ci-dessous                                                               |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                   | #29 d'abord                                                                                     |
 
 Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
@@ -76,6 +77,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-5a | Classements : calcul des rangs par le serveur, en local seulement                  | PR #44, posée sur K-4                                     |
 | K-5b | Classements : enregistrement et synchronisation, en local seulement                | PR #48, posée sur K-5a                                    |
 | K-6  | Classements : page « Mes classements », Course et Force, en local seulement        | PR #49, posée sur K-5b                                    |
+| K-7  | Classements : temps des stations HYROX, sans rang, en local seulement              | PR #51, posée sur K-6                                     |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
