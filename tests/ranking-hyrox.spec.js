@@ -23,7 +23,7 @@ import {
   overflow,
 } from "./ranking-page-tools.js";
 
-// « Mes classements », écran HYROX : des temps par station, jamais un rang, et
+// « Classements », écran HYROX : des temps par station, jamais un rang, et
 // rien de mélangé entre contextes, divisions, catégories ou matériels. Cas :
 // docs/superpowers/specs/2026-12-21-classements/k7/README.md.
 test.use({ supabaseMode: "member" });

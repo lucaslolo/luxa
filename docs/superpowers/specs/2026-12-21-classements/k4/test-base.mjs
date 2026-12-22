@@ -71,9 +71,10 @@ async function database(withProtections) {
       grant all on functions to anon, authenticated, service_role;
     grant usage on schema public to anon, authenticated, service_role;
   `);
-  // Les tests installent eux-mêmes les classements.
+  // Les tests installent eux-mêmes les classements, dans l'état où était la base :
+  // les migrations suivantes en dépendent ou ne les concernent pas.
   for (const file of readdirSync(migrations).sort())
-    if (file !== RANKINGS)
+    if (file < RANKINGS)
       await db.exec(readFileSync(join(migrations, file), "utf8"));
   if (withProtections) for (const script of PROTECTIONS) await db.exec(script);
   return db;

@@ -11929,7 +11929,7 @@ html:not(.is-questionnaire) [data-questionnaire],
 
 
 /* ==========================================================================
-   Mes classements (classements.html)
+   Classements (classements.html)
    Le contour du badge dit d'où vient le rang : aucun s'il est définitif, plein
    s'il est indicatif ou en attente, en pointillés pour une tendance. Le texte
    le dit toujours aussi.
@@ -12454,6 +12454,146 @@ html:not(.is-questionnaire) [data-questionnaire],
   display: grid;
   gap: 20px;
   min-width: 0;
+}
+
+/* ----- Podium des membres ----- */
+.ranking-podium[hidden] {
+  display: none;
+}
+
+.ranking-podium-controls,
+.ranking-podium-board,
+.ranking-podium-mine {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ranking-podium-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 20px;
+}
+
+.ranking-podium-filters .ranking-field {
+  flex: 0 1 260px;
+}
+
+.ranking-podium-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px clamp(6px, 1.5vw, 14px);
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-place {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 52px;
+  padding: 8px 14px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+}
+
+.ranking-place-number {
+  font: 700 24px / 1 var(--display);
+  text-align: center;
+}
+
+.ranking-place-name {
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ranking-place-name .ranking-tag {
+  display: inline-block;
+  padding: 2px 8px;
+}
+
+.ranking-place.is-me {
+  border-color: var(--lime);
+}
+
+/* Les trois marches, de même pied : le premier au milieu, toujours le plus haut. */
+.ranking-place.is-step {
+  --drop: 48px;
+  --medal: #e08a4b;
+  display: flex;
+  grid-column: auto;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: start;
+  gap: 8px;
+  min-height: 140px;
+  margin-top: var(--drop);
+  padding: 14px 6px;
+  border-top: 4px solid var(--medal);
+  background: var(--bg);
+  text-align: center;
+}
+
+.ranking-place.is-step:nth-child(1) {
+  grid-area: 1 / 2;
+}
+
+.ranking-place.is-step:nth-child(2) {
+  grid-area: 1 / 1;
+}
+
+.ranking-place.is-step:nth-child(3) {
+  grid-area: 1 / 3;
+}
+
+.ranking-place.step-1 {
+  --drop: 0px;
+  --medal: #ffc845;
+}
+
+.ranking-place.step-2 {
+  --drop: 28px;
+  --medal: #c9d1d9;
+}
+
+.is-step .ranking-place-number {
+  color: var(--medal);
+  font-size: 48px;
+}
+
+.is-step .ranking-place-name .ranking-tag {
+  display: block;
+  width: fit-content;
+  margin: 6px auto 0;
+}
+
+.ranking-podium-mine {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.ranking-podium-mine .ranking-buttons {
+  gap: 10px 22px;
+}
+
+.ranking-podium-terms h3 {
+  margin: 0 0 6px;
+  font: 700 16px / 1.3 var(--font);
+}
+
+.ranking-own-title {
+  margin: 12px 0 0;
+  font: 700 32px / 1 var(--display);
+  text-transform: uppercase;
 }
 
 .ranking-station-head {

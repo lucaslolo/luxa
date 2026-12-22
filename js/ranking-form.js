@@ -1092,7 +1092,7 @@
   }
 
   window.LuxaRankingForm = Object.freeze({
-    openAdd, openConfirm, openWithdraw, openRecords, openCategory, openDistances,
-    distanceBoxes, pills, save, errorLine, categoryChoice, distancesChoice, previews, refresh, close,
+    openWindow, openAdd, openConfirm, openWithdraw, openRecords, openCategory, openDistances,
+    distanceBoxes, pills, field, save, errorLine, categoryChoice, distancesChoice, previews, refresh, close,
   });
 })();

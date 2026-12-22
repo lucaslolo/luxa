@@ -1,5 +1,6 @@
-// Page « Mes classements » (classements.html) : première visite, vue d'ensemble,
-// détail d'une discipline, seuils et historique. L'écran vient de l'ancre
+// Page « Classements » (classements.html) : première visite, vue d'ensemble avec le
+// podium des membres (js/ranking-podium.js), détail d'une discipline, seuils et
+// historique. L'écran vient de l'ancre
 // (#course, #force, #hyrox, #historique, #seuils). Tout est relu et recalculé à
 // chaque changement ; les fenêtres sont dans js/ranking-form.js, les textes et
 // les briques communes dans js/ranking-view.js. Écrans : docs/superpowers/specs/
@@ -10,6 +11,7 @@
   const View = window.LuxaRankingView;
   const Hyrox = window.LuxaRankingHyrox;
   const Form = window.LuxaRankingForm;
+  const Podium = window.LuxaRankingPodium;
   const Engine = window.LuxaRankingEngine;
   const { RANKS, EVENTS } = window.LuxaRankingReference;
   const { el, button, badge, progress, facts, DISCIPLINES, EVENT_NAMES, CATEGORIES } = View;
@@ -36,7 +38,7 @@
     if (name) node.setAttribute("aria-label", name);
     return node;
   }
-  const back = () => link("← Mes classements", "#classements");
+  const back = () => link("← Classements", "#classements");
   function row(className, ...nodes) {
     const node = el("div", className);
     node.append(...nodes.filter(Boolean));
@@ -66,7 +68,7 @@
   const waitingEntry = (data, event) => data.performances.find((entry) => entry.row.event === event && isUnread(entry));
 
   // ---- Première visite -------------------------------------------------------
-  function firstVisit() {
+  function firstVisit(data) {
     const draft = { category: null };
     const line = Form.errorLine();
     const ranks = el("ul", "ranking-ladder");
@@ -119,7 +121,7 @@
     return {
       title: "Où en es-tu vraiment ?",
       lead: "Tes performances en force et en course, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
-      nodes: [steps, footnote()],
+      nodes: [steps, Podium.section(data), footnote()],
     };
   }
 
@@ -231,7 +233,7 @@
     return {
       ...HOME,
       actions: [action("Ajouter une performance", "btn btn-primary", "add", () => Form.openAdd())],
-      nodes: [...versionBoxes(data), cards, row("ranking-info", why, more), settings, footnote()],
+      nodes: [...versionBoxes(data), Podium.section(data), el("h2", "ranking-own-title", "Mes rangs"), cards, row("ranking-info", why, more), settings, footnote()],
     };
   }
 
@@ -860,7 +862,7 @@
         "Tes classements n'ont pas pu être lus. Vérifie ta connexion, puis réessaie.",
         action("Réessayer", "btn btn-primary", "retry", () => window.LuxaAccount.syncNow()),
       );
-    return slug === "seuils" || slug === "hyrox" ? VIEWS[slug](data) : firstVisit();
+    return slug === "seuils" || slug === "hyrox" ? VIEWS[slug](data) : firstVisit(data);
   }
 
   function render(view) {
@@ -914,6 +916,7 @@
       if (shown) {
         Form.close();
         Form.previews.clear();
+        Podium.reset();
         title.textContent = HOME.title;
         lead.textContent = HOME.lead;
         heroActions.replaceChildren();
