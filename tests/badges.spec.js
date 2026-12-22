@@ -253,8 +253,8 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    // Trois sports, trois mouvements et quatre distances de sept rangs.
-    expect(images).toHaveLength(70);
+    // Quatre sports, trois mouvements et quatre distances de sept rangs.
+    expect(images).toHaveLength(77);
     expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
       true,
     );

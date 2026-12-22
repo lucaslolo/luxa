@@ -2,40 +2,44 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 22 décembre 2026, après la fusion des PR #33 à #41 et #43 (version 10 du site).
+Dernière mise à jour : 22 décembre 2026, après l'installation des tables et de la fonction des classements chez Supabase et la publication de leur page (version 22 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 10** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 22** sur `main`, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
 ### Versions mises en ligne
 
-| Version | Contenu                                                                     | PR  | Date       |
-| ------- | --------------------------------------------------------------------------- | --- | ---------- |
-| 3       | Nouveau design, HYROX sur une page, programmes revus, temps des stations    | #24 | 21/12/2026 |
-| 4       | Flèches des réseaux sociaux retirées sur mobile                             | #26 | 21/12/2026 |
-| 5       | Accueil : semaines types des quatre programmes, qui défilent                | #27 | 21/12/2026 |
-| 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX | #31 | 21/12/2026 |
-| 7       | « Se déconnecter » dans l'en-tête                                           | #32 | 21/12/2026 |
-| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil      | #33 | 22/12/2026 |
-| 9       | Date de naissance, questionnaire d'inscription                              | #35 | 22/12/2026 |
-| 10      | Effacement des données interrompu : ce qui reste est dit, second essai      | #41 | 22/12/2026 |
-| 15      | Page Confidentialité et mentions légales, suppression du compte             | #28 | 22/12/2026 |
+| Version | Contenu                                                                                                          | PR  | Date       |
+| ------- | ---------------------------------------------------------------------------------------------------------------- | --- | ---------- |
+| 3       | Nouveau design, HYROX sur une page, programmes revus, temps des stations                                         | #24 | 21/12/2026 |
+| 4       | Flèches des réseaux sociaux retirées sur mobile                                                                  | #26 | 21/12/2026 |
+| 5       | Accueil : semaines types des quatre programmes, qui défilent                                                     | #27 | 21/12/2026 |
+| 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX                                      | #31 | 21/12/2026 |
+| 7       | « Se déconnecter » dans l'en-tête                                                                                | #32 | 21/12/2026 |
+| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil                                           | #33 | 22/12/2026 |
+| 9       | Date de naissance, questionnaire d'inscription                                                                   | #35 | 22/12/2026 |
+| 10      | Effacement des données interrompu : ce qui reste est dit, second essai                                           | #41 | 22/12/2026 |
+| 15      | Page Confidentialité et mentions légales, suppression du compte                                                  | #28 | 22/12/2026 |
+| 18      | Même ordre partout : Musculation, Force SBD, Course à pied, HYROX                                                | #57 | 22/12/2026 |
+| 19      | Historique : programmes en cours et terminés seulement                                                           | #55 | 22/12/2026 |
+| 20      | « Mes badges » : de Bronze à Ultime, avec ceux qui restent à débloquer                                           | #56 | 22/12/2026 |
+| 21      | Notes musculaires de 1 à 10, badges Musculation                                                                  | #58 | 22/12/2026 |
+| 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
 ### PR ouvertes
 
-| PR  | Contenu                                                                               | Ce qui manque                                                                                   |
-| --- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| #42 | Classements K-4 : base de données, testée en local (posée sur la branche K-3)         | relecture ; installation chez Supabase plus tard, avec un accord distinct                       |
-| #44 | Classements K-5a : calcul des rangs par le serveur, testé en local (posée sur la #42) | relecture ; essai sur un projet Supabase de test, puis installation avec un accord distinct     |
-| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                        | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
-| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                     | #25 d'abord, décisions ci-dessous                                                               |
-| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)               | #29 d'abord                                                                                     |
+| PR  | Contenu                                                                                                 | Ce qui manque                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| #54 | Classements K-0 à K-8, réunis (remplace #42, #44, #48, #49 et #51) ; tables et fonction déjà installées | tests verts sur les cinq navigateurs ; fusion acceptée par le propriétaire le 22/12/2026        |
+| #25 | Évaluation physique, douleurs, journal au format 4 (brouillon)                                          | **sauvegarde vérifiée des 7 tables juste avant**, fusion de `main`, numéro de version à changer |
+| #29 | Musculation V2 : questionnaire et page (brouillon, posée sur #25)                                       | #25 d'abord, décisions ci-dessous                                                               |
+| #30 | Accueil : essayer une première semaine sans compte (brouillon, sur #29)                                 | #29 d'abord                                                                                     |
 
 Les PR #13, #14, #15, #17, #21 et #23 sont fermées (contenu repris dans #24 et #25) ; leurs branches sont gardées.
 
@@ -70,8 +74,12 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-1  | Classements : calibration SBD reproductible                                        | Branche `refonte/k-1-calibration`, sans PR                |
 | K-2  | Classements : architecture et plan de développement                                | Branche `refonte/k-2-conception`, sans PR                 |
 | K-3  | Classements : moteur et seuils                                                     | Branche `refonte/k-3-moteur`, sans PR                     |
-| K-4  | Classements : base de données (trois tables), en local seulement                   | PR #42, posée sur K-3                                     |
-| K-5a | Classements : calcul des rangs par le serveur, en local seulement                  | PR #44, posée sur K-4                                     |
+| K-4  | Classements : base de données (trois tables), installée en production              | PR #54 (d'abord #42)                                      |
+| K-5a | Classements : calcul des rangs par le serveur, installé en production              | PR #54 (d'abord #44)                                      |
+| K-5b | Classements : enregistrement et synchronisation                                    | PR #54 (d'abord #48)                                      |
+| K-6  | Classements : page « Mes classements », Force et Course                            | PR #54 (d'abord #49)                                      |
+| K-7  | Classements : temps des stations HYROX, sans rang                                  | PR #54 (d'abord #51)                                      |
+| K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -86,6 +94,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Bugs et limites connus
 
+- Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
 - `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe ; le moteur P-1 la traite comme invalide, l'écran d'évaluation (P-2) devra refuser de l'enregistrer.
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
@@ -93,6 +102,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### P-E — Notes musculaires (version 21)
+
+- **Fait** : Dashboard, Performances, section « Musculation » (`js/physique-assessment.js`, `#musculation`), en premier : une note de 1 (bleu) à 10 (rouge) par muscle, sur une silhouette de face et de dos ; moyenne, rang et badges Musculation. Repris de la PR #25, sans les douleurs, le format 4 ni le générateur : aucune sauvegarde requise.
+- **Décisions du propriétaire (22 décembre 2026)** : notes sur 10 ; moyennes Bronze 1, Argent 3, Or 4,5, Elite 6, Champion 7,5, Chad 9, Ultime 10 ; ordre Musculation, SBD, course, HYROX.
+- **PR #25** : à la mise à jour, retirer sa copie de l'évaluation (section `#evaluation`, niveaux de 1 à 6) et garder celle-ci.
 
 ### Q-1 — Questionnaire d'inscription et date de naissance
 

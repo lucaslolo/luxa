@@ -275,7 +275,7 @@ test("les nouveaux champs invalides sont écartés, sans casser la lecture", () 
         id: "c",
         on: "2027-01-02",
         overall: 5,
-        muscles: { chest: 7, back: 0, quads: 2.5, cou: 3, glutes: 4 },
+        muscles: { chest: 11, back: 0, quads: 2.5, cou: 3, glutes: 4 },
         at: "2027-01-02T10:00:00.000Z",
       },
     ],

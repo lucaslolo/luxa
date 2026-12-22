@@ -239,8 +239,14 @@
   const MAJOR_GROUPS = Object.freeze(["chest", "back", "shoulders", "quads", "hamstrings", "glutes"]);
   const PORTIONS = Object.freeze({ frontDelts: "front", sideDelts: "side", rearDelts: "rear" });
   const groupOf = (muscle) => (Object.hasOwn(PORTIONS, muscle) ? "shoulders" : muscle);
-  // Rangs de l'évaluation : niveau 1 (Bronze) à 6 (Chad), clés de performance.js.
+  // Rangs des programmes : niveau 1 (Bronze) à 6 (Chad), clés de performance.js.
   const RANK_KEYS = Object.freeze(["bronze", "argent", "or", "elite", "champion", "chad"]);
+  // Rangs Musculation : moyenne minimale des notes sur 10 (mêmes seuils écrits
+  // dans physique.html). Ultime : 10 partout.
+  const MAX_NOTE = 10;
+  const ASSESSMENT_RANKS = Object.freeze(
+    [["bronze", 1], ["argent", 3], ["or", 4.5], ["elite", 6], ["champion", 7.5], ["chad", 9], ["ultime", 10]].map(([key, from]) => Object.freeze({ key, from })),
+  );
   // Priorités du profil (athlete-profile.js) → groupes V2 (§ 4.2).
   const PROFILE_PRIORITIES = Object.freeze({
     pectoraux: Object.freeze(["chest"]),
@@ -287,32 +293,27 @@
     return Object.freeze({ groups: Object.freeze(groups), portions: Object.freeze(portions), unknown: base.unknown, invalid: base.invalid, sessions: counted, ignored });
   }
 
-  // Note et rang d'une évaluation (§ 3.2), en nombres entiers :
-  // note = (moyenne − 1) × 2 au demi-point le plus proche, égalité vers le bas ;
-  // rang = moyenne arrondie à l'entier inférieur, seulement si l'évaluation est
-  // complète (les 6 grands groupes). Aucun groupe absent n'est compté.
+  // Note et rang d'une évaluation : chaque groupe est noté de 1 à 10.
+  // note = moyenne arrondie au demi-point inférieur ; rang = plus haut seuil
+  // atteint par la moyenne exacte (ASSESSMENT_RANKS), seulement si l'évaluation
+  // est complète (les 6 grands groupes). Aucun groupe absent n'est compté.
+  // `level` : rang de 1 à 6 pour les programmes, qui s'arrêtent à Chad.
+  const isNote = (note) => Number.isInteger(note) && note >= 1 && note <= MAX_NOTE;
   function scoreAssessment(assessment) {
-    const levels = {};
-    GROUPS.forEach((group) => {
-      const level = assessment?.muscles?.[group];
-      if (Number.isInteger(level) && level >= 1 && level <= 6) levels[group] = level;
-    });
-    const count = Object.keys(levels).length;
+    const notes = GROUPS.map((group) => assessment?.muscles?.[group]).filter(isNote);
+    const count = notes.length;
     if (!count) return Object.freeze({ valid: false, complete: false, groups: 0, overall: null, level: null, rank: null, missing: MAJOR_GROUPS });
-    const sum = Object.values(levels).reduce((total, level) => total + level, 0);
-    // Demi-points : 4 × (somme − nombre) / nombre ; arrondi, égalité vers le bas.
-    const halves = Math.ceil((8 * (sum - count) - count) / (2 * count));
-    const missing = MAJOR_GROUPS.filter((group) => !Object.hasOwn(levels, group));
+    const sum = notes.reduce((total, note) => total + note, 0);
+    const missing = MAJOR_GROUPS.filter((group) => !isNote(assessment.muscles[group]));
     const complete = missing.length === 0;
-    const level = complete ? Math.floor(sum / count) : null;
+    const index = ASSESSMENT_RANKS.findLastIndex(({ from }) => sum >= from * count);
     return Object.freeze({
       valid: true,
       complete,
       groups: count,
-      // « || 0 » : tout au niveau 1 donne -0, affiché et comparé comme 0.
-      overall: (halves || 0) / 2,
-      level,
-      rank: level ? RANK_KEYS[level - 1] : null,
+      overall: Math.floor((2 * sum) / count) / 2,
+      level: complete ? Math.min(index + 1, RANK_KEYS.length) : null,
+      rank: complete ? ASSESSMENT_RANKS[index].key : null,
       missing: Object.freeze(missing),
     });
   }
@@ -353,7 +354,7 @@
     if (!latest) reason = "aucune-evaluation-complete";
     else {
       from = Object.freeze({ id: latest.id, on: latest.on });
-      const candidates = SUGGESTABLE.filter((group) => Number.isInteger(latest.muscles[group]) && latest.muscles[group] >= 1 && latest.muscles[group] <= 6);
+      const candidates = SUGGESTABLE.filter((group) => isNote(latest.muscles[group]));
       const levels = [...new Set(candidates.map((group) => latest.muscles[group]))].sort((a, b) => a - b);
       const at = (level) => candidates.filter((group) => latest.muscles[group] === level);
       const fromEvaluation = (group) => Object.freeze({ group, source: "evaluation", on: latest.on });
@@ -393,6 +394,8 @@
     GROUP_LABELS,
     MAJOR_GROUPS,
     RANK_KEYS,
+    MAX_NOTE,
+    ASSESSMENT_RANKS,
     PROFILE_PRIORITIES,
     groupOf,
     analyzePeriod,

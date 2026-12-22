@@ -361,7 +361,7 @@
     const muscles = {};
     ASSESSED_MUSCLES.forEach((muscle) => {
       const level = value.muscles?.[muscle];
-      if (Number.isInteger(level) && level >= 1 && level <= 6) muscles[muscle] = level;
+      if (Number.isInteger(level) && level >= 1 && level <= 10) muscles[muscle] = level;
     });
     return { id: value.id, on: value.on, overall, muscles, at: value.at };
   }
@@ -831,6 +831,26 @@
     emit({ vitals: true });
   }
 
+  // ---- Notes musculaires (Musculation V2, conception § 3.2) --------------------
+  // Les évaluations s'ajoutent les unes aux autres : aucune n'est remplacée.
+  // Rangées de la plus ancienne à la plus récente (date, enregistrement, id).
+  const assessments = () =>
+    readState()
+      .assessments.slice()
+      .sort((a, b) => a.on.localeCompare(b.on) || a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
+      .map((entry) => JSON.parse(JSON.stringify(entry)));
+  // La note (overall) est calculée par l'appelant (LuxaPhysiqueEngine.scoreAssessment).
+  // Refusée : sans aucun groupe évalué ou datée après aujourd'hui.
+  function addAssessment({ on, overall, muscles } = {}) {
+    const at = new Date().toISOString();
+    const entry = normalizeAssessment({ id: `assessment|${at}`, on, overall, muscles, at });
+    if (!entry || !Object.keys(entry.muscles).length || entry.on > localISO(new Date())) return null;
+    const state = readState();
+    writeState({ ...state, assessments: [...state.assessments, entry] });
+    emit({ assessments: true });
+    return JSON.parse(JSON.stringify(entry));
+  }
+
   function get(program, plan, week, day) {
     const id = sessionId(program, plan, week, day);
     return readAll().find((entry) => entry.id === id) || null;
@@ -1164,6 +1184,8 @@
     vitals,
     addVital,
     removeVital,
+    assessments,
+    addAssessment,
     itemHistory,
     estimateOneRepMax,
     strengthAdjustment,
