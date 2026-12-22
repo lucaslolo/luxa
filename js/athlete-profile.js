@@ -422,8 +422,8 @@
         links.setAttribute("aria-label", "Voir mes programmes adaptés");
         [
           ["physique.html#programme", "Musculation"],
-          ["course.html#programme", "Course"],
           ["force.html#programme", "SBD"],
+          ["course.html#programme", "Course"],
           ["hyrox.html#programme", "HYROX"],
         ].forEach(([href, label]) => {
           const link = document.createElement("a");

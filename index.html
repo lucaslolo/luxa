@@ -89,8 +89,8 @@
           <div class="nav-programs" id="menu-programmes">
             <a href="physique.html">Musculation</a>
             <a href="force.html">Force SBD</a>
-            <a href="hyrox.html">HYROX</a>
             <a href="course.html">Course à pied</a>
+            <a href="hyrox.html">HYROX</a>
           </div>
         </div>
         <a href="nutrition.html" data-visitor-only>Nutrition</a>
@@ -178,39 +178,25 @@
         <figure class="week-board" data-week-board aria-labelledby="week-board-title">
           <figcaption id="week-board-title">Une semaine type, programme par programme</figcaption>
           <div class="week-board-controls" role="group" aria-label="Choisir un programme" data-week-controls hidden>
-            <button type="button" data-week-show="hyrox" aria-pressed="true">HYROX</button>
-            <button type="button" data-week-show="course" aria-pressed="false">Course</button>
+            <button type="button" data-week-show="musculation" aria-pressed="true">Musculation</button>
             <button type="button" data-week-show="force" aria-pressed="false">Force SBD</button>
-            <button type="button" data-week-show="musculation" aria-pressed="false">Musculation</button>
+            <button type="button" data-week-show="course" aria-pressed="false">Course</button>
+            <button type="button" data-week-show="hyrox" aria-pressed="false">HYROX</button>
             <button type="button" class="week-board-pause" data-week-pause aria-label="Mettre en pause le défilement des semaines"><span aria-hidden="true"></span></button>
           </div>
           <div class="week-board-weeks">
-            <table class="is-active" data-week="hyrox">
-              <caption>HYROX : exemple à deux séances par jour</caption>
+            <table class="is-active" data-week="musculation">
+              <caption>Musculation : exemple à 5 séances d'une heure</caption>
               <thead>
-                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Matin, course</th><th scope="col">Soir, salle</th></tr>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Exercices clés</th></tr>
               </thead>
               <tbody>
-                <tr class="is-hard"><th scope="row">Lun</th><td class="is-run"><strong>VMA</strong> 5 × 1000 m</td><td class="is-gym"><strong>Force jambes</strong> Squat et traîneaux</td></tr>
-                <tr><th scope="row">Mar</th><td class="is-run"><strong>Footing</strong> 40 min faciles</td><td class="is-gym"><strong>Moteur</strong> Ergos et haut du corps</td></tr>
-                <tr class="is-hard"><th scope="row">Mer</th><td class="is-run is-easy"><strong>Footing</strong> 30 min faciles</td><td class="is-gym"><strong>Chaîne postérieure</strong> Soulevé de terre</td></tr>
-                <tr><th scope="row">Jeu</th><td class="is-run"><strong>Footing</strong> 35 min faciles</td><td class="is-gym"><strong>Lacunes</strong> Tes stations faibles</td></tr>
-                <tr class="is-hard"><th scope="row">Ven</th><td class="is-run is-easy"><strong>Activation</strong> 25 min</td><td class="is-gym"><strong>Tours hybrides</strong> 1 km + station</td></tr>
-                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 10 facile</td><td class="is-rest"><strong>Mobilité</strong> 30 min</td></tr>
-              </tbody>
-            </table>
-            <table data-week="course">
-              <caption>Course à pied : exemple pour un 10 km en 47 min, 5 séances</caption>
-              <thead>
-                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Allure</th></tr>
-              </thead>
-              <tbody>
-                <tr><th scope="row">Lun</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
-                <tr class="is-hard"><th scope="row">Mar</th><td class="is-run"><strong>Intervalles</strong> 40 min, 7 km</td><td class="is-run is-easy"><strong>4:25/km</strong> Sur les blocs rapides</td></tr>
-                <tr><th scope="row">Mer</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Récupération</td></tr>
+                <tr><th scope="row">Lun</th><td class="is-gym"><strong>Haut du corps</strong> 3 × 8</td><td class="is-gym"><strong>Développé couché</strong> Rowing, tractions</td></tr>
+                <tr><th scope="row">Mar</th><td class="is-gym"><strong>Bas du corps</strong> 3 × 8</td><td class="is-gym"><strong>Squat</strong> Soulevé de terre, fentes</td></tr>
+                <tr><th scope="row">Mer</th><td class="is-gym"><strong>Poussée</strong> 3 × 8</td><td class="is-gym"><strong>Développé haltères</strong> Épaules, triceps</td></tr>
                 <tr><th scope="row">Jeu</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
-                <tr><th scope="row">Ven</th><td class="is-run"><strong>Footing</strong> 42 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
-                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 25, 14 km</td><td class="is-run"><strong>6:04/km</strong> Endurance</td></tr>
+                <tr><th scope="row">Ven</th><td class="is-gym"><strong>Tirage</strong> 3 × 8</td><td class="is-gym"><strong>Tirage vertical</strong> Rowing, biceps</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-gym"><strong>Jambes</strong> 3 × 8</td><td class="is-gym"><strong>Soulevé roumain</strong> Goblet squat, mollets</td></tr>
               </tbody>
             </table>
             <table data-week="force">
@@ -227,18 +213,32 @@
                 <tr><th scope="row">Sam</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
               </tbody>
             </table>
-            <table data-week="musculation">
-              <caption>Musculation : exemple à 5 séances d'une heure</caption>
+            <table data-week="course">
+              <caption>Course à pied : exemple pour un 10 km en 47 min, 5 séances</caption>
               <thead>
-                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Exercices clés</th></tr>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Séance</th><th scope="col">Allure</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row">Lun</th><td class="is-gym"><strong>Haut du corps</strong> 3 × 8</td><td class="is-gym"><strong>Développé couché</strong> Rowing, tractions</td></tr>
-                <tr><th scope="row">Mar</th><td class="is-gym"><strong>Bas du corps</strong> 3 × 8</td><td class="is-gym"><strong>Squat</strong> Soulevé de terre, fentes</td></tr>
-                <tr><th scope="row">Mer</th><td class="is-gym"><strong>Poussée</strong> 3 × 8</td><td class="is-gym"><strong>Développé haltères</strong> Épaules, triceps</td></tr>
+                <tr><th scope="row">Lun</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
+                <tr class="is-hard"><th scope="row">Mar</th><td class="is-run"><strong>Intervalles</strong> 40 min, 7 km</td><td class="is-run is-easy"><strong>4:25/km</strong> Sur les blocs rapides</td></tr>
+                <tr><th scope="row">Mer</th><td class="is-run"><strong>Footing</strong> 33 min faciles</td><td class="is-run"><strong>5:46/km</strong> Récupération</td></tr>
                 <tr><th scope="row">Jeu</th><td class="is-rest" colspan="2"><strong>Repos</strong> Récupération</td></tr>
-                <tr><th scope="row">Ven</th><td class="is-gym"><strong>Tirage</strong> 3 × 8</td><td class="is-gym"><strong>Tirage vertical</strong> Rowing, biceps</td></tr>
-                <tr><th scope="row">Sam</th><td class="is-gym"><strong>Jambes</strong> 3 × 8</td><td class="is-gym"><strong>Soulevé roumain</strong> Goblet squat, mollets</td></tr>
+                <tr><th scope="row">Ven</th><td class="is-run"><strong>Footing</strong> 42 min faciles</td><td class="is-run"><strong>5:46/km</strong> Tu peux parler</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 25, 14 km</td><td class="is-run"><strong>6:04/km</strong> Endurance</td></tr>
+              </tbody>
+            </table>
+            <table data-week="hyrox">
+              <caption>HYROX : exemple à deux séances par jour</caption>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Jour</span></th><th scope="col">Matin, course</th><th scope="col">Soir, salle</th></tr>
+              </thead>
+              <tbody>
+                <tr class="is-hard"><th scope="row">Lun</th><td class="is-run"><strong>VMA</strong> 5 × 1000 m</td><td class="is-gym"><strong>Force jambes</strong> Squat et traîneaux</td></tr>
+                <tr><th scope="row">Mar</th><td class="is-run"><strong>Footing</strong> 40 min faciles</td><td class="is-gym"><strong>Moteur</strong> Ergos et haut du corps</td></tr>
+                <tr class="is-hard"><th scope="row">Mer</th><td class="is-run is-easy"><strong>Footing</strong> 30 min faciles</td><td class="is-gym"><strong>Chaîne postérieure</strong> Soulevé de terre</td></tr>
+                <tr><th scope="row">Jeu</th><td class="is-run"><strong>Footing</strong> 35 min faciles</td><td class="is-gym"><strong>Lacunes</strong> Tes stations faibles</td></tr>
+                <tr class="is-hard"><th scope="row">Ven</th><td class="is-run is-easy"><strong>Activation</strong> 25 min</td><td class="is-gym"><strong>Tours hybrides</strong> 1 km + station</td></tr>
+                <tr><th scope="row">Sam</th><td class="is-run"><strong>Sortie longue</strong> 1 h 10 facile</td><td class="is-rest"><strong>Mobilité</strong> 30 min</td></tr>
               </tbody>
             </table>
           </div>
@@ -400,102 +400,6 @@
           data-mobile-carousel="journey-cards"
           aria-label="Parcours sportifs"
         >
-          <article
-            class="journey-card"
-            data-rank-system="hyrox"
-            data-current-rank-order="2"
-            data-current-seconds="5520"
-            data-start-seconds="7200"
-          >
-            <div class="journey-card-top">
-              <span class="card-number">HYROX / OBJECTIF EN COURS</span
-              ><span
-                class="rank-logo rank-or"
-                data-performance-rank-badge="hyrox"
-                role="img"
-                aria-label="Rang actuel : Or"
-                ><span class="rank-logo-mark" aria-hidden="true">★</span
-                ><span class="rank-logo-name" data-performance-rank-name="hyrox"
-                  >Or</span
-                ></span
-              >
-            </div>
-            <h3>Road to 1H</h3>
-            <label class="rank-target-control"
-              ><span>Progression vers</span
-              ><select data-rank-select aria-label="Rang HYROX cible">
-                <option value="bronze" data-rank-order="0">Bronze</option>
-                <option value="argent" data-rank-order="1" data-target-time="1:55:00">Argent</option>
-                <option
-                  value="or"
-                  data-rank-order="2"
-                  data-target-time="1:40:00"
-                >
-                  Or
-                </option>
-                <option
-                  value="elite"
-                  data-rank-order="3"
-                  data-target-time="1:25:00"
-                  selected
-                >
-                  Elite
-                </option>
-                <option
-                  value="champion"
-                  data-rank-order="4"
-                  data-target-time="1:12:00"
-                >
-                  Champion
-                </option>
-                <option
-                  value="chad"
-                  data-rank-order="5"
-                  data-target-time="1:02:00"
-                >
-                  Chad
-                </option>
-                <option
-                  value="ultime"
-                  data-rank-order="6"
-                  data-target-time="0:57:00"
-                >
-                  Ultime
-                </option>
-              </select></label
-            >
-            <div class="progress-list">
-              <div class="progress-item">
-                <div class="progress-heading">
-                  <span data-rank-heading>Progression vers Elite</span
-                  ><strong data-performance-current="hyrox">1H32</strong>
-                </div>
-                <div
-                  class="progress-track"
-                  data-rank-progress
-                  role="progressbar"
-                  aria-label="Progression HYROX vers le rang Elite"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  aria-valuenow="70"
-                  aria-valuetext="Chrono actuel : 1 heure 32. Progression vers Elite : 70 pour cent."
-                >
-                  <span data-rank-fill style="--progress: 70%"></span>
-                </div>
-                <div class="progress-meta">
-                  <span data-rank-target-label
-                    >Départ : 2H · Cible Elite : 1H25</span
-                  ><b data-rank-percent>70%</b>
-                </div>
-              </div>
-            </div>
-            <p class="progress-note">
-              Calculée entre le départ de 2H et le chrono du rang visé.
-            </p>
-            <a href="hyrox.html" class="text-link"
-              >Découvrir ma préparation <span>↗</span></a
-            >
-          </article>
           <article class="journey-card" data-rank-system="strength">
             <div class="journey-card-top">
               <span class="card-number">FORCE / OBJECTIFS EN COURS</span
@@ -795,6 +699,102 @@
             </p>
             <a href="course.html" class="text-link"
               >Découvrir les étapes <span>↗</span></a
+            >
+          </article>
+          <article
+            class="journey-card"
+            data-rank-system="hyrox"
+            data-current-rank-order="2"
+            data-current-seconds="5520"
+            data-start-seconds="7200"
+          >
+            <div class="journey-card-top">
+              <span class="card-number">HYROX / OBJECTIF EN COURS</span
+              ><span
+                class="rank-logo rank-or"
+                data-performance-rank-badge="hyrox"
+                role="img"
+                aria-label="Rang actuel : Or"
+                ><span class="rank-logo-mark" aria-hidden="true">★</span
+                ><span class="rank-logo-name" data-performance-rank-name="hyrox"
+                  >Or</span
+                ></span
+              >
+            </div>
+            <h3>Road to 1H</h3>
+            <label class="rank-target-control"
+              ><span>Progression vers</span
+              ><select data-rank-select aria-label="Rang HYROX cible">
+                <option value="bronze" data-rank-order="0">Bronze</option>
+                <option value="argent" data-rank-order="1" data-target-time="1:55:00">Argent</option>
+                <option
+                  value="or"
+                  data-rank-order="2"
+                  data-target-time="1:40:00"
+                >
+                  Or
+                </option>
+                <option
+                  value="elite"
+                  data-rank-order="3"
+                  data-target-time="1:25:00"
+                  selected
+                >
+                  Elite
+                </option>
+                <option
+                  value="champion"
+                  data-rank-order="4"
+                  data-target-time="1:12:00"
+                >
+                  Champion
+                </option>
+                <option
+                  value="chad"
+                  data-rank-order="5"
+                  data-target-time="1:02:00"
+                >
+                  Chad
+                </option>
+                <option
+                  value="ultime"
+                  data-rank-order="6"
+                  data-target-time="0:57:00"
+                >
+                  Ultime
+                </option>
+              </select></label
+            >
+            <div class="progress-list">
+              <div class="progress-item">
+                <div class="progress-heading">
+                  <span data-rank-heading>Progression vers Elite</span
+                  ><strong data-performance-current="hyrox">1H32</strong>
+                </div>
+                <div
+                  class="progress-track"
+                  data-rank-progress
+                  role="progressbar"
+                  aria-label="Progression HYROX vers le rang Elite"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="70"
+                  aria-valuetext="Chrono actuel : 1 heure 32. Progression vers Elite : 70 pour cent."
+                >
+                  <span data-rank-fill style="--progress: 70%"></span>
+                </div>
+                <div class="progress-meta">
+                  <span data-rank-target-label
+                    >Départ : 2H · Cible Elite : 1H25</span
+                  ><b data-rank-percent>70%</b>
+                </div>
+              </div>
+            </div>
+            <p class="progress-note">
+              Calculée entre le départ de 2H et le chrono du rang visé.
+            </p>
+            <a href="hyrox.html" class="text-link"
+              >Découvrir ma préparation <span>↗</span></a
             >
           </article>
         </div>
