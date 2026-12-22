@@ -12,6 +12,10 @@
   const LIGHT_VOLUME = 0.75;
   // Séries, répétitions ou tours d'une semaine allégée (au moins `min`).
   const lighten = (value, min = 1) => Math.max(Math.min(min, value), Math.round(value * LIGHT_VOLUME));
+  // Semaine de récupération prévue par le plan : 40 % de volume en moins que la
+  // semaine de charge qui la précède (au moins une série, une minute, un tour).
+  const RECOVERY_VOLUME = 0.6;
+  const recover = (value) => Math.max(1, Math.round(value * RECOVERY_VOLUME));
   // Premier jour de la semaine suivante, pour changer de volume. Un plan daté
   // garde son dosage sur sa dernière semaine (test, course).
   const nextWeekStart = ({ start, current, weeks, end }) =>
@@ -352,5 +356,5 @@
     return wrap;
   }
 
-  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, nextWeekStart, position, summarize, effortText, review, feedback, render });
+  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, RECOVERY_VOLUME, recover, nextWeekStart, position, summarize, effortText, review, feedback, render });
 })();
