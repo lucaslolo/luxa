@@ -42,7 +42,9 @@ async function open(page, performance, records = []) {
 }
 const card = (page, system) => page.locator(`[data-badge-system="${system}"]`);
 const badge = (page, system, name) =>
-  card(page, system).getByRole("listitem").filter({ hasText: name });
+  card(page, system)
+    .getByRole("listitem")
+    .filter({ hasText: new RegExp(`^${name}`) });
 
 test.describe("Dashboard : mes badges", () => {
   test.use({ supabaseMode: "member" });
@@ -52,12 +54,20 @@ test.describe("Dashboard : mes badges", () => {
   }) => {
     await open(page, ARGENT);
     await expect(card(page, "strength")).toContainText("2 sur 7");
+    // De gauche à droite, du premier rang au plus haut.
     await expect(card(page, "strength").getByRole("listitem")).toHaveText([
-      /Argent\s*Date inconnue/,
       /Bronze\s*Date inconnue/,
+      /Argent\s*Date inconnue/,
+      /Or\s*À débloquer/,
+      /Elite\s*À débloquer/,
+      /Champion\s*À débloquer/,
+      /Chad\s*À débloquer/,
+      /Ultime\s*À débloquer/,
     ]);
+    await expect(card(page, "strength").locator(".is-locked")).toHaveCount(5);
     await expect(card(page, "running")).toContainText("0 sur 7");
     await expect(card(page, "running")).toContainText("premier badge");
+    await expect(card(page, "running").locator(".is-locked")).toHaveCount(7);
   });
 
   test("un rang est daté du jour où la dernière performance requise l'a atteint", async ({
@@ -153,6 +163,8 @@ test.describe("Dashboard : mes badges", () => {
     await open(page, { ...ARGENT, fiveKm: "15:00" });
     await expect(badge(page, "running", "Ultime")).toBeVisible();
     await expect(card(page, "running")).toContainText("7 sur 7");
+    await expect(card(page, "running").locator(".is-locked")).toHaveCount(0);
+    await expect(badge(page, "strength", "Or")).toContainText("À débloquer");
     await page.getByRole("link", { name: "Performances", exact: true }).click();
     const form = page.locator("[data-performance-form]");
     await form.getByLabel("Développé couché").fill("80");
@@ -175,7 +187,7 @@ test.describe("Dashboard : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    expect(images).toHaveLength(10);
+    expect(images).toHaveLength(28);
     expect(images.every((image) => /rangs?-[\w-]+\.webp/.test(image))).toBe(
       true,
     );

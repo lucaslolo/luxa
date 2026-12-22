@@ -25,6 +25,9 @@ Dernière mise à jour : 22 décembre 2026, après l'installation des tables et 
 | 10      | Effacement des données interrompu : ce qui reste est dit, second essai                                           | #41 | 22/12/2026 |
 | 15      | Page Confidentialité et mentions légales, suppression du compte                                                  | #28 | 22/12/2026 |
 | 18      | Même ordre partout : Musculation, Force SBD, Course à pied, HYROX                                                | #57 | 22/12/2026 |
+| 19      | Historique : programmes en cours et terminés seulement                                                           | #55 | 22/12/2026 |
+| 20      | « Mes badges » : de Bronze à Ultime, avec ceux qui restent à débloquer                                           | #56 | 22/12/2026 |
+| 21      | Notes musculaires de 1 à 10, badges Musculation                                                                  | #58 | 22/12/2026 |
 | 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
@@ -91,6 +94,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Bugs et limites connus
 
+- Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
 - `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe ; le moteur P-1 la traite comme invalide, l'écran d'évaluation (P-2) devra refuser de l'enregistrer.
 - Échecs Playwright intermittents liés au réseau de la machine de développement (polices réelles, `ERR_NETWORK_IO_SUSPENDED`) : relancés isolément, jamais masqués.
@@ -98,6 +102,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### P-E — Notes musculaires (version 21)
+
+- **Fait** : Dashboard, Performances, section « Musculation » (`js/physique-assessment.js`, `#musculation`), en premier : une note de 1 (bleu) à 10 (rouge) par muscle, sur une silhouette de face et de dos ; moyenne, rang et badges Musculation. Repris de la PR #25, sans les douleurs, le format 4 ni le générateur : aucune sauvegarde requise.
+- **Décisions du propriétaire (22 décembre 2026)** : notes sur 10 ; moyennes Bronze 1, Argent 3, Or 4,5, Elite 6, Champion 7,5, Chad 9, Ultime 10 ; ordre Musculation, SBD, course, HYROX.
+- **PR #25** : à la mise à jour, retirer sa copie de l'évaluation (section `#evaluation`, niveaux de 1 à 6) et garder celle-ci.
 
 ### Q-1 — Questionnaire d'inscription et date de naissance
 
