@@ -15,7 +15,8 @@
   // ---------- Rangs ----------
   // Une échelle pour tout le monde : Bronze se valide dans les premiers mois
   // d'entraînement, Chad est réservé aux pratiquants très forts (top ~1 %).
-  // Les paliers intermédiaires sont répartis entre les deux.
+  // Les paliers intermédiaires sont répartis entre les deux. Ultime, au-dessus,
+  // est un rang d'affichage : les programmes s'arrêtent à Chad (PROGRAM_RANKS).
   const RANK_META = [
     { key: "bronze", name: "Bronze", who: "Tu débutes : premiers mois d'entraînement régulier." },
     { key: "argent", name: "Argent", who: "Pratique régulière depuis plusieurs mois." },
@@ -23,7 +24,10 @@
     { key: "elite", name: "Elite", who: "Avancé : plusieurs années d'entraînement structuré." },
     { key: "champion", name: "Champion", who: "Niveau compétition : parmi les meilleurs de ta salle ou de ton club." },
     { key: "chad", name: "Chad", who: "Très fort : top 1 % des pratiquants." },
+    { key: "ultime", name: "Ultime", who: "Exceptionnel : au-delà du top 1 %, vers le haut niveau de compétition." },
   ];
+  // Rangs connus des programmes : leur volume et leurs cibles vont jusqu'à Chad.
+  const PROGRAM_RANKS = RANK_META.filter((rank) => rank.key !== "ultime").map((rank) => rank.key);
   // Force : multiples du poids de corps (développé couché, squat, soulevé de terre).
   const STRENGTH_RATIOS = {
     homme: {
@@ -33,6 +37,7 @@
       elite: { bench: 1.25, squat: 1.65, deadlift: 2 },
       champion: { bench: 1.5, squat: 2, deadlift: 2.4 },
       chad: { bench: 1.75, squat: 2.4, deadlift: 2.9 },
+      ultime: { bench: 2, squat: 2.8, deadlift: 3.4 },
     },
     femme: {
       bronze: { bench: 0.35, squat: 0.6, deadlift: 0.8 },
@@ -41,6 +46,7 @@
       elite: { bench: 0.8, squat: 1.3, deadlift: 1.6 },
       champion: { bench: 0.95, squat: 1.55, deadlift: 1.9 },
       chad: { bench: 1.15, squat: 1.9, deadlift: 2.3 },
+      ultime: { bench: 1.35, squat: 2.25, deadlift: 2.7 },
     },
   };
   // Course : chronos maximum sur 5 km, 10 km, semi-marathon et marathon.
@@ -56,6 +62,7 @@
       elite: ["22:30", "46:45", "1:43:30", "3:35:00"],
       champion: ["19:30", "40:30", "1:29:30", "3:07:00"],
       chad: ["17:00", "35:15", "1:18:00", "2:43:00"],
+      ultime: ["15:05", "31:20", "1:09:15", "2:25:00"],
     },
     femme: {
       bronze: ["40:00", "83:30", "3:03:30", "6:15:00"],
@@ -64,12 +71,13 @@
       elite: ["26:00", "54:00", "2:00:00", "4:08:00"],
       champion: ["22:30", "46:45", "1:43:30", "3:35:00"],
       chad: ["19:45", "41:00", "1:30:45", "3:09:00"],
+      ultime: ["17:15", "35:50", "1:19:15", "2:45:45"],
     },
   };
   // HYROX : chrono maximum en secondes. Bronze : avoir terminé une course.
   const HYROX_TIMES = {
-    homme: { argent: 6900, or: 6000, elite: 5100, champion: 4320, chad: 3720 },
-    femme: { argent: 7800, or: 6720, elite: 5760, champion: 4920, chad: 4200 },
+    homme: { argent: 6900, or: 6000, elite: 5100, champion: 4320, chad: 3720, ultime: 3420 },
+    femme: { argent: 7800, or: 6720, elite: 5760, champion: 4920, chad: 4200, ultime: 3840 },
   };
   // Visiteur sans performances enregistrées : aucun chiffre inventé.
   // Semi-marathon et marathon restent facultatifs.
@@ -856,15 +864,20 @@
     getAmount: (key) => amount(key, activeData),
     saveRecord,
     hasPerformance: () => loadPerformance().saved,
-    getRankTables: (sex) => rankTables(sex),
-    // Rang du membre (clé) par système, celui de « Mes rangs » : sous le premier
-    // seuil, on part de Bronze. null sans performances enregistrées, en tout
+    // Rangs des programmes seulement (sans Ultime).
+    getRankTables: (sex) => {
+      const all = rankTables(sex);
+      const known = (list) => list.filter((rank) => PROGRAM_RANKS.includes(rank.key));
+      return { ...all, strength: known(all.strength), running: known(all.running), hyrox: known(all.hyrox) };
+    },
+    // Rang du membre (clé) par système, celui de « Mes rangs », sauf Ultime, qui
+    // vaut Chad pour les programmes : sous le premier seuil, on part de Bronze. null sans performances enregistrées, en tout
     // ou pour ce système. Les programmes le figent à la validation pour doser
     // leur volume.
     getMemberRanks: () => {
       if (!loadPerformance().saved) return null;
       const ranks = getRanks(activeData, rankTables());
-      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, activeData) ? (rank?.key ?? "bronze") : null]));
+      return Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, hasSystemData(system, activeData) ? (rank ? (PROGRAM_RANKS.includes(rank.key) ? rank.key : PROGRAM_RANKS.at(-1)) : "bronze") : null]));
     },
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
