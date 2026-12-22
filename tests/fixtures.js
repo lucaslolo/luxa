@@ -317,6 +317,24 @@ function installFakeSupabase({ member = false } = {}) {
             return { data: {}, error: null };
           },
         },
+        async rpc(name) {
+          window.__fakeSupabaseCalls.push(["rpc", name]);
+          // Fonction absente tant que sa migration n'est pas exécutée.
+          if (
+            name !== "delete_my_account" ||
+            !window.__fakeSupabaseDeleteAccount
+          )
+            return {
+              data: null,
+              error: {
+                code: "PGRST202",
+                message: `Could not find the function public.${name} in the schema cache`,
+              },
+            };
+          Object.keys(tables).forEach((table) => (tables[table] = []));
+          persist();
+          return { data: null, error: null };
+        },
         // Fonctions Supabase : aucune installée, sauf si un test en fournit une.
         functions: {
           async invoke(name, { body }) {
@@ -450,6 +468,10 @@ export const PAGES = [
   { path: "/mentalite.html", title: /Mentalité/ },
   { path: "/programmes.html", title: /Mes programmes/ },
   { path: "/historique.html", title: /Historique/ },
+  {
+    path: "/confidentialite.html",
+    title: /Confidentialité et mentions légales/,
+  },
 ];
 
 /** Profil valide, au format de luxa-fit-profile-v1. */
