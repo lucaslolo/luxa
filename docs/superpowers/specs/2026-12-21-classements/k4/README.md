@@ -1,20 +1,20 @@
 # Classements LUXA FIT — base de données (lot K-4)
 
-**État : écrit et testé sur des bases locales le 22 décembre 2026. Rien n'est installé en production.** L'installation (lot K-9) demande un accord distinct du propriétaire. Aucune page du site n'utilise ces tables.
+**État : installé en production le 22 décembre 2026**, avec l'accord du propriétaire, sous le nom `rankings` (version `20261222140829` chez Supabase). Le texte exécuté est exactement celui du fichier. Les huit contrôles de `verification.sql` sont « ok » et les sept tables existantes n'ont pas changé : mêmes nombres de lignes, colonnes, contraintes, droits, politiques et déclencheurs. Aucune page en ligne n'utilise encore ces tables.
 
 Conception : [K-2, base de données](../k2/database.md). La troisième table, `ranking_results`, a été acceptée par le propriétaire le 22 décembre 2026.
 
 ## Fichiers
 
-| Fichier                                  | Rôle                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| [classements.sql](classements.sql)       | Crée les trois tables, leurs règles d'accès, la limite de lignes et les fonctions      |
-| [verification.sql](verification.sql)     | Lecture seule : 8 lignes « ok » après l'installation                                   |
-| [retour-arriere.sql](retour-arriere.sql) | Retire tout, mais **refuse d'agir si une seule ligne existe**                          |
-| [test-base.mjs](test-base.mjs)           | 27 vérifications sur PostgreSQL 17 en mémoire, jouées avec et sans les protections     |
-| [test-verrous.mjs](test-verrous.mjs)     | 8 vérifications avec plusieurs connexions sur une base PostgreSQL 16 locale et jetable |
+| Fichier                                                                                       | Rôle                                                                                   |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [20261222150000_rankings.sql](../../../../../supabase/migrations/20261222150000_rankings.sql) | Crée les trois tables, leurs règles d'accès, la limite de lignes et les fonctions      |
+| [verification.sql](verification.sql)                                                          | Lecture seule : 8 lignes « ok » après l'installation                                   |
+| [retour-arriere.sql](retour-arriere.sql)                                                      | Retire tout, mais **refuse d'agir si une seule ligne existe**                          |
+| [test-base.mjs](test-base.mjs)                                                                | 27 vérifications sur PostgreSQL 17 en mémoire, jouées avec et sans les protections     |
+| [test-verrous.mjs](test-verrous.mjs)                                                          | 8 vérifications avec plusieurs connexions sur une base PostgreSQL 16 locale et jetable |
 
-`classements.sql` n'est volontairement pas dans `supabase/migrations/`. Il y entrera, avec une date, au moment de l'installation.
+La migration est appliquée : ne plus la modifier, en ajouter une autre.
 
 ## Qui peut faire quoi
 
@@ -63,8 +63,13 @@ Tous les cas de la [stratégie de tests](../k2/test-strategy.md), section 3, son
 
 Aucune table ne contient la liste des rangs : ils n'apparaissent que dans les données JSON écrites par le moteur. Un rang au-dessus de Chad ne demandera donc pas de migration.
 
-## Non vérifié et à décider
+## Essai sur le projet hébergé
 
-- **Vraie instance Supabase.** L'API, les droits par colonne à travers elle et la fonction serveur n'ont pas été essayés. À faire sur un projet de test avant la production.
+Fait le 22 décembre 2026 avec un seul compte de test, supprimé ensuite. À travers l'API : un visiteur est refusé partout, le membre ne voit que ses lignes, et il ne peut ni écrire un résultat, ni choisir l'heure du serveur, ni modifier ou effacer une ligne isolée. L'envoi qui dépasse 2 000 lignes est refusé en entier avec `PT413`. `erase_my_rankings()` efface tout, et supprimer le compte emporte ses classements.
+
+L'analyse de sécurité de Supabase signale `erase_my_rankings()` : une fonction `security definer` ouverte aux membres. C'est voulu : elle n'a pas de paramètre et n'efface que les lignes de l'appelant.
+
+## À décider
+
 - **Même identifiant pour une performance et un choix.** La base l'accepte et le moteur ignore alors le choix. Seul un membre qui fabrique ses requêtes peut le faire, et cela ne change que son propre classement. À refuser dans la fonction serveur (K-5a).
 - **Vérification par une personne.** Une performance au-delà d'un record reste « à vérifier ». Ni le moteur ni la base ne prévoient encore où enregistrer cette vérification.

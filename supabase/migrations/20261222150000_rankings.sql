@@ -1,5 +1,5 @@
 -- =============================================================================
--- LUXA FIT : classements Course, SBD et HYROX (lot K-4)
+-- LUXA FIT : classements Force SBD, Course et HYROX (lot K-4)
 --
 -- Trois tables en ajout seul :
 --   - ranking_performances : performances déclarées par le membre ;
@@ -9,13 +9,13 @@
 -- Trois fonctions : save_ranking_results (serveur), erase_my_rankings (membre) et
 -- check_ranking_limit (limite de lignes par membre).
 --
--- NE PAS EXÉCUTER EN PRODUCTION sans l'accord d'installation du propriétaire :
--- ce fichier reste dans le dossier de conception, hors de supabase/migrations/.
 -- Les sept tables existantes ne sont pas modifiées. Une seule transaction : en
--- cas d'erreur, rien n'est installé.
+-- cas d'erreur, rien n'est installé. Seule la page classements.html utilise ces
+-- tables : les autres fonctionnent sans elles.
 --
--- Conception : ../k2/database.md. Écarts, tests et limites : README.md.
--- Vérification : verification.sql. Retour en arrière : retour-arriere.sql.
+-- Conception, tests, limites, vérification (verification.sql) et retour en
+-- arrière (retour-arriere.sql) :
+-- docs/superpowers/specs/2026-12-21-classements/, dossiers k2 et k4.
 -- =============================================================================
 begin;
 

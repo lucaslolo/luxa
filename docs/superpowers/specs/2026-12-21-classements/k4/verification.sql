@@ -1,9 +1,9 @@
 -- LUXA FIT — Vérification des tables des classements (lecture seule).
 --
--- Une seule requête, 8 lignes. Après l'exécution de classements.sql, chaque ligne
--- doit afficher « ok ». Une ligne « échec » nomme le contrôle défaillant, et la
--- colonne detail dit ce qui ne va pas. Avant l'installation, les huit lignes sont
--- en échec, sauf la dernière, qui ne dépend que du projet Supabase.
+-- Une seule requête, 8 lignes. Après l'installation, chaque ligne doit afficher
+-- « ok ». Une ligne « échec » nomme le contrôle défaillant, et la colonne detail
+-- dit ce qui ne va pas. Avant l'installation, les huit lignes sont en échec, sauf la
+-- dernière, qui ne dépend que du projet Supabase.
 --
 -- Lit uniquement le catalogue de PostgreSQL : ni donnée des membres, ni écriture.
 with
