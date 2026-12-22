@@ -33,6 +33,7 @@
   const Tracker = window.LuxaSessionTracker;
   const Goals = window.LuxaGoals;
   const Rhythm = window.LuxaProgramRhythm;
+  const Stations = window.LuxaHyroxStations;
   const goalTimeInput = document.querySelector("[data-hyrox-goal-time]");
   const goalDateInput = document.querySelector("[data-hyrox-goal-date]");
   const goalStatus = document.querySelector("[data-hyrox-goal-status]");
@@ -53,6 +54,7 @@
     !(targetSelect instanceof HTMLSelectElement) ||
     !(validateButton instanceof HTMLButtonElement) ||
     !Log ||
+    !Stations ||
     !Object.values(profileInputs).every((input) => input instanceof HTMLSelectElement)
   ) {
     throw new Error(
@@ -667,6 +669,10 @@
         : `Squat ${formatWeight(performance.squatMax)} kg (${squatRatio.toFixed(2).replace(".", ",")} × poids de corps, repère ${target.rank.name} : ×${String(needSquat).replace(".", ",")}) — ${squatLimiter ? "à renforcer : traîneaux et fentes en version lourde" : "suffisant : traîneaux et fentes au rythme de course"}. Développé couché ${formatWeight(performance.benchMax)} kg (${benchRatio.toFixed(2).replace(".", ",")} ×, repère ×${String(needBench).replace(".", ",")}) — ${benchLimiter ? "à renforcer pour les burpees et wall balls" : "suffisant, entretenu"}.`;
     heading.append(textElement("p", "hyrox-race-insight", `${engine} ${strength}`));
     if (athlete.swaps.length) heading.append(textElement("p", "hyrox-race-insight", `Force adaptée à ton profil : ${athlete.swaps.join(" ; ")}.`));
+    const update = Stations.updateBox("hyrox", active, {
+      onUpdate: (message) => setStatus(message, "success"),
+    });
+    if (update) results.append(update);
     results.append(heading);
 
     // ----- Temps cibles -----
@@ -714,6 +720,8 @@
       if (adjustment.samples && percent) adaptNotes.push(`${LIFTS[key].label.toLowerCase()} ${percent > 0 ? "+" : "−"}${Math.abs(percent)} %`);
     });
     if (roundsCap !== null) adaptNotes.push(`tours hybrides plafonnés à ${roundsCap + 1}`);
+    const harder = easy || athlete.conservative || !Log.hasNewContent(active, Log.addDaysISO(cycle.start, 7 * cycle.current)) ? [] : Stations.easyStations("hyrox");
+    if (harder.length) adaptNotes.push(`stations trop faciles rendues plus exigeantes : ${harder.join(", ")}`);
     if (adaptNotes.length) {
       heading.append(textElement("p", "program-adapt-summary", `Adapté à tes dernières séances validées : ${adaptNotes.join(", ")}, à partir de la semaine ${cycle.current + 1}.`));
     }
@@ -770,21 +778,31 @@
     }
 
     const stationFactor = (key, weekIndex) => (Log && adapted(weekIndex) ? Log.timeAdjustment("hyrox", `station-${key}`).factor : 1);
-    // Station d'un tour hybride ou d'une simulation : même ajustement, et un
-    // temps facultatif à noter dans la validation.
-    function roundStation(key, share, dose, weekIndex) {
+    // Station trop facile : plus exigeante les semaines de charge à venir, jamais
+    // en semaine allégée, en douceur ou avec un profil prudent.
+    const newContent = (weekIndex) => Log.hasNewContent(active, Log.addDaysISO(cycle.start, 7 * weekIndex));
+    const easeOf = (key, weekIndex) => {
+      const week = weeks[weekIndex];
+      const build = !week.deload && !week.taper && !week.light && week.template !== 6;
+      return adapted(weekIndex) && newContent(weekIndex) && build && !easy && !athlete.conservative ? Log.stationEase("hyrox", `station-${key}`) : 0;
+    };
+    const stationNote = (factor, note) => [Tracker ? Tracker.timeNote(factor) : "", note].filter(Boolean).join(" ");
+    // Station d'un tour hybride (`full` faux) ou d'une simulation : même
+    // ajustement, et un temps facultatif à noter dans la validation.
+    function roundStation(key, full, weekIndex) {
       const factor = stationFactor(key, weekIndex);
-      const seconds = plan[key] * share * factor;
       const { name, half } = STATIONS[key];
+      const { distance, share, label, note } = full ? { distance: "Station complète", share: 1, label: "station complète", note: "" } : Stations.lap(easeOf(key, weekIndex), key, half);
+      const seconds = plan[key] * share * factor;
       return {
         name,
-        dose,
+        dose: distance,
         intensity: `en ${clock(seconds)}`,
         rest: "—",
-        note: Tracker ? Tracker.timeNote(factor) : "",
+        note: stationNote(factor, note),
         track: {
           key: `station-${key}`,
-          label: `${name} · ${share === 1 ? "station complète" : half} · prévu ${clock(seconds)}`,
+          label: `${name} · ${label} · prévu ${clock(seconds)}`,
           kind: "time",
           optional: true,
           target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
@@ -797,10 +815,12 @@
     function stationRows(key, sets, deload, weekIndex) {
       const st = STATIONS[key];
       const timeFactor = stationFactor(key, weekIndex);
-      const splitSeconds = (plan[key] / 4) * 0.95 * timeFactor;
-      const split = clock(splitSeconds);
       const n = deload ? Math.max(1, Math.ceil(sets / 2)) : sets;
-      const track = { key: `station-${key}`, label: `${st.name} · ${n} × ${st.quarter} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
+      const drillOf = (count, rest) => Stations.drill(easeOf(key, weekIndex), { sets: count, rest, quarter: st.quarter, half: st.half });
+      const { sets: count, distance, mark, time } = drillOf(n, "");
+      const splitSeconds = time(plan[key]) * timeFactor;
+      const split = clock(splitSeconds);
+      const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
       const rows = [];
       switch (key) {
         case "sledPush":
@@ -829,8 +849,12 @@
         default:
           rows.push({ name: st.name, dose: `${n} × ${st.quarter}`, intensity: `en ${split} (${clock(plan[key] / 2)}/500 m)`, rest: "1 min", track });
       }
-      const note = Tracker ? Tracker.timeNote(timeFactor) : "";
-      return rows.map((row) => (row.track === track ? { ...row, note } : row));
+      return rows.map((row) => {
+        if (row.track !== track) return row;
+        // Au poids de course après les séries lourdes : deux répétitions.
+        const drill = drillOf(row.name.endsWith("au poids de course") ? 2 : n, row.rest);
+        return { ...row, dose: `${drill.sets} × ${drill.distance}`, rest: drill.rest, note: stationNote(timeFactor, drill.note) };
+      });
     }
 
     const priorityOrder = [...stationGaps.map((g) => g.key), ...STATION_KEYS.filter((k) => !stationGaps.some((g) => g.key === k))];
@@ -900,7 +924,7 @@
           intro: `${level.simulation.label[0].toUpperCase()}${level.simulation.label.slice(1)} dans l'ordre de course. Roxzone rapide, note tes temps.`,
           rows: [
             { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: `course à ${paceFor("target", weekIndex)}`, rest: "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
-            ...order.map((k) => roundStation(k, 1, "Station complète", weekIndex)),
+            ...order.map((k) => roundStation(k, true, weekIndex)),
           ],
         };
       }
@@ -916,7 +940,7 @@
         intro: "Enchaîne sans pause, transitions rapides.",
         rows: [
           { name: "Tours hybrides", dose: `${rounds} tours`, intensity: `1 km à ${runPace} + station`, rest: "Sans pause", track: { key: "hyrox-hybrid", label: `Tours hybrides · ${rounds} tours`, kind: "rounds", target: { rounds } } },
-          ...[...new Set(picks)].map((k) => roundStation(k, 0.5, STATIONS[k].half, weekIndex)),
+          ...[...new Set(picks)].map((k) => roundStation(k, false, weekIndex)),
         ],
       };
     }
@@ -1271,7 +1295,7 @@
     const settings = { target: targetSelect.value, rank: memberRank(), ...answers };
     window.LuxaProgramLoad.check({ program: "hyrox", settings, trigger: validateButton }, (chosen) => {
       if (!saveGoalFromForm()) return;
-      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE });
+      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today() });
       lock.render();
       renderProgram(currentPerformance);
       setStatus(
