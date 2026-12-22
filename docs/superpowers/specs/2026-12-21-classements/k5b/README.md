@@ -1,6 +1,6 @@
 # K-5b : enregistrement et synchronisation des classements
 
-**État au 22 décembre 2026 : écrit et testé en local seulement.** Seule la page du [lot K-6](../k6/README.md) charge `ranking-store.js`, et elle n'est pas en ligne : les membres ne voient rien et leurs navigateurs ne lisent pas les trois tables.
+**État au 22 décembre 2026 : tables et fonction installées en production ; ce code n'est pas encore en ligne.** Seule la page du [lot K-6](../k6/README.md) charge `ranking-store.js`, et elle n'est pas en ligne : les membres ne voient rien et leurs navigateurs ne lisent pas les trois tables.
 
 Conception : [K-2, base de données](../k2/database.md), sections 9 et 10.
 
@@ -57,7 +57,7 @@ Les autres pages n'envoient aucune requête, sauf s'il reste une ligne à envoye
 ## À faire dans les lots suivants
 
 - **K-6 (fait) :** « tes classements » dans le texte de confirmation de « Effacer mes données en ligne », et les globales dans `eslint.config.js`.
-- **K-9 :** augmenter `APP_VERSION` et `version.json`, vérifier la région réelle avec l'en-tête `x-sb-edge-region` de la réponse, et citer l'âge et le poids datés dans la page de confidentialité.
+- **K-9 :** augmenter `APP_VERSION` et `version.json`, et citer l'âge et le poids datés dans la page de confidentialité.
 
 ## Lancer les tests
 
@@ -75,5 +75,5 @@ Il crée deux appareils et un membre d'essai, et refuse toute adresse autre que 
 
 ## Non vérifié
 
-- **Projet Supabase hébergé :** région réellement utilisée, délais et coupures réels.
+- **Coupures réelles du réseau** face au projet hébergé. Le reste y a été essayé le 22 décembre 2026 avec un compte de test sur deux appareils : envoi, rang identique, effacement signalé à l'autre appareil, région `eu-central-1` ([K-5a](../k5a/README.md)).
 - **Firefox et Safari :** les tests existent, mais n'ont tourné que dans Chromium et Chrome mobile.
