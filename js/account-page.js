@@ -94,7 +94,7 @@
     if (!completeness) return;
     [
       ["profile", "Profil (âge, poids, objectif…)", "dashboard.html#profil"],
-      ["performance", "Performances (SBD, 5 km, 10 km, HYROX)", "dashboard.html#saisie"],
+      ["performance", "Performances (SBD, course, HYROX)", "dashboard.html#saisie"],
       ["hyrox", "Temps de course HYROX détaillés (facultatif)", "dashboard.html#hyrox-performance"],
     ].forEach(([key, label, href]) => {
       const item = document.createElement("li");
@@ -117,13 +117,29 @@
     });
   }
 
+  // Historique affiché : membre et synchronisation dont il vient. Lu après
+  // chaque synchronisation, même incomplète ; retiré dès que le membre change.
   let historyLoadedFor = null;
+  let historyOwner = null;
   async function loadHistory(state) {
-    if (!state.user || state.syncing || historyLoadedFor === state.lastSync) return;
-    historyLoadedFor = state.lastSync;
     const container = document.querySelector("[data-history]");
+    const owner = state.user?.id ?? null;
+    if (owner !== historyOwner) {
+      historyOwner = owner;
+      historyLoadedFor = null;
+      const waiting = document.createElement("p");
+      waiting.className = "account-sync-text";
+      waiting.textContent = "Chargement…";
+      container.replaceChildren(waiting);
+    }
+    const version = `${owner}|${state.lastSync?.getTime() ?? ""}`;
+    // completeness : null tant que la première synchronisation n'est pas finie.
+    if (!owner || state.syncing || !state.completeness || historyLoadedFor === version) return;
+    historyLoadedFor = version;
     try {
       const rows = await account.fetchHistory(10);
+      // Déconnexion ou synchronisation plus récente pendant la lecture.
+      if (historyLoadedFor !== version) return;
       container.replaceChildren();
       if (!rows.length) {
         const empty = document.createElement("p");
@@ -134,7 +150,7 @@
       }
       const table = document.createElement("table");
       table.className = "sbd-program-table account-history-table";
-      const headings = ["Date", "Développé couché", "Squat", "Soulevé de terre", "5 km", "10 km", "HYROX"];
+      const headings = ["Date", "Développé couché", "Squat", "Soulevé de terre", "5 km", "10 km", "Semi-marathon", "Marathon", "HYROX"];
       const head = document.createElement("thead");
       const headRow = document.createElement("tr");
       headings.forEach((label) => {
@@ -157,11 +173,14 @@
           shown(row.deadlift_kg, kg),
           shown(row.five_km_seconds, account.formatRunTime),
           shown(row.ten_km_seconds, account.formatRunTime),
+          shown(row.half_marathon_seconds, account.formatHyroxTime),
+          shown(row.marathon_seconds, account.formatHyroxTime),
           shown(row.hyrox_seconds, account.formatHyroxTime),
         ].forEach((value, index) => {
           const td = document.createElement("td");
           td.textContent = value;
           td.dataset.label = headings[index];
+          if (value === "—") td.dataset.empty = "";
           tr.append(td);
         });
         body.append(tr);
@@ -169,6 +188,7 @@
       table.append(head, body);
       container.append(table);
     } catch (error) {
+      if (historyLoadedFor !== version) return;
       console.error(error);
       container.textContent = "Impossible de charger l'historique pour le moment.";
     }
@@ -178,7 +198,9 @@
     render(event.detail);
     loadHistory(event.detail);
   });
+  // Le compte peut être prêt avant ce script : l'historique aussi est lu ici.
   render(account.getState());
+  loadHistory(account.getState());
 
   // ---- Onglets connexion / inscription ---------------------------------------
   const tabs = Array.from(document.querySelectorAll("[data-auth-tab]"));
@@ -316,7 +338,7 @@
     const button = event.currentTarget;
     const status = document.querySelector("[data-delete-status]");
     const confirmed = window.confirm(
-      "Effacer ton profil, tes performances, ton historique, tes temps HYROX, tes objectifs et tes séances validées, en ligne et sur cet appareil ? Cette action est définitive.",
+      "Effacer ton profil, tes performances, ton historique, tes temps HYROX, tes objectifs, tes séances validées et ta nutrition (allergies et pesées), en ligne et sur cet appareil ? Cette action est définitive.",
     );
     if (!confirmed) return;
     button.disabled = true;

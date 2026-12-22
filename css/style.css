@@ -5414,6 +5414,53 @@ td > .duration-picker .duration-picker-unit {
   white-space: nowrap;
 }
 
+/* Neuf colonnes : sur mobile, une fiche par date, sans les valeurs absentes. */
+@media (max-width: 760px) {
+  .account-history-table.sbd-program-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .account-history-table tbody {
+    display: block;
+  }
+
+  .account-history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .account-history-table tr {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 8px;
+    padding: 14px;
+    border: 1px solid #ffffff14;
+    border-radius: var(--radius-small);
+  }
+
+  .account-history-table.sbd-program-table td:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+  }
+
+  .account-history-table.sbd-program-table td[data-empty]:nth-child(n) {
+    display: none;
+  }
+
+  .account-history-table td:not(:first-child)::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 400;
+  }
+}
+
 .account-danger {
   border-color: #ff907633;
 }
