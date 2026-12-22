@@ -25,6 +25,8 @@
     if (/rate limit|too many/i.test(message)) return "Trop de tentatives. Patiente quelques minutes avant de réessayer.";
     if (/password/i.test(message) && /(short|weak|at least)/i.test(message)) return "Mot de passe trop faible : 8 caractères minimum.";
     if (/fetch|network|charger/i.test(message)) return "Connexion au serveur impossible. Vérifie ta connexion internet.";
+    // Refus du déclencheur check_invitation_code : Supabase n'en donne pas la raison.
+    if (/database error saving new user/i.test(message)) return "Compte non créé : le code d'invitation n'est pas le bon. Vérifie-le auprès de la personne qui te l'a donné.";
     if (/database error/i.test(message)) return "Le serveur n'a pas pu créer ton profil : vérifie que la migration SQL a bien été exécutée dans Supabase.";
     if (/invalid.*(url|api key)|supabaseUrl|apikey/i.test(message)) return "Configuration Supabase invalide : vérifie l'URL et la clé dans js/supabase-config.js.";
     if (/redirect/i.test(message)) return "Adresse de redirection refusée : ajoute l'adresse de compte.html dans Supabase (Authentication → URL Configuration).";
@@ -288,6 +290,7 @@
           email: value(form, "email"),
           password: form.elements.namedItem("password").value,
           displayName: value(form, "displayName"),
+          invitationCode: value(form, "invitationCode"),
         });
         setStatus(
           authStatus,
