@@ -1977,16 +1977,24 @@ h2,
 
 .journey-card-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 26px;
+  min-height: 64px;
 }
 
 .journey-card-top .card-number {
   flex: 1;
-  max-width: calc(100% - 82px);
+  min-width: 0;
   line-height: 1.5;
+}
+
+/* Cartes étroites : le badge passe sous l'intitulé. */
+@media (max-width: 1180px) {
+  .journey-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .journey-card .progress-note {
@@ -2294,10 +2302,6 @@ h2,
 
   .social-arrow {
     display: none;
-  }
-
-  .journey-card-top .card-number {
-    max-width: calc(100% - 95px);
   }
 
   .program-steps {
@@ -3682,37 +3686,59 @@ td > .duration-picker .duration-picker-unit {
    11. Page Force (SBD)
    ========================================================================== */
 
+/* Rangs : une couleur de texte par rang, assortie à son badge. */
 .rank-bronze {
   color: #d8955a;
-  border-color: #79512f;
+  --rank-position: 0%;
 }
 
 .rank-argent {
   color: #c8d0d5;
-  border-color: #657078;
-  background: #1e2124;
+  --rank-position: 20%;
 }
 
 .rank-or {
-  color: #e2bd43;
-  border-color: #786326;
-  background: #211d0e;
+  color: #f0c043;
+  --rank-position: 40%;
 }
 
 .rank-elite {
-  color: #a9c5ff;
-  border-color: #4d648e;
+  color: #b592ff;
+  --rank-position: 60%;
 }
 
 .rank-champion {
-  color: var(--training-accent);
-  border-color: #718d1c;
-  background: #222528;
+  color: #ff6b78;
+  --rank-position: 80%;
 }
 
 .rank-chad {
-  color: #f07c61;
-  border-color: #874636;
+  color: #c9ff00;
+  --rank-position: 100%;
+}
+
+/* Badges : une planche par sport, six cases carrées de Bronze à Chad.
+   Le sport vient de la carte, de la ligne ou de l'échelle qui les contient. */
+.rank-logo:not(.rank-unranked) .rank-logo-mark,
+.rank-dot {
+  background-position: var(--rank-position) 50%;
+  background-repeat: no-repeat;
+  background-size: 600% 100%;
+}
+
+:is([data-rank-system="strength"], [data-member-rank="strength"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="strength"] .rank-dot {
+  background-image: url("../assets/rangs-force.webp");
+}
+
+:is([data-rank-system="running"], [data-member-rank="running"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="running"] .rank-dot {
+  background-image: url("../assets/rangs-course.webp");
+}
+
+:is([data-rank-system="hyrox"], [data-member-rank="hyrox"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+[data-performance-ranks="hyrox"] .rank-dot {
+  background-image: url("../assets/rangs-hyrox.webp");
 }
 
 .rank-ladder {
@@ -3752,12 +3778,9 @@ td > .duration-picker .duration-picker-unit {
 }
 
 .rank-dot {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 10px currentColor;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
 }
 
 /* Rangs : seuils lisibles. */
@@ -3787,11 +3810,8 @@ td > .duration-picker .duration-picker-unit {
 .rank-logo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 7px 4px 4px;
-  border: 1px solid;
-  border-radius: 99px;
-  font: 700 11px var(--display);
+  gap: 8px;
+  font: 700 16px var(--display);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -3799,12 +3819,23 @@ td > .duration-picker .duration-picker-unit {
 
 .rank-logo-mark {
   display: grid;
-  width: 19px;
-  height: 19px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   place-items: center;
-  border: 1px solid currentColor;
+  font-size: 0;
+}
+
+/* Pas encore de rang : l'étoile, dans la même place que les badges. */
+.rank-unranked .rank-logo-mark::before {
+  content: "★";
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #43484f;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: 18px;
   line-height: 1;
 }
 
@@ -4099,10 +4130,6 @@ td > .duration-picker .duration-picker-unit {
 }
 
 @media (max-width: 760px) {
-  .rank-logo {
-    font-size: 12px;
-  }
-
   .rank-target-control {
     font-size: 12px;
   }
@@ -4216,10 +4243,6 @@ td > .duration-picker .duration-picker-unit {
     grid-template-columns: 1fr;
     gap: 6px;
     padding: 12px;
-  }
-
-  .rank-threshold {
-    padding-left: 19px;
   }
 
   .rank-current-note {
@@ -8027,7 +8050,6 @@ html.is-member .account-gate {
   .rank-who,
   .rank-who + .rank-threshold {
     grid-column: 1;
-    padding-left: 19px;
   }
 
   .rank-who + .rank-threshold {
@@ -8296,7 +8318,6 @@ body[class] .text-panel h2 em {
 
 .rank-unranked {
   color: var(--text-soft);
-  border-color: #43484f;
 }
 
 .is-rank-demo [data-rank-fill] {
@@ -8330,19 +8351,19 @@ body[class] .text-panel h2 em {
 @keyframes rank-levelup {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 currentColor;
+    filter: drop-shadow(0 0 0 currentColor);
   }
   25% {
     transform: scale(1.28) rotate(-4deg);
-    box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 35%, transparent);
+    filter: drop-shadow(0 0 12px currentColor);
   }
   55% {
     transform: scale(0.96);
-    box-shadow: 0 0 0 14px transparent;
+    filter: drop-shadow(0 0 4px currentColor);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 transparent;
+    filter: drop-shadow(0 0 0 transparent);
   }
 }
 
@@ -8421,6 +8442,24 @@ body[class] .text-panel h2 em {
   color: var(--white);
   font: 700 18px / 1 var(--display);
   text-transform: uppercase;
+}
+
+/* Trois colonnes : le badge passe sous le sport. */
+@media (min-width: 761px) {
+  .member-rank-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+}
+
+/* Colonnes étroites : le nom du rang passe sous le badge. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .member-rank .rank-logo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
 }
 
 .member-rank .progress-track span {
