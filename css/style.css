@@ -6521,6 +6521,39 @@ html:has(.session-mode[open]) {
   font-size: 12px;
 }
 
+/* Fichier de la montre et analyse de la course. */
+.session-tracker-file {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.session-tracker-file[hidden] {
+  display: none;
+}
+
+.session-tracker-file input {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.session-tracker-report .coach-box {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 12px 0 0;
+}
+
+.session-tracker-report .progress-chart-values {
+  width: 100%;
+}
+
+@media (max-width: 400px) {
+  .session-tracker-report .coach-box {
+    padding: 12px 10px;
+  }
+}
+
 /* Temps des stations d'un tour hybride ou d'une simulation. */
 .session-tracker-stations {
   min-width: 0;
