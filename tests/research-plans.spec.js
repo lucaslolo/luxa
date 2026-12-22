@@ -229,7 +229,7 @@ test("Course, semi validé avant la révision : affûtage d'une semaine", async 
   expect((await phases(page)).at(-2)).not.toBe("Affûtage");
 });
 
-test("un nouveau programme HYROX enregistre la version 2 du calcul", async ({
+test("un nouveau programme HYROX enregistre la version 3 du calcul", async ({
   page,
 }) => {
   await seedStorage(page, {
@@ -258,5 +258,5 @@ test("un nouveau programme HYROX enregistre la version 2 du calcul", async ({
       JSON.parse(localStorage.getItem(key)).programs.hybrid.config.engine,
     LOG,
   );
-  expect(engine).toBe("hybrid-2");
+  expect(engine).toBe("hybrid-3");
 });

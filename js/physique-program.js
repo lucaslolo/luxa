@@ -206,6 +206,11 @@
   }
 
   // ---- Construction des séances --------------------------------------------
+  // Calcul 2 (README « Version 3 des plans ») : un exercice retiré faute de
+  // temps reste disponible, et la semaine allégée a toujours moins de séries.
+  const ENGINE = "physique-2";
+  const revised = () => Log.configOf("physique", active).engine === ENGINE;
+
   function buildSessions(profile, flags) {
     const { split, recoveryDays } = chooseSplit(profile, flags);
     const goal = GOALS[profile.goal];
@@ -234,10 +239,11 @@
           new Set([...used, ...weekUsed]),
         );
         if (!exercise || used.has(exercise.id)) return null;
+        const fresh = !weekUsed.has(exercise.id);
         used.add(exercise.id);
         weekUsed.add(exercise.id);
         if (replaced && !replacements.has(replaced.from)) replacements.set(replaced.from, replaced);
-        return { exercise, priority: isPriority };
+        return { exercise, priority: isPriority, fresh };
       };
 
       const items = [];
@@ -275,6 +281,7 @@
         const removable = [...items].reverse().find((item) => !item.priority);
         if (!removable) break;
         items.splice(items.lastIndexOf(removable), 1);
+        if (revised() && removable.fresh) weekUsed.delete(removable.exercise.id);
       }
 
       extras.forEach((pattern) => {
@@ -326,7 +333,8 @@
     if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
     if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };
     if (weekIndex === 2) return { sets, reps: high, rir };
-    return { sets: Math.max(1, Math.ceil(sets * 0.6)), reps: low, rir: rir + 2 };
+    const fewer = Math.ceil(sets * 0.6);
+    return { sets: Math.max(1, revised() ? Math.min(fewer, sets - 1) : fewer), reps: low, rir: rir + 2 };
   }
 
   function warmup(flags) {
@@ -418,7 +426,10 @@
         const adapted = adapt(exercise, base, weekValues(base, weekIndex, priority), weekIndex);
         return { exercise, priority, base, values: adapted.values, note: adapted.note, logLoad: hasLoad(exercise, profile) };
       }
-      return { exercise, priority, timed: timedPrescription(exercise, profile, flags), note: "" };
+      const timed = timedPrescription(exercise, profile, flags);
+      // Semaine allégée : une série de moins, gainage compris.
+      if (revised() && WEEKS[weekIndex].deload) timed.text = timed.text.replace(/^(2 à )?3 ×/, "2 ×");
+      return { exercise, priority, timed, note: "" };
     });
   }
 
@@ -700,7 +711,7 @@
     const rank = window.luxaFitPerformance?.getMemberRanks()?.strength;
     const settings = { ...Object.fromEntries(PROGRAM_FIELDS.map((key) => [key, profile[key]])), ...answers, days: answers.sessions, ...(rank ? { rank } : {}) };
     window.LuxaProgramLoad.check({ program: "physique", settings, trigger: validateButton }, (chosen) => {
-      Log.activate("physique", { ...settings, ...chosen });
+      Log.activate("physique", { ...settings, ...chosen }, { engine: ENGINE });
       lock.render();
       render();
       setStatus("Programme Musculation validé et enregistré : modifier ton profil ne le change plus.", "success");

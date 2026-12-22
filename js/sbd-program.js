@@ -306,7 +306,24 @@
   // Semaines du plan : bloc de 4 semaines sans objectif ; avec un objectif
   // daté, des vagues de 4 semaines (3 de charge + 1 de décharge) jusqu'à la
   // semaine de test.
-  function planWeeks(level, totalWeeks, hasGoal) {
+  // Calcul 2 (README « Version 3 des plans ») : la décharge tombe toujours juste
+  // avant le test, et un profil prudent n'a pas de tentative maximale.
+  const ENGINE = "sbd-2";
+  // Vagues de 4 semaines, précédées de vagues de 3 pour tomber juste (5
+  // semaines : une seule vague, avec deux semaines d'accumulation).
+  function waveTemplates(count) {
+    if (count === 5) return [[0, 0, 1, 2, 3]];
+    const short = (4 - (count % 4)) % 4;
+    const full = (count - 3 * short) / 4;
+    return [...Array(short).fill([0, 1, 3]), ...Array(full).fill([0, 1, 2, 3])].map((wave, index, waves) => (index === waves.length - 1 && wave.length === 3 ? [1, 2, 3] : wave));
+  }
+
+  function planWeeks(level, totalWeeks, hasGoal, revised) {
+    if (hasGoal && revised) {
+      const weeks = waveTemplates(totalWeeks - 1).flatMap((wave, index) => wave.map((template) => ({ ...level.weeks[template], template, wave: index })));
+      weeks[weeks.length - 1].guidance = "Semaine légère juste avant le test : peu de séries, pour arriver frais.";
+      return [...weeks, ...planWeeks(level, 1, true)];
+    }
     return Array.from({ length: totalWeeks }, (_, index) => {
       if (hasGoal && index === totalWeeks - 1) {
         return { test: true, phase: "Test des objectifs", accessorySets: 1, deload: true, guidance: "Semaine de test : séances courtes, montée progressive puis tentative à la charge visée. Repose-toi 48 h avant." };
@@ -371,7 +388,8 @@
         ? Log.cycle("sbd", 4)
         : { plan: "bloc", current: 0 };
     currentPlan = cycle.plan;
-    const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal)).map((week, index) => {
+    const revised = Log.configOf("sbd", active).engine === ENGINE;
+    const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal), revised).map((week, index) => {
       const weekRank = Log.rankAt(active, Log.addDaysISO(cycle.start, 7 * index));
       return {
         ...week,
@@ -380,7 +398,7 @@
       };
     });
     const rank = weeks[cycle.current].rank;
-    const waves = Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
+    const waves = goal && revised ? weeks.at(-2).wave + 1 : Math.max(1, Math.ceil((weeks.length - (goal ? 1 : 0)) / 4));
 
     // 1RM de travail de chaque semaine : il monte vague après vague vers la
     // cible réaliste, puis s'ajuste aux séances validées.
@@ -532,8 +550,10 @@
         rows: keys.map((key) => {
           const lift = mainLifts[key];
           const attempt = Math.round((liftPlan[key].attempt || oneRepMaxFor(key, { test: true }, weeks.length - 1)) / 2.5) * 2.5;
-          if (lift.substitute || free) {
-            return { key: `${key}-variante`, name: `${lift.name} · test de 5 répétitions`, dose: "1 × 5", load: "Charge libre", effort: "RPE 8–9", target: { sets: 1, reps: 5 } };
+          // Calcul 2, profil prudent (moins de 18 ans par exemple) : pas de maximum.
+          const careful = revised && flags.conservative;
+          if (lift.substitute || free || careful) {
+            return { key: `${key}-variante`, name: `${lift.name} · test de 5 répétitions`, dose: "1 × 5", load: "Charge libre", effort: careful ? "RPE 7–8, 2 à 3 répétitions en réserve" : "RPE 8–9", target: { sets: 1, reps: 5 } };
           }
           return {
             key,
@@ -972,7 +992,7 @@
         if (Goals.load("sbd")) Goals.clear("sbd");
       } else if (!saveGoalFromForm()) return;
       // Questionnaire validé : le programme est enregistré et verrouillé.
-      Log.activate("sbd", { ...settings, ...chosen });
+      Log.activate("sbd", { ...settings, ...chosen }, { engine: ENGINE });
       lock.render();
       generate();
       lock.reveal();
