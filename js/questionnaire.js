@@ -11,7 +11,7 @@
   const Nutrition = window.LuxaNutrition;
   const Science = window.LuxaNutritionScience;
   const Log = window.LuxaTrainingLog;
-  if (!Profile || !Performance || !Nutrition || !Science || !Log) throw new Error("Le questionnaire nécessite les modules de Mes données.");
+  if (!Profile || !Performance || !Nutrition || !Science || !Log || !window.LuxaWelcome) throw new Error("Le questionnaire nécessite les modules de Mes données.");
 
   const $ = (selector) => document.querySelector(selector);
   const title = $("[data-questionnaire-title]");
@@ -218,9 +218,16 @@
       }
     }
     const page = closedReason("entrainement") ? "plus-tard" : chosen("entrainement");
-    window.location.assign(page === "plus-tard" ? "index.html" : `${page}#programme`);
+    leave(page === "plus-tard" ? "index.html" : `${page}#programme`);
     return true;
   }
+
+  // La visite guidée (js/welcome.js), jouée une seule fois, avant de partir.
+  const leave = (address) => window.LuxaWelcome.tour().then(() => window.location.assign(address));
+  $("[data-questionnaire-later]").addEventListener("click", (event) => {
+    event.preventDefault();
+    leave("index.html");
+  });
 
   // Sans profil enregistré, pas de poids ni de taille d'exemple : le membre
   // doit donner les siens.

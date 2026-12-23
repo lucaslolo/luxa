@@ -64,7 +64,14 @@
     if (state.ready && !state.user) arriving = true;
     if (!arriving || !state.user || state.syncing || !state.completeness) return;
     arriving = false;
-    if (!state.error && !state.recovery && !state.completeness.profile) window.location.assign(QUESTIONNAIRE);
+    if (state.error || state.recovery || state.completeness.profile) return;
+    try {
+      // Bienvenue du nouveau membre, jouée à l'arrivée (js/welcome.js).
+      sessionStorage.setItem("luxa-welcome", "1");
+    } catch (error) {
+      console.warn("Bienvenue indisponible.", error);
+    }
+    window.location.assign(QUESTIONNAIRE);
   }
 
   function render(state) {
