@@ -592,12 +592,13 @@
   // s'applique, posée à la validation ou quand le membre met son programme à
   // jour. Sans elle, le plan ne change pas. `config.tendonsFrom` fait de même
   // pour le second travail des tendons, au jour 3 (js/hybrid-program.js).
-  function refreshContent(program) {
+  // `extra` : dates propres au programme ; une date déjà posée ne bouge pas.
+  function refreshContent(program, extra = {}) {
     const state = readState();
     const active = state.programs[program];
     if (!active) return false;
     const today = localISO(new Date());
-    const config = normalizeConfig({ contentFrom: today, tendonsFrom: today, ...active.config });
+    const config = normalizeConfig({ contentFrom: today, tendonsFrom: today, ...extra, ...active.config });
     writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
     emit({ program });
     return true;
