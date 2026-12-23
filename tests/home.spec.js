@@ -64,7 +64,7 @@ test.describe("Accueil visiteur", () => {
       /2021.*PPL/s,
       /2022.*70 kg/s,
       /2023.*100 kg au couché.*185 kg.*150 kg/s,
-      /2024.*210 kg au soulevé.*120 kg/s,
+      /2024.*210 kg au soulevé.*120 kg.*170 kg/s,
       /2025.*Je commence à courir/s,
       /2026.*1h34.*1h32.*50 km.*135 kg.*215 kg/s,
       /Le trésor.*Elite 15/s,
