@@ -55,6 +55,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
 | 60      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
+| 62      | Progression : bilan de la semaine                                                                                | #98 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -133,7 +134,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### Résultats HYROX collés (version 66)
+### Résultats HYROX collés (version 64)
 
 - **Demande** : remplir les temps HYROX à partir d'un lien, la saisie station par station étant trop longue.
 - **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
@@ -183,6 +184,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
 - **Années de salle (version 58)** : « 5 ans de salle » avant la course, au lieu de 4 (octobre 2020 à septembre 2025), à sa demande.
 - **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
+- **Carte plus courte sur téléphone (version 61)** : jugée trop longue par le propriétaire. Sous 1200 px, les étapes alternent à gauche et à droite du tracé ; environ 800 px de haut au lieu de 1 370 sur un téléphone de 412 px, sans rien retirer. Disposition sur ordinateur inchangée.
 
 ### P-E — Notes musculaires (version 21)
 

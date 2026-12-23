@@ -91,3 +91,35 @@ test("la case est accessible et tient dans l'écran", async ({ page }) => {
     ),
   ).toBeLessThanOrEqual(0);
 });
+
+test("la même case sert dans le questionnaire d'inscription", async ({
+  page,
+}) => {
+  await page.goto("/dashboard.html?questionnaire");
+  await page.getByLabel("Sexe").selectOption("homme");
+  await page.getByLabel("Date de naissance").fill("1996-04-12");
+  await page.getByRole("spinbutton", { name: /^Poids/ }).fill("80");
+  await page.getByLabel("Taille").fill("180");
+  const times = page.locator("[data-hyrox-times]");
+  const next = page.getByRole("button", { name: "Continuer" });
+  for (const title of [
+    "Ton entraînement.",
+    "Tes charges.",
+    "Tes temps de course.",
+    "Ton HYROX.",
+  ]) {
+    await next.click();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  }
+  await times.locator("summary").click();
+  await times.getByLabel("Texte de mes résultats").fill(RESULTS);
+  await times.getByRole("button", { name: "Lire mes temps" }).click();
+  await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+  await expect(times.getByText(/puis continue\./)).toBeVisible();
+  await next.click();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("luxa-fit-performance-v1")).hyrox,
+    ),
+  ).toBe("1:14:05");
+});

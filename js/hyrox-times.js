@@ -242,12 +242,14 @@
       const parts = ["Tes temps sont enregistrés. Tu peux encore les corriger dans le tableau."];
       // Le chrono n'est jamais remplacé : la course collée n'est peut-être pas la
       // meilleure. Vide, il est rempli et le membre l'enregistre avec sa date.
+      // Le questionnaire d'inscription enregistre avec « Continuer ».
+      const save = document.documentElement.classList.contains("is-questionnaire") ? "continue" : "indique la date de la course et enregistre tes performances";
       // Le tableau de HYROX ne contient pas ce chrono : il est alors demandé.
       if (!total && chrono instanceof HTMLInputElement && !chrono.value) {
-        parts.push("Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis enregistre tes performances.");
+        parts.push(`Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis ${save}.`);
       } else if (total && chrono instanceof HTMLInputElement && !chrono.value) {
         chrono.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-        parts.push("Ton chrono total est rempli aussi : indique la date de la course, puis enregistre tes performances.");
+        parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
       }
       text.value = "";
       forget();

@@ -174,6 +174,15 @@
     return "Semaine bien menée : continue comme prévu.";
   }
 
+  const PAIN_TEXT = "Douleur signalée : évite le mouvement concerné et indique-la dans ton profil pour remplacer les exercices. Si elle dure ou s'aggrave, consulte un médecin ou un kiné.";
+
+  // Conseil seul, pour le bilan de la semaine de la Progression
+  // (js/week-review.js). null si le plan est terminé ou inconnu.
+  function advice(program) {
+    const result = review(program);
+    return result && { kind: result.advice, week: result.week, text: adviceText(result), pain: result.pains ? PAIN_TEXT : null };
+  }
+
   // Bilan d'un programme : chiffres, conseil et choix. Utilisé sur la page du
   // programme et sur l'accueil membre. null si le plan est terminé ou inconnu.
   function feedback(program, headingLevel = "h3") {
@@ -190,13 +199,7 @@
     if (result.feel !== null) facts.push(`effort moyen : ${effortText(result)}`);
     box.append(title, el("p", "coach-box-facts", facts.join(" · ")), el("p", "coach-box-advice", adviceText(result)));
     if (result.pains) {
-      box.append(
-        el(
-          "p",
-          "coach-box-pain",
-          "Douleur signalée : évite le mouvement concerné et indique-la dans ton profil pour remplacer les exercices. Si elle dure ou s'aggrave, consulte un médecin ou un kiné.",
-        ),
-      );
+      box.append(el("p", "coach-box-pain", PAIN_TEXT));
     }
 
     // Le programme est recalculé par luxafit:trainingchange : le focus
@@ -356,5 +359,5 @@
     return wrap;
   }
 
-  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, RECOVERY_VOLUME, recover, nextWeekStart, position, summarize, effortText, review, feedback, render });
+  window.LuxaProgramCoach = Object.freeze({ NAMES, LIGHT_VOLUME, lighten, RECOVERY_VOLUME, recover, nextWeekStart, position, summarize, effortText, review, advice, feedback, render });
 })();
