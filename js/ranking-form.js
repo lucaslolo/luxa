@@ -80,8 +80,11 @@
       if (frame.isReplaced) return;
       current = null;
       // Le bouton d'ouverture a pu disparaître avec l'affichage mis à jour.
-      const target = opener?.isConnected ? opener : document.querySelector(`[data-focus-key="${opener?.dataset?.focusKey}"]`);
-      (target ?? document.querySelector("[data-ranking-title]"))?.focus();
+      const target = (opener?.isConnected ? opener : document.querySelector(`[data-focus-key="${opener?.dataset?.focusKey}"]`)) ?? document.querySelector("[data-ranking-title]");
+      // Safari ignore parfois focus() ici : la page garde les styles d'avant la
+      // fermeture. Lire une dimension les met à jour.
+      void target?.offsetWidth;
+      target?.focus();
     });
     document.body.append(node);
     node.showModal();

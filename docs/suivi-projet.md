@@ -126,6 +126,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
 - **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
 - **Données** : migration `20261222200000_member_podium.sql`, à installer juste avant la fusion de la PR #72 ; le RLS des classements ne change pas. Conception, limites et installation : `docs/superpowers/specs/2026-12-22-podium-membres/README.md`.
+- **Corrigé avant la mise en ligne** : le clavier perdait parfois sa place dans la page, dans Safari à la fermeture d'une fenêtre des classements (`ranking-form.js`), et partout quand la page se mettait à jour pendant que le podium avait le focus (`ranking-podium.js`).
 - **Accord du propriétaire (22 décembre 2026)** : participation choisie, pseudonyme, installation puis mise en ligne.
 
 ### D-6 — « Mon parcours » en carte au trésor (version 40)

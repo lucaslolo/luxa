@@ -157,6 +157,26 @@ test("personne ne participe sans l'avoir choisi, puis entre à sa place", async 
   await expect(pick(page, "Changer de nom")).toBeFocused();
 });
 
+test("le focus reste dans le podium quand la page se met à jour", async ({
+  page,
+  context,
+}) => {
+  await openPodium(page, { boards: BOARDS });
+  await seed(page, SBD);
+  await join(page, "Ana");
+  await expect(places(page)).toHaveCount(5);
+  await expect(pick(page, "Changer de nom")).toBeFocused();
+
+  // Hors ligne : la page est refaite, avec le même classement.
+  await pick(page, "Quitter le podium").focus();
+  await pick(page, "Quitter le podium").evaluate((node) => {
+    node.dataset.previous = "";
+  });
+  await context.setOffline(true);
+  await expect(page.locator("[data-previous]")).toHaveCount(0);
+  await expect(pick(page, "Quitter le podium")).toBeFocused();
+});
+
 test("classement par épreuve : charge ou temps, catégories séparées", async ({
   page,
 }) => {

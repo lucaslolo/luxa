@@ -46,6 +46,14 @@
   // « Participer » et « Changer de nom » ont la même : l'un remplace l'autre quand
   // la fenêtre se ferme.
   const action = (text, className, key, onClick) => keyed(button(text, className, onClick), key);
+  // Tout nouvel affichage passe par ici : le focus reste sur la même commande, ou va
+  // au premier bouton du membre si elle a disparu.
+  function keepFocus(paint) {
+    const focused = node.contains(document.activeElement) ? document.activeElement : null;
+    paint();
+    if (!focused || focused.isConnected) return;
+    (node.querySelector(`[data-focus-key="${focused.dataset.focusKey}"]`) ?? mine.querySelector("button"))?.focus({ preventScroll: true });
+  }
 
   // ---- Choix du classement -----------------------------------------------------
   const isHyrox = () => board.discipline === "hyrox";
@@ -92,13 +100,10 @@
     if (board.event) filters.append(choices("Catégorie", GROUPS, category(), "category", (value) => change({ category: value })));
     if (isHyrox()) filters.append(choices("Division", Hyrox.DIVISIONS, board.division, "division", (value) => change({ division: value })));
 
-    // Le focus reste sur la même commande.
-    const focused = controls.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
     controls.replaceChildren(
       choices("Discipline", DISCIPLINES, board.discipline, "discipline", (discipline) => change({ discipline, event: firstEvent(discipline) })),
       filters,
     );
-    if (focused) controls.querySelector(`[data-focus-key="${focused}"]`)?.focus({ preventScroll: true });
   }
 
   // ---- Classement --------------------------------------------------------------
@@ -182,12 +187,11 @@
     node.hidden = isMissing;
     if (isMissing) empty();
     if (isMissing || !data) return;
-    const focused = mine.contains(document.activeElement) || list.contains(document.activeElement);
-    drawControls();
-    drawBoard();
-    drawMine();
-    // Le bouton utilisé a disparu avec la mise à jour.
-    if (focused && document.activeElement === document.body) mine.querySelector("button")?.focus({ preventScroll: true });
+    keepFocus(() => {
+      drawControls();
+      drawBoard();
+      drawMine();
+    });
   }
 
   // ---- Lecture -----------------------------------------------------------------
@@ -226,7 +230,7 @@
       if (!error) pseudonym = row?.pseudonym ?? null;
     }
     const key = keyOf();
-    if ((key === answer?.key && !answer.failed) || key === asked) return drawMine();
+    if ((key === answer?.key && !answer.failed) || key === asked) return keepFocus(drawMine);
     asked = key;
     const view = viewOf();
     const { data: rows, error } = await attempt(() => podium.read(request()));
