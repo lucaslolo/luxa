@@ -24,6 +24,8 @@
   const performanceForm = $("[data-performance-form]");
   const kmForm = $("[data-weekly-km-form]");
   const vitalsForm = $("[data-vitals-form]");
+  const categoryInput = $("[data-hyrox-category]");
+  const raced = $("[data-hyrox-raced]");
 
   function setStatus(message, state = "error") {
     status.textContent = message;
@@ -59,6 +61,28 @@
     const typed = (input.value || input.validity.badInput) && !isSaved;
     return savePerformance() && (!typed || send(kmForm, "data-weekly-km-status"));
   }
+  // « Déjà fait un HYROX ? » : la catégorie et les temps ne sont demandés qu'à
+  // ceux qui ont couru.
+  const hasRaced = () => raced.querySelector("input:checked")?.value;
+  const showRaceFields = () => {
+    raced.parentElement.classList.toggle("is-not-raced", hasRaced() !== "oui");
+    $("[data-hyrox-times]").open = hasRaced() === "oui";
+  };
+  raced.addEventListener("change", () => {
+    setStatus("", "info");
+    showRaceFields();
+  });
+  // Catégorie proposée d'après le sexe, enregistrée même sans y toucher : les
+  // programmes HYROX en ont besoin pour les poids, aussi avant une première course.
+  function saveHyrox() {
+    if (!hasRaced()) {
+      setStatus("Réponds par oui ou par non.");
+      raced.querySelector("input").focus();
+      return false;
+    }
+    if (categoryInput.value) categoryInput.dispatchEvent(new Event("change"));
+    return !categoryInput.hasAttribute("aria-invalid") && savePerformance();
+  }
   function saveVitals() {
     const typed = ["value", "pace"].some((name) => vitalsForm.elements.namedItem(name).value || vitalsForm.elements.namedItem(name).validity.badInput);
     return !typed || send(vitalsForm, "data-vitals-status");
@@ -69,7 +93,7 @@
     { key: "entrainement", title: "Ton entraînement.", intro: "Ce que tu veux, le temps que tu as, et ce qui te gêne.", save: () => send(profileForm, "data-profile-status") },
     { key: "force", title: "Tes charges.", intro: "Le maximum que tu soulèves une fois. Facultatif : laisse vide ce que tu ne connais pas.", save: savePerformance },
     { key: "course", title: "Tes temps de course.", intro: "Tes meilleurs chronos. Facultatif : laisse à zéro les distances que tu n'as pas courues.", save: saveRunning },
-    { key: "hyrox", title: "Ton HYROX.", intro: "Jamais fait de HYROX ? Continue sans rien remplir.", save: savePerformance },
+    { key: "hyrox", title: "Ton HYROX.", intro: "Tes temps aident à choisir les stations à travailler.", save: saveHyrox },
     { key: "seuils", title: "Tes seuils.", intro: "Facultatif : ils servent à te dire à combien de battements courir. Tu ne les connais pas ? Continue, ton programme ne change pas.", save: saveVitals },
     { key: "alimentation", title: "Ton alimentation.", intro: "Tes menus éviteront ce que tu ne peux pas ou ne veux pas manger.", save: () => send($("[data-nutrition-preferences]"), "data-nutrition-status") },
     { key: "programmes", title: "Tes programmes.", intro: "Un programme d'entraînement et un programme de nutrition à la fois. Tu pourras en changer.", save: finish },
@@ -227,5 +251,11 @@
   if (!Profile.load().saved) {
     ["weight", "height"].forEach((name) => (profileForm.elements.namedItem(name).value = ""));
   }
+  // Temps ou chrono déjà enregistrés : la réponse est connue.
+  const race = window.luxaHyroxRaceData.getSnapshot();
+  if (Performance.getPerformance().hyrox || race.segments.some(({ seconds }) => seconds !== null)) {
+    raced.querySelector('[value="oui"]').checked = true;
+  }
+  showRaceFields();
   show(0, { focus: false });
 })();

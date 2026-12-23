@@ -278,6 +278,15 @@
       : validateStoredData(JSON.parse(serialized));
   }
 
+  // Faux tant que rien n'a été enregistré : le profil lu est celui par défaut.
+  function isSaved() {
+    try {
+      return window.localStorage.getItem(storageKey) !== null;
+    } catch {
+      return false; // stockage inaccessible : déjà signalé à la lecture
+    }
+  }
+
   let currentData = cloneData(defaultData);
   let loadWarning = "";
   try {
@@ -599,6 +608,7 @@
     storageKey,
     analyze,
     getSnapshot,
+    isSaved,
     stationTargets,
     getLoadWarning: () => loadWarning,
     updateSegment,
