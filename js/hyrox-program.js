@@ -855,7 +855,7 @@
       const { sets: count, distance, mark, time } = drillOf(heavyFirst ? 2 : n, "");
       const splitSeconds = time(plan[key]) * timeFactor * calmFactor;
       const split = clock(splitSeconds);
-      const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
+      const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par série" };
       const rows = [];
       switch (key) {
         case "sledPush":
