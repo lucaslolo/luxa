@@ -5651,6 +5651,26 @@ td > .duration-picker .duration-picker-unit {
   }
 }
 
+/* iPhone SE : les polices de Safari et Firefox sont plus larges. */
+@media (max-width: 360px) {
+  .perf-splits {
+    font-size: 12px;
+  }
+
+  .perf-splits td {
+    overflow-wrap: anywhere;
+  }
+
+  .perf-splits .perf-time {
+    padding-left: 6px;
+    overflow-wrap: normal;
+  }
+
+  .perf-splits .perf-time + td {
+    padding-left: 10px;
+  }
+}
+
 .account-danger {
   border-color: #ff907633;
 }
