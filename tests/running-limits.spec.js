@@ -501,9 +501,9 @@ test("chrono modifié : l'analyse n'est refaite qu'à la demande", async ({
     );
   await change("51:30");
   await page.reload();
-  const redo = page
-    .getByRole("region", { name: "Tes chronos ont changé" })
-    .getByRole("button", { name: "Refaire l'analyse" });
+  const changed = page.getByRole("region", { name: "Tes chronos ont changé" });
+  await changed.locator("summary").click();
+  const redo = changed.getByRole("button", { name: "Refaire l'analyse" });
   await expect(redo).toBeVisible();
   await expect(verdict(page)).toContainText("Tes chronos ont changé");
   expect((await savedGoal(page)).projection).toEqual(before);
