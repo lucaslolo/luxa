@@ -142,11 +142,17 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Historique des courses HYROX (version 87)
+
+- **Demande du propriétaire (23 décembre 2026)** : garder toutes les courses, n'afficher que les badges de celle au meilleur temps, et les remplacer tous quand une course plus rapide arrive, même si une station baisse.
+- **Fait** : `js/hyrox-races.js`, choix de la course dans Mes données, toutes les courses dans Mon compte. Règles : `README.md`, « Historique des courses HYROX ». Le journal passe au **format 6** (`hyroxRaces`). Aucune migration ; la course déjà enregistrée reste où elle est.
+- **Conséquence** : un temps de station plus rapide à l'entraînement ne donne plus le badge si la course a un temps pour cette station.
+
 ### « Mes dernières performances » (version 80)
 
 - **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
 - **Fait** : une fiche par enregistrement à la place du tableau de neuf colonnes, suppression confirmée, détail de la course. Règles : `README.md`, « Mes dernières performances ». Aucune migration : le droit de supprimer ses lignes existait déjà.
-- **Limite** : une seule course HYROX est gardée. En garder plusieurs demande un nouveau stockage.
+- **Limite** : une seule course HYROX est gardée, jusqu'à la version 87.
 
 ### Lieu de la course HYROX (version 79)
 

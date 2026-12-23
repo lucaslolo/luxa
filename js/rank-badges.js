@@ -129,7 +129,9 @@
   }
 
   // Temps connus d'une station complète : [{ seconds, on }], le plus ancien
-  // d'abord. Ceux de la course gardée au Dashboard n'ont pas de date (on: null).
+  // d'abord. Tous les badges HYROX viennent de la course au meilleur chrono : son
+  // temps de station remplace les autres, même s'il est moins bon. Sans lui, les
+  // temps notés à l'entraînement comptent. Il n'a pas de date (on: null).
   // En doubles, les stations se partagent à deux : ces temps ne comptent pas.
   function stationTimes(key) {
     const { profile, segments } = Race.getSnapshot();
@@ -138,9 +140,9 @@
       .filter((point) => point.exact && (isSolo || !point.race))
       .map(({ value, date }) => ({ seconds: value, on: localDay(date) }));
     const race = segments.find((segment) => segment.key === key).seconds;
+    if (!isSolo || race === null) return dated;
     // Le même temps, déjà noté dans une séance : sa date est connue.
-    if (!isSolo || race === null || dated.some(({ seconds }) => seconds === race)) return dated;
-    return [{ seconds: race, on: null }, ...dated];
+    return [dated.find(({ seconds }) => seconds === race) ?? { seconds: race, on: null }];
   }
 
   // Un temps réussi reste acquis : chaque rang est daté du premier temps qui l'atteint.

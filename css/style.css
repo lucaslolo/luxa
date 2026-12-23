@@ -15230,3 +15230,18 @@ a.ranking-place-text:hover {
   color: var(--lime);
   text-decoration: underline;
 }
+
+/* Mes données, HYROX : choix de la course affichée. */
+.hyrox-races {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.hyrox-races[hidden] {
+  display: none;
+}
+
+.hyrox-races .field-hint {
+  margin: 0;
+}

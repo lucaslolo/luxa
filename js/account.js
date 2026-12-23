@@ -38,11 +38,11 @@
   // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
   const SESSION_DRAFT = "luxa-session-draft";
   // Même valeur que FORMAT dans js/training-log.js.
-  const LOG_FORMAT = 5;
+  const LOG_FORMAT = 6;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 80;
+  const APP_VERSION = 87;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -252,7 +252,8 @@
   // programmes terminés et indicateurs physiologiques.
   // Format 3 (refonte, R-0 § 5.1) : évaluations et douleurs ; douleurs
   // résolues et réponses du membre. Format 4 : kilomètres par semaine.
-  const LOG_LISTS = ["records", "past", "vitals", "assessments", "pains", "weeklyKm"];
+  // Format 6 : historique des courses HYROX.
+  const LOG_LISTS = ["records", "past", "vitals", "assessments", "pains", "weeklyKm", "hyroxRaces"];
   const LOG_MAPS = ["declined", "open", "painsResolved", "acks"];
   // Réunit deux listes : une entrée absente d'un côté mais déjà synchronisée y
   // a été retirée.
