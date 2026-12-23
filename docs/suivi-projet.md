@@ -7,7 +7,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261223140000_dashboard_podium.sql`, l'est depuis le 23 décembre 2026 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -54,7 +54,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
-| 59      | Classement public, nom du compte, accord en un clic                                                              | #PR | 23/12/2026 |
+| 59      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -107,7 +107,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
 | K-9  | Classements : podium des membres                                                   | PR #72                                                    |
 | K-10 | Classements : remplis par le Dashboard, podium par compétence                      | PR #91                                                    |
-| K-11 | Classements : podium public, sans pseudonyme à saisir                              | PR #PR                                                    |
+| K-11 | Classements : podium public, sans pseudonyme à saisir                              | PR #95                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
