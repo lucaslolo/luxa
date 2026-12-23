@@ -130,7 +130,7 @@
     running: "Meilleur temps, sans tenir compte de l'âge.",
     hyrox: "Temps d'une course HYROX en solo.",
   };
-  const rule = () => `${RULES[board.skill] ?? RULES[groupOf(board.skill)]} Les records viennent du Dashboard de chaque membre : ils ne sont pas vérifiés.`;
+  const rule = () => `${RULES[board.skill] ?? RULES[groupOf(board.skill)]} Les records viennent des données de chaque membre : ils ne sont pas vérifiés.`;
   function placeItem(row, index) {
     const isStep = index < STEPS;
     const item = el("li", ["ranking-place", isStep ? `is-step step-${Math.min(row.place, STEPS)}` : "", row.is_me ? "is-me" : ""].filter(Boolean).join(" "));
@@ -186,8 +186,8 @@
     const { sex } = window.LuxaAthleteProfile.load().profile;
     if (category() && category() !== sex) return "";
     const missing = missingRecord();
-    if (missing) return `Pour y entrer, ajoute ${missing} dans ton Dashboard.`;
-    return `Tu n'y es pas : vérifie ton âge${isHyrox() ? ", ta division" : ""} et ton record dans ton Dashboard. Le podium commence à 18 ans.`;
+    if (missing) return `Pour y entrer, ajoute ${missing} dans « Mes données ».`;
+    return `Tu n'y es pas : vérifie ton âge${isHyrox() ? ", ta division" : ""} et ton record dans « Mes données ». Le podium commence à 18 ans.`;
   }
   function drawMine() {
     const text = el("p", "ranking-text");
@@ -340,14 +340,14 @@
       frame.body.append(
         facts("Les autres membres verront", [
           "ton pseudonyme et tes places ;",
-          "tes records du Dashboard : force, course, chrono HYROX et stations ;",
+          "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
           "ta catégorie et ta division HYROX.",
         ]),
-        facts("Ils ne verront pas", ["ton âge et ton poids ;", "ton adresse e-mail et ton nom ;", "les dates de tes records, et rien d'autre de ton Dashboard."]),
+        facts("Ils ne verront pas", ["ton âge et ton poids ;", "ton adresse e-mail et ton nom ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
       );
     }
     frame.body.append(field.node, line);
-    if (!isMember) frame.body.append(el("p", "ranking-help", "Ta place suit ton Dashboard, sans rien ressaisir. Tu peux quitter le podium quand tu veux : tu n'y apparais plus aussitôt."));
+    if (!isMember) frame.body.append(el("p", "ranking-help", "Ta place suit « Mes données », sans rien ressaisir. Tu peux quitter le podium quand tu veux : tu n'y apparais plus aussitôt."));
     frame.body.append(submit);
     field.focus();
   }

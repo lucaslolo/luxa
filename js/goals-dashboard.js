@@ -1,4 +1,5 @@
-// Dashboard · « Améliorer mes performances » : centre de pilotage.
+// Progression · « Mes objectifs », et niveau estimé du test de 12 minutes dans
+// « Mes données ».
 // Objectifs datés (SBD, course, HYROX), analyse de faisabilité, progression,
 // statistiques des séances validées et raccourcis vers chaque programme.
 // Aucune donnée propre : tout vient de LuxaGoals, LuxaTrainingLog et des
@@ -7,8 +8,26 @@
   const Goals = window.LuxaGoals;
   const Log = window.LuxaTrainingLog;
   const section = document.querySelector("[data-coach]");
-  if (!section) return;
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
+
+  // Test de 12 minutes : niveau estimé, mis à jour pendant la saisie.
+  const testForm = document.querySelector("[data-performance-form]");
+  const testInput = testForm?.elements.namedItem("runTest");
+  function renderRunTest() {
+    const result = document.querySelector("[data-run-test-result]");
+    if (!testInput || !result) return;
+    const test = { runTest: testInput.value && testInput.checkValidity() ? Number(testInput.value) : "" };
+    // Ordre de grandeur : arrondi, pour ne pas laisser croire à un vrai chrono.
+    const about = (time, step) => Goals.formatClock(Math.round(time.seconds / step) * step);
+    result.textContent = test.runTest
+      ? `Ton niveau estimé : 5 km en ${about(Goals.currentRunTime(5, test), 30)}, 10 km en ${about(Goals.currentRunTime(10, test), 60)}, HYROX en ${about(Goals.currentHyroxTime(test), 300)} environ. Un vrai chrono le remplacera.`
+      : "";
+  }
+  testInput?.addEventListener("input", renderRunTest);
+  renderRunTest();
+  ["luxafit:performancechange", "storage"].forEach((name) => window.addEventListener(name, renderRunTest));
+
+  if (!section) return;
 
   const KINDS = ["sbd", "running", "hyrox", "hybrid"];
   const PROGRAM_LABELS = { physique: "Musculation", sbd: "Force SBD", running: "Course à pied", hyrox: "HYROX", hybrid: "HYROX · 2 séances par jour", nutrition: "Nutrition" };
@@ -41,7 +60,7 @@
 
   // ---- Statistiques globales ------------------------------------------------
   function renderStats() {
-    const container = section.querySelector("[data-coach-stats]");
+    const container = document.querySelector("[data-coach-stats]");
     const stats = Log.stats();
     const tiles = [
       ["Séances validées", String(stats.total)],
@@ -64,17 +83,6 @@
       .join(" · ");
     const skipped = stats.skipped ? ` ${skippedCount(stats.skipped)}.` : "";
     container.replaceChildren(list, el("p", "field-hint coach-stat-note", `${split ? `${last} Répartition : ${split}.` : last}${skipped}`));
-  }
-
-  // ---- Courbes de progression ----------------------------------------------
-  function renderCharts() {
-    const container = section.querySelector("[data-coach-charts]");
-    if (!container) return;
-    const charts = window.LuxaTrainingCharts?.grid();
-    container.replaceChildren(
-      el("h3", "coach-charts-title", "Ma progression"),
-      charts ?? el("p", "field-hint", "Valide tes séances : tes courbes de force, d'allure et de régularité s'afficheront ici."),
-    );
   }
 
   // ---- Barre de progression accessible -------------------------------------
@@ -302,25 +310,8 @@
     );
   }
 
-  // Test de 12 minutes : niveau estimé, mis à jour pendant la saisie.
-  const testForm = document.querySelector("[data-performance-form]");
-  const testInput = testForm?.elements.namedItem("runTest");
-  function renderRunTest() {
-    const result = document.querySelector("[data-run-test-result]");
-    if (!testInput || !result) return;
-    const test = { runTest: testInput.value && testInput.checkValidity() ? Number(testInput.value) : "" };
-    // Ordre de grandeur : arrondi, pour ne pas laisser croire à un vrai chrono.
-    const about = (time, step) => Goals.formatClock(Math.round(time.seconds / step) * step);
-    result.textContent = test.runTest
-      ? `Ton niveau estimé : 5 km en ${about(Goals.currentRunTime(5, test), 30)}, 10 km en ${about(Goals.currentRunTime(10, test), 60)}, HYROX en ${about(Goals.currentHyroxTime(test), 300)} environ. Un vrai chrono le remplacera.`
-      : "";
-  }
-  testInput?.addEventListener("input", renderRunTest);
-
   function renderAll() {
-    renderRunTest();
     renderStats();
-    renderCharts();
     KINDS.forEach(renderLock);
     KINDS.forEach(renderReport);
     renderPhysique();

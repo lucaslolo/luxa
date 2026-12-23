@@ -152,6 +152,15 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
 // ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
 // cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
 const subnav = document.querySelector(".dashboard-subnav");
+// Badges et objectifs sont passés dans Progression : les anciens liens y mènent.
+if (currentPage === "dashboard") {
+  const followMoved = () => {
+    if (["#badges", "#ameliorer"].includes(window.location.hash))
+      window.location.replace(`historique.html${window.location.hash}`);
+  };
+  window.addEventListener("hashchange", followMoved);
+  followMoved();
+}
 // Le questionnaire d'inscription (js/questionnaire.js) choisit lui-même ce qu'il affiche.
 if (subnav && !document.documentElement.classList.contains("is-questionnaire")) {
   const tabs = [...subnav.querySelectorAll('a[href^="#"]')];

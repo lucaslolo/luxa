@@ -879,7 +879,7 @@
       extra.replaceChildren();
       if (!isStation && isAboveDashboard(row))
         extra.append(
-          el("p", "ranking-help", "Ton Dashboard ne connaît pas encore ce record : le podium et tes programmes ne le voient pas."),
+          el("p", "ranking-help", "Ce record n'est pas encore dans « Mes données » : le podium et tes programmes ne le voient pas."),
           View.link("Mettre à jour mes records", "dashboard.html#saisie"),
         );
       if (row.discipline !== "running" || fresh.distances.includes(row.event)) return;

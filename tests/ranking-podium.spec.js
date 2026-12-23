@@ -244,7 +244,7 @@ test("personne ne participe sans l'avoir choisi, puis entre à sa place sans rie
   await pick(page, "Participer au podium").click();
   // Ce que les autres verront est dit avant d'accepter.
   await expect(dialog(page)).toContainText("Les autres membres verront");
-  await expect(dialog(page)).toContainText("tes records du Dashboard");
+  await expect(dialog(page)).toContainText("tes records de « Mes données »");
   await expect(dialog(page)).toContainText("ton âge et ton poids");
   await dialog(page).getByLabel("Ton pseudonyme").fill("  Ana   du 59 ");
   await dialog(page)
@@ -323,7 +323,7 @@ test("record absent : la page dit lequel ajouter, et où", async ({ page }) => {
   });
   await join(page, "Ana");
   await expect(podium(page)).toContainText(
-    "Pour y entrer, ajoute ton bench et ton deadlift dans ton Dashboard.",
+    "Pour y entrer, ajoute ton bench et ton deadlift dans « Mes données ».",
   );
   await expect(
     podium(page).getByRole("link", { name: "Mettre à jour mes records" }),
@@ -351,7 +351,7 @@ test("HYROX : chrono et stations, par division", async ({ page }) => {
   await expect(places(page)).toHaveText([/^1Tom3:49$/]);
 });
 
-test("un nouveau record du Dashboard change la place tout seul", async ({
+test("un nouveau record de « Mes données » change la place tout seul", async ({
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });

@@ -1,8 +1,8 @@
 import { test, expect, seedStorage, inDays } from "./fixtures.js";
 
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
-// Le menu membre (Accueil, Mes programmes, Dashboard, Classements,
-// Historique ; le profil est
+// Le menu membre (Accueil, Programmes, Progression, Classements,
+// Mes données ; le profil est
 // dans le bouton de compte) remplace celui de l'auteur ; les programmes sont rangés par pilier, avec un
 // programme en cours au plus par pilier, et l'historique montre les programmes
 // en cours et terminés, pas les abandonnés.
@@ -12,10 +12,10 @@ const MEMBER = 'html[data-account="member"]';
 const VISITOR = 'html[data-account="visitor"]';
 const MEMBER_MENU = {
   Accueil: "index.html",
-  "Mes programmes": "programmes.html",
-  Dashboard: "dashboard.html",
+  Programmes: "programmes.html",
+  Progression: "historique.html",
   Classements: "classements.html",
-  Historique: "historique.html",
+  "Mes données": "dashboard.html",
 };
 const HTML_PAGES = [
   "confidentialite",
@@ -38,7 +38,7 @@ const openMenu = async (page, isMobile) => {
   if (isMobile)
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
 };
-// En mobile, une flèche décorative précède le libellé (« → Historique »).
+// En mobile, une flèche décorative précède le libellé (« → Progression »).
 const menuLinks = (page) =>
   page.locator(".nav").getByRole("link").filter({ visible: true });
 
@@ -63,11 +63,11 @@ test.describe("menu membre", () => {
           MEMBER_MENU[name],
         );
       }
-      // Plus de lien « Dashboard » séparé à côté du bouton de compte.
+      // Pas de lien « Mes données » séparé à côté du bouton de compte.
       await expect(
         page
           .locator(".header-account")
-          .getByRole("link", { name: "Dashboard" }),
+          .getByRole("link", { name: "Mes données" }),
       ).toHaveCount(0);
       // Le profil a un seul accès : le bouton de compte, toujours visible.
       await expect(
@@ -93,7 +93,7 @@ test.describe("menu membre", () => {
     }
   });
 
-  test("page courante marquée : bouton de compte sur le profil, Mes programmes sur un programme", async ({
+  test("page courante marquée : bouton de compte sur le profil, Programmes sur un programme", async ({
     page,
   }) => {
     const link = (name) =>
@@ -106,27 +106,21 @@ test.describe("menu membre", () => {
     await expect(account).toHaveAttribute("aria-current", "page");
     for (const slug of ["physique", "nutrition", "mentalite"]) {
       await page.goto(`/${slug}.html`);
-      await expect(link("Mes programmes")).toHaveAttribute(
-        "aria-current",
-        "true",
-      );
+      await expect(link("Programmes")).toHaveAttribute("aria-current", "true");
     }
     await page.goto("/historique.html");
-    await expect(link("Historique")).toHaveAttribute("aria-current", "page");
+    await expect(link("Progression")).toHaveAttribute("aria-current", "page");
     await expect(account).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("le menu mobile mène à « Mes programmes »", async ({
-    page,
-    isMobile,
-  }) => {
+  test("le menu mobile mène à « Programmes »", async ({ page, isMobile }) => {
     test.skip(!isMobile, "Menu mobile");
     await page.goto("/index.html");
     await expect(page.locator(MEMBER)).toBeAttached();
     await openMenu(page, true);
     await page
       .locator(".nav")
-      .getByRole("link", { name: /Mes programmes$/ })
+      .getByRole("link", { name: /Programmes$/ })
       .click();
     await expect(page).toHaveURL(/programmes\.html$/);
   });
@@ -150,10 +144,10 @@ test.describe("menu visiteur", () => {
       ).toBeVisible();
     }
     for (const name of [
-      "Mes programmes",
-      "Dashboard",
+      "Programmes",
+      "Progression",
       "Classements",
-      "Historique",
+      "Mes données",
     ]) {
       await expect(
         page
@@ -171,8 +165,10 @@ test.describe("menu visiteur", () => {
       await expect(page.locator(VISITOR)).toBeAttached();
       await expect(page.locator("[data-account-gate]")).toBeVisible();
       await expect(
-        page.locator(`[data-requires-account="${slug}"]`),
-      ).toBeHidden();
+        page
+          .locator(`[data-requires-account="${slug}"]`)
+          .filter({ visible: true }),
+      ).toHaveCount(0);
     });
   }
 });
@@ -329,7 +325,7 @@ test.describe("Historique", () => {
   test.use({ supabaseMode: "member" });
 
   test("sans programme : un message, rien d'inventé", async ({ page }) => {
-    await page.goto("/historique.html");
+    await page.goto("/historique.html#programmes-passes");
     await expect(page.locator(MEMBER)).toBeAttached();
     await expect(
       page.getByText("Aucun programme en cours ou terminé pour l'instant."),
@@ -373,7 +369,7 @@ test.describe("Historique", () => {
         ],
       }),
     );
-    await page.goto("/historique.html");
+    await page.goto("/historique.html#programmes-passes");
     const items = page.locator(".history-list > li");
     await expect(items).toHaveCount(2);
     await expect(items.nth(0)).toContainText("Nutrition");
@@ -424,8 +420,11 @@ test.describe("Historique : progression, records et séances", () => {
   test("sans données : des messages, rien d'inventé", async ({ page }) => {
     await page.goto("/historique.html");
     await expect(page.locator(MEMBER)).toBeAttached();
-    const progress = page.getByRole("region", { name: "Ma progression" });
+    const progress = page.getByRole("region", {
+      name: "Mes courbes d'entraînement",
+    });
     await expect(progress).toContainText("Aucune courbe pour l'instant");
+    await page.getByRole("link", { name: "Records", exact: true }).click();
     const records = page.getByRole("region", { name: "Mes records" });
     await expect(records).toContainText(
       "Aucun record enregistré pour l'instant.",
@@ -476,7 +475,7 @@ test.describe("Historique : progression, records et séances", () => {
         ],
       }),
     );
-    await page.goto("/historique.html");
+    await page.goto("/historique.html#records");
     const items = page
       .getByRole("region", { name: "Mes records" })
       .getByRole("listitem");
@@ -517,7 +516,7 @@ test.describe("Historique : progression, records et séances", () => {
         ],
       }),
     );
-    await page.goto("/historique.html");
+    await page.goto("/historique.html#programmes-passes");
     const past = page.getByRole("region", { name: "Mes programmes" });
     const summary = past.getByText(
       "Voir les séances (1 faite sur 2 enregistrées)",
@@ -549,7 +548,9 @@ test.describe("Historique : progression, records et séances", () => {
       }),
     );
     await page.goto("/historique.html");
-    const progress = page.getByRole("region", { name: "Ma progression" });
+    const progress = page.getByRole("region", {
+      name: "Mes courbes d'entraînement",
+    });
     await expect(progress.locator(".progress-chart-grid-box")).toBeVisible();
     await expect(progress).not.toContainText("Aucune courbe");
   });

@@ -198,7 +198,7 @@ test.describe("Charges dans Physique", () => {
     ).toHaveCount(0);
   });
 
-  test("le Dashboard trace la charge utilisée", async ({ page }) => {
+  test("Progression trace la charge utilisée", async ({ page }) => {
     await openProgram(page, "physique");
     const key = await recordFirst(page, [{ done: true, load: 40 }]);
     await page.evaluate(
@@ -216,7 +216,7 @@ test.describe("Charges dans Physique", () => {
       },
       [LOG, key],
     );
-    await page.goto("/dashboard.html");
+    await page.goto("/historique.html");
     await expect(
       page.locator("figure", { hasText: "charge utilisée" }).first(),
     ).toContainText("40 kg · +5 kg");

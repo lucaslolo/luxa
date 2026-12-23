@@ -288,7 +288,7 @@
   }
   function missingMessage(missing) {
     const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} et ${missing[missing.length - 1]}` : missing[0];
-    return `Enregistre ${list} dans le Dashboard pour générer ton programme HYROX : il part de tes données, jamais de valeurs par défaut.`;
+    return `Enregistre ${list} dans Mes données pour générer ton programme HYROX : il part de tes données, jamais de valeurs par défaut.`;
   }
 
   function readProfile() {

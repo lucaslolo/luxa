@@ -623,13 +623,15 @@ const dashboardRace = (format) => {
     },
   };
 };
-test.describe("Course du Dashboard", () => {
+test.describe("Course de « Mes données »", () => {
   test("solo : ses stations sont proposées, à compléter", async ({ page }) => {
     await seedStorage(page, dashboardRace("solo"));
     await open(page);
     await seed(page);
     // Ses temps sont déjà sur la vue d'ensemble, sans rien saisir.
-    await expect(card(page, "hyrox")).toContainText("reprise de ton Dashboard");
+    await expect(card(page, "hyrox")).toContainText(
+      "reprise de « Mes données »",
+    );
     await expect(card(page, "hyrox").locator(".ranking-events li")).toHaveText([
       /SkiErg\s*4:30/,
       /Sled Push\s*3:00/,

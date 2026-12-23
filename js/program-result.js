@@ -560,7 +560,7 @@
         render(config);
       });
       actions.append(finish, edit);
-      card.append(actions, el("p", "field-hint", "Terminer range ce programme et son bilan dans ton Historique. Tu peux ensuite en choisir un nouveau."));
+      card.append(actions, el("p", "field-hint", "Terminer range ce programme et son bilan dans ta Progression. Tu peux ensuite en choisir un nouveau."));
       box.append(card);
       // Record battu par une course qui n'a pas de séance à l'écran.
       const raceDay = program === "hyrox" ? Log.get(program, plan, week, Log.RACE_DAY) : null;

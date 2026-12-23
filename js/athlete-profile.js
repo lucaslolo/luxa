@@ -267,7 +267,7 @@
       title.textContent = "Profil non renseigné";
       const text = document.createElement("p");
       text.textContent =
-        "Renseigne ta date de naissance, ton poids, ta taille, ton objectif et tes éventuelles douleurs dans le Dashboard : le programme s'adaptera automatiquement.";
+        "Renseigne ta date de naissance, ton poids, ta taille, ton objectif et tes éventuelles douleurs dans Mes données : le programme s'adaptera automatiquement.";
       container.append(text);
       container.dataset.state = "empty";
       return;

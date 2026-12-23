@@ -38,7 +38,7 @@ async function open(page, performance, records = []) {
     "luxa-fit-performance-v1": performance,
     [LOG_KEY]: { format: 3, sessions: [], starts: {}, programs: {}, records },
   });
-  await page.goto("/dashboard.html#badges");
+  await page.goto("/historique.html#badges");
 }
 const card = (page, system) => page.locator(`[data-badge-system="${system}"]`);
 const locked = (page, system) =>
@@ -52,7 +52,7 @@ const badge = (page, system, name) =>
     .getByRole("listitem")
     .filter({ hasText: new RegExp(`^${name}`) });
 
-test.describe("Dashboard : mes badges", () => {
+test.describe("Progression : mes badges", () => {
   test.use({ supabaseMode: "member" });
 
   test("sans date connue, le badge s'affiche sans date inventée", async ({
@@ -425,7 +425,7 @@ test.describe("Dashboard : mes badges", () => {
         ],
       },
     });
-    await page.goto("/dashboard.html#badges");
+    await page.goto("/historique.html#badges");
   }
   const rank = (row, name) =>
     row.getByRole("listitem").filter({ hasText: new RegExp(`^${name}`) });
@@ -513,15 +513,13 @@ test.describe("Dashboard : mes badges", () => {
     );
   });
 
-  test("un record enregistré ajoute le badge et sa date, sans recharger", async ({
-    page,
-  }) => {
+  test("un record enregistré ajoute le badge et sa date", async ({ page }) => {
     await open(page, { ...ARGENT, fiveKm: "15:00" });
     await expect(badge(page, "running", "Ultime")).toBeVisible();
     await expect(card(page, "running")).toContainText("7 sur 7");
     await expect(locked(page, "running")).toHaveCount(0);
     await expect(badge(page, "strength", "Or")).toContainText("À débloquer");
-    await page.getByRole("link", { name: "Performances", exact: true }).click();
+    await page.goto("/dashboard.html#saisie");
     const form = page.locator("[data-performance-form]");
     await form.getByLabel("Développé couché").fill("80");
     await form.getByLabel("Squat").fill("105");
@@ -534,7 +532,7 @@ test.describe("Dashboard : mes badges", () => {
       .getByRole("dialog", { name: "Force : rang Or" })
       .getByRole("button", { name: "Continuer" })
       .click();
-    await page.getByRole("link", { name: "Badges", exact: true }).click();
+    await page.goto("/historique.html#badges");
     await expect(badge(page, "strength", "Or")).toContainText(
       `Obtenu le ${day(inDays(0))}`,
     );
@@ -558,6 +556,6 @@ test.describe("Dashboard : mes badges", () => {
 });
 
 test("un visiteur ne voit pas la partie « Mes badges »", async ({ page }) => {
-  await page.goto("/dashboard.html#badges");
+  await page.goto("/historique.html#badges");
   await expect(page.locator("#badges")).toBeHidden();
 });

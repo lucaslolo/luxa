@@ -94,8 +94,8 @@
     } else {
       title.textContent = "Données synchronisées";
       text.textContent = state.lastSync
-        ? `Dernière synchronisation : ${formatDate(state.lastSync)}. Chaque modification du Dashboard est envoyée automatiquement.`
-        : "Chaque modification du Dashboard est envoyée automatiquement.";
+        ? `Dernière synchronisation : ${formatDate(state.lastSync)}. Chaque modification de Mes données est envoyée automatiquement.`
+        : "Chaque modification de Mes données est envoyée automatiquement.";
     }
     renderChecklist(state.completeness);
   }
@@ -158,7 +158,7 @@
       if (!rows.length) {
         const empty = document.createElement("p");
         empty.className = "account-sync-text";
-        empty.textContent = "Aucune performance enregistrée pour l'instant. Mets à jour tes records dans le Dashboard.";
+        empty.textContent = "Aucune performance enregistrée pour l'instant. Mets à jour tes records dans Mes données.";
         container.append(empty);
         return;
       }

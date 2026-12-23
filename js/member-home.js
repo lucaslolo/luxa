@@ -125,7 +125,7 @@
       goalBody.replaceChildren(
         el("p", "member-home-empty", "Aucun objectif daté"),
         el("p", "field-hint", "Fixe une barre, un chrono ou une course à une date : ton programme s'organise jusque-là."),
-        link("text-link", "Fixer un objectif", "dashboard.html#ameliorer"),
+        link("text-link", "Fixer un objectif", "historique.html#ameliorer"),
       );
       return;
     }
@@ -145,7 +145,7 @@
     else verdict.append("—");
     const nodes = [el("p", "member-home-goal-name", GOAL_NAMES[kind]), el("p", "member-home-goal-target", describeGoal(kind, goal)), head, verdict];
     if (!assessment) nodes.push(link("text-link", "Renseigner mes performances", "dashboard.html#saisie"));
-    else nodes.push(link("text-link", "Voir l'analyse", "dashboard.html#ameliorer"));
+    else nodes.push(link("text-link", "Voir l'analyse", "historique.html#ameliorer"));
     goalBody.replaceChildren(...nodes);
   }
 
@@ -390,7 +390,7 @@
     const nodes = [statTiles(figures, place)];
     const feedback = Coach.feedback(program.key, "h4");
     if (feedback) nodes.push(feedback);
-    if (place.finished) nodes.push(el("p", "", "Ton plan est terminé. Enregistre ton résultat dans le Dashboard, puis crée ton prochain programme."));
+    if (place.finished) nodes.push(el("p", "", "Ton plan est terminé. Enregistre ton résultat dans Mes données, puis crée ton prochain programme."));
     else nodes.push(forecast(program, place, figures, goals));
     const charts = window.LuxaTrainingCharts?.grid(program.key);
     if (charts) {

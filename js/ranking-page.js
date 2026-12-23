@@ -86,7 +86,7 @@
     steps.append(ranks, window.LuxaAthleteProfile.load().saved ? categoryStep() : profileStep());
     return {
       title: "Où en es-tu vraiment ?",
-      lead: "Tes records du Dashboard, comparés à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
+      lead: "Tes records de « Mes données », comparés à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
       nodes: [steps, Podium.section(), footnote()],
     };
   }
@@ -94,7 +94,7 @@
     const node = el("section", "ranking-choice");
     node.append(
       el("h2", "", "Commence par ton profil"),
-      el("p", "ranking-help", "Ton âge et ton poids servent à choisir tes repères. Ensuite, tes classements se remplissent tout seuls avec les records de ton Dashboard."),
+      el("p", "ranking-help", "Ton âge et ton poids servent à choisir tes repères. Ensuite, tes classements se remplissent tout seuls avec les records de « Mes données »."),
       row("ranking-buttons", link("Compléter mon profil", "dashboard.html#profil", { className: "btn btn-primary" })),
     );
     return node;
@@ -208,8 +208,8 @@
         item.append(el("span", "", EVENT_NAMES[event]), el("span", "ranking-event-mark", View.formatTime(value)));
         list.append(item);
       });
-      node.append(el("p", "ranking-text", "Ta course, reprise de ton Dashboard."), list);
-    } else node.append(el("p", "ranking-text", "Ajoute les temps de ta course dans ton Dashboard : ils s'affichent ici tout seuls."));
+      node.append(el("p", "ranking-text", "Ta course, reprise de « Mes données »."), list);
+    } else node.append(el("p", "ranking-text", "Ajoute les temps de ta course dans « Mes données » : ils s'affichent ici tout seuls."));
     const unread = data.performances.find((entry) => isUnread(entry) && entry.row.discipline === "hyrox");
     const foot = row("ranking-card-foot");
     if (unread) foot.append(action(`Relire mon temps : ${EVENT_NAMES[unread.row.event]}`, "btn btn-outline", "review-hyrox", () => Form.openConfirm(unread)));
@@ -244,7 +244,7 @@
         ...versionBoxes(data),
         Podium.section(),
         el("h2", "ranking-own-title", "Mes rangs"),
-        el("p", "ranking-text", "Calculés avec les records de ton Dashboard, sans rien ressaisir."),
+        el("p", "ranking-text", "Calculés avec les records de « Mes données », sans rien ressaisir."),
         cards,
         row("ranking-info", why, more),
         settings,
@@ -349,7 +349,7 @@
       const events = row("ranking-detail-events", ...EVENTS[discipline].map((event) => eventBlock(data, event, targets.find((target) => target.event === event))));
       return {
         title: DISCIPLINES[discipline],
-        lead: `${discipline === "running" ? "Tes temps, distance par distance." : "Tes charges, mouvement par mouvement."} Les records de ton Dashboard y entrent tout seuls.`,
+        lead: `${discipline === "running" ? "Tes temps, distance par distance." : "Tes charges, mouvement par mouvement."} Les records de « Mes données » y entrent tout seuls.`,
         actions: [
           action("Ajouter une performance", "btn btn-primary", "add", () => Form.openAdd({ event: discipline === "running" ? (data.distances[0] ?? "fiveKm") : "squat" })),
         ],
@@ -423,13 +423,13 @@
 
   const WITHDRAWN = {
     correction: "Retirée : tu l'as corrigée. Elle ne compte plus.",
-    [Dashboard.ORIGIN]: "Retirée : ce record a changé dans ton Dashboard. Elle ne compte plus.",
+    [Dashboard.ORIGIN]: "Retirée : ce record a changé dans « Mes données ». Elle ne compte plus.",
   };
   // Reprise toute seule : ce que le membre n'a pas dit est écrit en clair.
   function importedText({ discipline, conditions }) {
     const rules =
       discipline === "running" ? "distance complète, pauses comprises, sur route ou sur piste" : "mouvement complet, barre droite, sans matériel d'assistance";
-    return `Reprise de ton Dashboard${conditions.dated ? "" : ", à la date de la reprise"}. Conditions supposées : ${rules}. Si ce n'est pas le cas, retire-la.`;
+    return `Reprise de « Mes données »${conditions.dated ? "" : ", à la date de la reprise"}. Conditions supposées : ${rules}. Si ce n'est pas le cas, retire-la.`;
   }
 
   // Une performance, avec tout ce qui a été gardé et pourquoi elle compte ou non.
@@ -594,7 +594,7 @@
   function raceNote() {
     const node = el("section", "ranking-card");
     node.append(
-      el("p", "ranking-text", "Les temps de ta course sont déjà repris de ton Dashboard. Pour suivre aussi leur évolution d'une course à l'autre, il manque sa date."),
+      el("p", "ranking-text", "Les temps de ta course sont déjà repris de « Mes données ». Pour suivre aussi leur évolution d'une course à l'autre, il manque sa date."),
       row("ranking-buttons", action("Dater ma course", "btn btn-outline", "race", Form.openRecords)),
     );
     return node;
@@ -852,7 +852,7 @@
       nodes.push(list);
     } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ton premier record validé en force ou en course."));
     const other = el("p", "ranking-text");
-    const records = el("a", "ranking-link", "Mon historique d'entraînement");
+    const records = el("a", "ranking-link", "Ma progression à l'entraînement");
     records.href = "historique.html";
     other.append("Tes programmes passés et tes records sont ailleurs : ", records);
     nodes.push(other);

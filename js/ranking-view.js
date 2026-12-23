@@ -91,7 +91,7 @@
     "missing-sled": () => "le sol, le modèle, la charge ou la longueur du sled manque.",
   };
   const REASONS = {
-    "no-performance": "Non évalué. Ajoute ton record dans ton Dashboard pour obtenir ton rang.",
+    "no-performance": "Non évalué. Ajoute ton record dans « Mes données » pour obtenir ton rang.",
     "no-distances": "Choisis tes distances pour obtenir ton rang de course.",
     "no-reference": "Référentiel indisponible. Ton résultat est gardé, sans rang pour l'instant.",
     "too-young": "Les classements commencent à 18 ans. Ton résultat est gardé.",
@@ -257,7 +257,7 @@
       const isEmpty = !data.performances.some(({ row, isAlive }) => isAlive && row.discipline === discipline);
       if (reasons[0] === "no-distances" && !isEmpty) return none("Pas encore de rang", "Distances à choisir", REASONS["no-distances"]);
       const isWaiting = Object.values(standing.events).some(({ reason }) => reason === "needs-confirmation");
-      return none("Non évalué", null, isWaiting ? REASONS["needs-confirmation"] : "Ajoute tes records dans ton Dashboard : ton rang se calcule tout seul.");
+      return none("Non évalué", null, isWaiting ? REASONS["needs-confirmation"] : "Ajoute tes records dans « Mes données » : ton rang se calcule tout seul.");
     }
     if (status === "partial") {
       const unit = discipline === "running" ? "distance" : "mouvement";

@@ -8,6 +8,8 @@ Site personnel de coaching sportif, en français : musculation, force (SBD), cou
 
 Le site est entièrement statique : ni framework, ni étape de construction.
 
+Dans ce document, « Dashboard » désigne la page « Mes données » (`dashboard.html`) et « Historique » la page « Progression » (`historique.html`), qui réunit aussi les objectifs et les badges.
+
 ## Où trouver quoi
 
 | Document                                                                           | Contenu                                                                                                      |

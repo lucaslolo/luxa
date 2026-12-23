@@ -7074,17 +7074,6 @@ html:has(.session-mode[open]) {
 }
 
 /* Courbes de progression (js/training-charts.js). */
-.coach-charts {
-  margin-top: 24px;
-}
-
-.coach-charts-title {
-  margin: 0 0 14px;
-  color: var(--white);
-  font: 700 26px / 1.1 var(--display);
-  text-transform: uppercase;
-}
-
 .progress-chart-grid-box {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));

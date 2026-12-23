@@ -118,7 +118,7 @@ test.describe("membre", () => {
         hybrid: { hyroxTime: 4400, distance: 10, runTime: 2760, ...dates },
       },
     });
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const ids = await page
       .locator(".coach-progress-label")
       .evaluateAll((nodes) => nodes.map((node) => node.id));

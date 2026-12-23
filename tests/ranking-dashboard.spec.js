@@ -127,7 +127,7 @@ test("le détail dit d'où vient la performance, et ce qui est supposé", async 
   await validated(page);
   const row = await openRow(page, "squat");
   await expect(row).toContainText(
-    "Reprise de ton Dashboard, à la date de la reprise. Conditions supposées : mouvement complet, barre droite, sans matériel d'assistance.",
+    "Reprise de « Mes données », à la date de la reprise. Conditions supposées : mouvement complet, barre droite, sans matériel d'assistance.",
   );
   await expect(row).not.toContainText("Répétitions");
   await expect(
@@ -167,7 +167,7 @@ test("un nouveau record s'ajoute, un record corrigé retire l'erreur", async ({
   await page.goto("/classements.html#force");
   const row = await openRow(page, "squat");
   await expect(row).toContainText(
-    "Retirée : ce record a changé dans ton Dashboard.",
+    "Retirée : ce record a changé dans « Mes données ».",
   );
 
   // Atteint pour de vrai plus tard : il revient, une seule fois.

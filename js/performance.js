@@ -271,7 +271,7 @@
     const normalized = normalizePerformance(parsed);
     if (!normalized) {
       reportStorageError(
-        "Les performances enregistrées ne sont pas valides; réenregistre-les dans le Dashboard.",
+        "Les performances enregistrées ne sont pas valides; réenregistre-les dans Mes données.",
         new Error("Stored performance data failed validation."),
       );
       return { data: { ...EMPTY }, saved: false, error: true };

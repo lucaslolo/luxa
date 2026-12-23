@@ -256,7 +256,7 @@ test("Hybride : l'alerte « trop dur » ignore les séances non effectuées", as
   });
 });
 
-test("accueil et Dashboard : régularité sans les séances non effectuées", async ({
+test("accueil et Progression : régularité sans les séances non effectuées", async ({
   page,
 }) => {
   await openProgram(page, "physique", 8);
@@ -271,7 +271,7 @@ test("accueil et Dashboard : régularité sans les séances non effectuées", as
   await expect(card).toContainText("25 %");
   await expect(card).toContainText("Non effectuée");
   await expect(page.locator("[data-member-week]")).toContainText("1 séance");
-  await page.goto("/dashboard.html");
+  await page.goto("/historique.html");
   const tiles = page.locator("[data-coach-stats]");
   await expect(tiles).toContainText(/Séances validées\s*1/);
   await expect(tiles).toContainText("3 séances non effectuées");
