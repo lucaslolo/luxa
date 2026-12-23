@@ -1,5 +1,6 @@
 // « Mes badges » (Dashboard) : les sept rangs de chaque sport, avec la date de
-// ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Sous chaque
+// ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Chacun dit ce
+// qu'il demande : temps, charge ou moyenne des notes musculaires. Sous chaque
 // sport, les mêmes rangs pour chaque mouvement, distance ou station HYROX.
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
@@ -36,6 +37,11 @@
       names: Stations.STATIONS,
       note: "Bronze : station complète terminée. Ultime : temps médian des Elite 15, les meilleurs athlètes HYROX, avec les charges Pro. Les temps des rangs entre les deux sont estimés d'après le chrono HYROX de chaque rang.",
     },
+  };
+  // Badges d'un sport entier : ce que le rang demande, performance par performance.
+  const SHORT_NAMES = {
+    strength: { squat: "Squat", bench: "Développé", deadlift: "Soulevé" },
+    running: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi", marathon: "Marathon" },
   };
   const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
 
@@ -141,7 +147,24 @@
       return [{ key: limit.key, date: reached.on ? `Obtenu le ${displayDay(reached.on)}` : "Date inconnue" }];
     });
   }
-  const clock = (seconds) => `${Math.floor(seconds / 60)}:${pad(seconds % 60)}`;
+  const clock = (seconds) => (seconds < 3600 ? `${Math.floor(seconds / 60)}:${pad(seconds % 60)}` : `${Math.floor(seconds / 3600)}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`);
+  const decimal = (value) => value.toLocaleString("fr-FR");
+
+  // Ce que ce rang demande, une ligne par performance. `part` : mouvement,
+  // distance ou station d'un sous-badge ; sans lui, le sport entier.
+  function goalsOf(system, rank, part) {
+    const limitOf = (limits) => limits.find(({ key }) => key === rank);
+    if (system === "physique") return [`Moyenne ${decimal(limitOf(Engine.ASSESSMENT_RANKS).from)}/10`];
+    if (system === "hyrox") {
+      const seconds = part ? limitOf(Performance.getStationLimits(part)).seconds : limitOf(Performance.getRankLimits("hyrox")).value;
+      return [seconds === null ? (part ? "Station terminée" : "Course terminée") : clock(seconds)];
+    }
+    const show = (key) => {
+      const { value } = limitOf(Performance.getRankLimits(key));
+      return system === "strength" ? `${decimal(value)}\u00a0kg` : clock(value);
+    };
+    return part ? [show(part)] : Object.entries(SHORT_NAMES[system]).map(([key, name]) => `${name} ${show(key)}`);
+  }
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -167,22 +190,21 @@
   }
 
   // Sans date : le rang n'est pas encore obtenu.
-  function buildBadge(key, date, station) {
+  function buildBadge(system, key, date, part) {
     const item = element("li", date ? "badge-item" : "badge-item is-locked");
     const badge = element("span", `rank-logo rank-${key}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
     badge.append(mark, element("span", "rank-logo-name", Performance.getRankName(key)));
-    const limit = station ? Performance.getStationLimits(station).find((rank) => rank.key === key).seconds : null;
-    if (station) setStationImage(mark, station, key);
-    item.append(badge, element("p", "badge-date", date ?? (limit ? `À débloquer : ${clock(limit)}` : "À débloquer")));
+    if (system === "hyrox" && part) setStationImage(mark, part, key);
+    item.append(badge, element("p", "badge-date", date ?? "À débloquer"), ...goalsOf(system, key, part).map((goal) => element("p", "badge-goal", goal)));
     if (!date) item.append(lockIcon());
     return item;
   }
 
-  function buildList(badges, station) {
+  function buildList(system, badges, part) {
     const list = element("ul", "badge-list");
-    list.append(...RANK_KEYS.map((key) => buildBadge(key, badges.find((badge) => badge.key === key)?.date, station)));
+    list.append(...RANK_KEYS.map((key) => buildBadge(system, key, badges.find((badge) => badge.key === key)?.date, part)));
     return list;
   }
 
@@ -203,7 +225,7 @@
     const status = station || Performance.getAmount(key) === null ? "À renseigner" : "Pas encore de badge";
     badge.append(mark, element("span", "rank-logo-name", current ? Performance.getRankName(current) : status));
     summary.append(element("span", "badge-part-name", name), badge, element("span", "badge-part-count", `${badges.length} sur ${RANK_KEYS.length}`));
-    part.append(summary, buildList(badges, station));
+    part.append(summary, buildList(system, badges, key));
     return part;
   }
 
@@ -224,7 +246,7 @@
         card.dataset.badgeSystem = system;
         const head = element("div", "badge-card-head");
         head.append(element("h3", "", label), element("p", "", `${badges.length} sur ${RANK_KEYS.length}`));
-        card.append(head, ...(badges.length ? [] : [element("p", "badge-empty", empty)]), buildList(badges), ...buildParts(system, opened));
+        card.append(head, ...(badges.length ? [] : [element("p", "badge-empty", empty)]), buildList(system, badges), ...buildParts(system, opened));
         return card;
       }),
     );

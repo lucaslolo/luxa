@@ -309,6 +309,14 @@ async function seedFormat3(page) {
       ];
       log.painsResolved = { "genoux|2027-01-03T10:00:00.000Z": "2027-01-04" };
       log.acks = { limitations: "2027-01-04T10:00:00.000Z" };
+      log.weeklyKm = [
+        {
+          id: "membre|2027-01-04T10:00:00.000Z",
+          km: 32,
+          on: "2027-01-04",
+          at: "2027-01-04T10:00:00.000Z",
+        },
+      ];
       localStorage.setItem(key, JSON.stringify(log));
       window.dispatchEvent(
         new CustomEvent("luxafit:trainingchange", { detail: {} }),
@@ -377,6 +385,7 @@ const FORMAT3_KEYS = [
   "pains",
   "painsResolved",
   "acks",
+  "weeklyKm",
 ];
 
 test.describe("Format 3 après un très vieil onglet", () => {

@@ -34,6 +34,7 @@
   const Goals = window.LuxaGoals;
   const Rhythm = window.LuxaProgramRhythm;
   const Stations = window.LuxaHyroxStations;
+  const WeeklyKm = window.LuxaWeeklyKm;
   const goalTimeInput = document.querySelector("[data-hyrox-goal-time]");
   const goalDateInput = document.querySelector("[data-hyrox-goal-date]");
   const goalStatus = document.querySelector("[data-hyrox-goal-status]");
@@ -55,6 +56,7 @@
     !(validateButton instanceof HTMLButtonElement) ||
     !Log ||
     !Stations ||
+    !WeeklyKm ||
     !Object.values(profileInputs).every((input) => input instanceof HTMLSelectElement)
   ) {
     throw new Error(
@@ -325,6 +327,7 @@
     return {
       lifts,
       conservative: Boolean(flags.conservative),
+      lowImpact: Boolean(flags.lowImpact),
       cardio: Boolean(flags.cardio),
       swaps,
       weight: saved ? profile.weight : null,
@@ -689,6 +692,8 @@
       onUpdate: (message) => setStatus(message, "success"),
     });
     if (update) results.append(update);
+    const kmBox = WeeklyKm.box("hyrox", active, { onUpdate: (message) => setStatus(message, "success") });
+    if (kmBox) results.append(kmBox);
     results.append(heading);
 
     // ----- Temps cibles -----
@@ -939,39 +944,108 @@
       };
     }
 
+    // ----- Kilomètres par semaine (js/weekly-km.js) -----
+    // Sans date de course, le bloc se répète : le suivant repart des semaines de
+    // charge vraiment faites (trois quarts des séances) dans les précédents.
+    const kindOf = ({ template }) => ({ 3: "deload", 6: "simulation", 7: "taper", 8: "pretaper" })[template] ?? "build";
+    const earlierRises = () =>
+      Array.from({ length: cycle.index ?? 0 }, (_, block) => {
+        const start = Log.addDaysISO(cycle.start, 7 * weeks.length * (block - cycle.index));
+        if (Log.addDaysISO(start, 7 * weeks.length - 1) < (active?.config?.kmFrom ?? "")) return 0;
+        const sessions = Log.list("hyrox", cycle.plan.replace(/\d+$/, String(block))).filter(Log.isPerformed);
+        const done = weeks.filter((week, index) => kindOf(week) === "build" && sessions.filter((session) => session.week === index).length >= level.count * 0.75).length;
+        return Math.max(0, done - 1);
+      }).reduce((sum, rises) => sum + rises, 0);
+    const kmPlan = WeeklyKm.plan({
+      active,
+      start: cycle.start,
+      weeks: weeks.map((week) => ({ kind: kindOf(week), light: week.light })),
+      growth: WeeklyKm.growthFor(choice, athlete.conservative || athlete.lowImpact || athlete.cardio),
+      earlier: earlierRises(),
+      build: (weekIndex) => kmWeek(weekIndex),
+    });
+    // Répartition d'une semaine, ou null si elle garde son contenu.
+    function kmWeek(weekIndex) {
+      if (!kmPlan) return null;
+      const week = weeks[weekIndex];
+      const { count, simulation } = levelFor(weekIndex);
+      const least = week.deload || week.taper ? 10 : 20;
+      const [runs, races] = [count >= 3, count >= 6];
+      const intervals = runs && !calm;
+      const reps = intervals ? runReps(weekIndex, week) : 0;
+      const racing = races && !calm && !week.deload;
+      return kmPlan.week(weekIndex, {
+        easy: paceSeconds("easy", weekIndex),
+        fixed: intervals ? 25 : 0,
+        laps: week.template === 6 ? simulation.runs : 0,
+        quality: [
+          ...(intervals ? [{ id: "run", reps, min: Math.min(2, reps), km: week.interval / 1000 }] : []),
+          ...(week.template === 6 ? [] : [{ id: "rounds", reps: hybridRounds(weekIndex, week), min: 1, km: 1 }]),
+          ...(racing ? [{ id: "race", reps: raceReps(week), min: 1, km: 2 }] : []),
+        ],
+        footings: [
+          ...(runs && calm ? [{ id: "run", minutes: calmRunMinutes(weekIndex, week), min: least, max: 75 }] : []),
+          ...(races && !racing ? [{ id: "race", minutes: raceMinutes(weekIndex, week), min: least, max: 75 }] : []),
+          ...(count >= 4 ? [{ id: "long", minutes: longMinutes(weekIndex, week), min: least + 10, max: 120, long: true }] : []),
+        ],
+        // Une séance rapide dure 90 min au plus.
+        tail: intervals ? 65 - reps * ((paceSeconds(week.pace, weekIndex) * week.interval) / 60000 + 2) : 0,
+      });
+    }
+    const easyKm = (minutes, weekIndex) => (minutes * 60) / paceSeconds("easy", weekIndex);
+    const kmNote = (minutes, weekIndex) => (kmWeek(weekIndex) ? `≈ ${WeeklyKm.formatKm(easyKm(minutes, weekIndex))}` : "");
+
     const roundTo5 = (minutes) => Math.round(minutes / 5) * 5;
     // Footing court : veille et avant-veille de la course, ou à la place des
     // intervalles avec un problème cardiaque.
     const easyRun = (minutes, weekIndex, intro = "Aisance respiratoire : tu dois pouvoir parler.") => ({
       name: "Course",
       focus: "Facile",
+      km: easyKm(minutes, weekIndex),
       intro,
       rows: [
-        { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
+        { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", note: kmNote(minutes, weekIndex), track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
       ],
     });
 
-    function runSession(weekIndex, week) {
+    const calmRunMinutes = (weekIndex, week) => (loadBefore(weekIndex) ? recover(30) : roundTo5(lighten(week, week.deload || week.taper ? 20 : 30)));
+    function runReps(weekIndex, week) {
       const level = levelFor(weekIndex);
       const before = loadBefore(weekIndex);
-      if (calm) return easyRun(before ? recover(30) : roundTo5(lighten(week, week.deload || week.taper ? 20 : 30)), weekIndex);
-      // En douceur : jamais plus vite que l'allure 10 km, sans répétition ajoutée.
-      const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
+      // En douceur : sans répétition ajoutée.
       const repsOf = (load) => {
         const reps = level.intervalReps[load.template] + (runningLimiter && !load.deload && !load.taper && !easy ? 1 : 0);
         return load.pace === "fiveKm" ? Math.min(reps, level.sessions + 2) : reps;
       };
       // Semaine allégée du calcul 4 : 60 % des mètres rapides, en fractions plus courtes.
-      const reps = before ? recover((repsOf(before) * before.interval) / week.interval) : lighten(week, repsOf(week), 2);
+      return before ? recover((repsOf(before) * before.interval) / week.interval) : lighten(week, repsOf(week), 2);
+    }
+
+    function runSession(weekIndex, week) {
+      const km = kmWeek(weekIndex);
+      if (calm) return easyRun(km?.minutes.run ?? calmRunMinutes(weekIndex, week), weekIndex);
+      // En douceur : jamais plus vite que l'allure 10 km.
+      const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
+      const reps = km?.reps.run ?? runReps(weekIndex, week);
+      const cooldown = 10 + (km?.tail ?? 0);
       const rest = week.interval >= 1000 ? "2 min" : week.interval >= 800 ? "90 s" : "200 m trottinés";
       return {
         name: "Course",
         focus: "Qualité",
-        intro: "Échauffement 15 min facile, retour au calme 10 min.",
+        km: (reps * week.interval) / 1000 + easyKm(15 + cooldown, weekIndex),
+        intro: `Échauffement 15 min facile, retour au calme ${cooldown} min.`,
         rows: [
           { name: `Intervalles ${week.interval} m`, dose: `${reps} × ${week.interval} m`, intensity: paceLabel(runPace, weekIndex), rest, track: runItem("hyrox-run-interval", `Intervalles · ${reps} × ${week.interval} m`, runPace, weekIndex, "Vitesse moyenne sur les fractions") },
         ],
       };
+    }
+
+    function hybridRounds(weekIndex, week) {
+      let rounds = lighten(week, plannedRounds(weekIndex, week));
+      // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
+      if (week.race && !loadBefore(weekIndex)) rounds = Math.min(rounds, 2);
+      if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
+      return rounds;
     }
 
     function hybridSession(weekIndex, week) {
@@ -982,6 +1056,7 @@
         return {
           name: "HYROX",
           focus: "Simulation",
+          km: n,
           intro: `${level.simulation.label[0].toUpperCase()}${level.simulation.label.slice(1)} dans l'ordre de course. Roxzone rapide, note tes temps.`,
           rows: [
             { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: calm ? `course ${paceLabel("easy", weekIndex)}` : `course à ${paceFor("target", weekIndex)}`, rest: calm ? "Marche dès que tu ne peux plus parler" : "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
@@ -989,10 +1064,7 @@
           ],
         };
       }
-      let rounds = lighten(week, plannedRounds(weekIndex, week));
-      // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
-      if (week.race && !loadBefore(weekIndex)) rounds = Math.min(rounds, 2);
-      if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
+      const rounds = kmWeek(weekIndex)?.reps.rounds ?? hybridRounds(weekIndex, week);
       const picks = revised ? fromRotation(roundsBefore(weekIndex), rounds) : Array.from({ length: rounds }, (_, i) => priorityOrder[i % Math.max(3, Math.min(priorityOrder.length, rounds))]);
       const easyRounds = calm || (week.deload && !week.race);
       const runPace = easyRounds ? `facile ${paceFor("easy", weekIndex)}` : paceFor("target", weekIndex);
@@ -1001,6 +1073,7 @@
       return {
         name: "HYROX",
         focus: revised ? "Course + stations" : "Course + lacunes",
+        km: rounds,
         intro: calm ? "Enchaîne sans te presser : marche dès que tu ne peux plus parler." : "Enchaîne sans pause, transitions rapides.",
         rows: [
           { name: "Tours hybrides", dose: count, intensity: `${oneKm} + station`, rest: calm ? "Marche si besoin" : "Sans pause", track: { key: "hyrox-hybrid", label: `Tours hybrides · ${count}`, kind: "rounds", target: { rounds } } },
@@ -1009,16 +1082,21 @@
       };
     }
 
-    function longRun(weekIndex, week) {
+    function longMinutes(weekIndex, week) {
       const minutesOf = (load) => levelFor(weekIndex).longRun[load.template] + (runningLimiter && !load.deload && !load.taper && !easy ? 10 : 0);
       const before = loadBefore(weekIndex);
-      const minutes = before ? recover(minutesOf(before)) : lighten(week, minutesOf(week));
+      return before ? recover(minutesOf(before)) : lighten(week, minutesOf(week));
+    }
+
+    function longRun(weekIndex, week) {
+      const minutes = kmWeek(weekIndex)?.minutes.long ?? longMinutes(weekIndex, week);
       return {
         name: "Endurance",
         focus: "Facile",
+        km: easyKm(minutes, weekIndex),
         intro: "Aisance respiratoire : tu dois pouvoir parler.",
         rows: [
-          { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: week.deload || calm ? "—" : "puis 6 × 20 s d'accélération", track: runItem("hyrox-long-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
+          { name: "Footing facile", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: week.deload || calm ? "—" : "puis 6 × 20 s d'accélération", note: kmNote(minutes, weekIndex), track: runItem("hyrox-long-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") },
         ],
       };
     }
@@ -1027,19 +1105,27 @@
       return { name: "Lacunes", focus: "Stations ciblées", intro: "Qualité de mouvement d'abord, puis le temps visé.", rows: gapRows(weekIndex, week) };
     }
 
-    function racePaceSession(weekIndex, week) {
-      const paceReps = (load) => 3 + Math.floor(load.template / 3);
+    const paceReps = (load) => 3 + Math.floor(load.template / 3);
+    const raceReps = (week) => (week.taper ? 2 : lighten(week, paceReps(week), 2));
+    function raceMinutes(weekIndex, week) {
       const before = loadBefore(weekIndex);
+      // Calcul 4 : environ 11 min par répétition de 2 km, ou un footing de 35 min.
+      if (week.deload) return before ? recover(calm ? 35 : paceReps(before) * 11) : 30;
+      return week.taper ? 20 : roundTo5(lighten(week, 35));
+    }
+
+    function racePaceSession(weekIndex, week) {
+      const km = kmWeek(weekIndex);
+      const minutes = km?.minutes.race ?? raceMinutes(weekIndex, week);
       if (week.deload) {
-        // Calcul 4 : environ 11 min par répétition de 2 km, ou un footing de 35 min.
-        const minutes = before ? recover(calm ? 35 : paceReps(before) * 11) : 30;
-        return { name: "Course", focus: "Allure HYROX", intro: "Semaine allégée.", rows: [{ name: "Footing", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") }] };
+        return { name: "Course", focus: "Allure HYROX", km: easyKm(minutes, weekIndex), intro: "Semaine allégée.", rows: [{ name: "Footing", dose: `${minutes} min`, intensity: paceLabel("easy", weekIndex), rest: "—", note: kmNote(minutes, weekIndex), track: runItem("hyrox-recovery-easy", `Footing · ${minutes} min`, "easy", weekIndex, "Vitesse moyenne") }] };
       }
-      if (calm) return easyRun(week.taper ? 20 : roundTo5(lighten(week, 35)), weekIndex);
-      const n = week.taper ? 2 : lighten(week, paceReps(week), 2);
+      if (calm) return easyRun(minutes, weekIndex);
+      const n = km?.reps.race ?? raceReps(week);
       return {
         name: "Course",
         focus: "Allure HYROX",
+        km: 2 * n,
         intro: "Répétitions longues à l'allure de course, avec des wall balls entre les répétitions.",
         rows: [
           { name: "Répétitions 2 km", dose: `${n} × 2 km`, intensity: paceLabel("target", weekIndex), rest: "2 min + 15 wall balls", track: runItem("hyrox-run-race", `Allure HYROX · ${n} × 2 km`, "target", weekIndex, "Vitesse moyenne sur les 2 km") },
@@ -1088,6 +1174,7 @@
     const weekGrid = document.createElement("div");
     weekGrid.className = "sbd-week-grid";
     const planned = [];
+    const weekKms = [];
     weeks.forEach((week, index) => {
       const level = levelFor(index);
       const card = document.createElement("article");
@@ -1108,10 +1195,12 @@
           else if (date === Log.addDaysISO(eve, -1) && sessions[day].focus !== "Facile") sessions[day] = easyRun(25, index, "Deux jours avant la course : facile, plus de stations.");
         });
       }
+      const weekKm = sessions.reduce((sum, session) => sum + (session.km ?? 0), 0);
+      weekKms.push(Math.round(weekKm * 10) / 10);
       card.append(
         textElement("p", "eyebrow", `Semaine ${index + 1}${index === cycle.current ? " · en cours" : ""}`),
         textElement("h4", "", index === weeks.length - 1 && target.goal ? "Affûtage · course" : week.phase),
-        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : loadBefore(index) ? `volume réduit d'environ 40 % par rapport à la ${week.template === 7 ? "dernière semaine de charge" : "semaine précédente"}, garde de la fraîcheur` : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.`),
+        textElement("p", "sbd-week-meta", `${sessions.length} séances · ${week.light ? "semaine allégée à ta demande, environ 25 % de volume en moins" : week.taper ? "volume réduit de 40 %, mêmes allures et presque les mêmes charges" : loadBefore(index) ? `volume réduit d'environ 40 % par rapport à la ${week.template === 7 ? "dernière semaine de charge" : "semaine précédente"}, garde de la fraîcheur` : week.deload ? "volume réduit, garde de la fraîcheur" : revised ? `effort moyen RPE ${level.rpe}${calm ? "" : `, plus élevé sur les intervalles et les tours ; ${level.count >= 3 ? "Force, Course et HYROX" : "Force et HYROX"} sont les séances les plus dures`}` : `intensité RPE ${level.rpe}, au moins un jour facile entre deux séances dures`}.${kmPlan ? ` Environ ${Math.round(weekKm)} km de course à pied${week.race && target.goal ? ", sans compter la course HYROX" : ""}.` : ""}`),
       );
       const sessionGrid = document.createElement("div");
       sessionGrid.className = "custom-session-list";
@@ -1146,6 +1235,7 @@
       weekGrid.append(card);
     });
     results.append(weekGrid);
+    if (kmPlan) heading.append(textElement("p", "hyrox-race-insight", kmPlan.summary(weekKms)));
     const end = target.goal ? target.goal.date : null;
     heading.before(
       window.LuxaProgramCoach.render({
@@ -1156,6 +1246,7 @@
           end,
           counts: weeks.map((_, index) => planned.filter((session) => session.week === index).length),
           fixed: weeks.flatMap((week, index) => (week.deload || week.template === 6 ? [index] : [])),
+          ...(kmPlan ? { km: weekKms } : {}),
         },
         sessions: planned,
         rank: {
@@ -1264,6 +1355,7 @@
       { label: "Un chrono de course, ou le test de 12 minutes", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono ou faire le test" },
       { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
+      WeeklyKm.step,
     ],
     lastStep: "Choisis une ou deux séances par jour, ton rythme, tes jours de repos, ton format et ton rang visé (l'objectif chronométré est facultatif), puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
@@ -1276,7 +1368,7 @@
       questions.reset();
       targetSelect.value = readTargetChoice();
       renderProgram(currentPerformance);
-      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau programme.`, "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}.${WeeklyKm.keptText("hyrox")} Remplis le questionnaire pour créer un nouveau programme.`, "info");
     },
   });
   // Message affiché seulement quand un programme validé vient d'être recalculé.
@@ -1375,7 +1467,7 @@
     const settings = { target: targetSelect.value, rank: memberRank(), ...answers };
     window.LuxaProgramLoad.check({ program: "hyrox", settings, trigger: validateButton }, (chosen) => {
       if (!saveGoalFromForm()) return;
-      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today() });
+      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), ...WeeklyKm.config() });
       lock.render();
       renderProgram(currentPerformance);
       setStatus(

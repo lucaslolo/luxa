@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 45 du site).
+Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 48 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 45** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 48** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -47,7 +47,11 @@ Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 
 | 40      | Accueil : « Mon parcours » en carte au trésor                                                                    | #79 | 23/12/2026 |
 | 41      | Semaine de récupération et dernière semaine : 40 % de volume en moins                                            | #75 | 23/12/2026 |
 | 43      | Choix d'entraînement des programmes                                                                              | #80 | 23/12/2026 |
-| 45      | Podium des membres                                                                                               | #72 | 23/12/2026 |
+| 44      | Accueil : badges sans le nom du rang                                                                             | #81 | 23/12/2026 |
+| 45      | HYROX : second travail des tendons et de la souplesse, au jour 3                                                 | #82 | 23/12/2026 |
+| 46      | Mes badges : le temps ou la charge à atteindre sur chaque badge                                                  | #83 | 23/12/2026 |
+| 47      | HYROX : kilomètres par semaine                                                                                   | #84 | 23/12/2026 |
+| 48      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -113,6 +117,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Bugs et limites connus
 
+- Kilomètres par semaine (version 47) : le journal passe au **format 4** (`weeklyKm`, `agenda.km`). La PR 25 (`refonte/integration-v4`), pas fusionnée, utilise aussi le format 4 pour d'autres champs : elle devra passer au format 5 et garder `weeklyKm`. Un onglet resté ouvert sur une version antérieure demande d'actualiser la page avant d'enregistrer.
 - Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
 - `normalizeAssessment` (R-A) accepte une évaluation sans aucun groupe ; le moteur P-1 la traite comme invalide, l'écran d'évaluation (P-2) devra refuser de l'enregistrer.
@@ -122,7 +127,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### K-9 — Podium des membres (version 45)
+### K-9 — Podium des membres (version 48)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
 - **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
@@ -229,6 +234,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : vérifier que les programmes sont logiques et sans erreur, puis corriger les 10 erreurs trouvées et les textes faux.
 - **Fait** : version 3 des plans (`README.md`, « Version 3 des plans »). Les programmes déjà validés ne changent pas.
 - **Décidé ensuite** : les choix d'entraînement restés ouverts sont traités dans S-5.
+
+### S-3 — Second travail des tendons, au jour 3
+
+- **Demande** : pas de gainage, plutôt une ou plusieurs séances pour les tendons ou la souplesse ; « fais ce qui est le plus opti ».
+- **Fait** : 15 min de mollets et de souplesse à la fin de « Chaîne postérieure » (2 séances par jour, à partir d'Or), en plus du jour 6. Règles et source : `README.md`.
+- **Programmes en cours** : inchangés, avec le bouton « Mettre à jour mon programme » ; empreintes d'origine conservées.
+- **Données** : une date ajoutée dans `config` (`tendonsFrom`), format du journal inchangé, aucune migration.
 
 ### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
 

@@ -931,6 +931,14 @@
     // Rangs atteints avec un seul mouvement de force, sans tenir compte des deux autres.
     getObtainedLiftRanks: (key, value) => rankTables().strength.filter((rank) => value !== null && value >= rank[key]),
     getStationLimits,
+    // Performance demandée par chaque rang (Ultime compris), en kg ou en secondes :
+    // [{ key, value }]. HYROX, Bronze : null, il suffit de terminer une course.
+    getRankLimits: (key) => {
+      const { strength, running, hyrox } = rankTables();
+      if (key === "hyrox") return hyrox.map((rank) => ({ key: rank.key, value: rank.seconds ?? null }));
+      if (RUN_DISTANCES.includes(key)) return running.map((rank) => ({ key: rank.key, value: parseDuration(rank[key]) }));
+      return strength.map((rank) => ({ key: rank.key, value: rank[key] }));
+    },
     getRankName: (key) => RANK_META.find((rank) => rank.key === key)?.name ?? "",
   });
 })();

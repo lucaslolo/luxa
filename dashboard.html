@@ -545,6 +545,37 @@
           </form>
 
         </div>
+        <form class="dashboard-form nutrition-form" id="kilometres" data-question="course" data-weekly-km-form novalidate>
+          <fieldset class="performance-fieldset">
+            <legend>Kilomètres par semaine <span>COURSE À PIED</span></legend>
+            <label class="performance-field"
+              >Combien de kilomètres cours-tu par semaine ?
+              <span class="performance-input-wrap"
+                ><input
+                  name="weeklyKm"
+                  type="number"
+                  min="5"
+                  max="200"
+                  step="0.5"
+                  inputmode="decimal"
+                  aria-describedby="weekly-km-hint"
+                /><span>km</span></span
+              >
+            </label>
+            <p class="field-hint" id="weekly-km-hint">
+              Compte toutes tes courses et prends la moyenne de tes 4 dernières
+              semaines. Ton programme HYROX part de là et ajoute 10 à 13 % à
+              chaque semaine de charge. À la fin du programme, les kilomètres
+              atteints sont retenus ici.
+            </p>
+            <p class="field-hint" data-weekly-km-current hidden></p>
+          </fieldset>
+          <div class="dashboard-form-footer">
+            <p>Change ce nombre quand tu veux : un programme déjà en cours n'est pas modifié.</p>
+            <button class="btn btn-primary" type="submit">Enregistrer mes kilomètres</button>
+          </div>
+          <p class="dashboard-status" data-weekly-km-status role="status" aria-live="polite"></p>
+        </form>
         <p class="dashboard-local-note">
           Ton profil, tes performances, tes notes musculaires, tes temps HYROX, tes objectifs, tes
           séances validées et l'historique de tes records sont sauvegardés dans
@@ -850,6 +881,7 @@
     <script src="js/exercise-library.js"></script>
     <script src="js/physique-engine.js"></script>
     <script src="js/training-goals.js"></script>
+    <script src="js/weekly-km.js"></script>
     <script src="js/hyrox-times.js"></script>
     <script src="js/nutrition-data.js"></script>
     <script src="js/nutrition-science.js"></script>
