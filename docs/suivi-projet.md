@@ -185,6 +185,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
+### S-5 — Choix d'entraînement
+
+- **Demande** : décider des 8 conseils restés ouverts après la vérification des programmes (« Je te laisse décider »).
+- **Fait** : les 8 sont appliqués (`README.md`, « Choix d'entraînement »), sauf les mollets et abdos des séances de 30 et 45 min, laissés de côté pour respecter la durée. Les programmes déjà validés ne changent pas.
+
 ### S-4 — Semaine de récupération à −40 %
 
 - **Demande** : « Pour la séance de récupération on diminue le volume de 40 % ».
@@ -196,7 +201,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : vérifier que les programmes sont logiques et sans erreur, puis corriger les 10 erreurs trouvées et les textes faux.
 - **Fait** : version 3 des plans (`README.md`, « Version 3 des plans »). Les programmes déjà validés ne changent pas.
-- **Reste à décider** : sortie longue parfois plus courte qu'une autre séance, seuil sur 5 et 10 km à 4 séances, affûtage de la Course, repos des 1000 m en HYROX à 2 séances par jour, progression « En douceur » en Force, mollets et abdos des séances courtes, répétitions de l'objectif « Santé ».
+- **Décidé ensuite** : les choix d'entraînement restés ouverts sont traités dans S-5.
 
 ### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
 
