@@ -70,7 +70,7 @@
     { key: "force", title: "Tes charges.", intro: "Le maximum que tu soulèves une fois. Facultatif : laisse vide ce que tu ne connais pas.", save: savePerformance },
     { key: "course", title: "Tes temps de course.", intro: "Tes meilleurs chronos. Facultatif : laisse à zéro les distances que tu n'as pas courues.", save: saveRunning },
     { key: "hyrox", title: "Ton HYROX.", intro: "Jamais fait de HYROX ? Continue sans rien remplir.", save: savePerformance },
-    { key: "seuils", title: "Tes seuils.", intro: "Facultatif : VMA, fréquence cardiaque, seuils, si tu les as mesurés.", save: saveVitals },
+    { key: "seuils", title: "Tes seuils.", intro: "Facultatif : ils servent à te dire à combien de battements courir. Tu ne les connais pas ? Continue, ton programme ne change pas.", save: saveVitals },
     { key: "alimentation", title: "Ton alimentation.", intro: "Tes menus éviteront ce que tu ne peux pas ou ne veux pas manger.", save: () => send($("[data-nutrition-preferences]"), "data-nutrition-status") },
     { key: "programmes", title: "Tes programmes.", intro: "Un programme d'entraînement et un programme de nutrition à la fois. Tu pourras en changer.", save: finish },
   ];
