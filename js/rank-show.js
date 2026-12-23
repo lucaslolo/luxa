@@ -1,9 +1,10 @@
 // Passage de rang en plein écran : window.LuxaRankShow.play({ system, label,
-// from, to }) renvoie une promesse tenue à la fermeture.
+// from, to, station }) renvoie une promesse tenue à la fermeture.
 //   system : "physique", "strength", "running" ou "hyrox" (images du badge)
 //   label  : ce qui vient de monter (« Force », « 5 km »…)
 //   from   : rang quitté (clé), ou null pour un premier badge
 //   to     : rang atteint (clé)
+//   station : station HYROX (clé), pour les images de son badge ; facultatif
 // Le badge quitté se charge d'énergie, vole en éclats, puis le nouveau s'écrase
 // à sa place. Chaque rang a sa propre scène, de plus en plus violente. Un seul
 // éclair plein écran par passage (photosensibilité). Avec
@@ -30,9 +31,9 @@
   const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
   const easeOut = (t) => 1 - (1 - t) ** 3;
 
-  function loadImage(system, rank) {
+  function loadImage(file, rank) {
     const image = new Image();
-    image.src = `assets/badge-${FILES[system]}-${rank}.webp`;
+    image.src = `assets/badge-${file}-${rank}.webp`;
     return image.decode().then(() => image);
   }
 
@@ -577,13 +578,15 @@
   // Choix gardé jusqu'à la fermeture de la page.
   let muted = false;
 
-  async function play({ system, label, from = null, to }) {
+  async function play({ system, label, from = null, to, station = null }) {
     if (opened || !RANKS.includes(to) || !FILES[system]) return;
     opened = true;
+    window.LuxaRankSound?.unlock();
+    const file = station ? `station-${station}` : FILES[system];
     try {
-      const chain = to === "ultime" && !reducedMotion.matches ? await Promise.all(RANKS.slice(0, 6).map((rank) => loadImage(system, rank))) : [];
-      const after = await loadImage(system, to);
-      const before = from ? await loadImage(system, from) : tinted(after, "#1b1d21", "multiply");
+      const chain = to === "ultime" && !reducedMotion.matches ? await Promise.all(RANKS.slice(0, 6).map((rank) => loadImage(file, rank))) : [];
+      const after = await loadImage(file, to);
+      const before = from ? await loadImage(file, from) : tinted(after, "#1b1d21", "multiply");
       await show({ label, from, to, images: { before, after, chain } });
     } catch (error) {
       // Une image manque : le passage de rang est déjà enregistré et annoncé.

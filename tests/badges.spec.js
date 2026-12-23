@@ -202,6 +202,80 @@ test.describe("Dashboard : mes badges", () => {
     }
   });
 
+  test("toucher un badge obtenu rejoue son animation, sans rien enregistrer", async ({
+    page,
+  }) => {
+    await openStations(page, "solo");
+    await page.evaluate(() =>
+      window.luxaFitPerformance.saveRecord("fiveKm", 1440),
+    );
+    // Ce premier chrono fait lui-même passer un rang.
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    const stored = () =>
+      page.evaluate(() =>
+        [
+          "luxa-fit-performance-v1",
+          "luxa-fit-training-log-v1",
+          "luxa-fit-hyrox-race-v1",
+        ].map((key) => localStorage.getItem(key)),
+      );
+    const before = await stored();
+    const five = part(page, "5 km");
+    await five.locator("summary").click();
+    // Trois rangs obtenus : trois boutons. Les autres badges restent inertes.
+    await expect(five.getByRole("button")).toHaveCount(3);
+
+    const or = five.getByRole("button", {
+      name: "Or, 5 km : revoir l'animation",
+    });
+    await or.click();
+    const show = page.getByRole("dialog", { name: "5 km : rang Or" });
+    await expect(show).toContainText("Argent → Or");
+    await page.keyboard.press("Escape");
+    await expect(show).toHaveCount(0);
+
+    // Au clavier aussi, et le focus revient sur le badge.
+    await expect(or).toBeFocused();
+    await five.getByRole("button", { name: /^Bronze/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("dialog", { name: "5 km : rang Bronze" }),
+    ).toContainText("Premier badge");
+    await page.keyboard.press("Escape");
+
+    // Une station montre ses propres images.
+    const images = [];
+    page.on("request", (request) => {
+      if (/badge-.*\.webp/.test(request.url()))
+        images.push(request.url().split("/").at(-1));
+    });
+    const row = part(page, "Rameur");
+    await row.locator("summary").click();
+    await row.getByRole("button", { name: /^Champion/ }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Rameur : rang Champion" }),
+    ).toBeVisible();
+    expect(images.sort()).toEqual([
+      "badge-station-row-champion.webp",
+      "badge-station-row-elite.webp",
+    ]);
+    await page.keyboard.press("Escape");
+    expect(await stored()).toEqual(before);
+  });
+
+  test("les grandes images de toutes les stations existent", async ({
+    page,
+  }) => {
+    for (const station of STATION_IDS)
+      for (const rank of "bronze argent or elite champion chad ultime".split(
+        " ",
+      )) {
+        const url = `/assets/badge-station-${station}-${rank}.webp`;
+        expect((await page.request.head(url)).status(), url).toBe(200);
+      }
+  });
+
   test("sous-badges : chaque mouvement et chaque distance se juge seul", async ({
     page,
   }) => {

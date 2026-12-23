@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 48 du site).
+Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 49 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 48** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 49** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -51,7 +51,8 @@ Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 
 | 45      | HYROX : second travail des tendons et de la souplesse, au jour 3                                                 | #82 | 23/12/2026 |
 | 46      | Mes badges : le temps ou la charge à atteindre sur chaque badge                                                  | #83 | 23/12/2026 |
 | 47      | HYROX : kilomètres par semaine                                                                                   | #84 | 23/12/2026 |
-| 48      | Podium des membres                                                                                               | #72 | 23/12/2026 |
+| 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
+| 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -127,7 +128,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### K-9 — Podium des membres (version 48)
+### K-9 — Podium des membres (version 49)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
 - **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
