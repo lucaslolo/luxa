@@ -26,7 +26,7 @@ import {
   overflow,
 } from "./ranking-page-tools.js";
 
-// Page « Mes classements » (classements.html) : parcours, messages, badges,
+// Page « Classements » (classements.html) : parcours, messages, badges,
 // clavier et petits écrans. Cas : docs/superpowers/specs/2026-12-21-classements/
 // k2/test-strategy.md, section 6. Les seuils du site sont candidats : OFFICIAL
 // les déclare officiels, pour les seuls tests qui en ont besoin.
@@ -179,7 +179,7 @@ test.describe("Première visite", () => {
 
     await dialog(page).getByRole("button", { name: "Fermer" }).last().click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "Mes classements",
+      "Classements",
     );
     await expect(view(page).locator("[data-ranking-card] h2")).toHaveText([
       "Force SBD",

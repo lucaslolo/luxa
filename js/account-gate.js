@@ -80,7 +80,7 @@
     },
     classements: {
       title: ["Où en es-tu", "vraiment ?"],
-      lead: "Tes performances en force et en course, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad, et ton évolution gardée au même endroit.",
+      lead: "Un podium entre les membres, et tes performances en force et en course comparées à des repères de ton âge et de ta catégorie. Ton évolution est gardée au même endroit.",
     },
     physique: {
       title: ["Ton programme Musculation,", "construit pour toi."],

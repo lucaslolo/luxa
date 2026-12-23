@@ -1,4 +1,4 @@
-// Outils communs aux tests de « Mes classements » : ranking-page.spec.js (Course
+// Outils communs aux tests de « Classements » : ranking-page.spec.js (Course
 // et Force) et ranking-hyrox.spec.js.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, inDays, useRankings } from "./fixtures.js";
