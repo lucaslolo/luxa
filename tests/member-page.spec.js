@@ -143,22 +143,41 @@ test("page : texte d'un membre affiché tel quel, sans débordement", async ({
   expect(await overflow(page)).toEqual([0]);
 });
 
-// Le script injecté par axe-core demande une page sans politique de sécurité.
-test.describe("accessibilité et largeur", () => {
-  test.use({ bypassCSP: true, realFonts: true });
+const openMyPage = async (page) => {
+  await page.goto("/compte.html");
+  await card(page)
+    .getByLabel(/Photo de profil/)
+    .setInputFiles(PHOTO);
+  await expect(card(page).getByText(/Photo prête/)).toBeVisible();
+};
+
+test.describe("Accessibilité (axe-core)", () => {
+  // Voir accessibility.spec.js : axe relit les feuilles de style par le réseau.
+  test.use({ bypassCSP: true });
+
   test("page d'un membre", async ({ page }) => {
     await openPage(page, MAX);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Max");
     await axe(page);
+  });
+  test("Ma page", async ({ page }) => {
+    await openMyPage(page);
+    await axe(page);
+  });
+});
+
+test.describe("mise en page", () => {
+  // Mesures : avec les polices du site, une police de secours est plus large.
+  test.use({ realFonts: true });
+
+  test("page d'un membre", async ({ page }) => {
+    await openPage(page, MAX);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Max");
     expect(await overflow(page)).toEqual([0]);
   });
   test("Ma page", async ({ page }) => {
-    await page.goto("/compte.html");
-    await card(page)
-      .getByLabel(/Photo de profil/)
-      .setInputFiles(PHOTO);
-    await expect(card(page).getByText(/Photo prête/)).toBeVisible();
-    await axe(page);
+    await openMyPage(page);
+    await page.evaluate(() => document.fonts.ready);
     expect(
       await card(page).evaluate((node) => node.scrollWidth - node.clientWidth),
     ).toBe(0);
