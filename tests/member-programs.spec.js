@@ -136,19 +136,21 @@ test.describe("menu visiteur", () => {
     await page.goto("/index.html");
     await expect(page.locator(VISITOR)).toBeAttached();
     await openMenu(page, isMobile);
-    for (const name of ["Accueil", "Entraînement", "Nutrition", "Mentalité"]) {
+    // Le classement est ouvert à tous.
+    for (const name of [
+      "Accueil",
+      "Entraînement",
+      "Nutrition",
+      "Mentalité",
+      "Classements",
+    ]) {
       await expect(
         page
           .locator(".nav")
           .getByRole("link", { name: new RegExp(`${name}$`) }),
       ).toBeVisible();
     }
-    for (const name of [
-      "Programmes",
-      "Progression",
-      "Classements",
-      "Mes données",
-    ]) {
+    for (const name of ["Programmes", "Progression", "Mes données"]) {
       await expect(
         page
           .locator(".nav")

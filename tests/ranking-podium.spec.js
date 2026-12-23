@@ -10,9 +10,10 @@ import {
   view,
 } from "./ranking-page-tools.js";
 
-// Podium des membres, dans « Classements ». La base (member_board) est testée à
-// part : docs/superpowers/specs/2026-12-23-podium-dashboard/test-base.mjs. Ici, un
-// faux podium range d'autres membres avec celui qui est connecté.
+// Podium des membres, dans « Classements », avec ou sans compte. La base
+// (member_board) est testée à part : test-base.mjs dans docs/superpowers/specs/
+// 2026-12-23-podium-dashboard/ et 2026-12-23-classement-public/. Ici, un faux podium
+// range d'autres membres avec celui qui est connecté.
 test.use({ supabaseMode: "member" });
 
 const RECORDS = {
@@ -54,14 +55,71 @@ const RACE = {
 // `boards` : lignes des autres par classement, du premier au dernier, par exemple
 // { "squat homme": [["Max", 180]] }. La charge ou le temps du membre vient de son
 // Dashboard, dans le compte, comme dans la base.
+async function fakePodium(page, boards) {
+  await page.addInitScript((lists) => {
+    const COLUMNS = {
+      squat: "squat_kg",
+      bench: "bench_kg",
+      deadlift: "deadlift_kg",
+      fiveKm: "five_km_seconds",
+      tenKm: "ten_km_seconds",
+      halfMarathon: "half_marathon_seconds",
+      marathon: "marathon_seconds",
+      hyrox: "hyrox_seconds",
+    };
+    window.__fakePodium = (args) => {
+      const tables = window.__fakeSupabaseTables;
+      const { of_skill: skill, of_category: sex, of_division: division } = args;
+      const others =
+        lists[[skill, sex, division].filter(Boolean).join(" ")] ?? [];
+      const isTime = !["total", "squat", "bench", "deadlift"].includes(skill);
+      const rows = others.map(([pseudonym, value]) => ({ pseudonym, value }));
+      const me = window.LuxaAccount.getState().user?.id;
+      const own = (table, key = "user_id") =>
+        (tables[table] || []).find((row) => row[key] === me);
+      const kept = own("performances") ?? {};
+      const course = own("hyrox_race_data")?.data;
+      const valueOf = () => {
+        const lifts = [kept.squat_kg, kept.bench_kg, kept.deadlift_kg];
+        if (skill === "total")
+          return lifts.every(Boolean)
+            ? lifts.reduce((sum, load) => sum + load)
+            : null;
+        if (skill in COLUMNS) return kept[COLUMNS[skill]];
+        return course?.segments.find(({ id }) => id === skill)?.seconds;
+      };
+      const isPlaced =
+        (!sex || own("profiles", "id")?.sex === sex) &&
+        (!division || (course?.profile.division ?? "open") === division);
+      if (own("podium_members") && isPlaced && valueOf())
+        rows.push({
+          pseudonym: own("profiles", "id").display_name || "Athlète",
+          value: valueOf(),
+          is_me: true,
+        });
+      const score = ({ value }) => (isTime ? -value : value);
+      rows.sort((a, b) => score(b) - score(a));
+      return rows.map((row) => ({
+        place: rows.findIndex((other) => score(other) === score(row)) + 1,
+        pseudonym: row.pseudonym,
+        is_me: Boolean(row.is_me),
+        load_kg: isTime ? null : row.value,
+        seconds: isTime ? row.value : null,
+      }));
+    };
+  }, boards);
+}
+// Nom du compte, tel que la page Mon compte l'enregistre.
+const rename = (page, name) =>
+  page.evaluate((text) => window.LuxaAccount.updateDisplayName(text), name);
 async function openPodium(
   page,
   {
     boards = {},
-    taken = [],
     records = RECORDS,
     race = RACE,
     profile = {},
+    name = "Ana",
     hash,
   } = {},
 ) {
@@ -72,68 +130,9 @@ async function openPodium(
     ...(records ? { "luxa-fit-performance-v1": records } : {}),
     ...(race ? { "luxa-fit-hyrox-race-v1": race } : {}),
   });
-  await page.addInitScript(
-    ([lists, names]) => {
-      const COLUMNS = {
-        squat: "squat_kg",
-        bench: "bench_kg",
-        deadlift: "deadlift_kg",
-        fiveKm: "five_km_seconds",
-        tenKm: "ten_km_seconds",
-        halfMarathon: "half_marathon_seconds",
-        marathon: "marathon_seconds",
-        hyrox: "hyrox_seconds",
-      };
-      window.__fakePodiumTaken = names;
-      window.__fakePodium = (args) => {
-        const tables = window.__fakeSupabaseTables;
-        const {
-          of_skill: skill,
-          of_category: sex,
-          of_division: division,
-        } = args;
-        const others =
-          lists[[skill, sex, division].filter(Boolean).join(" ")] ?? [];
-        const isTime = !["total", "squat", "bench", "deadlift"].includes(skill);
-        const rows = others.map(([pseudonym, value]) => ({ pseudonym, value }));
-        const me = window.LuxaAccount.getState().user.id;
-        const own = (table, key = "user_id") =>
-          (tables[table] || []).find((row) => row[key] === me);
-        const kept = own("performances") ?? {};
-        const course = own("hyrox_race_data")?.data;
-        const valueOf = () => {
-          const lifts = [kept.squat_kg, kept.bench_kg, kept.deadlift_kg];
-          if (skill === "total")
-            return lifts.every(Boolean)
-              ? lifts.reduce((sum, load) => sum + load)
-              : null;
-          if (skill in COLUMNS) return kept[COLUMNS[skill]];
-          return course?.segments.find(({ id }) => id === skill)?.seconds;
-        };
-        const isPlaced =
-          (!sex || own("profiles", "id")?.sex === sex) &&
-          (!division || (course?.profile.division ?? "open") === division);
-        const entry = own("podium_members");
-        if (entry && isPlaced && valueOf())
-          rows.push({
-            pseudonym: entry.pseudonym,
-            value: valueOf(),
-            is_me: true,
-          });
-        const score = ({ value }) => (isTime ? -value : value);
-        rows.sort((a, b) => score(b) - score(a));
-        return rows.map((row) => ({
-          place: rows.findIndex((other) => score(other) === score(row)) + 1,
-          pseudonym: row.pseudonym,
-          is_me: Boolean(row.is_me),
-          load_kg: isTime ? null : row.value,
-          seconds: isTime ? row.value : null,
-        }));
-      };
-    },
-    [boards, taken],
-  );
+  await fakePodium(page, boards);
   await open(page, hash);
+  if (name) await rename(page, name);
 }
 // Par classe et non par rôle : Firefox plante quand Playwright puis la page (axe,
 // evaluateAll) lisent tous deux le nom d'une même zone (ariaLabelledByElements).
@@ -144,18 +143,19 @@ const pick = (page, name) =>
   podium(page).getByRole("button", { name, exact: true });
 const skill = (page) => podium(page).getByLabel("Compétence");
 const choose = (page, label) => skill(page).selectOption({ label });
-const joined = (page) =>
+const APPEAR = "Apparaître dans le classement";
+const DISAPPEAR = "Ne plus apparaître";
+const accepted = (page) =>
   page.evaluate(() =>
     (window.__fakeSupabaseTables.podium_members || []).map(
-      (row) => row.pseudonym,
+      (row) => row.user_id,
     ),
   );
-async function join(page, name) {
-  await pick(page, "Participer au podium").click();
-  await dialog(page).getByLabel("Ton pseudonyme").fill(name);
-  await dialog(page)
-    .getByRole("button", { name: "Apparaître sur le podium" })
-    .click();
+const reply = (page, name) =>
+  dialog(page).getByRole("button", { name, exact: true });
+async function join(page) {
+  await pick(page, APPEAR).click();
+  await reply(page, "J'accepte").click();
 }
 // Record noté dans le Dashboard, puis envoyé au compte.
 const record = (page, values) =>
@@ -224,7 +224,7 @@ test("une seule liste : Total SBD, mouvements, distances, chrono HYROX et 8 stat
   ]);
 });
 
-test("personne ne participe sans l'avoir choisi, puis entre à sa place sans rien saisir", async ({
+test("personne n'apparaît sans avoir accepté, puis entre à sa place sans rien saisir", async ({
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });
@@ -234,30 +234,36 @@ test("personne ne participe sans l'avoir choisi, puis entre à sa place sans rie
     /^3Paul302,5 kg$/,
   ]);
   await expect(podium(page)).toContainText(
-    "Tu n'y apparais pas : les autres membres ne voient rien de toi.",
+    "Tu n'y apparais pas : personne ne voit tes records.",
   );
-  expect(await joined(page)).toEqual([]);
   await expect(
     page.getByRole("region", { name: "Podium des membres" }),
   ).toBeVisible();
 
-  await pick(page, "Participer au podium").click();
-  // Ce que les autres verront est dit avant d'accepter.
-  await expect(dialog(page)).toContainText("Les autres membres verront");
+  await pick(page, APPEAR).click();
+  // Ce que tout le monde verra est dit avant d'accepter, avec le nom exact.
+  await expect(dialog(page)).toContainText("Tu y seras sous le nom Ana");
+  await expect(dialog(page)).toContainText(
+    "Tout le monde verra, même sans compte",
+  );
   await expect(dialog(page)).toContainText("tes records de « Mes données »");
   await expect(dialog(page)).toContainText("ton âge et ton poids");
-  await dialog(page).getByLabel("Ton pseudonyme").fill("  Ana   du 59 ");
-  await dialog(page)
-    .getByRole("button", { name: "Apparaître sur le podium" })
-    .click();
+  await expect(dialog(page).getByRole("textbox")).toHaveCount(0);
+
+  await reply(page, "Je refuse").click();
   await expect(dialog(page)).toHaveCount(0);
-  expect(await joined(page)).toEqual(["Ana du 59"]);
-  await expect(places(page)).toHaveCount(4);
-  await expect(mine(page)).toHaveText(/^2Ana du 59 Toi430 kg$/);
+  await expect(pick(page, APPEAR)).toBeFocused();
+  expect(await accepted(page)).toEqual([]);
+  await expect(places(page)).toHaveCount(3);
+
+  await join(page);
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await accepted(page)).toEqual(["member-1"]);
+  await expect(mine(page)).toHaveText(/^2Ana Toi430 kg$/);
   await expect(podium(page)).toContainText(
-    "Tu participes sous le nom Ana du 59.",
+    "Tu y apparais sous le nom Ana, visible par tout le monde.",
   );
-  await expect(pick(page, "Changer de nom")).toBeFocused();
+  await expect(pick(page, DISAPPEAR)).toBeFocused();
 });
 
 test("le focus reste dans le podium quand la page se met à jour", async ({
@@ -265,25 +271,25 @@ test("le focus reste dans le podium quand la page se met à jour", async ({
   context,
 }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(places(page)).toHaveCount(4);
-  await expect(pick(page, "Changer de nom")).toBeFocused();
+  await expect(pick(page, DISAPPEAR)).toBeFocused();
 
   // Hors ligne : la page est refaite, avec le même classement.
-  await pick(page, "Quitter le podium").focus();
-  await pick(page, "Quitter le podium").evaluate((node) => {
+  await pick(page, DISAPPEAR).focus();
+  await pick(page, DISAPPEAR).evaluate((node) => {
     node.dataset.previous = "";
   });
   await context.setOffline(true);
   await expect(page.locator("[data-previous]")).toHaveCount(0);
-  await expect(pick(page, "Quitter le podium")).toBeFocused();
+  await expect(pick(page, DISAPPEAR)).toBeFocused();
 });
 
 test("chaque compétence : charge ou temps, hommes, femmes ou tous", async ({
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(places(page)).toHaveCount(4);
 
   await choose(page, "Squat");
@@ -321,7 +327,7 @@ test("record absent : la page dit lequel ajouter, et où", async ({ page }) => {
     records: { squat: 150 },
     race: null,
   });
-  await join(page, "Ana");
+  await join(page);
   await expect(podium(page)).toContainText(
     "Pour y entrer, ajoute ton bench et ton deadlift dans « Mes données ».",
   );
@@ -339,7 +345,7 @@ test("record absent : la page dit lequel ajouter, et où", async ({ page }) => {
 
 test("HYROX : chrono et stations, par division", async ({ page }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(pick(page, "Pro")).toHaveCount(0);
   await choose(page, "Chrono HYROX");
   await expect(places(page)).toHaveText([/^1Max1:05:00$/, /^2Ana Toi1:15:00$/]);
@@ -355,58 +361,55 @@ test("un nouveau record de « Mes données » change la place tout seul", async 
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await choose(page, "Squat");
   await expect(mine(page)).toHaveText(/^2Ana Toi150 kg$/);
   await record(page, { squat: 182.5 });
   await expect(mine(page)).toHaveText(/^1Ana Toi182,5 kg$/);
 });
 
-test("pseudonyme : règles, nom déjà pris, changement", async ({ page }) => {
-  await openPodium(page, { boards: BOARDS, taken: ["max"] });
-  await pick(page, "Participer au podium").click();
-  const name = dialog(page).getByLabel("Ton pseudonyme");
-  const send = dialog(page).getByRole("button", {
-    name: "Apparaître sur le podium",
-  });
-  await expect(name).toBeFocused();
-  for (const wrong of ["", "ab", "ana@mail.fr", "a/b/c", "Мax"]) {
-    await name.fill(wrong);
-    await send.click();
-    await expect(dialog(page)).toContainText("Choisis un pseudonyme de 3 à 20");
-    await expect(name).toBeFocused();
-    await expect(name).toHaveAttribute("aria-invalid", "true");
-  }
-  await name.fill("Max");
-  await send.click();
-  await expect(dialog(page)).toContainText("Ce pseudonyme est déjà pris.");
-  expect(await joined(page)).toEqual([]);
-  await name.fill("Ana");
-  await name.press("Enter");
-  await expect(dialog(page)).toHaveCount(0);
+test("le nom vient du compte, et le suit", async ({ page }) => {
+  await openPodium(page, { boards: BOARDS, name: null });
+  // Compte sans nom : le même mot que dans la base.
+  await pick(page, APPEAR).click();
+  await expect(dialog(page)).toContainText("Tu y seras sous le nom Athlète");
+  await expect(
+    dialog(page).getByRole("link", { name: "Mon compte" }),
+  ).toHaveAttribute("href", "compte.html");
+  await reply(page, "J'accepte").click();
+  await expect(mine(page)).toHaveText(/^2Athlète Toi430 kg$/);
 
-  await pick(page, "Changer de nom").click();
-  await expect(dialog(page).getByLabel("Ton pseudonyme")).toHaveValue("Ana");
-  await dialog(page).getByLabel("Ton pseudonyme").fill("Chloé.7");
-  await dialog(page).getByRole("button", { name: "Enregistrer" }).click();
-  await expect(dialog(page)).toHaveCount(0);
-  expect(await joined(page)).toEqual(["Chloé.7"]);
-  await expect(mine(page)).toContainText("Chloé.7");
+  await rename(page, "Chloé <b>7</b>");
+  await expect(podium(page)).toContainText("sous le nom Chloé <b>7</b>,");
+  await page.evaluate(() => window.LuxaAccount.syncNow());
+  await expect(mine(page)).toHaveText(/^2Chloé <b>7<\/b> Toi430 kg$/);
 });
 
-test("quitter le podium retire aussitôt, les records restent", async ({
+test("accord déjà donné sur un autre appareil : reconnu", async ({ page }) => {
+  await openPodium(page, { boards: BOARDS });
+  await pick(page, APPEAR).click();
+  await page.evaluate(() => {
+    window.__fakeSupabaseTables.podium_members = [{ user_id: "member-1" }];
+  });
+  await reply(page, "J'accepte").click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(mine(page)).toHaveCount(1);
+  expect(await accepted(page)).toHaveLength(1);
+});
+
+test("changer d'avis retire aussitôt, les records restent", async ({
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(mine(page)).toHaveCount(1);
-  await pick(page, "Quitter le podium").click();
+  await pick(page, DISAPPEAR).click();
   await expect(mine(page)).toHaveCount(0);
   await expect(podium(page).getByRole("status")).toHaveText(
-    "Tu n'apparais plus sur le podium.",
+    "Tu n'apparais plus dans le classement.",
   );
-  await expect(pick(page, "Participer au podium")).toBeFocused();
-  expect(await joined(page)).toEqual([]);
+  await expect(pick(page, APPEAR)).toBeFocused();
+  expect(await accepted(page)).toEqual([]);
   await expect(card(page, "strength")).toContainText("Rang indicatif");
   expect((await load(page)).performances.length).toBeGreaterThan(0);
 });
@@ -420,21 +423,18 @@ test("pannes : rien n'est annoncé à tort", async ({ page }) => {
     }, name);
 
   await fail("podium_members");
-  await pick(page, "Participer au podium").click();
-  await dialog(page).getByLabel("Ton pseudonyme").fill("Ana");
-  await dialog(page)
-    .getByRole("button", { name: "Apparaître sur le podium" })
-    .click();
+  await join(page);
   await expect(dialog(page)).toContainText("Rien n'a été enregistré.");
+  await expect(reply(page, "J'accepte")).toBeFocused();
   await fail(null);
-  await dialog(page)
-    .getByRole("button", { name: "Apparaître sur le podium" })
-    .click();
+  await reply(page, "J'accepte").click();
   await expect(mine(page)).toHaveCount(1);
 
   await fail("podium_members");
-  await pick(page, "Quitter le podium").click();
-  await expect(podium(page)).toContainText("Tu es toujours sur le podium");
+  await pick(page, DISAPPEAR).click();
+  await expect(podium(page)).toContainText(
+    "Tu apparais encore dans le classement",
+  );
   await expect(mine(page)).toHaveCount(1);
 
   await fail("member_board");
@@ -494,35 +494,42 @@ test("première visite : le podium se consulte avant de remplir son profil", asy
   await expect(places(page)).toHaveCount(4);
 });
 
-test("déconnexion : rien du podium ne reste à l'écran", async ({ page }) => {
+test("déconnexion : le podium redevient celui d'un visiteur", async ({
+  page,
+}) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(places(page)).toHaveCount(4);
   await page.evaluate(() => window.LuxaAccount.signOut({ force: true }));
-  await expect(page.locator(".ranking-place")).toHaveCount(0);
-  await expect(view(page)).not.toContainText("Ana");
+  // La page redevient celle d'un visiteur : le classement seul, sans « Toi ».
+  await expect(page.locator('html[data-account="visitor"]')).toBeAttached();
+  await expect(podium(page)).toHaveCount(1);
+  await expect(places(page)).toHaveCount(4);
+  await expect(mine(page)).toHaveCount(0);
+  await expect(pick(page, DISAPPEAR)).toHaveCount(0);
+  await expect(view(page)).toBeEmpty();
 });
 
 test("effacer ses données retire aussi du podium", async ({ page }) => {
   await openPodium(page, { boards: BOARDS });
-  await join(page, "Ana");
+  await join(page);
   await expect(places(page)).toHaveCount(4);
   await page.evaluate(() => window.LuxaAccount.deleteRemoteData());
-  expect(await joined(page)).toEqual([]);
+  expect(await accepted(page)).toEqual([]);
 });
 
-// Les plus longs noms permis, et cinq places.
+// Noms très longs, et cinq places.
 const WIDE = {
   "squat homme": [
     ["Maximilien-Alexandre", 180],
-    ["W".repeat(20), 170],
+    ["W".repeat(60), 170],
     ["Tom", 160],
     ["MAXIMILIEN-ALEXANDRA", 140],
   ],
 };
 async function wide(page) {
   await openPodium(page, { boards: { ...BOARDS, ...WIDE } });
-  await join(page, "Ana");
+  await join(page);
   await choose(page, "Squat");
   await expect(places(page)).toHaveCount(5);
 }
@@ -531,15 +538,12 @@ test.describe("Accessibilité (axe-core)", () => {
   // Voir accessibility.spec.js : axe relit les feuilles de style par le réseau.
   test.use({ bypassCSP: true });
 
-  test("accessibilité : podium et fenêtre du nom", async ({ page }) => {
+  test("accessibilité : podium et fenêtre d'accord", async ({ page }) => {
     await wide(page);
     await axe(page, "podium");
-    await pick(page, "Changer de nom").click();
-    await axe(page, "changer de nom");
-    await page.keyboard.press("Escape");
-    await pick(page, "Quitter le podium").click();
-    await pick(page, "Participer au podium").click();
-    await axe(page, "participer");
+    await pick(page, DISAPPEAR).click();
+    await pick(page, APPEAR).click();
+    await axe(page, "accord");
   });
 });
 
@@ -561,7 +565,80 @@ test.describe("mise en page", () => {
       expect(cut, `${width} px`).toEqual([]);
     }
     await page.setViewportSize({ width: 320, height: 568 });
-    await pick(page, "Changer de nom").click();
+    await pick(page, DISAPPEAR).click();
+    await pick(page, APPEAR).click();
     expect(await overflow(page)).toEqual([0, 0]);
+  });
+});
+
+test.describe("sans compte", () => {
+  test.use({ supabaseMode: "fake" });
+  const calls = (page) =>
+    page.evaluate(() => window.__fakeSupabaseCalls.map(([kind]) => kind));
+
+  test("le classement se lit, sans rien pouvoir y faire", async ({ page }) => {
+    await fakePodium(page, BOARDS);
+    await page.goto("/classements.html");
+    await expect(page.locator('html[data-account="visitor"]')).toBeAttached();
+    await expect(podium(page)).toBeVisible();
+    // Tout le monde d'abord, hommes et femmes.
+    await expect(pick(page, "Tous")).toHaveAttribute("aria-pressed", "true");
+    await expect(places(page)).toHaveText([
+      /^1Max610 kg$/,
+      /^2Tom425 kg$/,
+      /^3Léa330 kg$/,
+      /^4Paul302,5 kg$/,
+    ]);
+    await choose(page, "SkiErg");
+    await pick(page, "Hommes").click();
+    await pick(page, "Pro").click();
+    await expect(places(page)).toHaveText([/^1Tom3:49$/]);
+    for (const name of [APPEAR, DISAPPEAR])
+      await expect(pick(page, name)).toHaveCount(0);
+    // Le reste de la page demande toujours un compte.
+    await expect(page.locator("[data-account-gate]")).toBeVisible();
+    await expect(page.locator("[data-ranking]")).toBeHidden();
+    // Aucune table lue, aucune écriture.
+    expect([...new Set(await calls(page))]).toEqual(["createClient", "rpc"]);
+  });
+
+  test("personne, panne ou base pas prête : la page le dit ou se tait", async ({
+    page,
+  }) => {
+    await fakePodium(page, {});
+    await page.goto("/classements.html");
+    await expect(podium(page)).toContainText("Personne dans ce classement");
+    await page.evaluate(() => {
+      window.__fakeSupabaseFail = { member_board: "Failed to fetch" };
+    });
+    await choose(page, "Squat");
+    await expect(podium(page)).toContainText("Le podium n'a pas pu être lu.");
+    await page.evaluate(() => {
+      window.__fakeSupabaseFail = null;
+      window.__fakePodium = null;
+    });
+    await pick(page, "Réessayer").click();
+    await expect(podium(page)).toBeHidden();
+    await expect(page.locator("[data-account-gate]")).toBeVisible();
+  });
+
+  test.describe("présentation", () => {
+    test.use({ bypassCSP: true });
+
+    test("accessibilité et largeur de l'écran", async ({ page }) => {
+      await fakePodium(page, BOARDS);
+      await page.goto("/classements.html");
+      await expect(places(page)).toHaveCount(4);
+      await axe(page, "visiteur");
+      for (const width of [320, 768, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+          `${width} px`,
+        ).toBeLessThanOrEqual(0);
+      }
+    });
   });
 });
