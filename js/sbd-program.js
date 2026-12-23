@@ -310,8 +310,11 @@
   // avant le test, et un profil prudent n'a pas de tentative maximale.
   // Calcul 3 (README « Semaine de récupération ») : la décharge garde 60 % des
   // séries de la semaine précédente, à charge allégée.
-  const ENGINE = "sbd-3";
-  const REVISED_ENGINES = ["sbd-2", ENGINE];
+  // Calcul 4 (README « Choix d'entraînement ») : « En douceur » monte de 65 à 70 %.
+  const ENGINE = "sbd-4";
+  const RECOVERY_ENGINES = ["sbd-3", ENGINE];
+  const REVISED_ENGINES = ["sbd-2", ...RECOVERY_ENGINES];
+  const EASY_CAPS = [65, 67.5, 70, 70];
   // Vagues de 4 semaines, précédées de vagues de 3 pour tomber juste (5
   // semaines : une seule vague, avec deux semaines d'accumulation).
   function waveTemplates(count) {
@@ -395,7 +398,8 @@
         : { plan: "bloc", current: 0 };
     currentPlan = cycle.plan;
     const revised = REVISED_ENGINES.includes(Log.configOf("sbd", active).engine);
-    const recovery = Log.configOf("sbd", active).engine === ENGINE;
+    const recovery = RECOVERY_ENGINES.includes(Log.configOf("sbd", active).engine);
+    const maxPercentage = (week) => (choice.easy && Log.configOf("sbd", active).engine === ENGINE ? EASY_CAPS[week.template] : 70);
     const weeks = planWeeks(level, schedule ? schedule.weeks : 4, Boolean(goal), revised).map((week, index) => {
       const weekRank = Log.rankAt(active, Log.addDaysISO(cycle.start, 7 * index));
       return {
@@ -513,7 +517,7 @@
       const setsOf = (load) => Math.max(2, level.roles[role][load.template].sets + extraSets(load, role));
       const base = { ...planned, sets: week.before ? Coach.recover(setsOf(week.before)) : lighten(week, setsOf(week)) };
       return capIntensity
-        ? { ...base, percentage: Math.min(base.percentage, 70), reps: Math.max(base.reps, 5), note: "", ...(choice.easy ? { rpe: "6" } : {}) }
+        ? { ...base, percentage: Math.min(base.percentage, maxPercentage(week)), reps: Math.max(base.reps, 5), note: "", ...(choice.easy ? { rpe: "6" } : {}) }
         : base;
     };
     const headings = ["Exercice", "Séries × reps", "Charge", "Repos", "Effort"];

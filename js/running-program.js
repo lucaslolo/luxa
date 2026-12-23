@@ -217,12 +217,17 @@
   // problème cardiaque déclaré dans le profil.
   // Calcul 4 (README « Semaine de récupération ») : semaine allégée et dernière
   // semaine (course comprise) à 60 % des kilomètres de la semaine de charge.
-  const ENGINE = "running-4";
-  const REVISED_ENGINES = ["running-3", ENGINE];
+  // Calcul 5 (README « Choix d'entraînement ») : la sortie longue reste la plus
+  // longue séance, séance au seuil une semaine sur deux à 4 séances (5 et 10 km),
+  // moins de fractions à l'affûtage.
+  const ENGINE = "running-5";
+  const RECOVERY_ENGINES = ["running-4", ENGINE];
+  const REVISED_ENGINES = ["running-3", ...RECOVERY_ENGINES];
   const planEngine = () => Log.configOf("running", activePlan.active).engine;
   const modern = () => ["running-2", ...REVISED_ENGINES].includes(planEngine());
   const calm = () => REVISED_ENGINES.includes(planEngine()) && Boolean(getProfileFlags().cardio);
-  const recoveryVolume = () => (planEngine() === ENGINE ? window.LuxaProgramCoach.RECOVERY_VOLUME : null);
+  const recoveryVolume = () => (RECOVERY_ENGINES.includes(planEngine()) ? window.LuxaProgramCoach.RECOVERY_VOLUME : null);
+  const refined = () => planEngine() === ENGINE;
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
@@ -234,6 +239,7 @@
     const volumes = [];
     let peakVolume = startKm;
     let heldVolume = startKm;
+    let heldLongKm = 0;
 
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
@@ -266,9 +272,13 @@
       }
       const isLight = !isFinal && !isDeload && !isTaper && isLightWeek(index);
       const isCharge = !isFinal && !isDeload && !isTaper;
-      const week = { index, weekNumber, totalKm: roundDistance(totalKm), isFinal, isDeload: isDeload || isTaper, isTaper, isLight: false };
+      const week = { index, weekNumber, totalKm: roundDistance(totalKm), isFinal, isDeload: isDeload || isTaper, isTaper, isLight: false, heldLongKm };
       const sum = (distances) => roundDistance(distances.reduce((total, km) => total + km, 0));
-      if (isCharge) heldVolume = sum(distancesFor(week).distances);
+      if (isCharge) {
+        const held = distancesFor(week);
+        heldVolume = sum(held.distances);
+        heldLongKm = held.distances[held.roles.findIndex((role) => role.type === "long")] ?? 0;
+      }
       // Semaine allégée à la demande du membre : la suivante repart du volume prévu.
       if (isLight) {
         week.isLight = true;
@@ -354,8 +364,8 @@
           role.type = "easy";
         }
       });
-    } else if (isLong(distance) && weekNumber % 2 === 0) {
-      // Semi et marathon : une semaine sur deux, la séance de qualité
+    } else if ((isLong(distance) || (refined() && frequency === 4)) && weekNumber % 2 === 0) {
+      // Semi et marathon, et calcul 5 avec 4 séances : une semaine sur deux, la séance de qualité
       // devient un tempo au seuil.
       roles.forEach((role) => {
         if (role.type === "quality") role.type = "tempo";
@@ -422,7 +432,8 @@
         ? Math.min(6 + maxReps, 3 + startReps + Math.floor(context.weekIndex / 3))
         : Math.min(8 + maxReps, 4 + startReps + Math.floor(context.weekIndex / 3));
       const reps = Math.min(
-        plannedReps,
+        // Affûtage du calcul 5 : même allure, 40 % de fractions en moins.
+        context.isTaper && refined() ? window.LuxaProgramCoach.recover(plannedReps) : plannedReps,
         Math.floor(
           (availableKm + 0.001) / (intervalDistance + recoveryDistance),
         ),
@@ -611,7 +622,7 @@
     const duration = (type, km) =>
       Math.max(
         ...(type === "long" ? [false, true] : [false]).map(
-          (specific) => makeWorkout(type, km, { ...context, weekKm: 0, weekIndex: week.index, weekNumber: week.weekNumber, specific }).duration,
+          (specific) => makeWorkout(type, km, { ...context, weekKm: 0, weekIndex: week.index, weekNumber: week.weekNumber, isTaper: week.isTaper, specific }).duration,
         ),
       );
     const longestKm = (type) => {
@@ -656,7 +667,7 @@
           Math.max(context.longestRunKm, Math.min(longCap, context.longestRunKm + buildWeeks * step)),
         );
         const targetLongRun = week.isDeload
-          ? progressiveLongRun * (week.isTaper ? 0.6 : (recoveryVolume() ?? 0.85))
+          ? (refined() && week.heldLongKm ? week.heldLongKm : progressiveLongRun) * (week.isTaper ? 0.6 : (recoveryVolume() ?? 0.85))
           : week.isLight
             ? progressiveLongRun * window.LuxaProgramCoach.LIGHT_VOLUME
             : progressiveLongRun;
@@ -692,6 +703,15 @@
         if (left > 0 && isLong(context.distance)) {
           distances[longRunIndex] = Math.min(longRunKm, floorDistance(((held() - longRunKm) * 0.55) / 0.45));
         }
+        // Calcul 5 : aucune séance plus longue que la sortie longue, hors affûtage.
+        // Les kilomètres en trop y passent, sans dépasser sa durée maximale.
+        if (refined() && !week.isTaper) {
+          const longest = () => others.reduce((best, index) => (distances[index] > distances[best] ? index : best), others[0]);
+          for (let index = longest(); distances[index] > distances[longRunIndex] && distances[longRunIndex] < limits[longRunIndex]; index = longest()) {
+            distances[index] = roundDistance(distances[index] - 0.1);
+            distances[longRunIndex] = roundDistance(distances[longRunIndex] + 0.1);
+          }
+        }
       }
     }
     return { roles, distances };
@@ -704,6 +724,7 @@
         weekKm: week.totalKm,
         weekIndex: week.index,
         weekNumber: week.weekNumber,
+        isTaper: week.isTaper,
         specific: isLong(context.distance) && week.isSpecific && !week.isDeload && !week.isFinal && !calm(),
       }),
     );
