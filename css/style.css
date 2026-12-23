@@ -12840,6 +12840,16 @@ html:not(.is-questionnaire) [data-questionnaire],
   overflow-wrap: anywhere;
 }
 
+/* Un nom de compte peut faire 60 caractères : trois lignes au plus. */
+.ranking-place-text {
+  display: -webkit-inline-box;
+  overflow: hidden;
+  max-width: 100%;
+  vertical-align: bottom;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .ranking-place-name .ranking-tag {
   display: inline-block;
   padding: 2px 8px;
@@ -12904,6 +12914,11 @@ html:not(.is-questionnaire) [data-questionnaire],
 .ranking-podium-mine {
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+/* Visiteur sans compte : rien à choisir. */
+.ranking-podium-mine:empty {
+  display: none;
 }
 
 .ranking-podium-mine .ranking-buttons {
