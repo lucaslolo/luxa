@@ -169,6 +169,52 @@
     return part ? [show(part)] : Object.entries(SHORT_NAMES[system]).map(([key, name]) => `${name} ${show(key)}`);
   }
 
+  // Badge à débloquer le plus proche : l'écart le plus petit, en part de la
+  // performance, entre un mouvement, une distance, le chrono HYROX ou une station
+  // et le rang juste au-dessus. null sans performance, ou si tout est obtenu.
+  function next() {
+    const candidates = [];
+    const add = (system, part, value, limits) => {
+      if (value === null || value === undefined) return;
+      const isHeavierBetter = system === "strength";
+      const goal = limits.find((limit) => limit.value !== null && (isHeavierBetter ? limit.value > value : limit.value < value));
+      if (!goal) return;
+      const gap = Math.abs(goal.value - value);
+      const show = isHeavierBetter ? (amount) => `${decimal(Math.round(amount * 10) / 10)}\u00a0kg` : (amount) => clock(Math.ceil(amount));
+      candidates.push({
+        system,
+        part,
+        rank: goal.key,
+        name: part ? PARTS[system].names[part] : SYSTEMS[system].label,
+        share: gap / value,
+        goal: show(goal.value),
+        gap: isHeavierBetter ? show(gap) : `${gap < 60 ? `${Math.ceil(gap)} s` : show(gap)} à gagner`,
+      });
+    };
+    ["strength", "running"].forEach((system) => SYSTEMS[system].keys.forEach((key) => add(system, key, Performance.getAmount(key), Performance.getRankLimits(key))));
+    add("hyrox", null, Performance.getAmount("hyrox"), Performance.getRankLimits("hyrox"));
+    Object.keys(PARTS.hyrox.names).forEach((key) => {
+      const times = stationTimes(key).map(({ seconds }) => seconds);
+      if (times.length) add("hyrox", key, Math.min(...times), Performance.getStationLimits(key).map((limit) => ({ key: limit.key, value: limit.seconds })));
+    });
+    return candidates.sort((a, b) => a.share - b.share)[0] ?? null;
+  }
+
+  // Image et nom du rang d'un badge donné par next().
+  function picture({ system, part, rank }) {
+    const box = element("div", "week-badge-picture");
+    box.dataset.rankSystem = system;
+    const badge = element("span", `rank-logo rank-${rank}`);
+    const mark = element("span", "rank-logo-mark");
+    mark.setAttribute("aria-hidden", "true");
+    if (part) setPartImage(mark, system, part, rank);
+    badge.append(mark, element("span", "rank-logo-name", Performance.getRankName(rank)));
+    box.append(badge);
+    return box;
+  }
+
+  window.LuxaRankBadges = Object.freeze({ next, picture });
+
   function element(tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;

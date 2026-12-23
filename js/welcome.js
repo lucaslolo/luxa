@@ -140,7 +140,7 @@
     },
     {
       name: "Progression",
-      text: "Tes courbes, tes records, tes objectifs et tous tes badges. Tu vois d'où tu pars et le chemin parcouru.",
+      text: "Le bilan de ta semaine, tes courbes, tes records, tes objectifs et tous tes badges. Tu vois d'où tu pars et le chemin parcouru.",
       draw: () => [curve(), row("Nouveau record", "+ 5 kg")],
     },
     {
