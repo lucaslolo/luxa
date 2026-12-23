@@ -422,6 +422,12 @@ test.describe("Accueil membre : mise en page", () => {
     const title = home.getByRole("heading", {
       name: "Mes niveaux d'entraînement",
     });
+    // Page plus courte : les rangs sont en bas de l'écran. On les place au
+    // milieu, sinon le défilement automatique éloignerait la souris du rang.
+    await page.evaluate(() => document.fonts.ready);
+    await badge("strength").evaluate((node) =>
+      node.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await badge("strength").hover();
     await expect(panel("strength")).toBeVisible();
     // La souris descend dans le détail sans le fermer.
