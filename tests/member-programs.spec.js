@@ -52,7 +52,11 @@ test.describe("menu membre", () => {
     }) => {
       await page.goto(`/${slug}.html`);
       await expect(page.locator(MEMBER)).toBeAttached();
-      await openMenu(page, isMobile);
+      // Sur téléphone, une barre fixe en bas : rien à ouvrir.
+      if (isMobile)
+        await expect(
+          page.getByRole("button", { name: "Ouvrir le menu" }),
+        ).toBeHidden();
       const links = menuLinks(page);
       await expect(links).toHaveCount(5);
       const names = Object.keys(MEMBER_MENU);
@@ -80,12 +84,10 @@ test.describe("menu membre", () => {
 
   test("la page 404 a le même menu membre, en chemins absolus", async ({
     page,
-    isMobile,
   }) => {
     test.info().annotations.push({ type: "expected-404" });
     await page.goto("/cette-page-n-existe-pas");
     await expect(page.locator(MEMBER)).toBeAttached();
-    await openMenu(page, isMobile);
     const links = menuLinks(page);
     await expect(links).toHaveCount(5);
     for (const [index, href] of Object.values(MEMBER_MENU).entries()) {
@@ -113,11 +115,13 @@ test.describe("menu membre", () => {
     await expect(account).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("le menu mobile mène à « Programmes »", async ({ page, isMobile }) => {
+  test("la barre du téléphone mène à « Programmes »", async ({
+    page,
+    isMobile,
+  }) => {
     test.skip(!isMobile, "Menu mobile");
     await page.goto("/index.html");
     await expect(page.locator(MEMBER)).toBeAttached();
-    await openMenu(page, true);
     await page
       .locator(".nav")
       .getByRole("link", { name: /Programmes$/ })
