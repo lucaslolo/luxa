@@ -215,11 +215,15 @@ const recall = (page, index) =>
     .locator(".hybrid-moment")
     .filter({ hasText: "Chaîne postérieure" });
 
+// L'encadré des kilomètres (weekly-km.spec.js) a la même présentation.
+const updateBox = (page) =>
+  page.getByRole("region", { name: "Mise à jour de ton programme" });
+
 test("mercredi : rappel tendons et souplesse, deux séances par semaine", async ({
   page,
 }) => {
   await open(page, "hybrid", {}, { tendons: true });
-  await expect(page.locator(".adapted-banner")).toHaveCount(0);
+  await expect(updateBox(page)).toHaveCount(0);
   // Mercredi puis samedi ; deux séries en semaine allégée.
   expect((await rows(page, 1, CALF)).map(([dose]) => dose)).toEqual([
     "3 × 8 / jambe",
@@ -267,7 +271,7 @@ test("programme déjà mis à jour : seul le rappel du mercredi est proposé", a
 }) => {
   await open(page, "hybrid", {}, { engine: false });
   expect(await rows(page, 1, CALF)).toHaveLength(1);
-  const box = page.locator(".adapted-banner");
+  const box = updateBox(page);
   await expect(box).toContainText("Chaîne postérieure");
   await expect(box).not.toContainText("station trop facile");
   await box
