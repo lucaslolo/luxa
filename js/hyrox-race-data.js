@@ -86,6 +86,8 @@
     roxzoneSeconds: null,
     bestRunSeconds: null,
     penaltySeconds: 0,
+    // Course choisie dans js/hyrox-events.js, ou null.
+    raceId: null,
   };
   // Anciennes valeurs de départ (une course de l'auteur), enregistrées dans le
   // compte dès qu'un membre changeait sa division. Intactes et sans aucun
@@ -227,6 +229,8 @@
     );
   }
 
+  const isRaceId = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}$/.test(value);
+
   function validateStoredData(data) {
     if (
       !data ||
@@ -259,7 +263,9 @@
     }
 
     const profile = validateProfile(data.profile ?? defaultData.profile);
-    if (isOldDefault({ ...data, segments })) return { ...cloneData(defaultData), profile };
+    // Absente des données d'avant la version 79 ; illisible, elle est ignorée.
+    const raceId = isRaceId(data.raceId) ? data.raceId : null;
+    if (isOldDefault({ ...data, segments })) return { ...cloneData(defaultData), profile, raceId };
     return {
       version: defaultData.version,
       profile,
@@ -268,6 +274,7 @@
       roxzoneSeconds: data.roxzoneSeconds,
       bestRunSeconds: data.bestRunSeconds,
       penaltySeconds: data.penaltySeconds,
+      raceId,
     };
   }
 
@@ -350,7 +357,7 @@
   // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
   // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
   // Le dernier objet donne les valeurs officielles, sinon elles sont calculées.
-  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0 } = {}) {
+  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0, raceId = null } = {}) {
     const nextData = getCurrentState();
     const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
     nextData.segments.forEach((segment) => {
@@ -362,6 +369,7 @@
     nextData.bestRunSeconds = known(bestRunSeconds) ?? (entered.length ? Math.min(...entered) : null);
     nextData.roxzoneSeconds = known(roxzoneSeconds);
     nextData.penaltySeconds = isValidSeconds(penaltySeconds, true) && penaltySeconds <= 3600 ? penaltySeconds : 0;
+    nextData.raceId = isRaceId(raceId) ? raceId : null;
     commit(nextData);
   }
 
@@ -496,6 +504,13 @@
     }
     const nextData = getCurrentState();
     nextData.penaltySeconds = seconds;
+    commit(nextData);
+  }
+
+  function updateRaceId(raceId) {
+    if (raceId !== null && !isRaceId(raceId)) throw new Error("Cette course HYROX est inconnue.");
+    const nextData = getCurrentState();
+    nextData.raceId = raceId;
     commit(nextData);
   }
 
@@ -642,6 +657,7 @@
     checkTotal,
     TOTAL_TOLERANCE,
     updatePenalty,
+    updateRaceId,
     updateProfile,
     reload,
   });

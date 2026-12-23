@@ -7,6 +7,9 @@
   const totalCheck = document.querySelector("[data-hyrox-total-check]");
   const chronoInput = section?.closest("form")?.elements.namedItem("hyrox");
   const status = section?.querySelector("[data-hyrox-times-status]");
+  const raceInput = document.querySelector("[data-hyrox-race]");
+  const raceStatus = document.querySelector("[data-hyrox-race-status]");
+  const Events = window.LuxaHyroxEvents;
   const categoryInput = document.querySelector("[data-hyrox-category]");
   const categoryStatus = document.querySelector("[data-hyrox-category-status]");
 
@@ -18,6 +21,9 @@
     !status ||
     !penaltyStatus ||
     !totalCheck ||
+    !Events ||
+    !(raceInput instanceof HTMLSelectElement) ||
+    !raceStatus ||
     !(chronoInput instanceof HTMLInputElement) ||
     !(categoryInput instanceof HTMLSelectElement) ||
     !categoryStatus
@@ -182,6 +188,43 @@
     }
   });
 
+  // ---- Course où les temps ont été faits -------------------------------------
+  function renderRace() {
+    const { raceId } = raceData.getSnapshot();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const years = new Map();
+    Events.startedBy(today).forEach((event) => {
+      const year = event.start.slice(0, 4);
+      if (!years.has(year)) years.set(year, []);
+      years.get(year).push(new Option(Events.labelOf(event), event.id));
+    });
+    const groups = [...years].map(([year, options]) => {
+      const group = document.createElement("optgroup");
+      group.label = year;
+      group.append(...options);
+      return group;
+    });
+    raceInput.replaceChildren(new Option("Non précisée", ""), ...groups);
+    raceInput.value = raceId ?? "";
+    // Course inconnue de cette liste : rien n'est choisi, l'enregistrement reste.
+    if (raceInput.selectedIndex < 0) raceInput.value = "";
+  }
+  raceInput.addEventListener("change", () => {
+    const raceId = raceInput.value || null;
+    keepCategory();
+    try {
+      raceData.updateRaceId(raceId);
+      raceInput.removeAttribute("aria-invalid");
+      raceStatus.textContent = "Course enregistrée.";
+    } catch (error) {
+      console.error("Impossible d'enregistrer la course HYROX.", error);
+      renderRace();
+      raceInput.setAttribute("aria-invalid", "true");
+      raceStatus.textContent = error.message;
+    }
+  });
+
   // ---- Le chrono correspond-il aux temps saisis ? ----------------------------
   const clockOf = (seconds) =>
     `${Math.floor(seconds / 3600)} h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")} min ${String(seconds % 60).padStart(2, "0")} s`;
@@ -338,8 +381,9 @@
       keepCategory();
       try {
         // Pénalité absente du texte : celle de la case est gardée.
-        const penaltySeconds = result.penaltySeconds ?? raceData.getSnapshot().penaltySeconds;
-        raceData.updateRace(result.segments, result.roxzoneSeconds, { ...result, penaltySeconds });
+        // La course choisie aussi : le texte ne dit pas laquelle c'est.
+        const { penaltySeconds, raceId } = raceData.getSnapshot();
+        raceData.updateRace(result.segments, result.roxzoneSeconds, { ...result, penaltySeconds: result.penaltySeconds ?? penaltySeconds, raceId });
       } catch (error) {
         console.error("Impossible d'enregistrer les temps HYROX collés.", error);
         message.textContent = error.message;
@@ -360,6 +404,7 @@
         parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
       }
       if (result.penaltySeconds === null) parts.push("Vérifie aussi la case « Pénalité » : elle n'est pas dans ce texte.");
+      parts.push(raceInput.value ? "Vérifie que « Ta course » est bien celle de ces temps." : "Choisis aussi ta course.");
       renderCheck();
       text.value = "";
       forget();
@@ -371,6 +416,7 @@
   renderTimes();
   bindPaste();
   renderCategory();
+  renderRace();
   renderCheck();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
@@ -384,6 +430,7 @@
       raceData.reload();
       renderTimes();
       renderCategory();
+      renderRace();
       renderCheck();
       status.textContent = "Temps synchronisés depuis un autre onglet.";
     } catch (error) {

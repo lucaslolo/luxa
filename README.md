@@ -248,6 +248,14 @@ Au Dashboard, « Temps de course et de stations » lit le texte copié d'une pag
 - **Vérification du chrono** (`checkTotal`) : « Meilleur chrono » est comparé à la somme des 8 courses, des 8 stations et de la Roxzone, dès qu'aucun temps ne manque. Un écart de plus de 30 secondes est signalé, sans rien bloquer. La pénalité peut être déjà comprise dans une station ou non : le plus petit des deux écarts compte. Les 30 secondes sont un choix du site : un vrai résultat officiel a 10 secondes d'écart, dues aux arrondis. Le total de course à pied est comparé de la même façon aux 8 courses.
 - **Meilleur chrono** : rempli seulement s'il est vide, et enregistré par le membre avec la date de la course.
 
+### Lieu de la course HYROX
+
+Au Dashboard et dans le questionnaire, « Ta course » propose les courses HYROX depuis janvier 2025 (`js/hyrox-events.js`). Une course n'apparaît qu'à partir de sa date de début.
+
+- **Sources**, lues le 23 décembre 2026 : [hyranking.com](https://hyranking.com/events?tab=completed) et [tryformd.com](https://tryformd.com/results/events) pour les courses passées, [hyrox.com](https://hyrox.com/find-my-race/) pour 2027. Les deux premières diffèrent parfois d'un jour : le site affiche seulement le mois.
+- **Mise à jour à la main** : ajouter les nouvelles courses en fin de liste. New York 2027 n'avait pas encore de date.
+- **Une seule course gardée**, avec ses temps (`raceId`, dans les données HYROX du membre). Elle est vidée quand le résultat d'un programme remplace ces temps.
+
 ### Kilomètres par semaine (HYROX)
 
 Le membre indique au Dashboard (rubrique « Performances », ou à l'étape course du questionnaire) combien de kilomètres il court par semaine, entre 5 et 200. Son prochain programme HYROX, dans les deux formules, part de ce nombre. Un programme déjà en cours ne change que par le bouton de la page HYROX, à partir de la semaine en cours. Sans kilomètres indiqués, le programme garde son contenu d'origine. Règles dans `js/weekly-km.js`.

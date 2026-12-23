@@ -139,6 +139,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Lieu de la course HYROX (version 79)
+
+- **Demande du propriétaire (23 décembre 2026)** : choisir où la performance a été faite, parmi les courses de janvier 2025 à aujourd'hui, sans pouvoir choisir une course à venir.
+- **Fait** : liste « Ta course », tenue à la main (`js/hyrox-events.js`). Les courses annoncées pour 2027 y sont déjà et apparaissent le jour venu. Règles et sources : `README.md`, « Lieu de la course HYROX ».
+- **Données** : un champ facultatif `raceId` dans les données HYROX existantes, aucune migration.
+
 ### Pénalité et vérification du chrono HYROX (version 78)
 
 - **Demande du propriétaire (23 décembre 2026)** : une case à part pour la pénalité, et vérifier que le chrono correspond aux stations et aux courses.

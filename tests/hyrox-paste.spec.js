@@ -131,6 +131,29 @@ test("la pénalité a sa case, et le chrono est comparé aux temps", async ({
   await expect(check).toContainText("Il manque 1 temps");
 });
 
+test("la course se choisit parmi celles déjà commencées", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T12:00:00"));
+  const times = await openPaste(page);
+  const race = page.locator("[data-hyrox-race]");
+  const labels = await race.locator("option").allTextContents();
+  expect(labels.slice(0, 2)).toEqual([
+    "Non précisée",
+    "Helsinki, décembre 2026",
+  ]);
+  expect(labels.at(-1)).toBe("Manchester, janvier 2025");
+  expect(labels.some((label) => label.includes("2027"))).toBe(false);
+
+  await race.selectOption({ label: "Maastricht, septembre 2026" });
+  await expect(page.getByText("Course enregistrée.")).toBeVisible();
+  // Coller les temps de cette course garde son lieu.
+  await times.getByLabel("Texte de mes résultats").fill(RESULTS);
+  await times.getByRole("button", { name: "Lire mes temps" }).click();
+  await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+  await expect(times.getByText(/Vérifie que « Ta course »/)).toBeVisible();
+  await page.reload();
+  await expect(race).toHaveValue("2026-09-17-maastricht");
+});
+
 test("la case est accessible", async ({ page }) => {
   const times = await openPaste(page);
   await times.getByLabel("Texte de mes résultats").fill(RESULTS);
