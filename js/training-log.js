@@ -1092,10 +1092,12 @@
   // l'annonce devient aussitôt le nouveau repère, et les séances d'avant ne
   // comptent plus. Avec une douleur, le temps visé ne raccourcit jamais.
   const BIG_TIME_GAP = 0.1;
-  function timeAdjustment(program, key) {
+  // `before` (facultatif) : seulement les séances notées avant cette date.
+  function timeAdjustment(program, key, before) {
     const since = baseSince(["hyrox"]);
     let ratios = [];
     itemHistory(program, key).forEach((item) => {
+      if (before && item.date >= before) return;
       if (item.kind !== "time" || !item.target.seconds || item.date <= since) return;
       const applied = appliedFactor(item);
       const { seconds } = item.actual;
@@ -1113,10 +1115,10 @@
   // Station trop facile, d'après le dernier temps noté : 0 (non), 1 (temps visé
   // raccourci d'au moins 10 %) ou 2 (d'au moins 20 %). Jamais après une séance
   // dure (effort de 8 ou plus) ou douloureuse : aller vite n'y était pas facile.
-  function stationEase(program, key) {
-    const { factor } = timeAdjustment(program, key);
+  function stationEase(program, key, before) {
+    const { factor } = timeAdjustment(program, key, before);
     if (factor > 0.9) return 0;
-    const last = itemHistory(program, key).findLast((item) => item.kind === "time" && item.actual.seconds);
+    const last = itemHistory(program, key).findLast((item) => item.kind === "time" && item.actual.seconds && !(before && item.date >= before));
     if (!last || last.pain || effortLevel(last) >= 3) return 0;
     return factor > 0.8 ? 1 : 2;
   }
