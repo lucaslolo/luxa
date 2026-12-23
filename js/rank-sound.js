@@ -3,6 +3,7 @@
 //   charge(duration) : le badge entre, puis l'énergie monte pendant duration s
 //   boom()           : explosion, chute du nouveau badge, thème du rang
 //   setMuted(muted), stop()
+// .unlock() démarre le son pendant un geste de la personne.
 // null si le navigateur ne sait pas produire de son.
 (() => {
   const RANKS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
@@ -297,5 +298,10 @@
     return { charge, boom, setMuted, stop };
   }
 
-  window.LuxaRankSound = Object.freeze({ create });
+  window.LuxaRankSound = Object.freeze({
+    create,
+    // À appeler dans le geste lui-même : après une attente (images), Safari
+    // refuserait de démarrer le son.
+    unlock: () => void sharedContext(),
+  });
 })();
