@@ -13,50 +13,50 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 
 ### Versions mises en ligne
 
-| Version | Contenu                                                                                                          | PR  | Date       |
-| ------- | ---------------------------------------------------------------------------------------------------------------- | --- | ---------- |
-| 3       | Nouveau design, HYROX sur une page, programmes revus, temps des stations                                         | #24 | 21/12/2026 |
-| 4       | Flèches des réseaux sociaux retirées sur mobile                                                                  | #26 | 21/12/2026 |
-| 5       | Accueil : semaines types des quatre programmes, qui défilent                                                     | #27 | 21/12/2026 |
-| 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX                                      | #31 | 21/12/2026 |
-| 7       | « Se déconnecter » dans l'en-tête                                                                                | #32 | 21/12/2026 |
-| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil                                           | #33 | 22/12/2026 |
-| 9       | Date de naissance, questionnaire d'inscription                                                                   | #35 | 22/12/2026 |
-| 10      | Effacement des données interrompu : ce qui reste est dit, second essai                                           | #41 | 22/12/2026 |
-| 15      | Page Confidentialité et mentions légales, suppression du compte                                                  | #28 | 22/12/2026 |
-| 18      | Même ordre partout : Musculation, Force SBD, Course à pied, HYROX                                                | #57 | 22/12/2026 |
-| 19      | Historique : programmes en cours et terminés seulement                                                           | #55 | 22/12/2026 |
-| 20      | « Mes badges » : de Bronze à Ultime, avec ceux qui restent à débloquer                                           | #56 | 22/12/2026 |
-| 21      | Notes musculaires de 1 à 10, badges Musculation                                                                  | #58 | 22/12/2026 |
-| 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54 | 22/12/2026 |
-| 23      | Sous-badges par mouvement et par distance                                                                        | #59 | 22/12/2026 |
-| 24      | Animation et son au passage de rang                                                                              | #60 | 22/12/2026 |
-| 25      | Inscriptions avec un code d'invitation                                                                           | #61 | 22/12/2026 |
-| 26      | Animation et son pour les rangs Musculation                                                                      | #62 | 22/12/2026 |
-| 27      | Message clair si le code d'invitation est faux                                                                   | #65 | 22/12/2026 |
-| 28      | Sauvegarde quotidienne des données des membres                                                                   | #64 | 22/12/2026 |
-| 29      | Séries et repos expliqués dans chaque séance                                                                     | #66 | 22/12/2026 |
-| 30      | Accueil : rangs au centre, badges plus grands                                                                    | #67 | 22/12/2026 |
-| 31      | Conseils après une course, selon la séance prévue                                                                | #69 | 22/12/2026 |
-| 32      | Badges HYROX par station et nouveau badge général                                                                | #71 | 22/12/2026 |
-| 33      | HYROX : stations trop faciles, renforcement du samedi pour les coureurs                                          | #70 | 22/12/2026 |
-| 35      | Notes musculaires : ce que vaut chaque note                                                                      | #73 | 22/12/2026 |
-| 37      | Logique et sécurité des programmes                                                                               | #74 | 22/12/2026 |
-| 38      | Badges HYROX : rang Ultime aux temps des Elite 15                                                                | #76 | 23/12/2026 |
-| 39      | Notes musculaires : repères plus accessibles                                                                     | #78 | 23/12/2026 |
-| 40      | Accueil : « Mon parcours » en carte au trésor                                                                    | #79 | 23/12/2026 |
-| 41      | Semaine de récupération et dernière semaine : 40 % de volume en moins                                            | #75 | 23/12/2026 |
-| 43      | Choix d'entraînement des programmes                                                                              | #80 | 23/12/2026 |
-| 44      | Accueil : badges sans le nom du rang                                                                             | #81 | 23/12/2026 |
-| 45      | HYROX : second travail des tendons et de la souplesse, au jour 3                                                 | #82 | 23/12/2026 |
-| 46      | Mes badges : le temps ou la charge à atteindre sur chaque badge                                                  | #83 | 23/12/2026 |
-| 47      | HYROX : kilomètres par semaine                                                                                   | #84 | 23/12/2026 |
-| 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
-| 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
-| 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
-| 60      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
-| 62      | Progression : bilan de la semaine                                                                                | #98 | 23/12/2026 |
-| 65      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | —   | à venir    |
+| Version | Contenu                                                                                                          | PR   | Date       |
+| ------- | ---------------------------------------------------------------------------------------------------------------- | ---- | ---------- |
+| 3       | Nouveau design, HYROX sur une page, programmes revus, temps des stations                                         | #24  | 21/12/2026 |
+| 4       | Flèches des réseaux sociaux retirées sur mobile                                                                  | #26  | 21/12/2026 |
+| 5       | Accueil : semaines types des quatre programmes, qui défilent                                                     | #27  | 21/12/2026 |
+| 6       | Résultat du dernier jour, bilan du programme, progression par station HYROX                                      | #31  | 21/12/2026 |
+| 7       | « Se déconnecter » dans l'en-tête                                                                                | #32  | 21/12/2026 |
+| 8       | Comptes sur un appareil partagé, historique complet, conflit de profil                                           | #33  | 22/12/2026 |
+| 9       | Date de naissance, questionnaire d'inscription                                                                   | #35  | 22/12/2026 |
+| 10      | Effacement des données interrompu : ce qui reste est dit, second essai                                           | #41  | 22/12/2026 |
+| 15      | Page Confidentialité et mentions légales, suppression du compte                                                  | #28  | 22/12/2026 |
+| 18      | Même ordre partout : Musculation, Force SBD, Course à pied, HYROX                                                | #57  | 22/12/2026 |
+| 19      | Historique : programmes en cours et terminés seulement                                                           | #55  | 22/12/2026 |
+| 20      | « Mes badges » : de Bronze à Ultime, avec ceux qui restent à débloquer                                           | #56  | 22/12/2026 |
+| 21      | Notes musculaires de 1 à 10, badges Musculation                                                                  | #58  | 22/12/2026 |
+| 22      | Page « Mes classements » (Force SBD, Course, temps HYROX) ; « Mes rangs » devient « Mes niveaux d'entraînement » | #54  | 22/12/2026 |
+| 23      | Sous-badges par mouvement et par distance                                                                        | #59  | 22/12/2026 |
+| 24      | Animation et son au passage de rang                                                                              | #60  | 22/12/2026 |
+| 25      | Inscriptions avec un code d'invitation                                                                           | #61  | 22/12/2026 |
+| 26      | Animation et son pour les rangs Musculation                                                                      | #62  | 22/12/2026 |
+| 27      | Message clair si le code d'invitation est faux                                                                   | #65  | 22/12/2026 |
+| 28      | Sauvegarde quotidienne des données des membres                                                                   | #64  | 22/12/2026 |
+| 29      | Séries et repos expliqués dans chaque séance                                                                     | #66  | 22/12/2026 |
+| 30      | Accueil : rangs au centre, badges plus grands                                                                    | #67  | 22/12/2026 |
+| 31      | Conseils après une course, selon la séance prévue                                                                | #69  | 22/12/2026 |
+| 32      | Badges HYROX par station et nouveau badge général                                                                | #71  | 22/12/2026 |
+| 33      | HYROX : stations trop faciles, renforcement du samedi pour les coureurs                                          | #70  | 22/12/2026 |
+| 35      | Notes musculaires : ce que vaut chaque note                                                                      | #73  | 22/12/2026 |
+| 37      | Logique et sécurité des programmes                                                                               | #74  | 22/12/2026 |
+| 38      | Badges HYROX : rang Ultime aux temps des Elite 15                                                                | #76  | 23/12/2026 |
+| 39      | Notes musculaires : repères plus accessibles                                                                     | #78  | 23/12/2026 |
+| 40      | Accueil : « Mon parcours » en carte au trésor                                                                    | #79  | 23/12/2026 |
+| 41      | Semaine de récupération et dernière semaine : 40 % de volume en moins                                            | #75  | 23/12/2026 |
+| 43      | Choix d'entraînement des programmes                                                                              | #80  | 23/12/2026 |
+| 44      | Accueil : badges sans le nom du rang                                                                             | #81  | 23/12/2026 |
+| 45      | HYROX : second travail des tendons et de la souplesse, au jour 3                                                 | #82  | 23/12/2026 |
+| 46      | Mes badges : le temps ou la charge à atteindre sur chaque badge                                                  | #83  | 23/12/2026 |
+| 47      | HYROX : kilomètres par semaine                                                                                   | #84  | 23/12/2026 |
+| 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85  | 23/12/2026 |
+| 49      | Podium des membres                                                                                               | #72  | 23/12/2026 |
+| 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91  | 23/12/2026 |
+| 60      | Classement public, nom du compte, accord en un clic                                                              | #95  | 23/12/2026 |
+| 62      | Progression : bilan de la semaine                                                                                | #98  | 23/12/2026 |
+| 65      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | #102 | à venir    |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
