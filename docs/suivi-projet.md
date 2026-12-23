@@ -139,6 +139,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Pénalité et vérification du chrono HYROX (version 78)
+
+- **Demande du propriétaire (23 décembre 2026)** : une case à part pour la pénalité, et vérifier que le chrono correspond aux stations et aux courses.
+- **Fait** : la pénalité sort du bloc replié et passe sous « Meilleur chrono ». Un message compare en direct le chrono à la somme des temps. Coller un texte sans pénalité ne remet plus la pénalité à zéro. Règles : `README.md`, « Résultats HYROX collés ». Format des données inchangé, aucune migration.
+
 ### Catégories HYROX selon le sexe du profil (version 77)
 
 - **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).

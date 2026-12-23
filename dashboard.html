@@ -503,6 +503,28 @@
                 >
               </label>
               <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
+              <div class="hyrox-penalty-control">
+                <label class="performance-field" for="dashboard-hyrox-penalty"
+                  >Pénalité
+                  <span class="performance-input-wrap"
+                    ><input
+                      id="dashboard-hyrox-penalty"
+                      data-hyrox-times-penalty
+                      type="number"
+                      min="0"
+                      max="3600"
+                      step="1"
+                      value="0"
+                      required
+                      inputmode="numeric"
+                      aria-describedby="hyrox-penalty-hint"
+                    /><span>secondes</span></span
+                  >
+                </label>
+                <p class="field-hint" id="hyrox-penalty-hint">Laisse 0 si tu n'en as pas eu. Exemple : 15 pour « BBJ (15s) » sur ta page de résultats.</p>
+                <p class="field-hint" data-hyrox-penalty-status role="status"></p>
+              </div>
+              <p class="dashboard-status hyrox-total-check" data-hyrox-total-check role="status"></p>
               <details class="hyrox-splits dashboard-times" data-hyrox-times>
                 <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
                 <div class="hyrox-paste" data-hyrox-paste>
@@ -553,24 +575,6 @@
                     </tr>
                   </tbody>
                 </table>
-                <div class="hyrox-penalty-control">
-                  <label class="performance-field" for="dashboard-hyrox-penalty">
-                        Pénalité
-                    <span class="performance-input-wrap"
-                      ><input
-                        id="dashboard-hyrox-penalty"
-                        data-hyrox-times-penalty
-                        type="number"
-                        min="0"
-                        max="3600"
-                        step="1"
-                        value="0"
-                        required
-                        inputmode="numeric"
-                      /><span>secondes</span></span
-                    >
-                  </label>
-                </div>
                 <p
                   class="dashboard-status"
                   data-hyrox-times-status

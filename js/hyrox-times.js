@@ -2,7 +2,10 @@
   const section = document.querySelector("[data-hyrox-times]");
   const raceData = window.luxaHyroxRaceData;
   const tableBody = section?.querySelector("[data-hyrox-times-body]");
-  const penaltyInput = section?.querySelector("[data-hyrox-times-penalty]");
+  const penaltyInput = document.querySelector("[data-hyrox-times-penalty]");
+  const penaltyStatus = document.querySelector("[data-hyrox-penalty-status]");
+  const totalCheck = document.querySelector("[data-hyrox-total-check]");
+  const chronoInput = section?.closest("form")?.elements.namedItem("hyrox");
   const status = section?.querySelector("[data-hyrox-times-status]");
   const categoryInput = document.querySelector("[data-hyrox-category]");
   const categoryStatus = document.querySelector("[data-hyrox-category-status]");
@@ -13,6 +16,9 @@
     !tableBody ||
     !(penaltyInput instanceof HTMLInputElement) ||
     !status ||
+    !penaltyStatus ||
+    !totalCheck ||
+    !(chronoInput instanceof HTMLInputElement) ||
     !(categoryInput instanceof HTMLSelectElement) ||
     !categoryStatus
   ) {
@@ -160,21 +166,53 @@
   penaltyInput.addEventListener("input", () => {
     if (!penaltyInput.validity.valid) {
       penaltyInput.setAttribute("aria-invalid", "true");
-      status.textContent = "Saisis un nombre entier de secondes entre 0 et 3 600.";
+      penaltyStatus.textContent = "Saisis un nombre entier de secondes entre 0 et 3 600.";
       return;
     }
 
     try {
       raceData.updatePenalty(penaltyInput.valueAsNumber);
       penaltyInput.removeAttribute("aria-invalid");
-      status.textContent = "Pénalité enregistrée automatiquement.";
+      penaltyStatus.textContent = "Pénalité enregistrée automatiquement.";
     } catch (error) {
       console.error("Impossible de modifier la pénalité HYROX.", error);
       penaltyInput.value = String(raceData.getSnapshot().penaltySeconds);
       penaltyInput.setAttribute("aria-invalid", "true");
-      status.textContent = error.message;
+      penaltyStatus.textContent = error.message;
     }
   });
+
+  // ---- Le chrono correspond-il aux temps saisis ? ----------------------------
+  const clockOf = (seconds) =>
+    `${Math.floor(seconds / 3600)} h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, "0")} min ${String(seconds % 60).padStart(2, "0")} s`;
+  const gapOf = (seconds) => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, "0")} s`);
+
+  function renderCheck() {
+    const chrono = parseDuration(chronoInput.value);
+    const { missing, sumSeconds, gapSeconds, runGapSeconds } = raceData.checkTotal(chrono);
+    const parts = [];
+    let state = "";
+    if (!sumSeconds) parts.push("Colle ou saisis tes temps plus bas : on vérifie que leur total correspond à ton chrono.");
+    else if (missing) parts.push(`Il manque ${missing} temps (courses, stations ou Roxzone) pour vérifier ton chrono.`);
+    else if (!chrono) parts.push(`Tes temps font ${clockOf(sumSeconds)} au total. Choisis ton chrono pour les comparer.`);
+    else if (gapSeconds <= raceData.TOTAL_TOLERANCE) {
+      state = "success";
+      parts.push(`Ton chrono correspond à tes courses, tes stations et ta Roxzone${gapSeconds ? `, à ${gapSeconds} s près` : ""}.`);
+    } else {
+      state = "error";
+      parts.push(`Ton chrono ne correspond pas : tes temps font ${clockOf(sumSeconds)} au total, soit ${gapOf(gapSeconds)} d'écart. Un temps est mal saisi, ou ce chrono vient d'une autre course.`);
+    }
+    if (runGapSeconds > raceData.TOTAL_TOLERANCE) {
+      state = "error";
+      parts.push(`Ton total de course à pied ne correspond pas à tes 8 courses : ${gapOf(runGapSeconds)} d'écart.`);
+    }
+    const message = parts.join(" ");
+    // Même message : rien n'est relu aux lecteurs d'écran.
+    if (totalCheck.textContent !== message) totalCheck.textContent = message;
+    totalCheck.dataset.state = state;
+  }
+  ["luxafit:hyroxchange", "luxafit:performancechange"].forEach((name) => window.addEventListener(name, renderCheck));
+  chronoInput.addEventListener("input", renderCheck);
 
   // ---- Catégorie de course (poids des stations) ------------------------------
   const Profile = window.LuxaAthleteProfile;
@@ -247,7 +285,6 @@
     const text = part("text");
     const message = part("status");
     const preview = part("preview");
-    const chrono = section.closest("form")?.elements.namedItem("hyrox");
     let result = null;
 
     const forget = () => {
@@ -287,7 +324,7 @@
         ...(read.totalSeconds ? [row("Chrono total", read.totalSeconds)] : []),
       );
       const parts = [`${read.count} temps trouvés sur ${segments.length}. Vérifie-les avant de les utiliser.`];
-      if (read.gapSeconds > 60) parts.push("Attention : leur somme ne correspond pas à ton chrono total, un temps est peut-être mal lu.");
+      if (read.gapSeconds > raceData.TOTAL_TOLERANCE) parts.push("Attention : leur somme ne correspond pas à ton chrono total, un temps est peut-être mal lu.");
       message.textContent = parts.join(" ");
       preview.hidden = false;
     });
@@ -300,7 +337,9 @@
       if (!result) return;
       keepCategory();
       try {
-        raceData.updateRace(result.segments, result.roxzoneSeconds, result);
+        // Pénalité absente du texte : celle de la case est gardée.
+        const penaltySeconds = result.penaltySeconds ?? raceData.getSnapshot().penaltySeconds;
+        raceData.updateRace(result.segments, result.roxzoneSeconds, { ...result, penaltySeconds });
       } catch (error) {
         console.error("Impossible d'enregistrer les temps HYROX collés.", error);
         message.textContent = error.message;
@@ -314,12 +353,14 @@
       // Le questionnaire d'inscription enregistre avec « Continuer ».
       const save = document.documentElement.classList.contains("is-questionnaire") ? "continue" : "indique la date de la course et enregistre tes performances";
       // Le tableau de HYROX ne contient pas ce chrono : il est alors demandé.
-      if (!total && chrono instanceof HTMLInputElement && !chrono.value) {
+      if (!total && !chronoInput.value) {
         parts.push(`Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis ${save}.`);
-      } else if (total && chrono instanceof HTMLInputElement && !chrono.value) {
-        chrono.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+      } else if (total && !chronoInput.value) {
+        chronoInput.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
         parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
       }
+      if (result.penaltySeconds === null) parts.push("Vérifie aussi la case « Pénalité » : elle n'est pas dans ce texte.");
+      renderCheck();
       text.value = "";
       forget();
       message.textContent = parts.join(" ");
@@ -330,6 +371,7 @@
   renderTimes();
   bindPaste();
   renderCategory();
+  renderCheck();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
     : "Les temps sont enregistrés automatiquement dans ton compte.";
@@ -342,6 +384,7 @@
       raceData.reload();
       renderTimes();
       renderCategory();
+      renderCheck();
       status.textContent = "Temps synchronisés depuis un autre onglet.";
     } catch (error) {
       console.error("Impossible de synchroniser les temps HYROX.", error);
