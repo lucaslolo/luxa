@@ -63,6 +63,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 73      | Page d'un membre : « Bio » à la place de « Mon parcours »                                                        | #109 | 23/12/2026 |
 | 74      | HYROX : une séance validée garde ses distances, temps et charges                                                 | #111 | 23/12/2026 |
 | 82      | Accueil visiteur : nouveaux logos des trois piliers, Entraînement en premier                                     | #118 | 23/12/2026 |
+| 85      | En-tête et cases du visiteur à la couleur de chaque pilier                                                       | #120 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 

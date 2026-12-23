@@ -2336,10 +2336,6 @@ body.theme-nutrition .brand img {
   filter: hue-rotate(325deg) saturate(1.2);
 }
 
-body.theme-nutrition .header-cta {
-  border-color: #f2b84b55;
-}
-
 body.theme-nutrition .loader:before {
   background: radial-gradient(
     circle,
@@ -2435,10 +2431,6 @@ body.theme-mindset .brand img {
   filter: hue-rotate(180deg) saturate(1.2);
 }
 
-body.theme-mindset .header-cta {
-  border-color: #b59cff55;
-}
-
 body.theme-mindset .loader:before {
   background: radial-gradient(
     circle,
@@ -2481,6 +2473,47 @@ body.theme-mindset .detail-tags span {
 
 body.theme-mindset .media-note {
   border-color: #b59cff45;
+}
+
+/* En-tête des pages des trois piliers : seule la rubrique ouverte prend la
+   couleur du pilier, le logo, les autres liens et le compte restent en blanc. */
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .header {
+  --header-accent: var(--white);
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .header .brand img {
+  filter: grayscale(1) brightness(1.25);
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .nav a[aria-current] {
+  color: var(--detail-accent);
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .nav a:not([aria-current]):hover {
+  color: var(--white);
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .header-account {
+  --lime: var(--white);
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .header-cta {
+  background: #ffffff08;
+}
+
+body:is(.theme-training, .theme-nutrition, .theme-mindset) .account-cta[data-state="signed-in"] .account-dot {
+  box-shadow: 0 0 10px #ffffff60;
+}
+
+/* Cases du visiteur : fond et contour à la couleur du pilier, comme Mentalité. */
+body.theme-training .lesson-card {
+  --panel: #14190b;
+  --line: #36421b;
+}
+
+body.theme-nutrition .lesson-card {
+  --panel: #1c150a;
+  --line: #483719;
 }
 
 .training-intro {
