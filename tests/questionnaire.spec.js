@@ -50,6 +50,12 @@ async function skipToPrograms(page) {
   await step(page, 8);
 }
 
+/** Ferme la visite guidée, jouée avant de partir (tests/welcome.spec.js). */
+async function closeTour(page) {
+  await expect(page.getByText(/^Visite guidée/)).toBeVisible();
+  await page.keyboard.press("Escape");
+}
+
 test.use({ supabaseMode: "member" });
 
 test.describe("Questionnaire d'inscription", () => {
@@ -110,6 +116,7 @@ test.describe("Questionnaire d'inscription", () => {
     await page.getByRole("radio", { name: /Sèche/ }).check();
     await page.getByLabel("Poids cible").fill("75");
     await page.getByRole("button", { name: "Terminer" }).click();
+    await closeTour(page);
     await page.waitForURL(/\/hyrox(\.html)?\?formule=2#programme$/);
 
     expect(await read(page, PROFILE)).toMatchObject({
@@ -162,6 +169,7 @@ test.describe("Questionnaire d'inscription", () => {
       .all())
       await radio.check();
     await page.getByRole("button", { name: "Terminer" }).click();
+    await closeTour(page);
     await page.waitForURL(/\/(index\.html)?$/);
     expect(await read(page, PERFORMANCE)).toBeNull();
     // La catégorie proposée d'après le sexe est gardée, sans aucun temps.
@@ -241,6 +249,7 @@ test.describe("Questionnaire d'inscription", () => {
     await expect(page.getByRole("radio", { name: /Sèche/ })).toBeHidden();
     await page.getByRole("radio", { name: /Musculation/ }).check();
     await page.getByRole("button", { name: "Terminer" }).click();
+    await closeTour(page);
     await page.waitForURL(/\/physique(\.html)?#programme$/);
   });
 

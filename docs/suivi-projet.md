@@ -135,6 +135,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### A-1 — Accueil des nouveaux membres (version 66)
+
+- **Demande** (23 décembre 2026) : à l'inscription, une animation qui souhaite la bienvenue dans le programme LUXA et confirme l'inscription, un didacticiel qui présente chaque page, puis les animations des badges qui viennent d'être débloqués.
+- **Fait** : `js/welcome.js`. Règles : `README.md`, « Accueil d'un nouveau membre ».
+- **Lecture retenue** : la visite vient après le questionnaire, car les badges dépendent de ses réponses. Elle se joue une fois, se passe et se revoit depuis « Mon compte ».
+- **Données** : une réponse ajoutée dans `acks` (`visite-guidee`), format du journal inchangé, aucune migration.
+
 ### Q-2 — Tendon d'Achille et catégorie HYROX (version 65)
 
 - **Demande du propriétaire (23 décembre 2026)** : ajouter le tendon d'Achille aux douleurs, et demander la catégorie HYROX (Open homme ou femme, duo…) dans le questionnaire d'inscription.

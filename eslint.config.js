@@ -46,6 +46,7 @@ const luxaGlobals = {
   LuxaTrainingCharts: "readonly",
   LuxaHyroxStations: "readonly",
   LuxaWeeklyKm: "readonly",
+  LuxaWelcome: "readonly",
   LuxaProgramResult: "readonly",
   LuxaTrainingLog: "readonly",
   LuxaTrainingScience: "readonly",
