@@ -26,6 +26,7 @@ test("date, durée, distance, cardio, zones et tours", async () => {
     hrAvg: 150,
     hrMax: 165,
     zones: [60, 600, 300, 60, 30],
+    watch: { max: null, rest: null, lactate: null, vo2: null },
     laps: [
       { km: 1, seconds: 360, hr: 140 },
       { km: 1, seconds: 350, hr: 150 },
@@ -33,6 +34,18 @@ test("date, durée, distance, cardio, zones et tours", async () => {
     ],
   });
   assert.equal(points.length, 211);
+});
+
+test("réglages et estimations de la montre, seulement s'ils sont plausibles", async () => {
+  const watch = { max: 190, rest: 55, lactate: 172, vo2: 48.5 };
+  assert.deepEqual((await read({ watch })).watch, watch);
+  const wrong = { max: 0, rest: 0, lactate: 0, vo2: 0 };
+  assert.deepEqual((await read({ watch: wrong })).watch, {
+    max: null,
+    rest: null,
+    lactate: null,
+    vo2: null,
+  });
 });
 
 test("autre ordre des octets et champs d'application : même résultat", async () => {
