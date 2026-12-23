@@ -245,8 +245,9 @@ Les seuils, les durées de repos, le choix des exercices et leur dosage sont des
 Au Dashboard, « Temps de course et de stations » lit le texte copié d'une page de résultats (`readResults`, `js/hyrox-race-data.js`). Le site ne se connecte jamais à HYROX, dont les conditions interdisent la lecture automatique : c'est le membre qui copie ses propres temps.
 
 - **Lecture sur l'appareil** : le texte n'est ni envoyé ni gardé, seuls les temps le sont, après un aperçu et l'accord du membre. Ils remplacent tous les temps de l'ancienne course ; un temps non trouvé reste vide.
-- **Prudence** : le premier temps qui suit un nom est le sien, sauf si un autre texte les sépare. Une colonne de noms suivie d'une colonne de temps n'est lue que si les deux ont la même longueur. Les heures de passage (« SkiErg In », « SkiErg Out ») sont ignorées. Un écart de plus d'une minute avec le chrono total est signalé.
-- **Pénalité** : lue si le membre copie aussi le reste de la page (« BBJ (15s) »). Le tableau « Résumé de la course » ne la contient pas, ni le chrono total, alors demandé au membre.
+- **Prudence** : le premier temps qui suit un nom est le sien, sauf si un autre texte les sépare. Une colonne de noms suivie d'une colonne de temps n'est lue que si les deux ont la même longueur. Les heures de passage (« SkiErg In », « SkiErg Out ») sont ignorées. Un écart de plus de 30 secondes avec le chrono total est signalé.
+- **Pénalité** : lue si le membre copie aussi le reste de la page (« BBJ (15s) »). Le tableau « Résumé de la course » ne la contient pas, ni le chrono total, alors demandé au membre. Elle a sa case, sous « Meilleur chrono » ; absente du texte collé, celle de la case est gardée.
+- **Vérification du chrono** (`checkTotal`) : « Meilleur chrono » est comparé à la somme des 8 courses, des 8 stations et de la Roxzone, dès qu'aucun temps ne manque. Un écart de plus de 30 secondes est signalé, sans rien bloquer. La pénalité peut être déjà comprise dans une station ou non : le plus petit des deux écarts compte. Les 30 secondes sont un choix du site : un vrai résultat officiel a 10 secondes d'écart, dues aux arrondis. Le total de course à pied est comparé de la même façon aux 8 courses.
 - **Meilleur chrono** : rempli seulement s'il est vide, et enregistré par le membre avec la date de la course.
 
 ### Kilomètres par semaine (HYROX)

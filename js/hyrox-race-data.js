@@ -365,6 +365,34 @@
     commit(nextData);
   }
 
+  // Au-delà de cet écart, un chrono et la somme de ses temps ne se correspondent
+  // pas. En dessous : arrondis (10 s sur un vrai résultat officiel).
+  const TOTAL_TOLERANCE = 30;
+
+  // Compare un chrono à la somme des courses, des stations et de la Roxzone.
+  // gapSeconds est null s'il manque un temps. La pénalité est déjà comprise dans
+  // une station, ou non, selon la page : le plus petit des deux écarts compte.
+  function compareTotal(totalSeconds, times, roxzoneSeconds, penaltySeconds) {
+    const all = [...times, roxzoneSeconds];
+    const missing = all.filter((seconds) => seconds === null).length;
+    const sumSeconds = all.reduce((sum, seconds) => sum + (seconds ?? 0), 0);
+    if (missing || !totalSeconds) return { missing, sumSeconds, gapSeconds: null };
+    const gap = totalSeconds - sumSeconds;
+    return { missing, sumSeconds, gapSeconds: Math.min(Math.abs(gap), Math.abs(gap - penaltySeconds)) };
+  }
+
+  // Vérifie un chrono avec les temps enregistrés, et le total de course à pied
+  // avec les huit courses (runGapSeconds, null s'il en manque).
+  function checkTotal(totalSeconds) {
+    const { segments, roxzoneSeconds, penaltySeconds, runTotalSeconds } = currentData;
+    const runs = segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
+    const runsKnown = runTotalSeconds !== null && !runs.includes(null);
+    return {
+      ...compareTotal(totalSeconds, segments.map((segment) => segment.seconds), roxzoneSeconds, penaltySeconds),
+      runGapSeconds: runsKnown ? Math.abs(runTotalSeconds - runs.reduce((sum, seconds) => sum + seconds, 0)) : null,
+    };
+  }
+
   // Noms des lignes d'une page de résultats (site officiel, application, texte
   // copié d'une capture). « SkiErg In » ou « SkiErg Out » sont des heures de
   // passage, jamais le temps de la station.
@@ -443,14 +471,10 @@
       runTotalSeconds: known("runTotalSeconds"),
       bestRunSeconds: known("bestRunSeconds"),
       roxzoneSeconds: known("roxzoneSeconds"),
-      penaltySeconds: found.penaltySeconds <= 3600 ? found.penaltySeconds : 0,
+      penaltySeconds: found.penaltySeconds <= 3600 ? found.penaltySeconds : null,
       totalSeconds: known("totalSeconds"),
     };
-    // Écart entre le chrono annoncé et la somme des temps lus (null si l'un manque).
-    // La pénalité peut être déjà comprise ou non dans une station.
-    const complete = !values.includes(null) && result.roxzoneSeconds !== null && result.totalSeconds !== null;
-    const gap = complete ? result.totalSeconds - values.reduce((sum, seconds) => sum + seconds, result.roxzoneSeconds) : null;
-    result.gapSeconds = gap === null ? null : Math.min(Math.abs(gap), Math.abs(gap - result.penaltySeconds));
+    result.gapSeconds = compareTotal(result.totalSeconds, values, result.roxzoneSeconds, result.penaltySeconds ?? 0).gapSeconds;
     return result;
   }
 
@@ -615,6 +639,8 @@
     updateSummary,
     updateRace,
     readResults,
+    checkTotal,
+    TOTAL_TOLERANCE,
     updatePenalty,
     updateProfile,
     reload,
