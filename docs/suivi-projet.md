@@ -167,6 +167,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
 - **Années de salle (version 58)** : « 5 ans de salle » avant la course, au lieu de 4 (octobre 2020 à septembre 2025), à sa demande.
 - **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
+- **Carte plus courte sur téléphone (version 61)** : jugée trop longue par le propriétaire. Sous 1200 px, les étapes alternent à gauche et à droite du tracé ; environ 800 px de haut au lieu de 1 370 sur un téléphone de 412 px, sans rien retirer. Disposition sur ordinateur inchangée.
 
 ### P-E — Notes musculaires (version 21)
 
