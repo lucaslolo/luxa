@@ -588,15 +588,18 @@
             <h2 id="physiologie-title">Mes seuils</h2>
           </div>
           <p class="section-intro">
-            Facultatif. Note ce que tu as mesuré, dans l&#39;unité de ta mesure :
-            les anciennes valeurs sont gardées. Tes fréquences cardiaques donnent
-            la plage de tes séances Course et HYROX, si tu actives « Ma
-            fréquence cardiaque » sur la page de ton programme.
+            Facultatif. Ces chiffres servent à te dire à combien de battements
+            courir pendant tes séances Course et HYROX. Deux suffisent : ta
+            fréquence cardiaque maximale et celle au repos. Tu ne les connais
+            pas ? Laisse vide, ton programme ne change pas.
           </p>
         </div>
+        <div class="coach-box vital-use" data-vitals-use></div>
+        <div class="coach-box vital-watch" data-vitals-watch hidden></div>
         <form class="dashboard-form" data-question="seuils" data-vitals-form novalidate>
+          <p class="field-hint" id="vitals-hint" data-vitals-hint aria-live="polite"></p>
           <div class="performance-input-grid">
-            <label class="performance-field">Indicateur<select class="sbd-level-select" name="kind"></select></label>
+            <label class="performance-field">Indicateur<select class="sbd-level-select" name="kind" aria-describedby="vitals-hint"></select></label>
             <label class="performance-field">Unité<select class="sbd-level-select" name="unit"></select></label>
             <label class="performance-field">Valeur<span class="performance-input-wrap"><input name="value" type="number" min="1" max="700" step="0.1" inputmode="decimal" /></span></label>
             <label class="performance-field">Allure par km<span class="performance-input-wrap"><input name="pace" type="text" data-duration="ms" data-duration-parts="ms" /></span></label>
@@ -700,6 +703,10 @@
     <script src="js/training-science.js"></script>
     <script src="js/nutrition-preferences.js"></script>
     <script src="js/goals-dashboard.js"></script>
+    <script src="js/heart-rate.js"></script>
+    <script src="js/run-file.js"></script>
+    <script src="js/run-analysis.js"></script>
+    <script src="js/garmin-runs.js"></script>
     <script src="js/physiology.js"></script>
     <script src="js/questionnaire.js"></script>
     <script src="js/mobile-carousels.js"></script>
