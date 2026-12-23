@@ -921,6 +921,7 @@
         dose: `${drill.sets} × ${drill.distance}`,
         intensity: `${weightFor(key)}en ${clock(seconds)}`,
         rest: drill.rest,
+        baseRest: rest,
         note: stationNote(factor, drill.note),
         track: {
           key: `station-${key}`,
@@ -1096,7 +1097,10 @@
         thursday: easyMinutes(range(...volumeLevel.thursday)),
         long: longBase,
       };
-      if (adapted(weekIndex) && roundsCap !== null && kind === "build") base.rounds = Math.max(1, Math.min(base.rounds, roundsCap + 1));
+      // Séance déjà validée : son nombre de tours reste celui qui a été noté.
+      const notedRounds = Log.itemHistory("hybrid", "hybrid-rounds", schedule.plan).find((item) => item.week === weekIndex)?.target.rounds;
+      if (notedRounds) base.rounds = Math.min(base.rounds, notedRounds);
+      else if (adapted(weekIndex) && roundsCap !== null && kind === "build") base.rounds = Math.max(1, Math.min(base.rounds, roundsCap + 1));
       const kmWeek = kmPlan?.week(weekIndex, runParts()) ?? null;
       const minutesOf = (id) => kmWeek?.minutes[id] ?? base[id];
       const repsOf = (id) => kmWeek?.reps[id] ?? base[id];
@@ -1508,6 +1512,7 @@
             // longue, facile, charge quand même les jambes.
             ...(session.load === "modere" ? { load: "d" } : session.title === "Sortie longue" ? { load: "j" } : {}),
           });
+          const rows = Stations.recorded({ program: "hybrid", plan: schedule.plan, week: weekIndex, day: 2 * dayIndex + part }, session.rows);
           const slot = document.createElement("div");
           slot.className = "hybrid-moment";
           if (moment) slot.dataset.moment = moment;
@@ -1522,7 +1527,7 @@
           slot.append(
             head,
             textElement("p", "custom-session-warmup", session.intro),
-            sessionTable(`HYROX semaine ${weekIndex + 1}, jour ${Log.dayNumber(weekIndex, dayIndex)}${moment ? `, ${moment}` : ""}`, session.rows),
+            sessionTable(`HYROX semaine ${weekIndex + 1}, jour ${Log.dayNumber(weekIndex, dayIndex)}${moment ? `, ${moment}` : ""}`, rows),
             Tracker.create({
               program: "hybrid",
               verdict: true,

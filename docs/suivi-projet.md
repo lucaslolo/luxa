@@ -61,6 +61,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 66      | Accueil des nouveaux membres : bienvenue, visite guidée, premiers badges                                         | #101 | 23/12/2026 |
 | 72      | Page d'un membre, ouverte depuis le classement                                                                   | #108 | 23/12/2026 |
 | 73      | Page d'un membre : « Bio » à la place de « Mon parcours »                                                        | #109 | 23/12/2026 |
+| 74      | HYROX : une séance validée garde ses distances, temps et charges                                                 | #111 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -143,6 +144,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).
 - **Fait** : liste filtrée dans Mes données et dans le questionnaire, qui partagent le même champ. Règle : `README.md`, « Catégorie HYROX ». Données inchangées.
+
+### D-10 — Une photo avant, une photo après (version 75)
+
+- **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
+- **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
 
 ### K-12 — Page d'un membre (version 72)
 

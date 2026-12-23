@@ -228,6 +228,8 @@ Ce contenu s'applique aux programmes HYROX (les deux formules) qui portent `conf
 
 Seulement à partir de la semaine en cours et les semaines de charge : jamais en semaine allégée, simulation ou affûtage, « En douceur », avec un profil prudent, ni si le dernier temps vient d'une séance dure (effort de 8 ou plus) ou douloureuse. Si les temps ralentissent, la station revient d'elle-même à son dosage d'origine.
 
+**Séance déjà validée** (`LuxaHyroxStations.recorded`) : son tableau garde ce qui a été noté (volume, temps visé, charge, récupération, nombre de tours), comme « Modifier ma séance ». Les temps enregistrés ne changent que les séances suivantes, même celles de la même semaine.
+
 **Tendons et mobilité** (2 séances par jour, jour 6, après la sortie longue ; à partir d'Or, comme l'ancienne séance « Mobilité ») : mollets jambe tendue puis genou plié, chaise contre un mur, pont sur une jambe (3 séries, 2 hors des semaines de charge), puis mobilité des chevilles, des hanches, de l'arrière des cuisses et du haut du dos. Elle remplace la mobilité générale et le gainage de ce jour.
 
 **Rappel du jour 3** (même formule et mêmes rangs ; `config.tendonsFrom`, posé comme `contentFrom`) : la séance « Chaîne postérieure » se termine par environ 15 min de mollets (jambe tendue, puis genou plié) et de souplesse (chevilles, hanches). Trois jours le séparent de la séance du jour 6. Les mollets y passent en premier car le squat et le soulevé de terre ne les travaillent pas. Une seule réponse à la validation. Jamais la semaine de la course, ni avec une séance par jour.
