@@ -228,18 +228,47 @@
     sandbagLunges: "75 m",
     wallBalls: "75 répétitions",
   });
+  const NOTES = Object.freeze({
+    rest: "Trop facile pour toi : récupération raccourcie.",
+    reps: "Trop facile pour toi : répétitions deux fois plus longues.",
+    lap: "Trop facile pour toi : station allongée.",
+  });
   const SHORTER_REST = { "90 s": "60 s", "60 s": "40 s", "1 min": "40 s", "45 s": "30 s" };
   // Répétitions d'une station : { sets, distance, time (temps d'une répétition
   // d'après celui de la station complète), rest, mark (à garder dans le libellé, lu par fullTime), note }.
   function drill(ease, { sets, rest, quarter, half }) {
-    if (ease === 2) return { sets: Math.ceil(sets * 0.6), distance: half, time: (full) => full / 2, rest, mark: " (demi-station)", note: "Trop facile pour toi : répétitions deux fois plus longues." };
+    if (ease === 2) return { sets: Math.ceil(sets * 0.6), distance: half, time: (full) => full / 2, rest, mark: " (demi-station)", note: NOTES.reps };
     const base = { sets, distance: quarter, time: (full) => (full / 4) * 0.95, rest, mark: "", note: "" };
-    return ease === 1 && SHORTER_REST[rest] ? { ...base, rest: SHORTER_REST[rest], note: "Trop facile pour toi : récupération raccourcie." } : base;
+    return ease === 1 && SHORTER_REST[rest] ? { ...base, rest: SHORTER_REST[rest], note: NOTES.rest } : base;
   }
   // Station d'un tour enchaîné : { distance, share, label, note }.
   function lap(ease, key, half) {
-    if (ease) return { distance: LONGER[key], share: 0.75, label: `trois quarts (${LONGER[key]})`, note: "Trop facile pour toi : station allongée." };
+    if (ease) return { distance: LONGER[key], share: 0.75, label: `trois quarts (${LONGER[key]})`, note: NOTES.lap };
     return { distance: half, share: 0.5, label: half, note: "" };
+  }
+  // Séance déjà validée : son tableau garde ce qui a été noté (volume, temps,
+  // charge), comme « Modifier ma séance ». Les temps enregistrés ne changent que
+  // les séances suivantes. `baseRest` : récupération d'un travail ciblé, avant
+  // tout raccourcissement.
+  const PRESCRIBED = / · (?:trois quarts \()?([^·]+?)\)?(?: \(demi-station\))?(?: en | à | · prévu )([^·]+)$/;
+  function recorded({ program, plan, week, day }, rows) {
+    const saved = Log.get(program, plan, week, day);
+    if (!saved) return rows;
+    return rows.map((row) => {
+      const item = row.track && saved.items.find((entry) => entry.key === row.track.key);
+      const was = item?.label.match(PRESCRIBED);
+      const now = row.track?.label.match(PRESCRIBED);
+      if (!was || !now || item.label === row.track.label) return row;
+      const kept = { ...row, dose: row.dose.replace(now[1], was[1]), intensity: row.intensity.replace(now[2], was[2]), note: "" };
+      if (item.kind !== "time") return kept;
+      const longer = /demi-station|trois quarts/.test(item.label);
+      const shorter = !longer && row.baseRest && item.target.factor <= 0.9 && Log.stationEase(program, item.key, saved.date) === 1 && SHORTER_REST[row.baseRest];
+      return {
+        ...kept,
+        rest: shorter || row.baseRest || row.rest,
+        note: [window.LuxaSessionTracker.timeNote(item.target.factor ?? 1), shorter ? NOTES.rest : longer ? (row.baseRest ? NOTES.reps : NOTES.lap) : ""].filter(Boolean).join(" "),
+      };
+    });
   }
   // Stations rendues plus exigeantes, pour le résumé du programme.
   const easyStations = (program) => KEYS.filter((key) => Log.stationEase(program, `station-${key}`)).map((key) => STATIONS[key]);
@@ -279,5 +308,5 @@
     return box;
   }
 
-  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, easyStations, updateBox });
+  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, recorded, easyStations, updateBox });
 })();

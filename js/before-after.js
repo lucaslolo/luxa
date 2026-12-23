@@ -1,7 +1,8 @@
-// Accueil visiteur : la photo des débuts, puis celle de dos, dévoilée une seule
-// fois par une ligne lime quand la figure arrive à l'écran. Les vignettes
-// montrent ensuite les autres photos. Sans animation (prefers-reduced-motion),
-// la photo d'aujourd'hui est montrée tout de suite.
+// Accueil visiteur : la photo des débuts, puis celle d'aujourd'hui, dévoilée une
+// seule fois par une ligne lime quand la figure arrive à l'écran. Les boutons
+// « Avant » et « Après » rejouent ensuite ce passage, dans les deux sens. Sans
+// animation (prefers-reduced-motion), la photo d'aujourd'hui est montrée tout
+// de suite.
 (() => {
   const figure = document.querySelector("[data-before-after]");
   if (!figure) return;
@@ -44,8 +45,11 @@
     next.style.zIndex = "1";
     line.hidden = false;
     const timing = { duration: 1300, easing: "cubic-bezier(0.65, 0, 0.35, 1)" };
-    line.animate([{ left: "-4px" }, { left: "100%" }], timing);
-    const reveal = next.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], timing);
+    // Vers « Après », la ligne va de gauche à droite ; vers « Avant », elle revient.
+    const back = name === START;
+    line.animate([{ left: back ? "100%" : "-4px" }, { left: back ? "-4px" : "100%" }], timing);
+    const hidden = back ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)";
+    const reveal = next.animate([{ clipPath: hidden }, { clipPath: "inset(0 0 0 0)" }], timing);
     reveal.onfinish = () => {
       if (turn === request) settle();
     };
