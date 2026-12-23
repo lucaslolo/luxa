@@ -309,7 +309,7 @@
       conservative: Boolean(flags.conservative),
       lowImpact: Boolean(flags.lowImpact),
       cardio: Boolean(flags.cardio),
-      painful: ["knees", "lowerBack", "hips", "shoulders", "elbows"].some((flag) => flags[flag]),
+      painful: ["knees", "lowerBack", "hips", "shoulders", "elbows", "achilles"].some((flag) => flags[flag]),
       swap,
     };
   }
@@ -1590,7 +1590,7 @@
   // ---------- Questionnaire ----------
   // L'objectif du Dashboard et celui de la page sont le même : il préremplit
   // le questionnaire. Division et catégorie : réglages du programme validé,
-  // sinon catégorie déduite du profil.
+  // sinon la catégorie choisie dans Mes données, sinon celle du profil.
   function fillForm() {
     dateInput.min = Goals.addDays(Goals.today(), 7);
     dateInput.max = Goals.addDays(Goals.today(), Goals.MAX_DAYS);
@@ -1609,6 +1609,13 @@
     } else {
       const { sex } = readProfile();
       if (sex) genderInput.value = sex === "femme" ? "women" : "men";
+      // Doubles mixte : poids Homme. Une catégorie contraire au sexe du profil
+      // est celle par défaut d'une ancienne saisie, pas un choix.
+      const race = raceData.isSaved() ? raceData.getSnapshot().profile : null;
+      if (race && !(race.gender === "men" && sex === "femme") && !(race.gender === "women" && sex === "homme")) {
+        divisionInput.value = race.division;
+        genderInput.value = race.gender === "women" ? "women" : "men";
+      }
     }
   }
 

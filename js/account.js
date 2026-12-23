@@ -748,10 +748,18 @@
       const saved = await writeProfile(profileToRow(profile), (row) => save("profile", { id: state.user.id, ...row }, expected));
       return birthDateColumn || !profile.birthDate ? saved?.updated_at : null;
     } catch (error) {
-      // Objectif « Augmenter mes performances » pas encore accepté par la base :
-      // le profil reste sur l'appareil, sans bloquer le reste.
-      if (profile.goal !== "performance" || !/23514|profiles_goal_check/.test(`${error?.code} ${error?.message}`)) throw error;
-      console.warn("Profil non synchronisé : exécute supabase/migrations/20261212000000_goal_performance.sql dans Supabase.");
+      // Objectif « Augmenter mes performances » ou douleur « Tendon d'Achille »
+      // pas encore acceptés par la base : le profil reste sur l'appareil, sans
+      // bloquer le reste.
+      const isRefused = (constraint) => String(error?.message).includes(constraint);
+      const migration =
+        profile.limitations.includes("achille") && isRefused("profiles_limitations_")
+          ? "20261223200000_achilles_limitation.sql"
+          : profile.goal === "performance" && /23514|profiles_goal_check/.test(`${error?.code} ${error?.message}`)
+            ? "20261212000000_goal_performance.sql"
+            : null;
+      if (!migration) throw error;
+      console.warn(`Profil non synchronisé : exécute supabase/migrations/${migration} dans Supabase.`);
       return null;
     }
   }
@@ -1085,7 +1093,8 @@
       state.completeness = {
         profile: Boolean(readJson(KEYS.profile)),
         performance: Boolean(readJson(KEYS.performance)),
-        hyrox: Boolean(readJson(KEYS.hyrox)),
+        // La catégorie de course seule ne compte pas comme des temps.
+        hyrox: Boolean(readJson(KEYS.hyrox)?.segments?.some((segment) => segment?.seconds)),
       };
     }
     emit();

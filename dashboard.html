@@ -233,6 +233,7 @@
                 <label><input type="checkbox" name="limitations" value="epaules" /> Épaules</label>
                 <label><input type="checkbox" name="limitations" value="coudes-poignets" /> Coudes ou poignets</label>
                 <label><input type="checkbox" name="limitations" value="hanches" /> Hanches</label>
+                <label><input type="checkbox" name="limitations" value="achille" /> Tendon d'Achille</label>
                 <label><input type="checkbox" name="limitations" value="cardio" /> Problème cardiaque ou tension</label>
               </div>
             </fieldset>
@@ -458,7 +459,38 @@
               <p class="field-hint" data-run-test-result role="status"></p>
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance" data-question="hyrox">
-              <legend>HYROX <span>HEURES · MINUTES · SECONDES</span></legend>
+              <legend>HYROX <span>CATÉGORIE ET CHRONO</span></legend>
+              <div data-questionnaire data-hyrox-raced role="radiogroup" aria-labelledby="hyrox-raced-label">
+                <p class="questionnaire-question" id="hyrox-raced-label">As-tu déjà fait un HYROX ?</p>
+                <div class="rhythm-options">
+                  <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="oui" /><span class="rhythm-option-text"><strong>Oui</strong><small>On te demande la catégorie, et les temps si tu les as.</small></span></label>
+                  <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="non" /><span class="rhythm-option-text"><strong>Non, pas encore</strong><small>Rien d'autre à remplir ici.</small></span></label>
+                </div>
+              </div>
+              <label class="performance-field"
+                >Ta catégorie
+                <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
+                  <option value="">Choisis ta catégorie</option>
+                  <optgroup label="Seul (Solo)">
+                    <option value="solo-open-men">Open homme</option>
+                    <option value="solo-open-women">Open femme</option>
+                    <option value="solo-pro-men">Pro homme</option>
+                    <option value="solo-pro-women">Pro femme</option>
+                  </optgroup>
+                  <optgroup label="En duo (Doubles)">
+                    <option value="doubles-open-men">Duo homme</option>
+                    <option value="doubles-open-women">Duo femme</option>
+                    <option value="doubles-open-mixed">Duo mixte</option>
+                    <option value="doubles-pro-men">Duo Pro homme</option>
+                    <option value="doubles-pro-women">Duo Pro femme</option>
+                  </optgroup>
+                </select>
+              </label>
+              <p class="field-hint" id="hyrox-category-hint">
+                Celle de ta dernière course, ou celle que tu vises. Elle règle
+                les poids des stations. Débutant : choisis Open.
+              </p>
+              <p class="field-hint" data-hyrox-category-status role="status"></p>
               <label class="performance-field"
                 >Meilleur chrono
                 <span class="performance-input-wrap"
@@ -472,7 +504,34 @@
               </label>
               <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
               <details class="hyrox-splits dashboard-times" data-hyrox-times>
-                <summary>Temps de course et de stations <span>Facultatif</span></summary>
+                <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
+                <div class="hyrox-paste" data-hyrox-paste>
+                  <p class="hyrox-paste-title">Remplir d'un coup avec mes résultats</p>
+                  <ol>
+                    <li>Ouvre <a href="https://results.hyrox.com" target="_blank" rel="noopener noreferrer">results.hyrox.com<span class="visually-hidden"> (nouvel onglet)</span></a>, choisis ta course et cherche ton nom.</li>
+                    <li>Touche ton nom, puis trouve le tableau « Résumé de la course », comme dans l'exemple.</li>
+                    <li>Sélectionne tout ce tableau, copie-le, puis colle-le ici.</li>
+                  </ol>
+                  <img src="assets/hyrox-resume-exemple.webp" width="582" height="790" loading="lazy" decoding="async" alt="Exemple du tableau à copier : une ligne par course et par station, avec son temps et sa place." />
+                  <p class="field-hint" id="hyrox-paste-hint">
+                    Tu as seulement une capture d'écran, du site ou d'une application comme RoxFit ? Ouvre-la dans
+                    tes photos, copie son texte et colle-le ici.
+                  </p>
+                  <label class="performance-field" for="hyrox-paste-text">Texte de mes résultats</label>
+                  <textarea id="hyrox-paste-text" data-hyrox-paste-text rows="4" maxlength="50000" autocomplete="off" spellcheck="false" aria-describedby="hyrox-paste-hint hyrox-paste-privacy"></textarea>
+                  <p class="field-hint" id="hyrox-paste-privacy">Le texte est lu sur ton appareil. Seuls les temps sont gardés, jamais ton nom.</p>
+                  <button class="btn btn-outline" type="button" data-hyrox-paste-read>Lire mes temps</button>
+                  <p class="dashboard-status" data-hyrox-paste-status role="status" aria-live="polite"></p>
+                  <div data-hyrox-paste-preview hidden>
+                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans le texte collé">
+                      <thead><tr><th scope="col">Segment</th><th scope="col">Temps</th></tr></thead>
+                      <tbody data-hyrox-paste-body></tbody>
+                    </table>
+                    <p class="field-hint">Ces temps remplacent tous ceux du tableau plus bas. Une ligne « Non trouvé » y restera vide.</p>
+                    <button class="btn btn-primary" type="button" data-hyrox-paste-apply>Utiliser ces temps</button>
+                    <button class="btn btn-outline" type="button" data-hyrox-paste-cancel>Annuler</button>
+                  </div>
+                </div>
                 <p class="field-hint hyrox-edit-hint">
                   Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
                   connais pas un split; l'analyse indiquera qu'il manque au
@@ -588,15 +647,18 @@
             <h2 id="physiologie-title">Mes seuils</h2>
           </div>
           <p class="section-intro">
-            Facultatif. Note ce que tu as mesuré, dans l&#39;unité de ta mesure :
-            les anciennes valeurs sont gardées. Tes fréquences cardiaques donnent
-            la plage de tes séances Course et HYROX, si tu actives « Ma
-            fréquence cardiaque » sur la page de ton programme.
+            Facultatif. Ces chiffres servent à te dire à combien de battements
+            courir pendant tes séances Course et HYROX. Deux suffisent : ta
+            fréquence cardiaque maximale et celle au repos. Tu ne les connais
+            pas ? Laisse vide, ton programme ne change pas.
           </p>
         </div>
+        <div class="coach-box vital-use" data-vitals-use></div>
+        <div class="coach-box vital-watch" data-vitals-watch hidden></div>
         <form class="dashboard-form" data-question="seuils" data-vitals-form novalidate>
+          <p class="field-hint" id="vitals-hint" data-vitals-hint aria-live="polite"></p>
           <div class="performance-input-grid">
-            <label class="performance-field">Indicateur<select class="sbd-level-select" name="kind"></select></label>
+            <label class="performance-field">Indicateur<select class="sbd-level-select" name="kind" aria-describedby="vitals-hint"></select></label>
             <label class="performance-field">Unité<select class="sbd-level-select" name="unit"></select></label>
             <label class="performance-field">Valeur<span class="performance-input-wrap"><input name="value" type="number" min="1" max="700" step="0.1" inputmode="decimal" /></span></label>
             <label class="performance-field">Allure par km<span class="performance-input-wrap"><input name="pace" type="text" data-duration="ms" data-duration-parts="ms" /></span></label>
@@ -700,7 +762,12 @@
     <script src="js/training-science.js"></script>
     <script src="js/nutrition-preferences.js"></script>
     <script src="js/goals-dashboard.js"></script>
+    <script src="js/heart-rate.js"></script>
+    <script src="js/run-file.js"></script>
+    <script src="js/run-analysis.js"></script>
+    <script src="js/garmin-runs.js"></script>
     <script src="js/physiology.js"></script>
+    <script src="js/welcome.js"></script>
     <script src="js/questionnaire.js"></script>
     <script src="js/mobile-carousels.js"></script>
   </body>

@@ -3337,6 +3337,66 @@ td > .duration-picker .duration-picker-unit {
 }
 
 .dashboard-form-footer p,
+.hyrox-paste {
+  margin: 12px 0 20px;
+  padding: 14px;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.hyrox-paste-title {
+  margin: 0;
+  color: var(--white);
+  font-weight: 700;
+}
+
+.hyrox-paste ol {
+  margin: 10px 0;
+  padding-left: 20px;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.hyrox-paste img {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 12px 0;
+  border: 1px solid #3d4247;
+}
+
+.hyrox-paste a {
+  color: var(--lime);
+  text-decoration: underline;
+}
+
+.hyrox-paste textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #3d4247;
+  background: var(--panel);
+  color: var(--white);
+  font-family: var(--font);
+  resize: vertical;
+}
+
+.hyrox-paste textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.hyrox-paste .performance-field {
+  margin-top: 14px;
+}
+
+.hyrox-paste .btn {
+  margin-top: 10px;
+}
+
 .dashboard-local-note {
   margin: 0;
   color: var(--muted);
@@ -6594,6 +6654,31 @@ html:has(.session-mode[open]) {
 /* Indicateurs physiologiques (Dashboard). */
 [data-vitals-form] .performance-field[hidden] {
   display: none;
+}
+
+.vital-use,
+.vital-watch {
+  margin-bottom: 18px;
+}
+
+.vital-watch[hidden] {
+  display: none;
+}
+
+.vital-choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.vital-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lime);
 }
 
 .performance-date {
@@ -12420,6 +12505,20 @@ html:not(.is-questionnaire) [data-questionnaire],
   margin-top: 0;
 }
 
+[data-hyrox-raced] {
+  margin-bottom: 18px;
+}
+
+.questionnaire-question {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+/* Jamais fait de HYROX, ou pas encore répondu : la question seule. */
+.is-not-raced > :not(legend, [data-hyrox-raced]) {
+  display: none;
+}
+
 .questionnaire-weight {
   max-width: 260px;
   margin-top: 18px;
@@ -13646,5 +13745,515 @@ html:not(.is-questionnaire) [data-questionnaire],
 @media (prefers-reduced-motion: reduce) {
   .ranking-badge.is-leveling-up {
     animation: none;
+  }
+}
+
+
+/* ==========================================================================
+   Accueil d'un nouveau membre (js/welcome.js) : bienvenue, visite guidée et
+   premiers badges, en plein écran.
+   ========================================================================== */
+
+html:has(:is(.welcome, .tour)[open]) {
+  overflow: hidden;
+}
+
+.welcome,
+.tour {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: radial-gradient(circle at 50% 30%, #1d2410, var(--bg) 62%);
+  color: var(--text-soft);
+}
+
+.welcome::backdrop,
+.tour::backdrop {
+  background: var(--bg);
+}
+
+/* ----- Bienvenue ----- */
+.welcome-body {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  min-height: 100%;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.welcome-logo {
+  width: min(300px, 62vw);
+  height: auto;
+}
+
+.welcome-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--lime);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.welcome-done svg {
+  width: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.welcome-done path {
+  stroke-dasharray: 1;
+}
+
+.welcome-title {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  color: var(--white);
+  font: 900 clamp(24px, 6vw, 44px) / 1 var(--display);
+  text-transform: uppercase;
+}
+
+.welcome-word {
+  display: flex;
+  justify-content: center;
+  color: var(--lime);
+  font-size: clamp(64px, 19vw, 170px);
+  line-height: 0.88;
+}
+
+.welcome-text {
+  max-width: 44ch;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.welcome-sparks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.welcome-sparks span {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--lime));
+  opacity: 0;
+  transform: rotate(var(--angle));
+}
+
+/* ----- Visite guidée ----- */
+.tour[open] {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.tour-head,
+.tour-track,
+.tour-body,
+.tour-actions {
+  width: min(100%, 640px);
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+.tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+
+.tour-step {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tour-skip {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--white);
+  font: 600 15px var(--font);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.tour-track {
+  display: flex;
+  gap: 6px;
+}
+
+.tour-track span {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+  transition: background 0.3s ease;
+}
+
+.tour-track .is-done {
+  background: var(--lime);
+}
+
+.tour-body {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: safe center;
+  gap: 14px;
+  padding-block: 20px;
+  overflow-y: auto;
+}
+
+.tour-title {
+  margin: 8px 0 0;
+  color: var(--white);
+  font: 800 clamp(40px, 11vw, 64px) / 0.95 var(--display);
+  text-transform: uppercase;
+  outline: none;
+}
+
+.tour-text {
+  min-height: 6.2em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.tour-actions {
+  display: flex;
+  gap: 12px;
+  padding-top: 12px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.tour-actions .btn {
+  justify-content: center;
+}
+
+.tour-actions .btn-primary {
+  flex: 1;
+}
+
+.tour-actions [hidden] {
+  display: none;
+}
+
+.tour-screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 12px;
+  min-height: 236px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.tour-screen p {
+  margin: 0;
+}
+
+.tour-hello {
+  color: var(--white);
+  font: 800 34px / 1 var(--display);
+}
+
+.tour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--panel-high);
+  font-size: 15px;
+}
+
+.tour-row b {
+  color: var(--lime);
+}
+
+.tour-badges {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tour-badges img {
+  width: min(84px, 24%);
+  height: auto;
+}
+
+.tour-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tour-tiles span {
+  padding: 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  color: var(--white);
+  font: 700 21px / 1 var(--display);
+}
+
+.tour-tiles span:first-child {
+  border-color: var(--lime);
+}
+
+.tour-curve {
+  width: 100%;
+  max-height: 120px;
+  fill: none;
+  stroke: var(--lime);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.tour-curve path {
+  stroke-dasharray: 1;
+}
+
+.tour-podium {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 10px;
+  height: 190px;
+}
+
+.tour-podium i {
+  width: 76px;
+  height: var(--size);
+  border-radius: var(--radius-small) var(--radius-small) 0 0;
+  background: var(--rest);
+  transform-origin: bottom;
+}
+
+.tour-podium i:nth-child(2) {
+  background: var(--lime);
+}
+
+.tour-sync {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.tour-phone,
+.tour-computer {
+  width: 58px;
+  height: 104px;
+  border: 4px solid var(--white);
+  border-radius: 12px;
+}
+
+.tour-computer {
+  width: 138px;
+  height: 92px;
+  border-bottom-width: 12px;
+}
+
+.tour-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--lime);
+}
+
+/* ----- Premiers badges ----- */
+.tour-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 4%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-badge {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: min(104px, 30%);
+  font-size: 14px;
+  text-align: center;
+}
+
+.tour-badge img {
+  width: min(96px, 100%);
+  height: auto;
+}
+
+.tour-badge strong {
+  color: var(--white);
+}
+
+.tour-badges.is-locked img,
+.tour-reward:not(.is-unlocked) .tour-badge img {
+  filter: brightness(0.16);
+}
+
+@media (max-width: 400px) {
+  .welcome-done {
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 620px) {
+  .tour-screen {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .tour-podium {
+    height: 130px;
+  }
+
+  .tour-text {
+    min-height: 0;
+    font-size: 16px;
+  }
+
+  .welcome-body {
+    gap: 12px;
+  }
+
+  .welcome-logo {
+    width: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-logo {
+    animation: welcome-logo 900ms cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+
+  .welcome-sparks span {
+    animation: welcome-spark 1100ms ease-out calc(620ms + var(--delay)) backwards;
+  }
+
+  .welcome-done path {
+    animation: welcome-draw 500ms ease-out 700ms backwards;
+  }
+
+  .welcome-done path + path {
+    animation-delay: 1050ms;
+  }
+
+  .welcome-word span {
+    animation: welcome-letter 560ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+    animation-delay: calc(1150ms + var(--index) * 55ms);
+  }
+
+  .welcome-done {
+    animation: rank-show-in 400ms ease-out 600ms backwards;
+  }
+
+  .welcome-program {
+    animation: rank-show-in 400ms ease-out 1750ms backwards;
+  }
+
+  .welcome-text,
+  .welcome-body .btn {
+    animation: rank-show-in 400ms ease-out 2000ms backwards;
+  }
+
+  .tour-screen > * {
+    animation: rank-show-in 420ms ease-out backwards;
+  }
+
+  .tour-screen > :nth-child(2) {
+    animation-delay: 140ms;
+  }
+
+  .tour-screen > :nth-child(3) {
+    animation-delay: 280ms;
+  }
+
+  .tour-curve path {
+    animation: welcome-draw 1100ms ease-out 250ms backwards;
+  }
+
+  .tour-podium i {
+    animation: tour-rise 600ms cubic-bezier(0.2, 1.3, 0.4, 1) calc(150ms + var(--index) * 130ms) backwards;
+  }
+
+  .tour-dot {
+    animation: tour-blink 1200ms ease-in-out calc(var(--index) * 180ms) infinite;
+  }
+
+  .is-unlocked .tour-badge img {
+    animation: welcome-logo 600ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+}
+
+@keyframes welcome-logo {
+  0% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes welcome-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--reach));
+  }
+}
+
+@keyframes welcome-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes welcome-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(60px) scale(0.4);
+  }
+}
+
+@keyframes tour-rise {
+  0% {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes tour-blink {
+  50% {
+    opacity: 0.2;
   }
 }

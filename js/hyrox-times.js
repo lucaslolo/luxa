@@ -4,13 +4,17 @@
   const tableBody = section?.querySelector("[data-hyrox-times-body]");
   const penaltyInput = section?.querySelector("[data-hyrox-times-penalty]");
   const status = section?.querySelector("[data-hyrox-times-status]");
+  const categoryInput = document.querySelector("[data-hyrox-category]");
+  const categoryStatus = document.querySelector("[data-hyrox-category-status]");
 
   if (
     !section ||
     !raceData ||
     !tableBody ||
     !(penaltyInput instanceof HTMLInputElement) ||
-    !status
+    !status ||
+    !(categoryInput instanceof HTMLSelectElement) ||
+    !categoryStatus
   ) {
     throw new Error("La saisie des temps HYROX nécessite son tableau et ses contrôles.");
   }
@@ -136,6 +140,7 @@
       return;
     }
 
+    keepCategory();
     try {
       if (input.dataset.hyroxSummary) {
         raceData.updateSummary(input.dataset.hyroxSummary, seconds);
@@ -171,17 +176,160 @@
     }
   });
 
+  // ---- Catégorie de course (poids des stations) ------------------------------
+  const Profile = window.LuxaAthleteProfile;
+  // Tranche d'âge HYROX, d'après la date de naissance du profil.
+  const ageGroupOf = (age) => {
+    if (age < 25) return "16-24";
+    if (age >= 70) return "70+";
+    const from = age - (age % 5);
+    return `${from}-${from + 4}`;
+  };
+
+  // Jamais enregistrée : Open, selon le sexe du profil, à confirmer.
+  function renderCategory() {
+    if (raceData.isSaved()) {
+      const { format, division, gender } = raceData.getSnapshot().profile;
+      categoryInput.value = `${format}-${division}-${gender}`;
+      return;
+    }
+    const { profile, saved } = Profile.load();
+    const gender = { homme: "men", femme: "women" }[saved ? profile.sex : ""];
+    categoryInput.value = gender ? `solo-open-${gender}` : "";
+  }
+
+  // Premiers temps enregistrés : la catégorie affichée l'est avec eux, sinon
+  // celle par défaut (Homme) prendrait sa place.
+  function keepCategory() {
+    if (!raceData.isSaved() && categoryInput.value) categoryInput.dispatchEvent(new Event("change"));
+  }
+
+  categoryInput.addEventListener("change", () => {
+    if (!categoryInput.value) {
+      renderCategory();
+      return;
+    }
+    const [format, division, gender] = categoryInput.value.split("-");
+    const { profile, saved } = Profile.load();
+    const current = raceData.getSnapshot().profile;
+    const next = { format, division, gender, ageGroup: saved ? ageGroupOf(profile.age) : current.ageGroup };
+    categoryInput.removeAttribute("aria-invalid");
+    // Rien de nouveau : pas d'envoi inutile vers le compte.
+    if (raceData.isSaved() && Object.keys(next).every((key) => next[key] === current[key])) return;
+    try {
+      raceData.updateProfile(next);
+      categoryStatus.textContent = "Catégorie enregistrée.";
+    } catch (error) {
+      console.warn("Impossible d'enregistrer la catégorie HYROX.", error);
+      categoryInput.setAttribute("aria-invalid", "true");
+      categoryStatus.textContent = error.message;
+    }
+  });
+  window.addEventListener("luxafit:profilechange", renderCategory);
+
+  // Résultats collés : lus et montrés d'abord, enregistrés seulement ensuite.
+  function bindPaste() {
+    const paste = section.querySelector("[data-hyrox-paste]");
+    if (!paste) return;
+    const part = (name) => paste.querySelector(`[data-hyrox-paste-${name}]`);
+    const text = part("text");
+    const message = part("status");
+    const preview = part("preview");
+    const chrono = section.closest("form")?.elements.namedItem("hyrox");
+    let result = null;
+
+    const forget = () => {
+      result = null;
+      preview.hidden = true;
+    };
+    const row = (label, seconds) => {
+      const line = document.createElement("tr");
+      const name = document.createElement("td");
+      const time = document.createElement("td");
+      name.textContent = label;
+      time.textContent = seconds === null ? "Non trouvé" : formatDuration(seconds);
+      line.append(name, time);
+      return line;
+    };
+
+    text.addEventListener("input", () => {
+      forget();
+      message.textContent = "";
+    });
+    part("read").addEventListener("click", () => {
+      forget();
+      const read = raceData.readResults(text.value);
+      if (!read.count) {
+        message.textContent = text.value.trim()
+          ? "Aucun temps trouvé. Copie la page qui montre tes 8 courses et tes 8 stations, pas la liste des résultats."
+          : "Colle d'abord le texte de tes résultats.";
+        text.focus();
+        return;
+      }
+      result = read;
+      const segments = raceData.getSnapshot().segments;
+      part("body").replaceChildren(
+        ...segments.map(({ id, label }) => row(label, read.segments[id])),
+        row("Roxzone", read.roxzoneSeconds),
+        ...(read.penaltySeconds ? [row("Pénalité", read.penaltySeconds)] : []),
+        ...(read.totalSeconds ? [row("Chrono total", read.totalSeconds)] : []),
+      );
+      const parts = [`${read.count} temps trouvés sur ${segments.length}. Vérifie-les avant de les utiliser.`];
+      if (read.gapSeconds > 60) parts.push("Attention : leur somme ne correspond pas à ton chrono total, un temps est peut-être mal lu.");
+      message.textContent = parts.join(" ");
+      preview.hidden = false;
+    });
+    part("cancel").addEventListener("click", () => {
+      forget();
+      message.textContent = "Rien n'a été changé.";
+      text.focus();
+    });
+    part("apply").addEventListener("click", () => {
+      if (!result) return;
+      keepCategory();
+      try {
+        raceData.updateRace(result.segments, result.roxzoneSeconds, result);
+      } catch (error) {
+        console.error("Impossible d'enregistrer les temps HYROX collés.", error);
+        message.textContent = error.message;
+        return;
+      }
+      renderTimes();
+      const total = result.totalSeconds;
+      const parts = ["Tes temps sont enregistrés. Tu peux encore les corriger dans le tableau."];
+      // Le chrono n'est jamais remplacé : la course collée n'est peut-être pas la
+      // meilleure. Vide, il est rempli et le membre l'enregistre avec sa date.
+      // Le questionnaire d'inscription enregistre avec « Continuer ».
+      const save = document.documentElement.classList.contains("is-questionnaire") ? "continue" : "indique la date de la course et enregistre tes performances";
+      // Le tableau de HYROX ne contient pas ce chrono : il est alors demandé.
+      if (!total && chrono instanceof HTMLInputElement && !chrono.value) {
+        parts.push(`Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis ${save}.`);
+      } else if (total && chrono instanceof HTMLInputElement && !chrono.value) {
+        chrono.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
+      }
+      text.value = "";
+      forget();
+      message.textContent = parts.join(" ");
+      text.focus();
+    });
+  }
+
   renderTimes();
+  bindPaste();
+  renderCategory();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
     : "Les temps sont enregistrés automatiquement dans ton compte.";
 
   window.addEventListener("storage", (event) => {
+    if (event.key === Profile.STORAGE_KEY) renderCategory();
     if (event.key !== raceData.storageKey) return;
 
     try {
       raceData.reload();
       renderTimes();
+      renderCategory();
       status.textContent = "Temps synchronisés depuis un autre onglet.";
     } catch (error) {
       console.error("Impossible de synchroniser les temps HYROX.", error);
