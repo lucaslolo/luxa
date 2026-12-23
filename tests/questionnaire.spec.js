@@ -43,6 +43,8 @@ async function fillIdentity(page, birthDate = "1996-04-12") {
 async function skipToPrograms(page) {
   for (let number = 2; number < 8; number += 1) {
     await step(page, number);
+    if (number === 5)
+      await page.getByRole("radio", { name: /Non, pas encore/ }).check();
     await next(page);
   }
   await step(page, 8);
@@ -79,6 +81,19 @@ test.describe("Questionnaire d'inscription", () => {
     await selectDuration(page, "5 km", "22:30");
     await next(page);
     await step(page, 5);
+    // La réponse est demandée, puis la catégorie et les temps si c'est oui.
+    await expect(page.getByLabel("Ta catégorie")).toBeHidden();
+    await next(page);
+    await step(page, 5);
+    await expect(page.locator("[data-questionnaire-status]")).toHaveText(
+      "Réponds par oui ou par non.",
+    );
+    await page.getByRole("radio", { name: /^Oui/ }).check();
+    // Coller ses résultats ou les saisir : les deux sont proposés tout de suite.
+    await expect(page.getByLabel("Texte de mes résultats")).toBeVisible();
+    await expect(
+      page.getByRole("table", { name: "Temps HYROX modifiables" }),
+    ).toBeVisible();
     // Proposée d'après le sexe, puis choisie.
     await expect(page.getByLabel("Ta catégorie")).toHaveValue("solo-open-men");
     await page.getByLabel("Ta catégorie").selectOption("Duo mixte");
@@ -156,6 +171,29 @@ test.describe("Questionnaire d'inscription", () => {
     expect((await read(page, LOG))?.programs ?? {}).toEqual({});
   });
 
+  test("HYROX : « Non » masque les champs, des temps déjà enregistrés répondent oui", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      [PERFORMANCE]: { hyrox: "1:20:00" },
+    });
+    await page.goto("/dashboard.html?questionnaire");
+    await fillIdentity(page);
+    for (const number of [2, 3, 4]) {
+      await step(page, number);
+      await next(page);
+    }
+    await step(page, 5);
+    await expect(page.getByRole("radio", { name: /^Oui/ })).toBeChecked();
+    await expect(page.getByLabel("Ta catégorie")).toBeVisible();
+    await page.getByRole("radio", { name: /Non, pas encore/ }).check();
+    await expect(page.getByLabel("Ta catégorie")).toBeHidden();
+    // Répondre « Non » n'efface aucun temps.
+    await next(page);
+    await step(page, 6);
+    expect((await read(page, PERFORMANCE)).hyrox).toBe("1:20:00");
+  });
+
   test("bloque une étape incomplète, et Entrée fait avancer", async ({
     page,
   }) => {
@@ -231,6 +269,7 @@ test.describe("Questionnaire d'inscription", () => {
     await expect(page.locator("[data-profile-form]")).toBeVisible();
     await expect(page.locator("[data-questionnaire-next]")).toBeHidden();
     await expect(page.locator("[data-questionnaire-title]")).toBeHidden();
+    await expect(page.locator("[data-hyrox-raced]")).toBeHidden();
   });
 });
 

@@ -7,7 +7,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261223140000_dashboard_podium.sql`, l'est depuis le 23 décembre 2026 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -54,7 +54,9 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
-| 63      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | —   | à venir    |
+| 60      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
+| 62      | Progression : bilan de la semaine                                                                                | #98 | 23/12/2026 |
+| 65      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | —   | à venir    |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -107,6 +109,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
 | K-9  | Classements : podium des membres                                                   | PR #72                                                    |
 | K-10 | Classements : remplis par le Dashboard, podium par compétence                      | PR #91                                                    |
+| K-11 | Classements : podium public, sans pseudonyme à saisir                              | PR #95                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -132,12 +135,19 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### Q-2 — Tendon d'Achille et catégorie HYROX (version 63)
+### Q-2 — Tendon d'Achille et catégorie HYROX (version 65)
 
 - **Demande du propriétaire (23 décembre 2026)** : ajouter le tendon d'Achille aux douleurs, et demander la catégorie HYROX (Open homme ou femme, duo…) dans le questionnaire d'inscription.
-- **Fait** : la douleur « Tendon d'Achille » a les mêmes effets que les genoux sur l'impact (pas de fractionné dans le cardio de Musculation, pas de sauts pogo, kilomètres augmentés plus lentement) et, en HYROX à 2 séances par jour, des traîneaux au poids de course et des tendons à charge légère. La catégorie se choisit en une liste dans Mes données et à l'étape HYROX du questionnaire ; elle est écrite dans les données de course (`luxa-fit-hyrox-race-v1`, `profile`), que les deux formules HYROX, l'analyse et le podium lisent déjà. La tranche d'âge suit la date de naissance.
+- **Fait** : la douleur « Tendon d'Achille » a les mêmes effets que les genoux sur l'impact (pas de fractionné dans le cardio de Musculation, pas de sauts pogo, kilomètres augmentés plus lentement) et, en HYROX à 2 séances par jour, des traîneaux au poids de course et des tendons à charge légère. L'étape HYROX du questionnaire demande d'abord « As-tu déjà fait un HYROX ? » : si oui, la catégorie et les temps ; si non, rien d'autre, et la catégorie Open du sexe du profil est gardée pour les poids. La catégorie se change dans Mes données ; elle est écrite dans les données de course (`luxa-fit-hyrox-race-v1`, `profile`), que les deux formules HYROX, l'analyse et le podium lisent déjà. La tranche d'âge suit la date de naissance.
 - **Données** : migration `20261223200000_achilles_limitation.sql` (une valeur acceptée de plus, 7 douleurs au plus), à exécuter **avant** la publication. Aucune donnée modifiée.
 - **Limites** : pas de catégorie Relais, ni Duo Pro mixte. Un programme HYROX à 2 séances par jour déjà validé garde les poids choisis à sa validation ; un programme à 1 séance par jour suit la catégorie actuelle.
+
+### K-11 — Classement public (version 60)
+
+- **Demande du propriétaire (23 décembre 2026)** : le pseudonyme n'est plus saisi ; un membre connecté accepte ou refuse d'apparaître ; une personne sans compte peut lire le classement, seulement pour voir qui y est.
+- **Fait** : le podium affiche le « Prénom ou pseudo » du compte. La fenêtre « Apparaître dans le classement ? » dit ce qui devient public, avec « J'accepte » et « Je refuse ». « Classements » est dans le menu des visiteurs, qui voient le podium au-dessus de la vitrine. Confidentialité et Mon compte le disent aussi.
+- **Données** : migration `20261223170000_public_board.sql`, à installer avant la fusion. Elle retire la colonne `pseudonym` et la fonction `member_podium`, ouvre `member_board` aux visiteurs, et efface les accords donnés avant, qui ne valaient que pour les membres connectés.
+- **Limite connue** : deux comptes peuvent avoir le même nom ; seul « Toi » distingue le sien. Règles et retour en arrière : `docs/superpowers/specs/2026-12-23-classement-public/README.md`.
 
 ### K-10 — Classements remplis par le Dashboard (version 56)
 
@@ -175,6 +185,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
 - **Années de salle (version 58)** : « 5 ans de salle » avant la course, au lieu de 4 (octobre 2020 à septembre 2025), à sa demande.
 - **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
+- **Carte plus courte sur téléphone (version 61)** : jugée trop longue par le propriétaire. Sous 1200 px, les étapes alternent à gauche et à droite du tracé ; environ 800 px de haut au lieu de 1 370 sur un téléphone de 412 px, sans rien retirer. Disposition sur ordinateur inchangée.
 
 ### P-E — Notes musculaires (version 21)
 

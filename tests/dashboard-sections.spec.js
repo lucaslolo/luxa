@@ -175,6 +175,7 @@ test.describe("Progression : rubriques", () => {
     });
     const sections = {
       Courbes: "courbes",
+      Semaine: "semaine",
       Records: "records",
       Objectifs: "ameliorer",
       Badges: "badges",

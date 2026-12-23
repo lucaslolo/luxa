@@ -68,7 +68,7 @@
         <a href="mentalite.html" data-visitor-only>Mentalité</a>
         <a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a>
         <a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a>
-        <a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a>
+        <a href="classements.html">Classements</a>
         <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Mes données</a>
       </nav>
       <div class="header-account">
@@ -460,6 +460,13 @@
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance" data-question="hyrox">
               <legend>HYROX <span>CATÉGORIE ET CHRONO</span></legend>
+              <div data-questionnaire data-hyrox-raced role="radiogroup" aria-labelledby="hyrox-raced-label">
+                <p class="questionnaire-question" id="hyrox-raced-label">As-tu déjà fait un HYROX ?</p>
+                <div class="rhythm-options">
+                  <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="oui" /><span class="rhythm-option-text"><strong>Oui</strong><small>On te demande la catégorie, et les temps si tu les as.</small></span></label>
+                  <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="non" /><span class="rhythm-option-text"><strong>Non, pas encore</strong><small>Rien d'autre à remplir ici.</small></span></label>
+                </div>
+              </div>
               <label class="performance-field"
                 >Ta catégorie
                 <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
@@ -688,7 +695,7 @@
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html">Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

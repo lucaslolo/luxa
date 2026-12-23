@@ -22,6 +22,7 @@
   const heroActions = document.querySelector("[data-ranking-actions]");
   const notices = document.querySelector("[data-ranking-notices]");
   const status = document.querySelector("[data-ranking-status]");
+  const visitorZone = document.querySelector("[data-ranking-visitor]");
   const HOME = { title: title.textContent, lead: lead.textContent };
 
   // ---- Briques de la page ----------------------------------------------------
@@ -952,6 +953,14 @@
     else play();
   }
 
+  // Sans compte, seul le podium se lit. Il n'attend pas la session, sauf si l'appareil
+  // connaît déjà un membre (indice is-member du <head>).
+  function showVisitor(account) {
+    const isWaiting = !account.ready && document.documentElement.classList.contains("is-member");
+    visitorZone.hidden = !account.configured || isWaiting;
+    if (!visitorZone.hidden && !visitorZone.childElementCount) visitorZone.append(Podium.section());
+  }
+
   let shown = "";
   function update({ force = false } = {}) {
     const account = window.LuxaAccount.getState();
@@ -964,6 +973,7 @@
         lead.textContent = HOME.lead;
         heroActions.replaceChildren();
         zone.replaceChildren();
+        visitorZone.replaceChildren();
         notices.replaceChildren();
         status.textContent = "";
         Object.assign(scale, { category: null, age: null, weight: null });
@@ -971,6 +981,7 @@
         [shown, awaiting, reached, messages] = ["", null, {}, []];
       }
       settledFor = null;
+      showVisitor(account);
       return;
     }
     if (!account.syncing && (account.lastSync || account.error)) settledFor = account.user.id;

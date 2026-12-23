@@ -60,8 +60,7 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * non installée. Voir aussi `useRankings`.
  *
  * Podium des membres : `window.__fakePodium = (choix) => lignes` répond à la place
- * de la fonction SQL member_board, absente sinon ; `window.__fakePodiumTaken`
- * liste les pseudonymes déjà pris, en minuscules.
+ * de la fonction SQL member_board, absente sinon.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -146,18 +145,6 @@ function installFakeSupabase({ member = false } = {}) {
             code: "P0001",
             message:
               "luxa-client-outdated : version du site trop ancienne, recharge la page",
-          },
-        };
-      if (
-        table === "podium_members" &&
-        window.__fakePodiumTaken?.includes(payload.pseudonym.toLowerCase())
-      )
-        return {
-          data: null,
-          error: {
-            code: "23505",
-            message:
-              'duplicate key value violates unique constraint "podium_members_pseudonym_key"',
           },
         };
       // Base sans la migration 20261212000000_goal_performance.sql.
