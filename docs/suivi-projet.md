@@ -139,6 +139,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Données** : migration `20261223140000_dashboard_podium.sql`, une fonction de lecture, installée avant la publication ; ni table, ni règle, ni ligne modifiée. Règles et limites : `docs/superpowers/specs/2026-12-23-podium-dashboard/README.md`.
 - **Limite connue** : le Dashboard ne garde pas la date de la course HYROX. Ses temps entrent dans le podium, mais pas seuls dans l'évolution par station.
 
+### U-1 — Revue du site : corrections
+
+- **Demande (23 décembre 2026)** : réorganiser le site au complet, vérifier la structure, corriger les bugs ; l'ancien pseudo apparaissait une seconde à chaque changement de page.
+- **Fait** : le pseudo est gardé sur l'appareil (`displayName` dans `luxa-fit-sync-meta-v1`), effacé à la déconnexion ; lien « Confidentialité » ajouté à Classements ; bas de page des membres complété ; « Force SBD » et « Course à pied » dans les menus, cartes et titres (les phrases gardent « Course ») ; « Crée ton compte » n'est plus montré à un membre ; temps HYROX saisis seulement au Dashboard, analysés sur la page HYROX, qui n'affiche rien de vide.
+- **Suite (U-2)** : menu des membres regroupé par usage, choisi par le propriétaire : Accueil, Programmes, Progression, Classements, Mes données.
+
 ### K-9 — Podium des membres (version 49)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
@@ -230,6 +236,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : en-têtes courts sur les pages du membre ; Dashboard affiché une rubrique à la fois (liens profonds et bouton Retour compris) ; temps HYROX repliés ; accueil du membre qui commence par son programme ; programmes juste après le héros sur l'accueil visiteur ; deux gris de texte plus lisibles au lieu d'une quarantaine ; texte de 12 px au minimum ; points de carrousel de 24 px.
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
+
+### S-6 — Compléter les jours à une séance d'un ancien programme
+
+- **Demande** : dans le programme HYROX à 2 séances par jour validé avec l'ancienne version, mettre à jour les prochaines séances, sans toucher aux séances validées ni à celles du jour.
+- **Fait** : le bouton « Mettre à jour mon programme » ajoute les séances manquantes à partir du lendemain. Règles : `README.md`, « Compléter un ancien programme ».
+- **Données** : une date ajoutée dans `config` (`fullDaysFrom`), format du journal inchangé, aucune migration ; empreintes d'origine conservées.
 
 ### S-5 — Choix d'entraînement
 

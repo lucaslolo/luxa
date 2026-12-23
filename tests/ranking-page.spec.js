@@ -206,7 +206,7 @@ test.describe("Première visite", () => {
     );
     await expect(view(page).locator("[data-ranking-card] h2")).toHaveText([
       "Force SBD",
-      "Course",
+      "Course à pied",
       "HYROX",
     ]);
     await expect(card(page, "strength")).toContainText(
@@ -774,7 +774,7 @@ test.describe("Seuils", () => {
     const groups = await view(page)
       .locator("optgroup")
       .evaluateAll((nodes) => nodes.map(({ label }) => label));
-    expect(groups).toEqual(["Force SBD", "Course"]);
+    expect(groups).toEqual(["Force SBD", "Course à pied"]);
     const rows = view(page).locator(".ranking-scale tbody tr");
     await expect(rows).toHaveText([
       /Bronze\s*61 kg\s*Confirmé/,

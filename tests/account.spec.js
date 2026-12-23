@@ -478,3 +478,49 @@ test.describe("Compte : membre connecté", () => {
     expect(await local(page)).toEqual({ profile: false, log: false });
   });
 });
+
+test.describe("Pseudo gardé sur l'appareil", () => {
+  test.use({ supabaseMode: "member" });
+
+  // Chaque nom affiché dans l'en-tête, du chargement à la fin de la synchronisation.
+  const names = (page) => page.evaluate(() => window.__names);
+
+  test("changer de page n'affiche jamais le début de l'e-mail", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.__fakeSupabaseTables.profiles ||= [
+        {
+          id: "member-1",
+          display_name: "tshoney",
+          updated_at: window.__fakeSupabaseStamp(),
+        },
+      ];
+      window.__names = [];
+      window.addEventListener("luxafit:accountchange", () =>
+        queueMicrotask(() =>
+          window.__names.push(
+            document.querySelector("[data-account-label]").textContent,
+          ),
+        ),
+      );
+    });
+    const label = page.locator("[data-account-label]");
+    await page.goto("/index.html");
+    await expect(label).toHaveText("tshoney");
+
+    await page.goto("/programmes.html");
+    await expect(label).toHaveText("tshoney");
+    await expect
+      .poll(() => page.evaluate(() => window.LuxaAccount.getState().lastSync))
+      .toBeTruthy();
+    expect([...new Set(await names(page))]).toEqual(["tshoney"]);
+
+    // Rien n'en reste après la déconnexion.
+    await signOut(page);
+    await expect(label).toHaveText("Connexion");
+    expect(
+      await page.evaluate(() => JSON.stringify({ ...localStorage })),
+    ).not.toContain("tshoney");
+  });
+});

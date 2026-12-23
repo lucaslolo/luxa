@@ -32,7 +32,7 @@
   };
   // Sous-badges : une performance à la fois. `image` : début du nom de leurs images.
   const PARTS = {
-    strength: { label: "Par mouvement", image: "lift", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
+    strength: { label: "Par mouvement", image: "mouvement", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
     running: { label: "Par distance", image: "distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
     hyrox: {
       label: "Par station",

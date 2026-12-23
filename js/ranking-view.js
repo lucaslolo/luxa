@@ -8,7 +8,7 @@
   const { RANKS, EVENTS, VERSIONS, STATES } = window.LuxaRankingReference;
 
   // ---- Noms ------------------------------------------------------------------
-  const DISCIPLINES = { strength: "Force SBD", running: "Course", hyrox: "HYROX" };
+  const DISCIPLINES = { strength: "Force SBD", running: "Course à pied", hyrox: "HYROX" };
   const RANKED = ["strength", "running"];
   const EVENT_NAMES = {
     fiveKm: "5 km",

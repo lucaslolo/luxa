@@ -208,7 +208,7 @@ test("une seule liste : Total SBD, mouvements, distances, chrono HYROX et 8 stat
     );
   expect(groups).toEqual([
     ["Force SBD", "Total SBD", "Squat", "Bench", "Deadlift"],
-    ["Course", "5 km", "10 km", "Semi-marathon", "Marathon"],
+    ["Course à pied", "5 km", "10 km", "Semi-marathon", "Marathon"],
     [
       "HYROX",
       "Chrono HYROX",

@@ -423,7 +423,7 @@
         [
           ["physique.html#programme", "Musculation"],
           ["force.html#programme", "SBD"],
-          ["course.html#programme", "Course"],
+          ["course.html#programme", "Course à pied"],
           ["hyrox.html#programme", "HYROX"],
         ].forEach(([href, label]) => {
           const link = document.createElement("a");

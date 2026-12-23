@@ -71,7 +71,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 - `assets/rangs-sbd.webp`, `rangs-course.webp`, `rangs-hyrox-coureur.webp`, `rangs-musculation.webp` : badges de rang (`sbd` : Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-sbd.webp`, `-course`, `-hyrox-coureur`, `-musculation` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
 - `assets/badge-<musculation|sbd|course|hyrox-coureur>-<rang>.webp` : les mêmes badges en 560 × 560 px, un fichier par rang, chargés seulement par l'animation de passage de rang (`js/rank-show.js`).
 - `assets/station-<clé>-<rang>.webp` : badges des huit stations HYROX, en 192 × 192 px, un fichier par station et par rang (`js/rank-badges.js`) ; `assets/badge-station-<clé>-<rang>.webp` : les mêmes en 560 × 560 px, chargés seulement par l'animation (`js/rank-show.js`). Athlète et matériel modélisés en 3D pour LUXA FIT, à partir du corps MakeHuman (licence CC0).
-- `assets/lift-<bench|squat|deadlift>-<rang>.webp` et `assets/distance-<fiveKm|tenKm|halfMarathon|marathon>-<rang>.webp` : badges de chaque mouvement et de chaque distance, en 192 × 192 px ; `assets/badge-lift-…` et `assets/badge-distance-…` : les mêmes en 560 × 560 px, pour l'animation.
+- `assets/mouvement-<bench|squat|deadlift>-<rang>.webp` et `assets/distance-<fiveKm|tenKm|halfMarathon|marathon>-<rang>.webp` : badges de chaque mouvement et de chaque distance, en 192 × 192 px ; `assets/badge-mouvement-…` et `assets/badge-distance-…` : les mêmes en 560 × 560 px, pour l'animation.
 - `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
 - `supabase/migrations/` : schéma de la base.
 - `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
@@ -163,6 +163,8 @@ Ce que disent les études, et leurs limites :
 - Powerlifting : les athlètes réduisent le volume (souvent de 40 à 60 %) avant l'épreuve et gardent l'intensité, sans protocole prouvé ; Force le fait déjà. [Travis 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7552788/)
 
 Le nombre exact de fractions, de séries et de minutes par rang, la semaine de simulation à −25 % et l'alternance des stations sont des choix d'entraînement du site, pas des résultats d'études.
+
+**Compléter un ancien programme** : un programme HYROX à 2 séances par jour validé avant cette version peut recevoir les séances qui manquent avec le bouton « Mettre à jour mon programme » (`config.fullDaysFrom`). Le changement commence le lendemain, ou le lendemain du dernier jour déjà validé d'avance. Mêmes footings et même séance « Lacunes » que ci-dessus, mais 5 min de souplesse remplacent le gainage. Les charges, les allures et l'affûtage d'origine ne changent pas. Kilomètres par semaine : les séances ajoutées comptent à partir de la première semaine complétée en entier.
 
 ### Version 3 des plans : sécurité et logique
 

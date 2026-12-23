@@ -11,7 +11,7 @@
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
 
   const KINDS = ["sbd", "running", "hyrox", "hybrid"];
-  const PROGRAM_LABELS = { physique: "Musculation", sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "HYROX · 2 séances par jour", nutrition: "Nutrition" };
+  const PROGRAM_LABELS = { physique: "Musculation", sbd: "Force SBD", running: "Course à pied", hyrox: "HYROX", hybrid: "HYROX · 2 séances par jour", nutrition: "Nutrition" };
   const PROGRAM_PAGES = { sbd: "force.html#programme", running: "course.html#programme", hyrox: "hyrox.html#programme", hybrid: "hyrox.html?formule=2#programme" };
 
   const el = (tag, className, text) => {

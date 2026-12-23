@@ -246,14 +246,17 @@
 
   // Programme validé avant ce contenu : le membre choisit de le recevoir.
   // null s'il l'a déjà. `saturday`, `wednesday` : séances que la mise à jour
-  // changerait dans ce programme.
-  function updateBox(program, active, { saturday = false, wednesday = false, onUpdate }) {
+  // changerait dans ce programme. `fullDays` : null, ou une fonction qui renvoie
+  // la date à partir de laquelle les jours reçoivent leur seconde séance.
+  function updateBox(program, active, { saturday = false, wednesday = false, fullDays = null, onUpdate }) {
     const stations = !active?.config?.contentFrom;
-    if (!active || (!stations && !wednesday)) return null;
+    const thisWeek = stations || wednesday;
+    if (!active || (!thisWeek && !fullDays)) return null;
     const changes = [
       stations && "Une station trop facile d'après tes temps devient plus exigeante : moins de récupération ou plus de distance.",
       saturday && "La séance « Mobilité » devient « Tendons et mobilité », pensée pour les coureurs.",
       wednesday && "La séance « Chaîne postérieure » se termine par environ 15 min pour le tendon d'Achille et la souplesse.",
+      fullDays && "Dès demain, les jours qui n'ont qu'une séance en reçoivent une deuxième : course le matin, salle le soir. Le jour de la sortie longue ne change pas.",
     ].filter(Boolean);
     const box = el("section", "adapted-banner");
     box.setAttribute("aria-labelledby", "hyrox-update-title");
@@ -262,15 +265,15 @@
     const button = el("button", "btn btn-primary", "Mettre à jour mon programme");
     button.type = "button";
     button.addEventListener("click", () => {
-      if (!Log.refreshContent(program)) return;
-      onUpdate("Programme mis à jour à partir de cette semaine.");
+      if (!Log.refreshContent(program, fullDays ? { fullDaysFrom: fullDays() } : {})) return;
+      onUpdate(`Programme mis à jour à partir de ${thisWeek ? "cette semaine" : "demain"}.`);
       // L'encadré a disparu : le focus passe à la prochaine séance.
       document.querySelector("[data-program-today] button")?.focus();
     });
     box.append(
       title,
       el("p", "", changes.join(" ")),
-      el("p", "", "Le changement commence cette semaine. Tes séances validées, tes dates et ton objectif ne changent pas."),
+      el("p", "", thisWeek ? "Le changement commence cette semaine. Tes séances validées, tes dates et ton objectif ne changent pas." : "Tes séances validées, celles d'aujourd'hui, tes dates et ton objectif ne changent pas."),
       button,
     );
     return box;
