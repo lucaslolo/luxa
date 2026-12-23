@@ -9361,6 +9361,70 @@ button.rank-logo:active .rank-logo-mark {
   }
 }
 
+/* Progression : bilan de la semaine. */
+.week-review,
+.week-review-body {
+  display: grid;
+  gap: 22px;
+}
+
+.week-review-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.week-review-nav p {
+  margin: 0;
+  color: var(--white);
+  font: 700 24px / 1.1 var(--display);
+  text-align: center;
+}
+
+.week-review-body h3 {
+  margin: 0 0 10px;
+  color: var(--white);
+  font: 700 24px / 1.1 var(--display);
+}
+
+.week-review-body p {
+  margin: 0;
+}
+
+.week-review-body .coach-stat-note {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font: 400 14px / 1.4 var(--font);
+}
+
+.week-badge {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.week-badge-picture {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .week-review-nav p {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  .week-review-nav .btn {
+    flex: 1 1 0;
+    padding-inline: 10px;
+  }
+
+  .week-review-body .coach-stat:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .member-program-progress {
   margin: 4px 0 2px;
 }

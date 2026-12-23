@@ -29,6 +29,7 @@ const luxaGlobals = {
   LuxaProgramLock: "readonly",
   LuxaProgramRhythm: "readonly",
   LuxaProgramWeekPicker: "readonly",
+  LuxaRankBadges: "readonly",
   LuxaRankLevelUp: "readonly",
   LuxaRankShow: "readonly",
   LuxaRankSound: "readonly",
