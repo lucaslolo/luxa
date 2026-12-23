@@ -30,12 +30,13 @@
     running: { label: "Course", keys: ["fiveKm", "tenKm", "halfMarathon", "marathon"], empty: "Enregistre un chrono de course pour obtenir ton premier badge." },
     hyrox: { label: "HYROX", keys: ["hyrox"], empty: "Termine une course HYROX et enregistre ton chrono pour obtenir ton premier badge." },
   };
-  // Sous-badges : une performance à la fois.
+  // Sous-badges : une performance à la fois. `image` : début du nom de leurs images.
   const PARTS = {
-    strength: { label: "Par mouvement", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
-    running: { label: "Par distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
+    strength: { label: "Par mouvement", image: "lift", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
+    running: { label: "Par distance", image: "distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
     hyrox: {
       label: "Par station",
+      image: "station",
       names: Stations.STATIONS,
       note: "Bronze : station complète terminée. Ultime : temps médian des Elite 15, les meilleurs athlètes HYROX, avec les charges Pro. Les temps des rangs entre les deux sont estimés d'après le chrono HYROX de chaque rang.",
     },
@@ -186,9 +187,10 @@
     return svg;
   }
 
-  // Chaque station a ses images, une par rang.
-  function setStationImage(mark, station, rank) {
-    mark.style.background = `url("assets/station-${station}-${rank}.webp") center / 100% 100% no-repeat`;
+  // Chaque mouvement, distance ou station a ses images, une par rang.
+  const partImage = (system, part) => `${PARTS[system].image}-${part}`;
+  function setPartImage(mark, system, part, rank) {
+    mark.style.background = `url("assets/${partImage(system, part)}-${rank}.webp") center / 100% 100% no-repeat`;
   }
 
   // Sans date : le rang n'est pas encore obtenu.
@@ -202,9 +204,9 @@
       const label = part ? PARTS[system].names[part] : SYSTEMS[system].label;
       badge.type = "button";
       badge.setAttribute("aria-label", `${Performance.getRankName(key)}, ${label} : revoir l'animation`);
-      badge.addEventListener("click", () => Show.play({ system, label, from: RANK_KEYS[RANK_KEYS.indexOf(key) - 1] ?? null, to: key, station: system === "hyrox" ? part : null }));
+      badge.addEventListener("click", () => Show.play({ system, label, from: RANK_KEYS[RANK_KEYS.indexOf(key) - 1] ?? null, to: key, image: part ? partImage(system, part) : null }));
     }
-    if (system === "hyrox" && part) setStationImage(mark, part, key);
+    if (part) setPartImage(mark, system, part, key);
     item.append(badge, element("p", "badge-date", date ?? "À débloquer"), ...goalsOf(system, key, part).map((goal) => element("p", "badge-goal", goal)));
     if (!date) item.append(lockIcon());
     return item;
@@ -225,11 +227,11 @@
     part.dataset.badgePart = key;
     part.open = isOpen;
     const summary = element("summary", "badge-part-summary");
-    const badge = element("span", `rank-logo ${current ? `rank-${current}` : station ? "is-locked" : "rank-unranked"}`);
+    const badge = element("span", `rank-logo ${current ? `rank-${current}` : "is-locked"}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
-    // Station sans temps : son badge Bronze, grisé.
-    if (station) setStationImage(mark, station, current ?? RANK_KEYS[0]);
+    // Sans rang : son badge Bronze, grisé.
+    setPartImage(mark, system, key, current ?? RANK_KEYS[0]);
     const status = station || Performance.getAmount(key) === null ? "À renseigner" : "Pas encore de badge";
     badge.append(mark, element("span", "rank-logo-name", current ? Performance.getRankName(current) : status));
     summary.append(element("span", "badge-part-name", name), badge, element("span", "badge-part-count", `${badges.length} sur ${RANK_KEYS.length}`));

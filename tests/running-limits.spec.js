@@ -353,6 +353,9 @@ async function validate(page, goal) {
     .getByLabel("Sortie la plus longue récente")
     .fill(String(goal.longestKm));
   await form
+    .getByLabel("Kilomètres par semaine à la fin du programme")
+    .fill(String(goal.weeklyKm + 10));
+  await form
     .getByLabel("Séances par semaine")
     .selectOption(String(goal.frequency));
   await form.getByLabel("Date du test ou de la course").fill(inDays(83));

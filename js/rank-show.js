@@ -1,10 +1,11 @@
 // Passage de rang en plein écran : window.LuxaRankShow.play({ system, label,
-// from, to, station }) renvoie une promesse tenue à la fermeture.
+// from, to, image }) renvoie une promesse tenue à la fermeture.
 //   system : "physique", "strength", "running" ou "hyrox" (images du badge)
 //   label  : ce qui vient de monter (« Force », « 5 km »…)
 //   from   : rang quitté (clé), ou null pour un premier badge
 //   to     : rang atteint (clé)
-//   station : station HYROX (clé), pour les images de son badge ; facultatif
+//   image  : images du badge d'un mouvement, d'une distance ou d'une station
+//            (« lift-squat », « station-row »…) ; facultatif
 // Le badge quitté se charge d'énergie, vole en éclats, puis le nouveau s'écrase
 // à sa place. Chaque rang a sa propre scène, de plus en plus violente. Un seul
 // éclair plein écran par passage (photosensibilité). Avec
@@ -13,7 +14,7 @@
 (() => {
   const RANKS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
   const NAMES = { bronze: "Bronze", argent: "Argent", or: "Or", elite: "Elite", champion: "Champion", chad: "Chad", ultime: "Ultime" };
-  const FILES = { physique: "musculation", strength: "force", running: "course", hyrox: "hyrox-finisher" };
+  const FILES = { physique: "musculation", strength: "sbd", running: "course", hyrox: "hyrox-coureur" };
   // Couleurs des étincelles, de la plus claire à la plus sombre.
   const COLORS = {
     bronze: ["#ffe2c4", "#ff9a4d", "#d9662a"],
@@ -578,11 +579,11 @@
   // Choix gardé jusqu'à la fermeture de la page.
   let muted = false;
 
-  async function play({ system, label, from = null, to, station = null }) {
+  async function play({ system, label, from = null, to, image = null }) {
     if (opened || !RANKS.includes(to) || !FILES[system]) return;
     opened = true;
     window.LuxaRankSound?.unlock();
-    const file = station ? `station-${station}` : FILES[system];
+    const file = image ?? FILES[system];
     try {
       const chain = to === "ultime" && !reducedMotion.matches ? await Promise.all(RANKS.slice(0, 6).map((rank) => loadImage(file, rank))) : [];
       const after = await loadImage(file, to);

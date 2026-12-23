@@ -264,16 +264,36 @@ test.describe("Dashboard : mes badges", () => {
     expect(await stored()).toEqual(before);
   });
 
-  test("les grandes images de toutes les stations existent", async ({
+  test("chaque mouvement, distance et station a ses images", async ({
     page,
   }) => {
-    for (const station of STATION_IDS)
-      for (const rank of "bronze argent or elite champion chad ultime".split(
-        " ",
-      )) {
-        const url = `/assets/badge-station-${station}-${rank}.webp`;
-        expect((await page.request.head(url)).status(), url).toBe(200);
-      }
+    const parts = [
+      ...["bench", "squat", "deadlift"].map((key) => `lift-${key}`),
+      ...["fiveKm", "tenKm", "halfMarathon", "marathon"].map(
+        (key) => `distance-${key}`,
+      ),
+      ...STATION_IDS.map((key) => `station-${key}`),
+    ];
+    const ranks = "bronze argent or elite champion chad ultime".split(" ");
+    for (const file of [...parts, "sbd", "course", "hyrox-coureur"])
+      for (const rank of ranks)
+        for (const url of [
+          `/assets/badge-${file}-${rank}.webp`,
+          ...(parts.includes(file) ? [`/assets/${file}-${rank}.webp`] : []),
+        ])
+          expect((await page.request.head(url)).status(), url).toBe(200);
+
+    // Sans rang : le badge Bronze du mouvement, grisé.
+    await open(page, { bench: 60 });
+    await expect(
+      part(page, "Squat").locator("summary .rank-logo.is-locked"),
+    ).toBeVisible();
+    await expect(
+      part(page, "Squat").locator("summary .rank-logo-mark"),
+    ).toHaveCSS("background-image", /lift-squat-bronze\.webp/);
+    await expect(
+      part(page, "10 km").locator("summary .rank-logo-mark"),
+    ).toHaveCSS("background-image", /distance-tenKm-bronze\.webp/);
   });
 
   test("sous-badges : chaque mouvement et chaque distance se juge seul", async ({
@@ -530,7 +550,9 @@ test.describe("Dashboard : mes badges", () => {
     // Quatre sports, trois mouvements, quatre distances et huit stations.
     expect(images).toHaveLength(133);
     expect(
-      images.every((image) => /(rangs?|station)-[\w-]+\.webp/.test(image)),
+      images.every((image) =>
+        /(rangs?|lift|distance|station)-[\w-]+\.webp/.test(image),
+      ),
     ).toBe(true);
   });
 });
