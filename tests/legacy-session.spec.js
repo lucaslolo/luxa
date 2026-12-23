@@ -220,26 +220,33 @@ test.describe("Session à jour", () => {
   test("9. fichier de version en panne : aucun bandeau, aucune donnée touchée", async ({
     page,
   }) => {
-    // Le navigateur journalise lui-même le 404 du fichier absent : attendu ici.
-    test.info().annotations.push({ type: "expected-404" });
     await page.goto("/dashboard.html");
     await synced(page);
     await record(page, 0);
     await expect.poll(() => remoteDays(page)).toEqual([0]);
     await synced(page);
 
-    await page.route("**/version.json", (route) => route.abort("failed"));
-    await recheck(page);
-    await page.unroute("**/version.json");
-    await page.route("**/version.json", (route) =>
-      route.fulfill({ status: 404, body: "absent" }),
-    );
-    await recheck(page);
-    await page.unroute("**/version.json");
-    await page.route("**/version.json", (route) =>
-      route.fulfill({ status: 200, body: "<html>pas du JSON</html>" }),
-    );
-    await recheck(page);
+    // Trois pannes, tour à tour : réseau coupé, fichier absent, réponse illisible.
+    // Données dans la page : le navigateur journaliserait lui-même une vraie coupure.
+    await page.evaluate(() => {
+      const original = window.fetch;
+      const answers = [
+        () => Promise.reject(new TypeError("Failed to fetch")),
+        () => new Response("absent", { status: 404 }),
+        () => new Response("<html>pas du JSON</html>"),
+      ];
+      window.__versionChecks = 0;
+      window.fetch = async (url, options) => {
+        if (url !== "/version.json") return original(url, options);
+        return answers[window.__versionChecks++ % answers.length]();
+      };
+    });
+    for (const count of [1, 2, 3]) {
+      await recheck(page);
+      await expect
+        .poll(() => page.evaluate(() => window.__versionChecks))
+        .toBeGreaterThanOrEqual(count);
+    }
 
     await expect(banner(page)).toHaveCount(0);
     expect((await state(page)).outdated).toBe(false);

@@ -356,7 +356,7 @@ Membres et résultats fictifs. Pourcentages et niveaux sont arrondis vers le bas
 | Même performance saisie deux fois   | Une seule compte ; aucun nouveau changement de rang [retenu]                                                                                             |
 | Égalité entre deux performances     | La plus ancienne reste la référence [retenu]                                                                                                             |
 | Global entier exact (3,00)          | Le rang est obtenu ; le calcul utilise des décimales exactes [retenu]                                                                                    |
-| Record déjà présent dans LUXA FIT   | Proposé à l'import, jamais importé seul : il manque souvent la date, le poids ou les conditions [retenu]                                                 |
+| Record déjà présent dans LUXA FIT   | Repris tout seul depuis le 23 décembre 2026, à la demande du propriétaire : `../2026-12-23-podium-dashboard/README.md`                                   |
 | Déconnexion, effacement des données | Mêmes règles que les autres données personnelles [retenu]                                                                                                |
 
 ## 8. Architecture et protection [validé]
