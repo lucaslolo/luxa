@@ -11579,6 +11579,99 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   }
 }
 
+/* ----- Accueil visiteur : mes débuts, puis aujourd'hui (js/before-after.js) ----- */
+.before-after {
+  position: relative;
+  justify-self: end;
+  width: min(100%, 480px);
+  margin: 0;
+}
+
+.before-after-photos {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+}
+
+.before-after-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.before-after-photos img[hidden],
+.before-after-line[hidden],
+.before-after-controls[hidden] {
+  display: none;
+}
+
+/* La ligne lime suit le bord de la photo dévoilée (js/before-after.js). */
+.before-after-line {
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--lime);
+}
+
+.before-after-label {
+  position: absolute;
+  z-index: 3;
+  bottom: 14px;
+  left: 14px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: var(--radius-small);
+  background: var(--bg);
+  color: var(--white);
+  font: 700 20px / 1 var(--display);
+}
+
+.before-after-controls {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.before-after-controls button {
+  overflow: hidden;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.before-after-controls button[aria-pressed="true"] {
+  border-color: var(--lime);
+}
+
+.before-after-controls img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+/* La semaine type, sous les cartes des programmes. */
+.programs-home .week-board {
+  margin-top: 14px;
+}
+
+@media (max-width: 1000px) {
+  .before-after {
+    justify-self: center;
+  }
+}
+
 .hero-records {
   display: grid;
   grid-column: 1 / -1;

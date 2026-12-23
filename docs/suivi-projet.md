@@ -135,6 +135,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-6 — Photos « Mes débuts » et « Aujourd'hui » (version 68)
+
+- **Demande** (23 décembre 2026) : une photo de l'auteur à ses débuts, puis une transition vers sa photo de dos.
+- **Fait** : en haut de l'accueil visiteur, à la place de la semaine type, qui passe sous les cartes des programmes. Règles : `.claude/rules/html-css.md`.
+- **Choix** : parmi les trois photos proposées, celle dont le visage est caché par le téléphone, avec un cadrage proche de la photo de dos.
+- **Ensuite** : trois photos de plus, choisies par des vignettes. Sur l'une d'elles, le texte et les boutons de l'application sont effacés à sa demande.
+
 ### A-1 — Accueil des nouveaux membres (version 66)
 
 - **Demande** (23 décembre 2026) : à l'inscription, une animation qui souhaite la bienvenue dans le programme LUXA et confirme l'inscription, un didacticiel qui présente chaque page, puis les animations des badges qui viennent d'être débloqués.
