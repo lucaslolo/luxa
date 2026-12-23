@@ -14465,8 +14465,11 @@ html:has(:is(.welcome, .tour)[open]) {
     top: auto;
     bottom: 0;
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* Chaque rubrique prend la largeur de son nom : des parts égales
+       collaient « Classements » à « Mes données ». */
+    grid-auto-columns: auto;
     grid-auto-flow: column;
+    justify-content: space-around;
     height: var(--member-bar);
     padding: 0 4px env(safe-area-inset-bottom, 0px);
     background: var(--panel);
@@ -14546,15 +14549,16 @@ html:has(:is(.welcome, .tour)[open]) {
   }
 }
 
-/* Très petits écrans : chaque rubrique prend la largeur de son nom. */
+/* Très petits écrans : noms un peu plus petits. */
 @media (max-width: 380px) {
-  :is(html.is-member, html[data-account="member"]) .nav {
-    grid-auto-columns: auto;
-    justify-content: space-around;
-  }
-
   :is(html.is-member, html[data-account="member"]) .nav > a {
     font-size: 13px;
+  }
+}
+
+@media (max-width: 340px) {
+  :is(html.is-member, html[data-account="member"]) .nav > a {
+    font-size: 12px;
   }
 }
 
