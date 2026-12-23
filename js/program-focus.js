@@ -1,6 +1,7 @@
 // Programme validé : l'essentiel d'abord. La prochaine séance à faire passe en
-// tête de page ; les explications, les cibles et les repères sont rangés dans
-// deux blocs repliables. Commun aux cinq programmes d'entraînement.
+// tête de page, suivie de la semaine ; les messages sont repliés dessous dans
+// « À savoir », puis les explications, les cibles et les repères dans deux
+// blocs repliables. Commun aux cinq programmes d'entraînement.
 (() => {
   const Log = window.LuxaTrainingLog;
   const section = document.querySelector("#programme");
@@ -108,6 +109,41 @@
     return box;
   }
 
+  // ---- À savoir ----------------------------------------------------------------
+  // Bilan, séances manquées, propositions : une ligne chacun, à ouvrir. Une
+  // fatigue ou une douleur signalée reste ouverte. Les choix du membre sont
+  // gardés quand le programme se recalcule.
+  const opened = new Map();
+  function foldNotice(box) {
+    const title = box.querySelector(".coach-box-title, .adapted-banner-title");
+    const facts = box.querySelector(":scope > .coach-box-facts");
+    const details = el("details", "program-notice");
+    const summary = el("summary", "program-notice-summary");
+    summary.append(...[title, facts].filter(Boolean));
+    details.append(summary, ...box.childNodes);
+    details.open = opened.get(title.id) ?? box.classList.contains("is-alleger");
+    // Au clic (ou au clavier), et non à « toggle », qui arrive trop tard si le
+    // programme se recalcule aussitôt.
+    summary.addEventListener("click", () => opened.set(title.id, !details.open));
+    box.append(details);
+  }
+  function notices(results) {
+    const boxes = [...results.querySelectorAll(":scope > .coach-boxes > .coach-box, :scope > .coach-box:not(.program-today), :scope > .adapted-banner")];
+    results.querySelector(":scope > .coach-boxes")?.remove();
+    if (!boxes.length) return null;
+    boxes.forEach(foldNotice);
+    const block = el("section", "program-notices");
+    const title = el("h3", "program-notices-title", "À savoir");
+    title.id = "program-notices-title";
+    block.setAttribute("aria-labelledby", title.id);
+    const count = el("span", "program-notices-count", String(boxes.length));
+    count.setAttribute("aria-hidden", "true");
+    const head = el("div", "program-notices-head");
+    head.append(title, count);
+    block.append(head, ...boxes);
+    return block;
+  }
+
   // Appelé par chaque programme à la fin de son affichage.
   let explained = false;
   function arrange(results, weekGrid) {
@@ -124,6 +160,18 @@
       });
       weekGrid.after(details);
     }
+    const block = notices(results);
+    if (block) weekGrid.after(block);
+    if (block) {
+      // La semaine peut être longue : une ligne en haut mène aux messages.
+      const count = block.querySelectorAll(".program-notice").length;
+      results.prepend(
+        button("link-button program-notices-link", `À savoir : ${count} message${count > 1 ? "s" : ""} ↓`, () => {
+          block.querySelector("summary").focus({ preventScroll: true });
+          window.LuxaScroll.to(block, { smooth: true });
+        }),
+      );
+    }
     const next = nextSession(weekGrid);
     if (next) results.prepend(next);
   }
@@ -131,7 +179,7 @@
   // À l'impression, les explications du programme sont dépliées.
   let folded = [];
   window.addEventListener("beforeprint", () => {
-    folded = [...section.querySelectorAll(".sbd-program-results > .program-more:not([open])")];
+    folded = [...section.querySelectorAll(".sbd-program-results > .program-more:not([open]), .program-notice:not([open])")];
     folded.forEach((details) => {
       details.open = true;
     });

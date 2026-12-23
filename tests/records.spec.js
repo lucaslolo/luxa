@@ -395,6 +395,7 @@ test.describe("Force sans objectif daté : progression proposée", () => {
     await openProgram(page, "sbd", { ago: 28, log: block() });
     await expect(box(page)).toContainText("Squat : 140 → 142,5 kg");
     await expect(box(page)).toContainText("Soulevé de terre : 170 → 172,5 kg");
+    await box(page).locator("summary").click();
     await box(page).getByRole("button", { name: "Accepter la hausse" }).click();
     await expect(box(page)).toHaveCount(0);
     const log = await readStorage(page, LOG);
@@ -418,6 +419,7 @@ test.describe("Force sans objectif daté : progression proposée", () => {
     page,
   }) => {
     await openProgram(page, "sbd", { ago: 28, log: block() });
+    await box(page).locator("summary").click();
     await box(page).getByRole("button", { name: "Garder mes charges" }).click();
     await page.reload();
     await expect(page.locator(".sbd-week-card").first()).toBeAttached();
@@ -496,6 +498,7 @@ test.describe("Force sans objectif daté : progression proposée", () => {
     await expect(box(page)).toContainText("Squat : 140 → 141,25 kg");
     await expect(box(page)).toContainText("hausse prudente");
     await expect(box(page)).toContainText("Soulevé de terre : 170 → 172,5 kg");
+    await box(page).locator("summary").click();
     await box(page).getByRole("button", { name: "Accepter la hausse" }).click();
     const { lifts } = (await readStorage(page, LOG)).programs.sbd.progress;
     expect([lifts.squat.kg, lifts.deadlift.kg]).toEqual([1.25, 2.5]);
@@ -505,6 +508,7 @@ test.describe("Force sans objectif daté : progression proposée", () => {
     page,
   }) => {
     await openProgram(page, "sbd", { ago: 28, log: block() });
+    await box(page).locator("summary").click();
     await box(page).getByRole("button", { name: "Accepter la hausse" }).click();
     await page.waitForTimeout(5);
     await page.evaluate(() =>

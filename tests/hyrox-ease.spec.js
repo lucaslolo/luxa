@@ -180,6 +180,7 @@ test("programme déjà validé : inchangé, puis mis à jour à la demande", asy
   expect(await rows(page, 1, "Mobilité")).toHaveLength(1);
   expect((await rows(page, 1, "Wall Balls"))[0][0]).toMatch(/25 répétitions$/);
 
+  await updateBox(page).locator("summary").click();
   await page
     .getByRole("button", { name: "Mettre à jour mon programme" })
     .click();
@@ -275,6 +276,7 @@ test("programme déjà mis à jour : les stations ne sont plus proposées", asyn
   const box = updateBox(page);
   await expect(box).toContainText("Chaîne postérieure");
   await expect(box).not.toContainText("station trop facile");
+  await box.locator("summary").click();
   await box
     .getByRole("button", { name: "Mettre à jour mon programme" })
     .click();
@@ -314,6 +316,7 @@ test("ancien calcul : les jours à venir reçoivent leur seconde séance, pas au
   expect(counts(before)).toEqual([2, 2, 1, 1, 1, 2]);
   const box = updateBox(page);
   await expect(box).toContainText("Dès demain");
+  await box.locator("summary").click();
   await box
     .getByRole("button", { name: "Mettre à jour mon programme" })
     .click();
@@ -351,6 +354,7 @@ test("ancien calcul : une séance validée d'avance ne change pas", async ({
   await slot.getByRole("button", { name: "Tout est réussi" }).click();
   await slot.getByRole("button", { name: "Enregistrer la séance" }).click();
   await expect(slot.getByText("Modifier ma séance")).toBeVisible();
+  await updateBox(page).locator("summary").click();
   await updateBox(page)
     .getByRole("button", { name: "Mettre à jour mon programme" })
     .click();

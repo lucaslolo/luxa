@@ -84,3 +84,64 @@ test("explications et réglages sont repliés, puis rendus à l'abandon", async 
   ).toBeVisible();
   await expect(page.getByText("Mon profil et mes repères")).toHaveCount(0);
 });
+
+test("la semaine suit la prochaine séance, les messages sont repliés dessous", async ({
+  page,
+}) => {
+  await open(page, inDays(-2));
+  const notices = page.getByRole("region", { name: "À savoir" });
+  const order = await page
+    .locator("#programme .sbd-program-results")
+    .evaluate((results) =>
+      [
+        "[data-program-today]",
+        ".program-notices-link",
+        ".program-week-picker",
+        ".program-week-grid",
+        ".program-notices",
+        ".program-more",
+      ].map((name) =>
+        [...results.children].indexOf(results.querySelector(name)),
+      ),
+    );
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(order[0]).toBe(0);
+
+  await page.getByRole("button", { name: /^À savoir : 2 messages/ }).click();
+  await expect(notices.locator("summary").first()).toBeFocused();
+  await expect(notices).toBeInViewport();
+
+  const missed = notices.getByRole("region", { name: /non validée/ });
+  const advice = missed.getByText(/valide-la dans sa semaine/);
+  await expect(advice).toBeHidden();
+  await missed.locator("summary").click();
+  await expect(advice).toBeVisible();
+  // Le programme se recalcule : la ligne reste ouverte.
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent("luxafit:trainingchange")),
+  );
+  await expect(advice).toBeVisible();
+});
+
+test("fatigue signalée : son message reste ouvert", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const log = window.LuxaTrainingLog;
+    const { agenda } = log.activeProgram("physique");
+    for (const day of [0, 1])
+      log.record({
+        program: "physique",
+        plan: agenda.plan,
+        week: 0,
+        day,
+        title: `Séance ${day + 1}`,
+        pain: true,
+        items: [
+          { key: "a", label: "A", kind: "check", target: {}, done: true },
+        ],
+      });
+  });
+  await expect(
+    page.getByRole("button", { name: "Alléger la semaine 2" }),
+  ).toBeVisible();
+});

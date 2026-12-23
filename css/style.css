@@ -14502,3 +14502,127 @@ html:has(:is(.welcome, .tour)[open]) {
     font-size: 12px;
   }
 }
+
+/* Programme validé : messages repliés sous la semaine (js/program-focus.js). */
+.program-notices {
+  scroll-margin-top: 96px;
+  margin-top: 18px;
+  padding: 4px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.program-notices-link {
+  min-height: 44px;
+}
+
+.program-notices-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.program-notices .program-notices-title {
+  margin: 0;
+  color: var(--white);
+  font: 700 24px / 1.2 var(--display);
+  text-transform: none;
+}
+
+.program-notices-count {
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f2b84b;
+  color: #15120b;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.program-notices > .coach-box,
+.program-notices > .adapted-banner {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.program-notice {
+  width: 100%;
+}
+
+.program-notice[open] {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+}
+
+.program-notice-summary {
+  position: relative;
+  padding: 14px 36px 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.program-notice-summary::-webkit-details-marker {
+  display: none;
+}
+
+.program-notice-summary::after {
+  content: "+";
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  color: var(--lime);
+  font-size: 22px;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.program-notice[open] > .program-notice-summary::after {
+  content: "−";
+}
+
+.program-notice-summary:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.program-notices .coach-box-title,
+.program-notices .adapted-banner-title {
+  font: 600 16px / 1.35 var(--font);
+  letter-spacing: 0;
+}
+
+.program-notices .coach-box-facts {
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-weight: 400;
+}
+
+.program-notices .is-alleger .coach-box-title {
+  color: #f2b84b;
+}
+
+@media screen {
+  /* « Mes données » est déjà dans le menu. */
+  .detail-page-hero:has(~ .is-program-active) .hero-actions {
+    display: none;
+  }
+}
+
+/* « Programme chargé » : annoncé aux lecteurs d'écran, sans prendre de place. */
+[role="status"][data-state="loaded"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

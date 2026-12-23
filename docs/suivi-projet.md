@@ -135,6 +135,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-8 — La semaine juste après la prochaine séance (version 70)
+
+- **Demande** (23 décembre 2026) : deuxième des propositions de design acceptées.
+- **Fait** : dans les cinq programmes, les messages (bilan, séances manquées, kilomètres, mises à jour) sont repliés sous la semaine dans « À savoir », avec un lien en haut ; une fatigue ou une douleur reste dépliée. Règles : `.claude/rules/javascript.md`.
+
 ### D-7 — Menu fixe en bas du téléphone pour les membres (version 69)
 
 - **Demande** (23 décembre 2026) : première des propositions de design acceptées.
