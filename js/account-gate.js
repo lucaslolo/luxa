@@ -80,7 +80,7 @@
     },
     classements: {
       title: ["Où en es-tu", "vraiment ?"],
-      lead: "Un podium entre les membres, et tes performances en force et en course comparées à des repères de ton âge et de ta catégorie. Ton évolution est gardée au même endroit.",
+      lead: "Avec un compte, tes performances en force et en course sont comparées à des repères de ton âge et de ta catégorie. Et tu choisis si tu apparais dans le classement.",
     },
     physique: {
       title: ["Ton programme Musculation,", "construit pour toi."],
@@ -181,7 +181,7 @@
     const privacy = el(
       "p",
       "account-gate-note",
-      "Tes données d'entraînement sont privées : elles ne sont visibles que par toi, et quittent l'appareil quand tu te déconnectes.",
+      "Tes données d'entraînement sont privées : elles ne sont visibles que par toi, sauf les records que tu acceptes de montrer dans le classement. Elles quittent l'appareil quand tu te déconnectes.",
     );
 
     section.append(intro, features, programs, privacy);
