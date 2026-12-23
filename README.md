@@ -37,20 +37,20 @@ Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` e
 
 ## Pages
 
-| Page                                        | Visiteur                                                               | Membre                                                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `index.html`                                | récit, programmes et semaines types qui défilent toutes les 7 secondes | son programme, sa prochaine séance, son objectif, ses rangs                                        |
-| `training.html`                             | présentation des programmes d'entraînement                             | les quatre programmes                                                                              |
-| `physique.html` (Musculation), `force.html` | parcours de l'auteur                                                   | le programme, ses séances et leur validation                                                       |
-| `course.html`, `hyrox.html`                 | parcours de l'auteur                                                   | de même ; HYROX propose 1 ou 2 séances par jour, l'analyse des temps et la progression par station |
-| `nutrition.html`                            | approche personnelle                                                   | cible du jour, menu de 4 repas, pesées                                                             |
-| `mentalite.html`                            | repères personnels                                                     | « Bientôt disponible » (un programme déjà validé reste affiché)                                    |
-| `programmes.html`                           | vitrine                                                                | « Mes programmes » : en cours, ou à choisir ; bouton « Abandonner »                                |
-| `dashboard.html`                            | vitrine                                                                | profil, records, objectifs, alimentation, temps HYROX, indicateurs physiologiques, courbes         |
-| `classements.html`                          | podium des membres, puis vitrine                                       | podium des membres et rangs, remplis avec les records du Dashboard ; stations HYROX, seuils        |
-| `historique.html`                           | vitrine                                                                | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
-| `compte.html`                               | connexion et inscription                                               | identité, synchronisation, effacement des données                                                  |
-| `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html` | de même                                                                                            |
+| Page                                        | Visiteur                                                                | Membre                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `index.html`                                | récit, photos des débuts et d'aujourd'hui, programmes et semaines types | son programme, sa prochaine séance, son objectif, ses rangs                                        |
+| `training.html`                             | présentation des programmes d'entraînement                              | les quatre programmes                                                                              |
+| `physique.html` (Musculation), `force.html` | parcours de l'auteur                                                    | le programme, ses séances et leur validation                                                       |
+| `course.html`, `hyrox.html`                 | parcours de l'auteur                                                    | de même ; HYROX propose 1 ou 2 séances par jour, l'analyse des temps et la progression par station |
+| `nutrition.html`                            | approche personnelle                                                    | cible du jour, menu de 4 repas, pesées                                                             |
+| `mentalite.html`                            | repères personnels                                                      | « Bientôt disponible » (un programme déjà validé reste affiché)                                    |
+| `programmes.html`                           | vitrine                                                                 | « Mes programmes » : en cours, ou à choisir ; bouton « Abandonner »                                |
+| `dashboard.html`                            | vitrine                                                                 | profil, records, objectifs, alimentation, temps HYROX, indicateurs physiologiques, courbes         |
+| `classements.html`                          | podium des membres, puis vitrine                                        | podium des membres et rangs, remplis avec les records du Dashboard ; stations HYROX, seuils        |
+| `historique.html`                           | vitrine                                                                 | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
+| `compte.html`                               | connexion et inscription                                                | identité, synchronisation, effacement des données                                                  |
+| `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html`  | de même                                                                                            |
 
 L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre « Mon compte » et « Se déconnecter ».
 
