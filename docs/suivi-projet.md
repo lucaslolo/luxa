@@ -142,12 +142,16 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+<<<<<<< HEAD
 ### Historique des courses HYROX (version 87)
 
 - **Demande du propriétaire (23 décembre 2026)** : garder toutes les courses, n'afficher que les badges de celle au meilleur temps, et les remplacer tous quand une course plus rapide arrive, même si une station baisse.
 - **Fait** : `js/hyrox-races.js`, choix de la course dans Mes données, toutes les courses dans Mon compte. Règles : `README.md`, « Historique des courses HYROX ». Le journal passe au **format 6** (`hyroxRaces`). Aucune migration ; la course déjà enregistrée reste où elle est.
 - **Conséquence** : un temps de station plus rapide à l'entraînement ne donne plus le badge si la course a un temps pour cette station.
 
+=======
+<<<<<<< HEAD
+>>>>>>> feat/dernieres-performances
 ### « Mes dernières performances » (version 80)
 
 - **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
@@ -169,6 +173,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).
 - **Fait** : liste filtrée dans Mes données et dans le questionnaire, qui partagent le même champ. Règle : `README.md`, « Catégorie HYROX ». Données inchangées.
+=======
+### D-10 — Une photo avant, une photo après (version 75)
+
+- **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
+- **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
+>>>>>>> origin/main
 
 ### K-12 — Page d'un membre (version 72)
 
