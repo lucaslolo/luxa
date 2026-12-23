@@ -157,7 +157,6 @@ test.describe("Univers membre", () => {
     test.skip(!isMobile, "Menu mobile");
     await page.goto("/index.html");
     await expect(page.locator(MEMBER)).toBeAttached();
-    await page.getByRole("button", { name: "Ouvrir le menu" }).click();
     await page
       .locator(".nav")
       .getByRole("link", { name: /Mes données$/ })
@@ -214,10 +213,18 @@ test.describe("Univers membre", () => {
     await expect(page.locator("[data-account-gate]")).toHaveCount(0);
   });
 
-  test("pied de page membre : son espace", async ({ page }) => {
+  test("pied de page membre : son espace", async ({ page, isMobile }) => {
     await page.goto("/index.html");
     await expect(page.locator(MEMBER)).toBeAttached();
     const brand = page.locator(".footer-brand");
+    if (isMobile) {
+      // Sur téléphone, la barre du bas remplace les liens du pied de page.
+      await expect(brand).toBeHidden();
+      const links = page.locator(".footer").getByRole("link");
+      await expect(links.filter({ hasText: "Instagram" })).toBeVisible();
+      await expect(links.filter({ hasText: "Confidentialité" })).toBeVisible();
+      return;
+    }
     await expect(brand.getByText(/Ton espace LUXA FIT/)).toBeVisible();
     await expect(brand.getByText(/de débutant à athlète hybride/)).toBeHidden();
   });

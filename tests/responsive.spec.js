@@ -51,58 +51,88 @@ test.describe("Responsive", () => {
     });
   }
 
-  test("menu mobile : s'ouvre, se ferme avec Échap et rend le focus", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "Menu burger réservé aux écrans étroits.");
-    await page.goto("/index.html");
-    const toggle = page.locator(".menu-toggle");
-    // Menu fermé = masqué : on le cible par sa classe, pas par son rôle.
-    const nav = page.locator(".nav");
+  test.describe("menu visiteur", () => {
+    test.use({ supabaseMode: "fake" });
+    test("menu mobile visiteur : s'ouvre, se ferme avec Échap et rend le focus", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "Menu burger réservé aux écrans étroits.");
+      await page.goto("/index.html");
+      const toggle = page.locator(".menu-toggle");
+      // Menu fermé = masqué : on le cible par sa classe, pas par son rôle.
+      const nav = page.locator(".nav");
 
-    await expect(toggle).toBeVisible();
-    await expect(nav).toBeHidden();
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
-    await expect(nav).toHaveClass(/open/);
-    await expect(nav).toBeVisible();
-    await expect(toggle).toHaveAccessibleName("Fermer le menu");
-    await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link", { name: /Mes données$/ })).toBeVisible();
+      await expect(toggle).toBeVisible();
+      await expect(nav).toBeHidden();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await toggle.click();
+      await expect(nav).toHaveClass(/open/);
+      await expect(nav).toBeVisible();
+      await expect(toggle).toHaveAccessibleName("Fermer le menu");
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(nav.getByRole("link", { name: /Mentalité$/ })).toBeVisible();
 
-    await page.keyboard.press("Escape");
-    await expect(nav).not.toHaveClass(/open/);
-    await expect(nav).toBeHidden();
-    await expect(toggle).toBeFocused();
-    await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
+      await page.keyboard.press("Escape");
+      await expect(nav).not.toHaveClass(/open/);
+      await expect(nav).toBeHidden();
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
+    });
   });
 
-  test("menu mobile membre : les 5 liens sont atteignables, sans débordement", async ({
+  test("menu du membre : une barre fixe en bas, entière à 320 px", async ({
     page,
     isMobile,
   }) => {
-    test.skip(!isMobile, "Menu burger réservé aux écrans étroits.");
-    await page.goto("/dashboard.html");
-    await expect(page.locator('html[data-account="member"]')).toBeAttached();
-    await page.evaluate(() => document.fonts.ready);
-    await page.locator(".menu-toggle").click();
-    const nav = page.locator(".nav");
-    for (const name of [
-      "Accueil",
-      "Programmes",
-      "Progression",
-      "Classements",
-      "Mes données",
-    ]) {
-      const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
-      await link.scrollIntoViewIfNeeded();
-      await expect(link).toBeInViewport();
+    test.skip(!isMobile, "Barre réservée aux écrans étroits.");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 640 });
+      await page.goto("/dashboard.html");
+      await expect(page.locator('html[data-account="member"]')).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator(".menu-toggle")).toBeHidden();
+      const nav = page.locator(".nav");
+      for (const place of ["haut", "bas"]) {
+        if (place === "bas")
+          await page.evaluate(() =>
+            window.scrollTo(0, document.documentElement.scrollHeight),
+          );
+        for (const name of [
+          "Accueil",
+          "Programmes",
+          "Progression",
+          "Classements",
+          "Mes données",
+        ])
+          await expect(nav.getByRole("link", { name })).toBeInViewport({
+            ratio: 1,
+          });
+      }
+      // Textes entiers, sans se toucher, et rien de caché sous la barre.
+      const layout = await page.evaluate(() => {
+        const bar = document.querySelector(".nav").getBoundingClientRect();
+        const texts = [...document.querySelectorAll(".nav > a")]
+          .filter((link) => link.offsetWidth)
+          .map((link) => {
+            const range = document.createRange();
+            range.selectNodeContents(link);
+            return range.getBoundingClientRect();
+          });
+        return {
+          bottom: Math.round(bar.bottom - window.innerHeight),
+          apart: texts.every(
+            (text, index) =>
+              text.left >= 0 &&
+              text.right <= (texts[index + 1]?.left ?? window.innerWidth) - 2,
+          ),
+          footer:
+            document.querySelector(".footer").getBoundingClientRect().bottom <=
+            bar.top + 1,
+        };
+      });
+      expect(layout).toEqual({ bottom: 0, apart: true, footer: true });
     }
-    const fits = await nav.evaluate(
-      (element) => element.scrollWidth <= element.clientWidth,
-    );
-    expect(fits).toBe(true);
   });
 
   // Membre : « Mes données » est le dernier lien du menu.
@@ -114,7 +144,6 @@ test.describe("Responsive", () => {
     await page.evaluate(() => document.fonts.ready);
     const nav = page.locator(".header .nav");
     if (isMobile) {
-      await page.locator(".menu-toggle").click();
       await expect(
         nav.getByRole("link", { name: /Mes données$/ }),
       ).toBeVisible();

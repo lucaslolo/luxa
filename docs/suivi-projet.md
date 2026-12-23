@@ -135,6 +135,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-7 — Menu fixe en bas du téléphone pour les membres (version 69)
+
+- **Demande** (23 décembre 2026) : première des propositions de design acceptées.
+- **Fait** : les cinq rubriques restent visibles en bas de l'écran ; le pied de page du membre est réduit. Règles : `.claude/rules/html-css.md`.
+
 ### D-6 — Photos « Mes débuts » et « Aujourd'hui » (version 68)
 
 - **Demande** (23 décembre 2026) : une photo de l'auteur à ses débuts, puis une transition vers sa photo de dos.
