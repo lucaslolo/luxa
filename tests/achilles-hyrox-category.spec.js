@@ -112,6 +112,64 @@ test.describe("Catégorie HYROX", () => {
     await expect(category).toHaveValue("solo-pro-women");
   });
 
+  test("seules les catégories du sexe du profil sont proposées", async ({
+    page,
+  }) => {
+    const options = page
+      .getByLabel("Ta catégorie")
+      .locator("option:not([value=''])");
+    const men = [
+      "Open homme",
+      "Pro homme",
+      "Duo homme",
+      "Duo mixte",
+      "Duo Pro homme",
+    ];
+    // Sexe non précisé : toutes.
+    await seedStorage(page, { [PROFILE]: { ...SAMPLE_PROFILE, sex: "autre" } });
+    await page.goto("/dashboard.html#hyrox-performance");
+    await expect(options).toHaveCount(9);
+
+    // La liste suit le profil dès son enregistrement.
+    await page.goto("/dashboard.html#profil");
+    const form = page.locator("[data-profile-form]");
+    await form.getByLabel("Sexe").selectOption("homme");
+    await form.getByLabel("Date de naissance").fill("1996-04-12");
+    await form.getByRole("button", { name: /Enregistrer mon profil/ }).click();
+    await expect(options).toHaveText(men);
+  });
+
+  test("une catégorie déjà enregistrée reste visible et inchangée", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      [PROFILE]: { ...SAMPLE_PROFILE, sex: "homme" },
+    });
+    await page.goto("/dashboard.html");
+    await page.evaluate(() =>
+      window.luxaHyroxRaceData.updateProfile({
+        format: "doubles",
+        division: "open",
+        gender: "women",
+        ageGroup: "25-29",
+      }),
+    );
+    const before = await read(page, HYROX);
+    await page.goto("/dashboard.html#hyrox-performance");
+    await page.reload();
+    const category = page.getByLabel("Ta catégorie");
+    await expect(category).toHaveValue("doubles-open-women");
+    await expect(category.locator("option:not([value=''])")).toHaveText([
+      "Open homme",
+      "Pro homme",
+      "Duo homme",
+      "Duo femme",
+      "Duo mixte",
+      "Duo Pro homme",
+    ]);
+    expect(await read(page, HYROX)).toEqual(before);
+  });
+
   test("remplit le questionnaire des deux formules", async ({ page }) => {
     await seedStorage(page, {
       [PROFILE]: { ...SAMPLE_PROFILE, sex: "femme" },

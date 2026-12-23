@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, durationOf } from "./fixtures.js";
+import { test, expect, durationOf, selectDuration } from "./fixtures.js";
 
 // Résultats HYROX collés au Dashboard. Exemple inventé.
 test.use({ supabaseMode: "member" });
@@ -75,12 +75,91 @@ test("un texte sans temps, ou un refus, ne change rien", async ({ page }) => {
   ).toBeNull();
 });
 
+// Tableau du site officiel, sans pénalité ni chrono total : 1:12:00 en tout.
+const TABLE = [
+  "1000m SkiErg",
+  "50m Sled Push",
+  "50m Sled Pull",
+  "80m Burpee Broad Jump",
+  "1000m Row",
+  "200m Farmers Carry",
+  "100m Sandbag Lunges",
+  "Wall Balls",
+]
+  .map(
+    (station, index) =>
+      `Running ${index + 1}\t00:04:30\t–\n${station}\t00:03:45\t12`,
+  )
+  .concat("Roxzone Time\t00:06:00\t9", "Run Total\t00:36:00\t8")
+  .join("\n");
+
+test("la pénalité a sa case, et le chrono est comparé aux temps", async ({
+  page,
+}) => {
+  const times = await openPaste(page);
+  const field = page.locator("#hyrox-performance");
+  const check = field.locator("[data-hyrox-total-check]");
+  const penalty = field.getByRole("spinbutton", { name: /^Pénalité/ });
+  await expect(check).toContainText("on vérifie que leur total");
+  // Visible sans ouvrir le bloc des temps.
+  await times.locator("summary").click();
+  await penalty.fill("15");
+  await expect(
+    field.getByText("Pénalité enregistrée automatiquement."),
+  ).toBeVisible();
+  await times.locator("summary").click();
+
+  await times.getByLabel("Texte de mes résultats").fill(TABLE);
+  await times.getByRole("button", { name: "Lire mes temps" }).click();
+  await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+  // Absente du texte collé, la pénalité saisie est gardée.
+  await expect(times.getByText(/Vérifie aussi la case/)).toBeVisible();
+  await expect(penalty).toHaveValue("15");
+  await expect(check).toContainText("Tes temps font 1 h 12 min 00 s au total");
+
+  await selectDuration(field, "Meilleur chrono", "1:12:08");
+  await expect(check).toContainText("Ton chrono correspond");
+  await selectDuration(field, "Meilleur chrono", "1:14:20");
+  await expect(check).toContainText("Ton chrono ne correspond pas");
+  await expect(check).toContainText("2 min 05 s d'écart");
+
+  await selectDuration(field, "Meilleur chrono", "1:12:08");
+  await selectDuration(times, "Temps Running 3, facultatif", "05:30");
+  await expect(check).toContainText("52 s d'écart");
+  await expect(check).toContainText("total de course à pied");
+  await selectDuration(times, "Temps Running 3, facultatif", "00:00");
+  await expect(check).toContainText("Il manque 1 temps");
+});
+
+test("la course se choisit parmi celles déjà commencées", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-23T12:00:00"));
+  const times = await openPaste(page);
+  const race = page.locator("[data-hyrox-race]");
+  const labels = await race.locator("option").allTextContents();
+  expect(labels.slice(0, 2)).toEqual([
+    "Non précisée",
+    "Helsinki, décembre 2026",
+  ]);
+  expect(labels.at(-1)).toBe("Manchester, janvier 2025");
+  expect(labels.some((label) => label.includes("2027"))).toBe(false);
+
+  await race.selectOption({ label: "Maastricht, septembre 2026" });
+  await expect(page.getByText("Course enregistrée.")).toBeVisible();
+  // Coller les temps de cette course garde son lieu.
+  await times.getByLabel("Texte de mes résultats").fill(RESULTS);
+  await times.getByRole("button", { name: "Lire mes temps" }).click();
+  await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+  await expect(times.getByText(/Vérifie que « Ta course »/)).toBeVisible();
+  await page.reload();
+  await expect(race).toHaveValue("2026-09-17-maastricht");
+});
+
 test("la case est accessible", async ({ page }) => {
   const times = await openPaste(page);
   await times.getByLabel("Texte de mes résultats").fill(RESULTS);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
   const { violations } = await new AxeBuilder({ page })
-    .include("[data-hyrox-paste]")
+    .include("#hyrox-performance")
     // Sans relire les polices Google, que la politique de sécurité bloque.
     .options({ preload: false })
     .analyze();

@@ -86,6 +86,8 @@
     roxzoneSeconds: null,
     bestRunSeconds: null,
     penaltySeconds: 0,
+    // Course choisie dans js/hyrox-events.js, ou null.
+    raceId: null,
   };
   // Anciennes valeurs de départ (une course de l'auteur), enregistrées dans le
   // compte dès qu'un membre changeait sa division. Intactes et sans aucun
@@ -227,6 +229,8 @@
     );
   }
 
+  const isRaceId = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,60}$/.test(value);
+
   function validateStoredData(data) {
     if (
       !data ||
@@ -259,7 +263,9 @@
     }
 
     const profile = validateProfile(data.profile ?? defaultData.profile);
-    if (isOldDefault({ ...data, segments })) return { ...cloneData(defaultData), profile };
+    // Absente des données d'avant la version 79 ; illisible, elle est ignorée.
+    const raceId = isRaceId(data.raceId) ? data.raceId : null;
+    if (isOldDefault({ ...data, segments })) return { ...cloneData(defaultData), profile, raceId };
     return {
       version: defaultData.version,
       profile,
@@ -268,6 +274,7 @@
       roxzoneSeconds: data.roxzoneSeconds,
       bestRunSeconds: data.bestRunSeconds,
       penaltySeconds: data.penaltySeconds,
+      raceId,
     };
   }
 
@@ -350,7 +357,7 @@
   // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
   // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
   // Le dernier objet donne les valeurs officielles, sinon elles sont calculées.
-  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0 } = {}) {
+  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0, raceId = null } = {}) {
     const nextData = getCurrentState();
     const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
     nextData.segments.forEach((segment) => {
@@ -362,7 +369,36 @@
     nextData.bestRunSeconds = known(bestRunSeconds) ?? (entered.length ? Math.min(...entered) : null);
     nextData.roxzoneSeconds = known(roxzoneSeconds);
     nextData.penaltySeconds = isValidSeconds(penaltySeconds, true) && penaltySeconds <= 3600 ? penaltySeconds : 0;
+    nextData.raceId = isRaceId(raceId) ? raceId : null;
     commit(nextData);
+  }
+
+  // Au-delà de cet écart, un chrono et la somme de ses temps ne se correspondent
+  // pas. En dessous : arrondis (10 s sur un vrai résultat officiel).
+  const TOTAL_TOLERANCE = 30;
+
+  // Compare un chrono à la somme des courses, des stations et de la Roxzone.
+  // gapSeconds est null s'il manque un temps. La pénalité est déjà comprise dans
+  // une station, ou non, selon la page : le plus petit des deux écarts compte.
+  function compareTotal(totalSeconds, times, roxzoneSeconds, penaltySeconds) {
+    const all = [...times, roxzoneSeconds];
+    const missing = all.filter((seconds) => seconds === null).length;
+    const sumSeconds = all.reduce((sum, seconds) => sum + (seconds ?? 0), 0);
+    if (missing || !totalSeconds) return { missing, sumSeconds, gapSeconds: null };
+    const gap = totalSeconds - sumSeconds;
+    return { missing, sumSeconds, gapSeconds: Math.min(Math.abs(gap), Math.abs(gap - penaltySeconds)) };
+  }
+
+  // Vérifie un chrono avec les temps enregistrés, et le total de course à pied
+  // avec les huit courses (runGapSeconds, null s'il en manque).
+  function checkTotal(totalSeconds) {
+    const { segments, roxzoneSeconds, penaltySeconds, runTotalSeconds } = currentData;
+    const runs = segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
+    const runsKnown = runTotalSeconds !== null && !runs.includes(null);
+    return {
+      ...compareTotal(totalSeconds, segments.map((segment) => segment.seconds), roxzoneSeconds, penaltySeconds),
+      runGapSeconds: runsKnown ? Math.abs(runTotalSeconds - runs.reduce((sum, seconds) => sum + seconds, 0)) : null,
+    };
   }
 
   // Noms des lignes d'une page de résultats (site officiel, application, texte
@@ -443,14 +479,10 @@
       runTotalSeconds: known("runTotalSeconds"),
       bestRunSeconds: known("bestRunSeconds"),
       roxzoneSeconds: known("roxzoneSeconds"),
-      penaltySeconds: found.penaltySeconds <= 3600 ? found.penaltySeconds : 0,
+      penaltySeconds: found.penaltySeconds <= 3600 ? found.penaltySeconds : null,
       totalSeconds: known("totalSeconds"),
     };
-    // Écart entre le chrono annoncé et la somme des temps lus (null si l'un manque).
-    // La pénalité peut être déjà comprise ou non dans une station.
-    const complete = !values.includes(null) && result.roxzoneSeconds !== null && result.totalSeconds !== null;
-    const gap = complete ? result.totalSeconds - values.reduce((sum, seconds) => sum + seconds, result.roxzoneSeconds) : null;
-    result.gapSeconds = gap === null ? null : Math.min(Math.abs(gap), Math.abs(gap - result.penaltySeconds));
+    result.gapSeconds = compareTotal(result.totalSeconds, values, result.roxzoneSeconds, result.penaltySeconds ?? 0).gapSeconds;
     return result;
   }
 
@@ -472,6 +504,13 @@
     }
     const nextData = getCurrentState();
     nextData.penaltySeconds = seconds;
+    commit(nextData);
+  }
+
+  function updateRaceId(raceId) {
+    if (raceId !== null && !isRaceId(raceId)) throw new Error("Cette course HYROX est inconnue.");
+    const nextData = getCurrentState();
+    nextData.raceId = raceId;
     commit(nextData);
   }
 
@@ -615,7 +654,10 @@
     updateSummary,
     updateRace,
     readResults,
+    checkTotal,
+    TOTAL_TOLERANCE,
     updatePenalty,
+    updateRaceId,
     updateProfile,
     reload,
   });

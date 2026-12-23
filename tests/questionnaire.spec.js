@@ -102,6 +102,9 @@ test.describe("Questionnaire d'inscription", () => {
     ).toBeVisible();
     // Proposée d'après le sexe, puis choisie.
     await expect(page.getByLabel("Ta catégorie")).toHaveValue("solo-open-men");
+    await expect(
+      page.getByLabel("Ta catégorie").getByRole("option", { name: /femme/ }),
+    ).toHaveCount(0);
     await page.getByLabel("Ta catégorie").selectOption("Duo mixte");
     await selectDuration(page, "Meilleur chrono", "1:25:00");
     await next(page);
