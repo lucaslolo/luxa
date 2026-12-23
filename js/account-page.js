@@ -373,7 +373,7 @@
     const button = event.currentTarget;
     const status = document.querySelector("[data-delete-status]");
     const confirmed = window.confirm(
-      "Effacer ton profil, tes performances, ton historique, tes temps HYROX, tes objectifs, tes séances validées, tes classements, ta place sur le podium, ta page et ta nutrition (allergies et pesées), en ligne et sur cet appareil ? Cette action est définitive.",
+      "Effacer ton profil, tes performances, ton historique, tes temps HYROX, tes objectifs, tes séances validées, tes classements, ta place sur le podium, tes preuves, ta page et ta nutrition (allergies et pesées), en ligne et sur cet appareil ? Cette action est définitive.",
     );
     if (!confirmed) return;
     button.disabled = true;

@@ -62,6 +62,7 @@ test("isolation : aucun lien avec les niveaux d'entraînement ni les programmes"
     "js/ranking-form.js",
     "js/ranking-dashboard.js",
     "js/ranking-podium.js",
+    "js/ranking-proofs.js",
     "js/ranking-page.js",
   ];
   const site = [

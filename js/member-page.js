@@ -171,8 +171,8 @@
     grid.append(...groups);
     return section(
       page.is_me ? "Mes performances" : "Ses performances",
-      groups.length ? grid : el("p", "member-page-text", "Aucune performance pour l'instant."),
-      el("p", "member-page-text", "Ces records viennent des données de chaque membre : ils ne sont pas vérifiés."),
+      groups.length ? grid : el("p", "member-page-text", "Aucune performance validée pour l'instant."),
+      el("p", "member-page-text", "Chaque performance est validée par LUXA FIT avant d'apparaître."),
     );
   }
 
