@@ -8,7 +8,7 @@ Le calcul des places ne change pas : `../2026-12-23-podium-dashboard/README.md`.
 
 ## Ce qui change
 
-| Avant (version 56)                          | Maintenant (version 59)                                     |
+| Avant (version 56)                          | Maintenant (version 60)                                     |
 | ------------------------------------------- | ----------------------------------------------------------- |
 | Pseudonyme saisi, unique, 3 à 20 caractères | « Prénom ou pseudo » du compte, relu à chaque affichage     |
 | Podium réservé aux membres connectés        | Podium public ; tout le reste de la page demande un compte  |
@@ -56,5 +56,5 @@ recherche.
 
 ## Installation
 
-À installer juste avant la publication de la version 59. Entre les deux, la page en ligne
+À installer juste avant la publication de la version 60. Entre les deux, la page en ligne
 lit encore le classement, mais ne peut plus y inscrire personne.

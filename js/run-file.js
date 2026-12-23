@@ -64,11 +64,15 @@
   const LAP = 19;
   const RECORD = 20;
   const TIME_IN_ZONE = 216;
+  // Message que Garmin ne documente pas : son champ 7 est la VO2 max de la
+  // montre, en 65536es de MET (3,5 ml/kg/min), vérifié par des utilisateurs.
+  const METRICS = 140;
   const WANTED = {
     [SESSION]: [2, 5, 7, 8, 9, 16, 17],
     [LAP]: [2, 8, 9, 15],
     [RECORD]: [3, 5],
-    [TIME_IN_ZONE]: [0, 2],
+    [TIME_IN_ZONE]: [0, 2, 11, 12, 13],
+    [METRICS]: [7],
   };
   const TIMESTAMP = 253;
   // Types entiers : [taille, lecture, valeur « absente »].
@@ -76,6 +80,7 @@
     0x00: [1, "getUint8", 0xff],
     0x02: [1, "getUint8", 0xff],
     0x84: [2, "getUint16", 0xffff],
+    0x85: [4, "getInt32", 0x7fffffff],
     0x86: [4, "getUint32", 0xffffffff],
   };
   // Secondes entre 1970 et l'origine des dates FIT (31 décembre 1989, UTC).
@@ -83,7 +88,7 @@
 
   function messages(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const found = { [SESSION]: [], [LAP]: [], [RECORD]: [], [TIME_IN_ZONE]: [] };
+    const found = { [SESSION]: [], [LAP]: [], [RECORD]: [], [TIME_IN_ZONE]: [], [METRICS]: [] };
     const headerSize = view.getUint8(0);
     const end = headerSize + view.getUint32(4, true);
     if (end > bytes.length) throw refuse(DAMAGED);
@@ -138,7 +143,7 @@
 
   const round = (value, digits) => Number(value.toFixed(digits));
 
-  // Course lue : { date, seconds, paused, distance, hrAvg, hrMax, zones, laps, points }.
+  // Course lue : { date, seconds, paused, distance, hrAvg, hrMax, zones, watch, laps, points }.
   function parse(bytes) {
     let found;
     try {
@@ -157,8 +162,11 @@
     const inside = (time) => time >= start && time <= stop + 1;
     // Temps par zone de toute la course (et non d'un tour) : sous la zone 1,
     // zones 1 à 5, puis au-dessus de la fréquence maximale.
-    const times = found[TIME_IN_ZONE].find((entry) => entry[0] === SESSION && Array.isArray(entry[2]))?.[2];
+    const overall = found[TIME_IN_ZONE].find((entry) => entry[0] === SESSION && Array.isArray(entry[2]));
+    const times = overall?.[2];
     const zones = times?.length >= 6 ? [1, 2, 3, 4, 5].map((zone) => Math.round(((times[zone] ?? 0) + (zone === 5 ? (times[6] ?? 0) : 0)) / 1000)) : null;
+    // Valeurs de la montre, gardées seulement si elles sont plausibles.
+    const plausible = (value, low, high) => (value >= low && value <= high ? value : null);
     return {
       date: new Date((start + EPOCH) * 1000),
       seconds: Math.round(timer / 1000),
@@ -167,6 +175,12 @@
       hrAvg: hrAvg ?? null,
       hrMax: hrMax ?? null,
       zones: zones?.some(Boolean) ? zones : null,
+      watch: {
+        max: plausible(overall?.[11], 120, 230),
+        rest: plausible(overall?.[12], 30, 110),
+        lactate: plausible(overall?.[13], 100, 220),
+        vo2: plausible(round(((found[METRICS].at(-1)?.[7] ?? 0) * 3.5) / 65536, 1), 20, 95),
+      },
       // Le dernier tour, de quelques mètres, n'apprend rien.
       laps: found[LAP].filter((lap) => inside(lap[2]) && lap[8] && lap[9] >= 5000).map((lap) => ({ km: round(lap[9] / 100000, 2), seconds: lap[8] / 1000, hr: lap[15] ?? null })),
       points: found[RECORD].filter((point) => inside(point.at) && Number.isFinite(point[5])).map((point) => ({ t: point.at - start, km: point[5] / 100000, hr: point[3] ?? null })),

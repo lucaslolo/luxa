@@ -54,7 +54,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
-| 59      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
+| 60      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -133,7 +133,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### K-11 — Classement public (version 59)
+### K-11 — Classement public (version 60)
 
 - **Demande du propriétaire (23 décembre 2026)** : le pseudonyme n'est plus saisi ; un membre connecté accepte ou refuse d'apparaître ; une personne sans compte peut lire le classement, seulement pour voir qui y est.
 - **Fait** : le podium affiche le « Prénom ou pseudo » du compte. La fenêtre « Apparaître dans le classement ? » dit ce qui devient public, avec « J'accepte » et « Je refuse ». « Classements » est dans le menu des visiteurs, qui voient le podium au-dessus de la vitrine. Confidentialité et Mon compte le disent aussi.

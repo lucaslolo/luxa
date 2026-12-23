@@ -7,8 +7,9 @@ const EPOCH = 631065600;
 const ENUM = 0x00;
 const UINT8 = 0x02;
 const UINT16 = 0x84;
+const SINT32 = 0x85;
 const UINT32 = 0x86;
-const WIDTH = { [ENUM]: 1, [UINT8]: 1, [UINT16]: 2, [UINT32]: 4 };
+const WIDTH = { [ENUM]: 1, [UINT8]: 1, [UINT16]: 2, [SINT32]: 4, [UINT32]: 4 };
 
 // Un message : sa définition, puis ses valeurs. fields : [[id, type, valeur]].
 function message(number, fields, { big = false, developer = false } = {}) {
@@ -54,6 +55,8 @@ export function fitFile({
   sport = 1,
   big = false,
   developer = false,
+  // Réglages et estimations de la montre : { max, rest, lactate, vo2 }.
+  watch = null,
 } = {}) {
   const from = Math.floor(start.getTime() / 1000) - EPOCH;
   const seconds = splits.reduce((sum, { km, pace }) => sum + km * pace, 0);
@@ -100,7 +103,17 @@ export function fitFile({
     message(216, [
       [0, UINT16, 18],
       [2, UINT32, zones.map((value) => value * 1000)],
+      ...(watch
+        ? [
+            [11, UINT8, watch.max],
+            [12, UINT8, watch.rest],
+            [13, UINT8, watch.lactate],
+          ]
+        : []),
     ]),
+    ...(watch
+      ? [message(140, [[7, SINT32, Math.round((watch.vo2 * 65536) / 3.5)]])]
+      : []),
     message(
       18,
       [

@@ -21,6 +21,7 @@ const luxaGlobals = {
   LuxaMindset: "readonly",
   LuxaNutrition: "readonly",
   LuxaNutritionScience: "readonly",
+  LuxaRunAnalysis: "readonly",
   LuxaRunFile: "readonly",
   LuxaSessionRecords: "readonly",
   LuxaProgramCoach: "readonly",

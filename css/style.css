@@ -6526,6 +6526,39 @@ html:has(.session-mode[open]) {
   width: 100%;
 }
 
+/* Bilan de toutes les courses Garmin (Ma progression). */
+.run-overview {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 18px;
+}
+
+.run-overview > p {
+  margin: 0;
+}
+
+.coach-box.run-report {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  width: 100%;
+}
+
+.run-report h4 {
+  margin: 10px 0 0;
+  color: var(--white);
+  font-size: 16px;
+}
+
+.run-report .coach-stat dd {
+  font-size: 24px;
+}
+
+.run-report .coach-stat .coach-stat-note {
+  color: var(--text-soft);
+  font: 400 13px / 1.45 var(--font);
+}
+
 @media (max-width: 400px) {
   .session-tracker-report .coach-box {
     padding: 12px 10px;
