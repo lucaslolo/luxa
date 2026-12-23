@@ -287,7 +287,8 @@ test.describe("Accueil membre", () => {
 test.describe("Accueil membre : mise en page", () => {
   test.use({ supabaseMode: "member", realFonts: true });
 
-  // Demande du propriétaire (22/12/2026) : les rangs au centre, pas à gauche.
+  // Demandes du propriétaire : les rangs au centre (22/12/2026), sans leur nom
+  // sous le badge (23/12/2026).
   test("les rangs sont au centre de leur colonne", async ({ page }) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
@@ -304,6 +305,8 @@ test.describe("Accueil membre : mise en page", () => {
       const center = await middle(row);
       const badge = await middle(row.locator(".rank-logo-mark"));
       expect(Math.abs(badge - center)).toBeLessThanOrEqual(1);
+      await expect(row.locator(".rank-logo-name")).toBeHidden();
+      await expect(row.getByRole("img")).toHaveAccessibleName(/^Rang /);
     }
   });
 

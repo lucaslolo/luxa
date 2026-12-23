@@ -9481,7 +9481,8 @@ body[class] .text-panel h2 em {
   margin-top: 12px;
 }
 
-/* Accueil : le badge au centre de sa colonne, le nom du rang dessous. */
+/* Accueil : le badge seul au centre de sa colonne. Le nom du rang reste lu par
+   les lecteurs d'écran (aria-label du badge). */
 .member-home .member-rank-list {
   row-gap: 28px;
 }
@@ -9502,6 +9503,10 @@ body[class] .text-panel h2 em {
   width: 96px;
   height: 96px;
   flex-basis: 96px;
+}
+
+.member-home .member-rank .rank-logo-name {
+  display: none;
 }
 
 .member-home-programs {
