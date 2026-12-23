@@ -163,6 +163,45 @@ test.describe("Dashboard : mes badges", () => {
     await expect(badge(page, "hyrox", "Or")).toContainText("Date inconnue");
   });
 
+  test("chaque badge, obtenu ou non, dit le temps, la charge ou la note qu'il demande", async ({
+    page,
+  }) => {
+    // Homme de 75 kg.
+    await open(page, { ...ARGENT, fiveKm: "24:00", hyrox: "1:30:00" });
+    await expect(badge(page, "physique", "Or")).toContainText("Moyenne 4,5/10");
+    await expect(badge(page, "strength", "Argent")).toHaveText(
+      /Date inconnue\s*Squat 75\skg\s*Développé 57,5\skg\s*Soulevé 95\skg/,
+    );
+    await expect(badge(page, "running", "Or")).toHaveText(
+      /Date inconnue\s*5 km 26:00\s*10 km 54:00\s*Semi 2:00:00\s*Marathon 4:08:00/,
+    );
+    await expect(badge(page, "hyrox", "Bronze")).toContainText(
+      "Course terminée",
+    );
+    await expect(badge(page, "hyrox", "Or")).toHaveText(
+      /Date inconnue\s*1:40:00/,
+    );
+    await expect(badge(page, "hyrox", "Ultime")).toHaveText(
+      /À débloquer\s*57:00/,
+    );
+    // Sous-badges compris : sept badges pour chacun des 4 sports et 15 lignes.
+    const goals = await page
+      .locator(".badge-item")
+      .evaluateAll((items) =>
+        items.map((item) =>
+          [...item.querySelectorAll(".badge-goal")].map(
+            (goal) => goal.textContent,
+          ),
+        ),
+      );
+    expect(goals).toHaveLength(19 * 7);
+    for (const lines of goals) {
+      expect(lines.length).toBeGreaterThan(0);
+      for (const line of lines)
+        expect(line).toMatch(/\d:\d\d$|\d\skg$|^Moyenne [\d,]+\/10$|terminée$/);
+    }
+  });
+
   test("sous-badges : chaque mouvement et chaque distance se juge seul", async ({
     page,
   }) => {
@@ -311,7 +350,7 @@ test.describe("Dashboard : mes badges", () => {
     await expect(rank(row, "Elite")).toContainText(
       `Obtenu le ${day(inDays(-5))}`,
     );
-    await expect(rank(row, "Chad")).toContainText("À débloquer : 4:14");
+    await expect(rank(row, "Chad")).toContainText(/À débloquer\s*4:14/);
     // Temps de course du Dashboard : la date n'est pas connue.
     const sled = part(page, "Sled Push");
     await expect(sled.locator("summary")).toContainText(/Champion\s*5 sur 7/);
@@ -340,7 +379,7 @@ test.describe("Dashboard : mes badges", () => {
     await openStations(page, "solo");
     const row = part(page, "Rameur");
     await row.locator("summary").click();
-    await expect(rank(row, "Ultime")).toContainText("À débloquer : 3:55");
+    await expect(rank(row, "Ultime")).toContainText(/À débloquer\s*3:55/);
     await expect(card(page, "hyrox")).toContainText("Elite 15");
     const limits = await page.evaluate(
       ({ profile, keys }) =>
