@@ -9246,6 +9246,26 @@ body[class] .text-panel h2 em {
   gap: 4px;
 }
 
+/* Badge obtenu : bouton qui rejoue l'animation de son rang. */
+button.rank-logo {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button.rank-logo .rank-logo-mark {
+  transition: transform 160ms ease;
+}
+
+button.rank-logo:hover .rank-logo-mark {
+  transform: scale(1.06);
+}
+
+button.rank-logo:active .rank-logo-mark {
+  transform: scale(0.96);
+}
+
 .badge-item .rank-logo-mark {
   width: 104px;
   height: 104px;

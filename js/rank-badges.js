@@ -2,6 +2,7 @@
 // ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Chacun dit ce
 // qu'il demande : temps, charge ou moyenne des notes musculaires. Sous chaque
 // sport, les mêmes rangs pour chaque mouvement, distance ou station HYROX.
+// Toucher un badge obtenu rejoue son passage de rang (js/rank-show.js).
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
 // règles que « Mes niveaux d'entraînement »), les dates du registre des records
@@ -18,8 +19,9 @@
   const Engine = window.LuxaPhysiqueEngine;
   const Stations = window.LuxaHyroxStations;
   const Race = window.luxaHyroxRaceData;
-  if (!Performance || !Log || !Engine || !Stations || !Race) {
-    throw new Error("Les badges nécessitent js/performance.js, js/training-log.js, js/physique-engine.js, js/hyrox-stations.js et js/hyrox-race-data.js.");
+  const Show = window.LuxaRankShow;
+  if (!Performance || !Log || !Engine || !Stations || !Race || !Show) {
+    throw new Error("Les badges nécessitent js/performance.js, js/training-log.js, js/physique-engine.js, js/hyrox-stations.js, js/hyrox-race-data.js et js/rank-show.js.");
   }
 
   const SYSTEMS = {
@@ -192,10 +194,16 @@
   // Sans date : le rang n'est pas encore obtenu.
   function buildBadge(system, key, date, part) {
     const item = element("li", date ? "badge-item" : "badge-item is-locked");
-    const badge = element("span", `rank-logo rank-${key}`);
+    const badge = element(date ? "button" : "span", `rank-logo rank-${key}`);
     const mark = element("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
     badge.append(mark, element("span", "rank-logo-name", Performance.getRankName(key)));
+    if (date) {
+      const label = part ? PARTS[system].names[part] : SYSTEMS[system].label;
+      badge.type = "button";
+      badge.setAttribute("aria-label", `${Performance.getRankName(key)}, ${label} : revoir l'animation`);
+      badge.addEventListener("click", () => Show.play({ system, label, from: RANK_KEYS[RANK_KEYS.indexOf(key) - 1] ?? null, to: key, station: system === "hyrox" ? part : null }));
+    }
     if (system === "hyrox" && part) setStationImage(mark, part, key);
     item.append(badge, element("p", "badge-date", date ?? "À débloquer"), ...goalsOf(system, key, part).map((goal) => element("p", "badge-goal", goal)));
     if (!date) item.append(lockIcon());
