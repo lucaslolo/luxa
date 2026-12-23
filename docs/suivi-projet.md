@@ -142,6 +142,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Lecture retenue** : la visite vient après le questionnaire, car les badges dépendent de ses réponses. Elle se joue une fois, se passe et se revoit depuis « Mon compte ».
 - **Données** : une réponse ajoutée dans `acks` (`visite-guidee`), format du journal inchangé, aucune migration.
 
+### K-12 — Page d'un membre (version 72)
+
+- **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
+- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et parcours n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
+- **Données** : migration `20261223210000_member_pages.sql`, à installer **avant** la publication. Aucune ligne existante modifiée.
+- **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
+
 ### Q-2 — Tendon d'Achille et catégorie HYROX (version 65)
 
 - **Demande du propriétaire (23 décembre 2026)** : ajouter le tendon d'Achille aux douleurs, et demander la catégorie HYROX (Open homme ou femme, duo…) dans le questionnaire d'inscription.

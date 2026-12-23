@@ -31,6 +31,7 @@ const HTML_PAGES = [
   "compte",
   "programmes",
   "classements",
+  "membre",
   "historique",
 ];
 const journal = (extra) => ({ [LOG]: { format: 3, sessions: [], ...extra } });

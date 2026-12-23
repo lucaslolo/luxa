@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 67;
+  const APP_VERSION = 72;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1359,6 +1359,18 @@
       entry: () => client.from("podium_members").select("joined_at").eq("user_id", state.user.id).maybeSingle(),
       join: () => client.from("podium_members").insert({ user_id: state.user.id }),
       leave: () => client.from("podium_members").delete().eq("user_id", state.user.id),
+    }),
+    // Page d'un membre (js/member-page.js) : réponses de Supabase, { data, error }.
+    memberPage: Object.freeze({
+      // Ouverte sans compte, comme le classement.
+      async read(id) {
+        const supabase = await getClient();
+        return supabase.rpc("member_page", { of_page: id });
+      },
+      own: () => client.from("member_pages").select("photo, bio, show_age, show_height, show_weight").eq("user_id", state.user.id).maybeSingle(),
+      // Adresse de sa page : aucune s'il n'apparaît pas dans le classement.
+      address: () => client.from("podium_members").select("page_id").eq("user_id", state.user.id).maybeSingle(),
+      save: (page) => client.from("member_pages").upsert({ user_id: state.user.id, ...page }),
     }),
     async fetchHistory(limit = 10) {
       if (!state.user) return [];

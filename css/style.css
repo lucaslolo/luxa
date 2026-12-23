@@ -14259,3 +14259,315 @@ html:has(:is(.welcome, .tour)[open]) {
     opacity: 0.2;
   }
 }
+
+
+/* ==========================================================================
+   Page d'un membre (membre.html) et « Ma page » dans Mon compte
+   ========================================================================== */
+
+.member-page {
+  display: grid;
+  gap: 28px;
+  min-height: 70vh;
+  align-content: start;
+  padding-top: 48px;
+}
+
+.member-page > .text-link {
+  justify-self: start;
+}
+
+.member-page-text {
+  margin: 0;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+.member-page-text:empty {
+  display: none;
+}
+
+.member-page-content {
+  display: grid;
+  gap: clamp(36px, 5vw, 56px);
+  justify-items: start;
+}
+
+.member-page-content > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.member-page-content > .btn {
+  width: auto;
+}
+
+.member-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px clamp(24px, 4vw, 48px);
+}
+
+.member-photo {
+  flex: 0 0 auto;
+  width: clamp(120px, 20vw, 200px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+.member-photo[hidden] {
+  display: none;
+}
+
+.member-photo-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-soft);
+  font: 700 clamp(60px, 10vw, 100px) / 1 var(--display);
+}
+
+.member-page-identity {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 18px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.member-page-identity h1 {
+  max-width: 100%;
+  margin: 0;
+  font: 800 clamp(40px, 7vw, 84px) / 1 var(--display);
+  overflow-wrap: anywhere;
+}
+
+.member-page-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-page-facts li {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.member-page-section {
+  display: grid;
+  gap: 18px;
+}
+
+.member-page-section h2 {
+  margin: 0;
+  font: 700 clamp(30px, 4vw, 40px) / 1 var(--display);
+}
+
+.member-page-bio {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.member-page-badges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 200px));
+  gap: 12px clamp(8px, 2vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-page-badges li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.member-page-badges img {
+  width: 100%;
+  height: auto;
+}
+
+.member-page-badges strong {
+  font: 700 22px / 1.1 var(--display);
+}
+
+.member-page-badges span {
+  color: var(--text-soft);
+}
+
+.member-page-sports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.member-page-sport {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.member-page-sport h3 {
+  margin: 0 0 8px;
+  font: 700 26px / 1 var(--display);
+}
+
+.member-page-marks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-page-marks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+}
+
+.member-page-marks li + li {
+  border-top: 1px solid var(--line);
+}
+
+.member-page-marks img {
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+}
+
+.member-page-mark-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.member-page-mark-name small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.member-page-marks strong {
+  font: 700 24px / 1 var(--display);
+  white-space: nowrap;
+}
+
+a.ranking-place-text {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 4px;
+}
+
+a.ranking-place-text:hover {
+  text-decoration-color: var(--lime);
+}
+
+.member-page-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  justify-items: start;
+}
+
+.member-page-form > .performance-field {
+  width: 100%;
+}
+
+.member-page-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  max-width: 100%;
+}
+
+/* Le champ de fichier ne dépasse pas l'écran d'un téléphone. */
+.member-page-photo .performance-field {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.member-page-form .member-photo {
+  width: 120px;
+}
+
+.member-page-form input[type="file"] {
+  max-width: 100%;
+  color: var(--white);
+}
+
+.member-page-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+  color: var(--white);
+  font-size: 16px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.member-page-form textarea:focus-visible,
+.member-page-form input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.member-page-choices {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.member-page-choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.member-page-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  color: var(--text-soft);
+}
+
+.member-page-choices input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lime);
+}
+
+.account-card[hidden] {
+  display: none;
+}
+
+[data-member-page-state] a {
+  color: var(--lime);
+  text-decoration: underline;
+}

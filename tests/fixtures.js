@@ -60,7 +60,8 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * non installée. Voir aussi `useRankings`.
  *
  * Podium des membres : `window.__fakePodium = (choix) => lignes` répond à la place
- * de la fonction SQL member_board, absente sinon.
+ * de la fonction SQL member_board, absente sinon ; `window.__fakeMemberPage` à celle
+ * de member_page.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -509,11 +510,13 @@ function installFakeSupabase({ member = false } = {}) {
     if (failure) return error(failure);
     if (name === "member_board" && window.__fakePodium)
       return { data: await window.__fakePodium(args), error: null };
+    if (name === "member_page" && window.__fakeMemberPage)
+      return { data: await window.__fakeMemberPage(args), error: null };
     const missing = window.__fakeSupabaseMissing || [];
     const erased = {
       erase_my_rankings: missing.includes("erase_my_rankings")
         ? null
-        : [...RANKING_TABLES, "podium_members"],
+        : [...RANKING_TABLES, "podium_members", "member_pages"],
       delete_my_account: window.__fakeSupabaseDeleteAccount
         ? Object.keys(tables)
         : null,
@@ -729,6 +732,7 @@ export const PAGES = [
   { path: "/mentalite.html", title: /Mentalité/ },
   { path: "/programmes.html", title: /Mes programmes/ },
   { path: "/classements.html", title: /Classements/ },
+  { path: "/membre.html", title: /Page d'un membre/ },
   { path: "/historique.html", title: /Progression/ },
   {
     path: "/confidentialite.html",

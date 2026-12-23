@@ -132,7 +132,10 @@
     const isStep = index < STEPS;
     const item = el("li", ["ranking-place", isStep ? `is-step step-${Math.min(row.place, STEPS)}` : "", row.is_me ? "is-me" : ""].filter(Boolean).join(" "));
     const name = el("span", "ranking-place-name");
-    name.append(el("span", "ranking-place-text", row.pseudonym));
+    // Le nom ouvre la page du membre (js/member-page.js).
+    const text = keyed(el(row.page_id ? "a" : "span", "ranking-place-text", row.pseudonym), `page-${row.page_id}`);
+    if (row.page_id) text.href = `membre.html?id=${row.page_id}`;
+    name.append(text);
     if (row.is_me) name.append(" ", el("span", "ranking-tag", "Toi"));
     item.append(el("span", "ranking-place-number", row.place), name);
     item.append(el("span", "ranking-event-mark", View.formatMark(row)));
@@ -328,9 +331,10 @@
       facts("Tout le monde verra, même sans compte", [
         "ton nom et tes places ;",
         "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
-        "ta catégorie et ta division HYROX.",
+        "ta catégorie et ta division HYROX ;",
+        "ta page, avec ces records, tes badges et ce que tu y ajoutes dans « Mon compte ».",
       ]),
-      facts("Personne ne verra", ["ton âge et ton poids ;", "ton adresse e-mail ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
+      facts("Personne ne verra", ["ton âge, ta taille et ton poids, sauf si tu choisis de les montrer sur ta page ;", "ton adresse e-mail ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
       el("p", "ranking-help", "Ta place suivra « Mes données » toute seule. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
       line,
       answers,
