@@ -40,6 +40,7 @@
       epaules: "Épaules",
       "coudes-poignets": "Coudes ou poignets",
       hanches: "Hanches",
+      achille: "Tendon d'Achille",
       cardio: "Problème cardiaque ou tension",
     },
   };
@@ -181,11 +182,12 @@
       shoulders: has("epaules"),
       elbows: has("coudes-poignets"),
       hips: has("hanches"),
+      achilles: has("achille"),
       // Pas d'efforts maximaux ni de très faibles répétitions.
       conservative:
         profile.age >= 60 || profile.age < 18 || has("cardio") || bmiValue >= 35,
       // Pas de sauts ni de course à fort impact.
-      lowImpact: has("genoux") || has("hanches") || bmiValue >= 30 || profile.age >= 60,
+      lowImpact: has("genoux") || has("hanches") || has("achille") || bmiValue >= 30 || profile.age >= 60,
       medicalCheck: profile.age >= 65 || has("cardio") || bmiValue >= 35,
     };
   }
@@ -225,6 +227,10 @@
     if (f.hips)
       list.push(
         "Hanches : amplitude contrôlée sur les flexions de jambes, travail des fessiers en pont.",
+      );
+    if (f.achilles)
+      list.push(
+        "Tendon d'Achille : pas de sauts ajoutés ni de fractionné dans le cardio de Musculation, kilomètres augmentés plus lentement ; fais tes mollets lentement, sans descendre le talon plus bas que la marche.",
       );
     if (f.heavy)
       list.push(

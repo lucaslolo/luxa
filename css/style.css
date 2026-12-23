@@ -12392,6 +12392,20 @@ html:not(.is-questionnaire) [data-questionnaire],
   margin-top: 0;
 }
 
+[data-hyrox-raced] {
+  margin-bottom: 18px;
+}
+
+.questionnaire-question {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+
+/* Jamais fait de HYROX, ou pas encore répondu : la question seule. */
+.is-not-raced > :not(legend, [data-hyrox-raced]) {
+  display: none;
+}
+
 .questionnaire-weight {
   max-width: 260px;
   margin-top: 18px;
