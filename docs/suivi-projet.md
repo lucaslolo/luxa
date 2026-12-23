@@ -139,7 +139,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (23 décembre 2026)** : ajouter le tendon d'Achille aux douleurs, et demander la catégorie HYROX (Open homme ou femme, duo…) dans le questionnaire d'inscription.
 - **Fait** : la douleur « Tendon d'Achille » a les mêmes effets que les genoux sur l'impact (pas de fractionné dans le cardio de Musculation, pas de sauts pogo, kilomètres augmentés plus lentement) et, en HYROX à 2 séances par jour, des traîneaux au poids de course et des tendons à charge légère. L'étape HYROX du questionnaire demande d'abord « As-tu déjà fait un HYROX ? » : si oui, la catégorie et les temps ; si non, rien d'autre, et la catégorie Open du sexe du profil est gardée pour les poids. La catégorie se change dans Mes données ; elle est écrite dans les données de course (`luxa-fit-hyrox-race-v1`, `profile`), que les deux formules HYROX, l'analyse et le podium lisent déjà. La tranche d'âge suit la date de naissance.
-- **Données** : migration `20261223200000_achilles_limitation.sql` (une valeur acceptée de plus, 7 douleurs au plus), à exécuter **avant** la publication. Aucune donnée modifiée.
+- **Données** : migration `20261223200000_achilles_limitation.sql` (une valeur acceptée de plus, 7 douleurs au plus), installée en production le 23 décembre 2026, avant la publication. Aucune donnée modifiée.
 - **Limites** : pas de catégorie Relais, ni Duo Pro mixte. Un programme HYROX à 2 séances par jour déjà validé garde les poids choisis à sa validation ; un programme à 1 séance par jour suit la catégorie actuelle.
 
 ### Résultats HYROX collés (version 64)
