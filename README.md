@@ -57,7 +57,7 @@ L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre
 Le détail des modules et de leur ordre de chargement est dans `.claude/rules/javascript.md` et `.claude/rules/html-css.md`.
 
 - **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
-- **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan).
+- **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan), `weekly-km.js` (kilomètres par semaine, HYROX).
 - **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
 - **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
 - **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
@@ -231,6 +231,20 @@ Seulement à partir de la semaine en cours et les semaines de charge : jamais en
 - Tendon d'Achille, 52 hommes en bonne santé, 16 semaines à 90 % de l'effort maximal : gain de rigidité d'environ 33 %, sans différence nette entre 2,5 et 5 séances par semaine. D'où deux séances, et pas davantage. Une seule séance par semaine n'a pas été testée, et l'effet sur les blessures n'est pas mesuré. [Scientific Reports, 2024](https://link.springer.com/article/10.1038/s41598-024-56840-6)
 
 Les seuils, les durées de repos, le choix des exercices et leur dosage sont des choix d'entraînement du site, pas des résultats d'études.
+
+### Kilomètres par semaine (HYROX)
+
+Le membre indique au Dashboard (rubrique « Performances », ou à l'étape course du questionnaire) combien de kilomètres il court par semaine, entre 5 et 200. Son prochain programme HYROX, dans les deux formules, part de ce nombre. Un programme déjà en cours ne change que par le bouton « Partir de X km par semaine » de la page HYROX, à partir de la semaine en cours. Sans kilomètres indiqués, le programme garde son contenu d'origine. Règles dans `js/weekly-km.js`.
+
+- **Hausse d'une semaine de charge à l'autre** : 10 % en douceur, avec un profil prudent, sans impact ou cardiaque ; 12 % en équilibré ; 13 % en performance.
+- **Semaines plus légères**, en part de la dernière semaine de charge : récupération 60 %, simulation 75 %, première semaine d'affûtage 60 %, semaine de course 40 % (sans compter la course, footings de 40 min au plus). Une semaine allégée à la demande compte pour 75 %, et la suivante reprend où la progression en était.
+- **Ce qui s'allonge** : les footings et la sortie longue, puis le retour au calme des séances rapides. Les répétitions rapides et les tours ne dépassent jamais le programme d'origine ; ils baissent si le membre court peu.
+- **Limites** : sortie longue de 90 min au plus au départ, +10 % au plus par semaine de charge, 120 min au maximum ; footing de 60 min (2 séances par jour) ou 75 min (1 séance par jour) ; séance rapide d'environ 90 min. La hausse s'arrête quand toutes les séances sont à leur maximum : 13 % par semaine sans limite feraient plus que doubler les kilomètres en sept semaines de charge.
+- **Minimum** : si le membre court moins que ce que contiennent les séances les plus courtes, la page le dit, et les kilomètres montent quand la progression dépasse ce minimum.
+- **À la fin** (programme terminé ou abandonné) : les kilomètres de la plus grosse semaine vraiment faite (trois quarts des séances au moins) sont retenus au Dashboard s'ils dépassent la valeur connue. Une valeur saisie par le membre pendant le programme n'est jamais remplacée.
+- **Sans date de course** : chaque nouveau bloc repart des semaines de charge vraiment faites dans les précédents.
+
+Le pourcentage de hausse est une demande du propriétaire ; les parts, durées et limites sont des choix d'entraînement du site. La limite de 10 % de la sortie longue suit la source déjà citée dans « Version 2 des plans et sources ». Le programme Course garde sa propre progression.
 
 ### Objectifs et suivi intelligent
 

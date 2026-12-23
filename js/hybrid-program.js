@@ -30,6 +30,7 @@
   const raceData = window.luxaHyroxRaceData;
   const Rhythm = window.LuxaProgramRhythm;
   const Stations = window.LuxaHyroxStations;
+  const WeeklyKm = window.LuxaWeeklyKm;
   const perDayInput = document.querySelector("[data-hybrid-per-day]");
   const PERFORMANCE_KEY = "luxa-fit-performance-v1";
   let viewedWeek = null;
@@ -51,9 +52,9 @@
   ) {
     throw new Error("Le programme Hybride nécessite son questionnaire, son statut et sa zone de résultats.");
   }
-  if (!Log || !Tracker || !Goals || !Science || !raceData || !Rhythm || !Stations || !window.LuxaProgramLock) {
+  if (!Log || !Tracker || !Goals || !Science || !raceData || !Rhythm || !Stations || !WeeklyKm || !window.LuxaProgramLock) {
     throw new Error(
-      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures, le rythme, les stations et les splits HYROX.",
+      "Le programme Hybride nécessite le journal, la validation des séances, les objectifs, les allures, le rythme, les stations, les kilomètres et les splits HYROX.",
     );
   }
 
@@ -975,6 +976,16 @@
     const canRecall = (weekIndex) => volumeLevelFor(weekIndex).mobility && !onePerDay && weekKind(templates[weekIndex]) !== "taper";
     const hasRecall = (weekIndex) => canRecall(weekIndex) && Log.hasNewContent(active, Log.addDaysISO(schedule.start, 7 * weekIndex), "tendonsFrom");
 
+    // Kilomètres par semaine (js/weekly-km.js) : null si le membre ne les a pas
+    // indiqués, le plan garde alors son contenu.
+    const kmPlan = WeeklyKm.plan({
+      active,
+      start: schedule.start,
+      weeks: templates.map((template, index) => ({ kind: weekKind(template), light: isLightWeek(index) })),
+      growth: WeeklyKm.growthFor(choice, athlete.conservative || athlete.lowImpact || athlete.cardio),
+      build: (weekIndex) => weekSessions(weekIndex),
+    });
+
     function weekSessions(weekIndex) {
       const kind = weekKind(templates[weekIndex]);
       const volumeLevel = volumeLevelFor(weekIndex);
@@ -1016,9 +1027,15 @@
       const thresholdWeek = easy || (alternate && kind === "build" && buildIndex % 2 === 1);
       // Intensité d'une séance dure : « modéré » en semaine allégée ou d'affûtage.
       const hard = light ? "modere" : "intense";
+      // `types` : jour type de chaque jour gardé (durs : 0, 2 et 4).
+      const types = (kind === "taper" ? KEPT_TAPER_DAYS : KEPT_DAYS)[dayCount] ?? KEPT_DAYS[6];
+      const easyPace = (p.easyFast + p.easySlow) / 2;
+      const easyKm = (minutes) => (minutes * 60) / easyPace;
+      const kmNote = (minutes) => (kmWeek ? `≈ ${WeeklyKm.formatKm(easyKm(minutes))}` : "");
       const footing = (key, minutes, accelerations) => ({
         title: "Footing facile",
         load: "facile",
+        km: easyKm(minutes),
         intro: "Aisance respiratoire : tu dois pouvoir parler.",
         rows: [
           {
@@ -1026,18 +1043,74 @@
             dose: `${minutes} min`,
             intensity: easyLabel(p),
             rest: accelerations && !calm ? `puis ${accelerations} × 20 s d'accélération` : "—",
+            note: kmNote(minutes),
             track: runTrack(key, `Footing · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne", weekIndex),
           },
         ],
       });
 
+      // Contenu d'origine des courses, avant la répartition des kilomètres.
+      const mondayEasy = kind === "deload" || calm;
+      const activation = kind === "taper" ? 20 : recovery ? volume(volumeLevel.friday ?? 30) : (volumeLevel.friday ?? 30);
+      const longBase = longMinutes();
+      const base = {
+        vma: volume(range(...volumeLevel.vma)),
+        threshold: volume(range(...volumeLevel.threshold)),
+        rounds: volume(range(...volumeLevel.rounds)),
+        monday: recovery && calm ? volume(30) : 30,
+        tuesday: easyMinutes(range(...volumeLevel.tuesday)),
+        wednesday: volumeLevel.alternate ? easyMinutes(range(...(volumeLevel.wednesday ?? [30, 30]))) : recovery ? volume(30) : 30,
+        thursday: easyMinutes(range(...volumeLevel.thursday)),
+        long: longBase,
+      };
+      if (adapted(weekIndex) && roundsCap !== null && kind === "build") base.rounds = Math.max(1, Math.min(base.rounds, roundsCap + 1));
+      const kmWeek = kmPlan?.week(weekIndex, runParts()) ?? null;
+      const minutesOf = (id) => kmWeek?.minutes[id] ?? base[id];
+      const repsOf = (id) => kmWeek?.reps[id] ?? base[id];
+      const cooldown = 10 + (kmWeek?.tail ?? 0);
+
+      // Courses des jours gardés, pour js/weekly-km.js.
+      function runParts() {
+        const kept = (type) => types.includes(type);
+        const twice = !onePerDay;
+        const least = light || pretaper ? 10 : 20;
+        const longestEasy = onePerDay ? 75 : 60;
+        const thresholds = (kept(0) && !mondayEasy && thresholdWeek ? 1 : 0) + (kept(2) && twice && !volumeLevel.alternate && !calm ? 1 : 0);
+        const vma = kept(0) && !mondayEasy && !thresholdWeek;
+        const footings = [
+          kept(0) && mondayEasy && "monday",
+          kept(1) && twice && volumeLevel.tuesdayRun && "tuesday",
+          kept(2) && twice && (volumeLevel.alternate ? volumeLevel.wednesday : calm) && "wednesday",
+          kept(3) && "thursday",
+        ].filter(Boolean);
+        const fastSessions = thresholds + (vma ? 1 : 0);
+        const fastMinutes = vma ? base.vma * (p.interval / 60 + 2) : base.threshold * (p.threshold / 30 + 2);
+        return {
+          easy: easyPace,
+          fixed: 25 * fastSessions + (kept(4) && (kind === "taper" || (twice && volumeLevel.fridayRun)) ? activation : 0),
+          laps: kept(4) && kind === "simulation" ? volumeLevel.simulation : 0,
+          quality: [
+            ...(vma ? [{ id: "vma", reps: base.vma, min: Math.min(2, base.vma), km: 1 }] : []),
+            ...(thresholds ? [{ id: "threshold", reps: base.threshold, min: 1, km: 2 * thresholds }] : []),
+            ...(kept(4) && !["simulation", "taper"].includes(kind) ? [{ id: "rounds", reps: base.rounds, min: 1, km: 1 }] : []),
+          ],
+          footings: [
+            ...footings.map((id) => ({ id, minutes: base[id], min: least, max: longestEasy })),
+            ...(kept(5) && kind !== "taper" ? [{ id: "long", minutes: base.long, min: least + 10, max: 120, long: true }] : []),
+          ],
+          // Une séance rapide dure 90 min au plus.
+          tail: kept(0) && !mondayEasy ? 65 - fastMinutes : 0,
+        };
+      }
+
       // Jour 1 : VMA le matin, force jambes le soir (dur).
-      const vmaReps = volume(range(...volumeLevel.vma));
-      const thresholdReps = volume(range(...volumeLevel.threshold));
+      const vmaReps = repsOf("vma");
+      const thresholdReps = repsOf("threshold");
       const thresholdSession = {
         title: "Seuil",
         load: hard,
-        intro: "Échauffement 15 min facile, retour au calme 10 min.",
+        km: thresholdReps * 2 + easyKm(15 + (thresholdWeek ? cooldown : 10)),
+        intro: `Échauffement 15 min facile, retour au calme ${thresholdWeek ? cooldown : 10} min.`,
         rows: [
           { name: "Répétitions 2 km", dose: `${thresholdReps} × 2 km`, intensity: `allure seuil ${pace(p.threshold)}`, rest: "2 min", track: runTrack("hybrid-threshold", `Seuil · ${thresholdReps} × 2 km`, p.threshold, "Vitesse moyenne sur les 2 km", weekIndex) },
         ],
@@ -1046,14 +1119,15 @@
       // impact, ni en douceur.
       const jumps = kind === "build" && volumeLevel.jumps && !athlete.conservative && !athlete.lowImpact && !(revised && athlete.painful) && !easy;
       const monday = [
-        kind === "deload" || calm
-          ? footing("hybrid-recovery-easy", recovery && calm ? volume(30) : 30, kind === "deload" && recovery ? 0 : 6)
+        mondayEasy
+          ? footing("hybrid-recovery-easy", minutesOf("monday"), kind === "deload" && recovery ? 0 : 6)
           : thresholdWeek
             ? thresholdSession
             : {
               title: kind === "taper" ? "VMA · rappel d'allure" : "VMA",
               load: hard,
-              intro: "Échauffement 15 min facile, retour au calme 10 min.",
+              km: vmaReps + easyKm(15 + cooldown),
+              intro: `Échauffement 15 min facile, retour au calme ${cooldown} min.`,
               rows: [
                 { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: planEngine === ENGINE ? "2 min" : "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions", weekIndex) },
               ],
@@ -1081,7 +1155,7 @@
       const gapsApart = volumeLevel.gapSession && !(modern && onePerDay);
       const engineStations = gapsApart ? engineKeys : [...new Set([...gaps.keys, ...engineKeys])].slice(0, 3);
       const tuesday = [
-        ...(volumeLevel.tuesdayRun ? [footing("hybrid-tuesday-easy", easyMinutes(range(...volumeLevel.tuesday)), 6)] : []),
+        ...(volumeLevel.tuesdayRun ? [footing("hybrid-tuesday-easy", minutesOf("tuesday"), 6)] : []),
         {
           title: "Moteur",
           load: "modere",
@@ -1096,7 +1170,7 @@
 
       // Jour 3 : seuil le matin, chaîne postérieure le soir (dur).
       const wednesday = [
-        ...(!volumeLevel.alternate ? [calm ? footing("hybrid-wednesday-easy", recovery ? volume(30) : 30, 0) : thresholdSession] : volumeLevel.wednesday ? [footing("hybrid-wednesday-easy", easyMinutes(range(...volumeLevel.wednesday)), 0)] : []),
+        ...(!volumeLevel.alternate ? [calm ? footing("hybrid-wednesday-easy", minutesOf("wednesday"), 0) : thresholdSession] : volumeLevel.wednesday ? [footing("hybrid-wednesday-easy", minutesOf("wednesday"), 0)] : []),
         {
           title: "Chaîne postérieure",
           load: hard,
@@ -1112,7 +1186,7 @@
 
       // Jour 4 : footing le matin, lacunes le soir (facile).
       const thursday = [
-        footing("hybrid-recovery-easy", easyMinutes(range(...volumeLevel.thursday)), 0),
+        footing("hybrid-recovery-easy", minutesOf("thursday"), 0),
         // Affûtage du calcul 2 : plus de stations deux jours avant la course.
         ...(volumeLevel.gapSession && !(modern && kind === "taper") ? [{
           title: "Lacunes",
@@ -1130,11 +1204,11 @@
       // dans les tours hybrides : le matin ne fait que réveiller les jambes.
       let friday;
       if (kind === "taper") {
-        friday = [footing("hybrid-recovery-easy", 20, 4)];
+        friday = [footing("hybrid-recovery-easy", activation, 4)];
         friday[0].title = "Activation";
         friday[0].intro = "Veille de course : quelques accélérations pour garder du tonus, sans fatigue.";
       } else {
-        const morning = footing("hybrid-friday-easy", recovery ? volume(volumeLevel.friday ?? 30) : (volumeLevel.friday ?? 30), kind === "simulation" ? 0 : 4);
+        const morning = footing("hybrid-friday-easy", activation, kind === "simulation" ? 0 : 4);
         morning.title = "Footing d'activation";
         morning.intro = "Court et facile : garde les jambes fraîches pour la séance du soir.";
         let evening;
@@ -1143,6 +1217,7 @@
           evening = {
             title: "Simulation",
             load: "intense",
+            km: laps,
             intro: `Simulation ${laps < 8 ? `partielle (${laps} tours sur 8)` : "complète"} dans l'ordre de course : roxzone rapide, note tes temps.`,
             rows: [
               { name: "Simulation", dose: `${laps} × (1 km + station)`, intensity: `${laps < 8 ? "" : `objectif ${clock(weekHyrox)} · `}course ${calm ? easyLabel(p) : `à ${pace(p.hyrox)}`}`, rest: calm ? "Marche si besoin" : "Sans pause", track: { key: "hybrid-simulation", label: `Simulation · ${laps} tours`, kind: "rounds", target: { rounds: laps } } },
@@ -1150,8 +1225,7 @@
             ],
           };
         } else {
-          let rounds = volume(range(...volumeLevel.rounds));
-          if (adapted(weekIndex) && roundsCap !== null && kind === "build") rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
+          const rounds = repsOf("rounds");
           // Calcul 2, seconde moitié de la préparation : stations dans l'ordre de
           // la course, tantôt depuis le SkiErg, tantôt jusqu'aux wall balls.
           const raceOrder = modern && (pretaper || (kind === "build" && step >= 0.5));
@@ -1160,6 +1234,7 @@
           evening = {
             title: "Tours hybrides",
             load: hard,
+            km: rounds,
             intro: raceOrder ? "Enchaîne sans pause, stations dans l'ordre de la course : garde ton allure en sortant de chaque station." : "Enchaîne sans pause, stations dans l'ordre de tes lacunes.",
             rows: [
               { name: "Tours hybrides", dose: `${rounds} × (1 km + station)`, intensity: `1 km ${calm ? easyLabel(p) : `à ${pace(p.hyrox)}`} + station`, rest: calm ? "Marche si besoin" : "Sans pause", track: { key: "hybrid-rounds", label: `Tours hybrides · ${rounds} tour${revised && rounds < 2 ? "" : "s"}`, kind: "rounds", target: { rounds } } },
@@ -1190,16 +1265,13 @@
           },
         ];
       } else {
-        // Calcul 2 : la sortie longue ne gagne jamais plus de 10 % d'une semaine
-        // de charge à la suivante.
-        const longLimit = Array(loadIndex).fill(0).reduce((minutes) => Math.floor(minutes * 1.1), volumeLevel.long[0]);
-        const longest = modern ? Math.min(range(...volumeLevel.long), longLimit) : range(...volumeLevel.long);
-        const minutes = Math.max(1, Math.round(longest * (kind === "deload" || pretaper ? 0.6 : kind === "simulation" ? 0.7 : eased ? Coach.LIGHT_VOLUME : 1)));
+        const minutes = minutesOf("long");
         const fastFinish = kind === "build" && !eased && !calm && volumeLevel.fastFinish;
         saturday = [
           {
             title: "Sortie longue",
             load: "facile",
+            km: easyKm(minutes),
             intro: "Endurance fondamentale : tu dois pouvoir parler.",
             rows: [
               {
@@ -1207,6 +1279,7 @@
                 dose: `${minutes} min`,
                 intensity: fastFinish ? `${easyLabel(p)}, dernières 15 min à allure 10 km ${pace(p.tenKm)}` : easyLabel(p),
                 rest: "—",
+                note: kmNote(minutes),
                 track: runTrack("hybrid-long-easy", `Sortie longue · ${minutes} min`, (p.easyFast + p.easySlow) / 2, "Vitesse moyenne", weekIndex),
               },
             ],
@@ -1229,9 +1302,16 @@
         const strength = weekIndex % 2 ? wednesday.at(-1) : monday.at(-1);
         days = [[monday[0]], [tuesday.at(-1)], [strength], [thursday[0]], [friday.at(-1)], [saturday[0]]];
       }
-      // `types` : jour type de chaque jour gardé (durs : 0, 2 et 4).
-      const types = (kind === "taper" ? KEPT_TAPER_DAYS : KEPT_DAYS)[dayCount] ?? KEPT_DAYS[6];
-      return { kind, days: types.map((type) => days[type]), types };
+      const kept = types.map((type) => days[type]);
+      return { kind, days: kept, types, km: kept.flat().reduce((sum, session) => sum + (session.km ?? 0), 0) };
+
+      function longMinutes() {
+        // Calcul 2 : la sortie longue ne gagne jamais plus de 10 % d'une semaine
+        // de charge à la suivante.
+        const longLimit = Array(loadIndex).fill(0).reduce((minutes) => Math.floor(minutes * 1.1), volumeLevel.long[0]);
+        const longest = modern ? Math.min(range(...volumeLevel.long), longLimit) : range(...volumeLevel.long);
+        return Math.max(1, Math.round(longest * (kind === "deload" || pretaper ? 0.6 : kind === "simulation" ? 0.7 : eased ? Coach.LIGHT_VOLUME : 1)));
+      }
     }
 
     // ----- En-tête -----
@@ -1301,6 +1381,10 @@
       onUpdate: (message) => setStatus(message, "success"),
     });
     if (update) results.append(update);
+    const kmBox = WeeklyKm.box("hybrid", active, { onUpdate: (message) => setStatus(message, "success") });
+    if (kmBox) results.append(kmBox);
+    const weekKms = kmPlan ? templates.map((_, index) => Math.round(weekSessions(index).km * 10) / 10) : null;
+    if (kmPlan) heading.append(textElement("p", "hyrox-race-insight", kmPlan.summary(weekKms)));
     if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
     results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) || easy }));
 
@@ -1335,9 +1419,9 @@
         textElement(
           "p",
           "sbd-week-meta",
-          week.kind === "taper"
+          `${week.kind === "taper"
             ? `Volume réduit ${RECOVERY_ENGINES.includes(planEngine) ? "d'environ 40 %" : revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
-            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${RECOVERY_ENGINES.includes(planEngine) ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
+            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${RECOVERY_ENGINES.includes(planEngine) ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`}${kmPlan ? ` Environ ${Math.round(week.km)} km de course à pied${week.kind === "taper" ? ", sans compter la course HYROX" : ""}.` : ""}`,
         ),
       );
       const sessionGrid = document.createElement("div");
@@ -1424,6 +1508,7 @@
           end: goal.date,
           counts: templates.map((_, index) => planned.filter((session) => session.week === index).length),
           fixed: templates.flatMap((template, index) => (weekKind(template) === "build" ? [] : [index])),
+          ...(weekKms ? { km: weekKms } : {}),
         },
         sessions: planned,
         rank: {
@@ -1506,6 +1591,7 @@
       { label: "Tes 1RM squat, développé couché et soulevé de terre", done: () => hasLifts(savedRecords()), href: "dashboard.html#sbd", action: "Enregistrer mes 1RM" },
       { label: "Ton chrono HYROX", done: () => hasHyrox(savedRecords()), href: "dashboard.html#saisie", action: "Enregistrer mon chrono HYROX" },
       { label: "Ton profil (date de naissance, poids, douleurs)", done: () => readProfile().saved, href: "dashboard.html#profil", action: "Compléter mon profil", optional: true },
+      WeeklyKm.step,
     ],
     lastStep: "Choisis une ou deux séances par jour, ton rythme, tes jours d'entraînement et de repos, ta division et ta catégorie, la date de ta course, ton temps HYROX et ton chrono de course visés, puis valide ton programme.",
     bar: document.querySelector("[data-program-lock]"),
@@ -1517,7 +1603,7 @@
       hidePlan();
       questions.reset();
       fillForm();
-      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau programme.`, "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}.${WeeklyKm.keptText("hybrid")} Remplis le questionnaire pour créer un nouveau programme.`, "info");
     },
   });
 
@@ -1586,7 +1672,7 @@
           dateInput.focus();
           return;
         }
-        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today() });
+        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), ...WeeklyKm.config() });
       } finally {
         validating = false;
       }

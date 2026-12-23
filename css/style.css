@@ -12139,7 +12139,7 @@ html:not(.is-questionnaire) [data-questionnaire],
 .is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment),
 .is-questionnaire .dashboard-section .section-heading,
 .is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
-.is-questionnaire :is([data-profile-status], [data-performance-status], [data-nutrition-status]):not([data-state="error"]) {
+.is-questionnaire :is([data-profile-status], [data-performance-status], [data-weekly-km-status], [data-nutrition-status]):not([data-state="error"]) {
   display: none !important;
 }
 

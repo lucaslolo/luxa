@@ -10,7 +10,7 @@
   // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
   // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
   // au lieu de l'effacer.
-  const FORMAT = 3;
+  const FORMAT = 4;
   // Copie de sécurité du journal (js/account.js).
   const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
@@ -266,6 +266,9 @@
     if (!counts.length || counts.length > 60 || !counts.every((count) => Number.isInteger(count) && count >= 0 && count <= 14)) return null;
     const isLoad = (load, week) => typeof load === "string" && /^([jdf]{1,2}( [jdf]{1,2}){0,6})?$/.test(load) && load.replaceAll(" ", "").length === counts[week];
     const loads = Array.isArray(value.loads) && value.loads.length === counts.length && value.loads.every(isLoad) ? { loads: [...value.loads] } : {};
+    // Format 4 : kilomètres prévus chaque semaine (HYROX, js/weekly-km.js).
+    const isKm = (km) => typeof km === "number" && nonNegative(km, 400) !== null;
+    const km = Array.isArray(value.km) && value.km.length === counts.length && value.km.every(isKm) ? { km: [...value.km] } : {};
     return {
       plan: value.plan,
       start: value.start,
@@ -273,6 +276,7 @@
       counts: [...counts],
       fixed: Array.isArray(value.fixed) ? value.fixed.filter(isWeek) : [],
       ...loads,
+      ...km,
     };
   }
 
@@ -410,6 +414,15 @@
     return { id: value.id, kind: value.kind, value: amount, unit: value.unit, on: value.on, source: value.source, at: value.at };
   }
 
+  // Kilomètres courus par semaine (format 4) : déclarés par le membre au
+  // Dashboard, ou retenus à la fin d'un programme HYROX (`program`).
+  const WEEKLY_KM = Object.freeze({ min: 5, max: 200 });
+  function normalizeWeeklyKm(value) {
+    if (!value || typeof value !== "object" || !isText(value.id) || !isISODate(value.on) || !isDateTime(value.at)) return null;
+    if (typeof value.km !== "number" || !(value.km >= WEEKLY_KM.min && value.km <= WEEKLY_KM.max)) return null;
+    return { id: value.id, km: value.km, on: value.on, ...(PROGRAMS.includes(value.program) ? { program: value.program } : {}), at: value.at };
+  }
+
   // Dictionnaire { identifiant: valeur }, sans les entrées invalides.
   const normalizeMap = (value, isValid) =>
     Object.fromEntries(Object.entries(value && typeof value === "object" && !Array.isArray(value) ? value : {}).filter(([key, entry]) => isText(key, 300) && isValid(entry)));
@@ -422,7 +435,8 @@
   // terminés (past) et indicateurs physiologiques (vitals).
   // Format 3 : évaluations (assessments), douleurs (pains), douleurs résolues
   // (painsResolved : douleur -> date) et réponses du membre (acks : sujet -> date-heure).
-  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain };
+  // Format 4 : kilomètres courus par semaine (weeklyKm).
+  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain, weeklyKm: normalizeWeeklyKm };
   const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime, painsResolved: isISODate, acks: isDateTime };
   // Journal déjà lu, gardé tant que son texte n'a pas changé (autre onglet et
   // synchronisation compris) : il est consulté des centaines de fois par page.
@@ -588,6 +602,17 @@
     emit({ program });
     return true;
   }
+  // Programme HYROX déjà en cours : ses kilomètres montent à partir de cette
+  // semaine (js/weekly-km.js). Les semaines terminées ne changent pas.
+  function startWeeklyKm(program, km) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const config = normalizeConfig({ ...active.config, weeklyKm: km, kmFrom: localISO(new Date()) });
+    writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
+    emit({ program });
+    return true;
+  }
   // Vrai pour une semaine qui se termine à cette date ou après.
   const hasNewContent = (active, weekStart, key = "contentFrom") => isISODate(active?.config?.[key]) && addDaysISO(weekStart, 6) >= active.config[key];
 
@@ -681,10 +706,29 @@
       records = records.map((entry) => (entry.session ? { ...entry, session: moved(entry.session) } : entry));
       if (agenda?.plan === plan) agenda = { ...agenda, plan: kept };
     }
+    const weeklyKm = [...state.weeklyKm, ...keptKm(state, program, active, until, order)];
     const past = [...state.past, { ...active, ...(agenda ? { agenda } : {}), id: `${program}|${active.since}|${order}`, program, until, reason, closedBy: by }];
-    writeState({ ...state, sessions, open, records, declined, past, starts, programs });
+    writeState({ ...state, sessions, open, records, declined, past, weeklyKm, starts, programs });
     emit({ program, active: false, reason });
     return true;
+  }
+
+  // Kilomètres retenus à la fin d'un programme HYROX : ceux de sa plus grosse
+  // semaine vraiment faite (au moins trois quarts des séances), s'ils dépassent
+  // la valeur connue. Une valeur saisie par le membre pendant le programme n'est
+  // jamais remplacée. Le même identifiant sur tous les appareils.
+  function keptKm(state, program, active, until, order) {
+    const { plan, km, counts } = active.agenda ?? {};
+    if (!km || !active.config?.weeklyKm) return [];
+    const done = counts.map((_, week) => state.sessions.filter((entry) => entry.program === program && entry.plan === plan && entry.week === week && !isRaceDay(entry) && isPerformed(entry)).length);
+    // Bloc répété sans date : son départ vient déjà des semaines faites avant.
+    const { start, end } = active.agenda;
+    const carried = !end && start > (active.config.kmFrom ?? active.since) ? km[0] : 0;
+    const reached = Math.round(Math.max(carried, ...km.filter((_, week) => counts[week] && done[week] >= counts[week] * 0.75)));
+    const last = latestKm(state.weeklyKm);
+    if (reached <= active.config.weeklyKm || (last && (reached <= last.km || last.on > (active.config.kmFrom ?? active.since)))) return [];
+    const entry = normalizeWeeklyKm({ id: `${program}|${active.since}|${order}`, km: Math.min(reached, WEEKLY_KM.max), on: until, program, at: new Date().toISOString() });
+    return entry ? [entry] : [];
   }
 
   // « Abandonner le programme » (nom d'origine, gardé pour les pages).
@@ -847,6 +891,20 @@
     const state = readState();
     writeState({ ...state, vitals: state.vitals.filter((entry) => entry.id !== id) });
     emit({ vitals: true });
+  }
+
+  // ---- Kilomètres par semaine ---------------------------------------------------
+  // Chaque valeur s'ajoute aux précédentes ; la dernière compte.
+  const latestKm = (entries) => entries.reduce((last, entry) => (!last || entry.on > last.on || (entry.on === last.on && entry.at > last.at) ? entry : last), null);
+  const weeklyKm = () => latestKm(readState().weeklyKm);
+  function addWeeklyKm(km) {
+    const at = new Date().toISOString();
+    const entry = normalizeWeeklyKm({ id: `membre|${at}`, km, on: localISO(new Date()), at });
+    if (!entry) return null;
+    const state = readState();
+    writeState({ ...state, weeklyKm: [...state.weeklyKm, entry] });
+    emit({ weeklyKm: true });
+    return entry;
   }
 
   // ---- Notes musculaires (Musculation V2, conception § 3.2) --------------------
@@ -1213,6 +1271,9 @@
     vitals,
     addVital,
     removeVital,
+    WEEKLY_KM,
+    weeklyKm,
+    addWeeklyKm,
     assessments,
     addAssessment,
     itemHistory,
@@ -1222,6 +1283,7 @@
     timeAdjustment,
     stationEase,
     refreshContent,
+    startWeeklyKm,
     hasNewContent,
     goalsOf,
     RACE_DAY,
