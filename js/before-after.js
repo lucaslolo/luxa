@@ -1,7 +1,7 @@
 // Accueil visiteur : la photo des débuts, puis celle de dos, dévoilée une seule
-// fois par une ligne lime quand la figure arrive à l'écran. Les vignettes
-// montrent ensuite les autres photos. Sans animation (prefers-reduced-motion),
-// la photo d'aujourd'hui est montrée tout de suite.
+// fois par une ligne lime quand la figure arrive à l'écran. Les boutons
+// « Avant » et « Après » montrent ensuite l'une ou l'autre. Sans animation
+// (prefers-reduced-motion), la photo d'aujourd'hui est montrée tout de suite.
 (() => {
   const figure = document.querySelector("[data-before-after]");
   if (!figure) return;

@@ -13,16 +13,10 @@ test.describe("photos des débuts et d'aujourd'hui", () => {
     page,
   }) => {
     await page.goto("/");
-    await expect(button(page, "Mes débuts")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(button(page, "Avant")).toHaveAttribute("aria-pressed", "true");
     await figure(page).scrollIntoViewIfNeeded();
     await expect(photo(page, START)).toBeVisible();
-    await expect(button(page, "de dos")).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(button(page, "Après")).toHaveAttribute("aria-pressed", "true");
     // La transition finie, une seule photo reste affichée.
     await expect(photo(page, START)).toHaveCount(0);
     await expect(photo(page, BACK)).toBeVisible();
@@ -31,19 +25,18 @@ test.describe("photos des débuts et d'aujourd'hui", () => {
     ).toBeVisible();
   });
 
-  test("chaque vignette montre sa photo et arrête la transition automatique", async ({
+  test("chaque bouton montre sa photo et arrête la transition automatique", async ({
     page,
   }) => {
     await page.goto("/");
-    await button(page, "Mes débuts").click();
+    await button(page, "Avant").click();
     // Plus long que l'attente avant la transition (1,8 seconde).
     await page.waitForTimeout(2300);
     await expect(photo(page, START)).toBeVisible();
+    await expect(figure(page).getByRole("button")).toHaveCount(2);
     for (const [name, alt] of [
-      ["les bras", /bras contractés, lunettes/],
-      ["de profil", /de profil/],
-      ["de face", /mains derrière le dos/],
-      ["Mes débuts", START],
+      ["Après", BACK],
+      ["Avant", START],
     ]) {
       await button(page, name).click();
       await expect(button(page, name)).toHaveAttribute("aria-pressed", "true");
