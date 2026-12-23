@@ -6526,6 +6526,39 @@ html:has(.session-mode[open]) {
   width: 100%;
 }
 
+/* Bilan de toutes les courses Garmin (Ma progression). */
+.run-overview {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 18px;
+}
+
+.run-overview > p {
+  margin: 0;
+}
+
+.coach-box.run-report {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  width: 100%;
+}
+
+.run-report h4 {
+  margin: 10px 0 0;
+  color: var(--white);
+  font-size: 16px;
+}
+
+.run-report .coach-stat dd {
+  font-size: 24px;
+}
+
+.run-report .coach-stat .coach-stat-note {
+  color: var(--text-soft);
+  font: 400 13px / 1.45 var(--font);
+}
+
 @media (max-width: 400px) {
   .session-tracker-report .coach-box {
     padding: 12px 10px;
@@ -12834,6 +12867,16 @@ html:not(.is-questionnaire) [data-questionnaire],
   overflow-wrap: anywhere;
 }
 
+/* Un nom de compte peut faire 60 caractères : trois lignes au plus. */
+.ranking-place-text {
+  display: -webkit-inline-box;
+  overflow: hidden;
+  max-width: 100%;
+  vertical-align: bottom;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .ranking-place-name .ranking-tag {
   display: inline-block;
   padding: 2px 8px;
@@ -12898,6 +12941,11 @@ html:not(.is-questionnaire) [data-questionnaire],
 .ranking-podium-mine {
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+/* Visiteur sans compte : rien à choisir. */
+.ranking-podium-mine:empty {
+  display: none;
 }
 
 .ranking-podium-mine .ranking-buttons {
