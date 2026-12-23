@@ -228,6 +228,34 @@
             </div>
           </article>
 
+          <article class="dashboard-form account-card account-card-wide" id="ma-page" data-member-page-card hidden>
+            <p class="eyebrow">Ma page</p>
+            <h3>Ce que les autres voient de moi</h3>
+            <p class="account-sync-text" data-member-page-state></p>
+            <form class="member-page-form" data-member-page-form>
+              <div class="member-page-photo">
+                <canvas class="member-photo" width="400" height="400" role="img" aria-label="Aperçu de ta photo" data-member-photo hidden></canvas>
+                <label class="performance-field"
+                  >Photo de profil (facultatif)
+                  <input name="photo" type="file" accept="image/*" />
+                </label>
+                <button class="btn btn-outline" type="button" data-member-photo-remove hidden>Retirer la photo</button>
+              </div>
+              <label class="performance-field"
+                >Mon parcours (facultatif)
+                <textarea name="bio" rows="6" maxlength="1000" placeholder="Tes débuts, ce qui t'a fait progresser, ton prochain objectif…"></textarea>
+              </label>
+              <fieldset class="member-page-choices">
+                <legend>Montrer aussi</legend>
+                <label><input type="checkbox" name="show_age" /> Mon âge</label>
+                <label><input type="checkbox" name="show_height" /> Ma taille</label>
+                <label><input type="checkbox" name="show_weight" /> Mon poids, et mes badges de force, qui en dépendent</label>
+              </fieldset>
+              <button class="btn btn-primary" type="submit">Enregistrer ma page</button>
+            </form>
+            <p class="dashboard-status" data-member-page-saved role="status" aria-live="polite"></p>
+          </article>
+
           <article class="dashboard-form account-card account-card-wide">
             <p class="eyebrow">Mes programmes</p>
             <h3>Reprendre l'entraînement</h3>
@@ -253,7 +281,7 @@
             <h3>Effacer mes données en ligne</h3>
             <p class="account-sync-text">
               Supprime ton profil, tes performances, ton historique, tes temps
-              HYROX, tes objectifs, tes séances validées, tes classements et ta
+              HYROX, tes objectifs, tes séances validées, tes classements, ta page et ta
               nutrition (allergies et pesées), en ligne et sur cet appareil, puis te déconnecte. Ton compte reste actif.
             </p>
             <button class="btn btn-outline btn-danger" type="button" data-delete-data>Effacer mes données en ligne</button>
@@ -313,5 +341,6 @@
     <script src="js/account-gate.js"></script>
     <script src="js/main.js"></script>
     <script src="js/account-page.js"></script>
+    <script src="js/member-page.js"></script>
   </body>
 </html>

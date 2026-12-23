@@ -56,7 +56,9 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91  | 23/12/2026 |
 | 60      | Classement public, nom du compte, accord en un clic                                                              | #95  | 23/12/2026 |
 | 62      | Progression : bilan de la semaine                                                                                | #98  | 23/12/2026 |
-| 65      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | #102 | à venir    |
+| 64      | HYROX : coller ses résultats au lieu de les saisir                                                               | #100 | 23/12/2026 |
+| 65      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | #102 | 23/12/2026 |
+| 66      | Accueil des nouveaux membres : bienvenue, visite guidée, premiers badges                                         | #101 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -134,6 +136,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### K-12 — Page d'un membre (version 72)
+
+- **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
+- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et parcours n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
+- **Données** : migration `20261223210000_member_pages.sql`, installée et vérifiée le 23 décembre 2026. Aucune ligne existante modifiée.
+- **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
 
 ### D-9 — Accueil membre plus court (version 71)
 

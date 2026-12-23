@@ -95,9 +95,26 @@ test.describe("Responsive", () => {
       const nav = page.locator(".nav");
       for (const place of ["haut", "bas"]) {
         if (place === "bas")
-          await page.evaluate(() =>
-            window.scrollTo(0, document.documentElement.scrollHeight),
-          );
+          // Tout en bas, une fois le contenu entier affiché. « instant » : le
+          // défilement doux du site serait encore en cours pendant la mesure.
+          await expect(async () => {
+            await page.evaluate(() =>
+              window.scrollTo({
+                top: document.documentElement.scrollHeight,
+                behavior: "instant",
+              }),
+            );
+            const gap = () =>
+              page.evaluate(
+                () =>
+                  document.documentElement.scrollHeight -
+                  window.innerHeight -
+                  window.scrollY,
+              );
+            expect(await gap()).toBeLessThanOrEqual(1);
+            await page.waitForTimeout(200);
+            expect(await gap()).toBeLessThanOrEqual(1);
+          }).toPass({ timeout: 10_000 });
         for (const name of [
           "Accueil",
           "Programmes",

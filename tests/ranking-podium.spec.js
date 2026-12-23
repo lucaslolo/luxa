@@ -247,7 +247,9 @@ test("personne n'apparaît sans avoir accepté, puis entre à sa place sans rien
     "Tout le monde verra, même sans compte",
   );
   await expect(dialog(page)).toContainText("tes records de « Mes données »");
-  await expect(dialog(page)).toContainText("ton âge et ton poids");
+  await expect(dialog(page)).toContainText(
+    "ton âge, ta taille et ton poids, sauf si tu choisis",
+  );
   await expect(dialog(page).getByRole("textbox")).toHaveCount(0);
 
   await reply(page, "Je refuse").click();

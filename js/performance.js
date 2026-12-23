@@ -355,8 +355,8 @@
   // Ultime : temps des Elite 15. Entre les deux : estimation tirée du chrono HYROX
   // du rang (js/hyrox-race-data.js) ; si celle de Chad est plus rapide que les
   // Elite 15, Chad se place à mi-chemin entre Champion et Ultime.
-  function getStationLimits(key) {
-    const { sex, hyrox } = rankTables();
+  function getStationLimits(key, sexOverride) {
+    const { sex, hyrox } = rankTables(sexOverride);
     const ultime = ELITE_15_STATIONS[sex][key];
     const limits = hyrox.map((rank) => ({
       key: rank.key,
@@ -930,7 +930,25 @@
     },
     // Rangs atteints avec un seul mouvement de force, sans tenir compte des deux autres.
     getObtainedLiftRanks: (key, value) => rankTables().strength.filter((rank) => value !== null && value >= rank[key]),
-    getStationLimits,
+    getStationLimits: (key) => getStationLimits(key),
+    // Rangs d'un autre membre (js/member-page.js), Ultime compris, d'après ses records
+    // en kg ou en secondes : { systems, marks }, une clé de rang ou null. La force dépend
+    // du poids de corps : sans lui, aucun rang de force.
+    getRanksOf: (records, { sex, weight }) => {
+      const memberTables = rankTables(sex === "femme" ? "femme" : "homme", { weight: weight ?? DEFAULT_ATHLETE.weight });
+      const isLift = (key) => ["bench", "squat", "deadlift"].includes(key);
+      const known = Object.entries(records).filter(([key]) => !isLift(key) || weight);
+      const data = { ...EMPTY, ...Object.fromEntries(known.filter(([key]) => key in EMPTY).map(([key, value]) => [key, isLift(key) ? value : canonicalHyroxTime(value)])) };
+      const ranks = getRanks(data, memberTables);
+      const systems = Object.fromEntries(Object.entries(ranks).map(([system, rank]) => [system, (hasSystemData(system, data) && rank?.key) || null]));
+      const markRank = (key, value) => {
+        if (key === "hyrox") return systems.hyrox;
+        if (isLift(key)) return memberTables.strength.findLast((rank) => value >= rank[key])?.key;
+        if (RUN_DISTANCES.includes(key)) return memberTables.running.findLast((rank) => value <= parseDuration(rank[key]))?.key;
+        return getStationLimits(key, memberTables.sex).findLast(({ seconds }) => seconds === null || value <= seconds)?.key;
+      };
+      return { systems, marks: Object.fromEntries(known.map(([key, value]) => [key, markRank(key, value) ?? null])) };
+    },
     // Performance demandée par chaque rang (Ultime compris), en kg ou en secondes :
     // [{ key, value }]. HYROX, Bronze : null, il suffit de terminer une course.
     getRankLimits: (key) => {
