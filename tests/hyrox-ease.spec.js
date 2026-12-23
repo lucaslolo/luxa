@@ -38,13 +38,14 @@ async function open(
   page,
   program,
   ratios,
-  { updated = true, extra, settings = {}, engine = true } = {},
+  { updated = true, tendons, extra, settings = {}, engine = true } = {},
 ) {
   const start = inDays(-7);
   const dates = { start, date: inDays(63) };
   const config = {
     ...(engine ? { engine: `${program}-2` } : {}),
     ...(updated ? { contentFrom: start } : {}),
+    ...(tendons ? { tendonsFrom: start } : {}),
   };
   await seedStorage(page, {
     "luxa-fit-profile-v1": SAMPLE_PROFILE,
@@ -201,8 +202,87 @@ test("programme déjà validé : inchangé, puis mis à jour à la demande", asy
     (key) => JSON.parse(localStorage.getItem(key)).programs.hybrid,
     LOG,
   );
-  expect(config).toEqual({ contentFrom: inDays(0) });
+  expect(config).toEqual({
+    contentFrom: inDays(0),
+    tendonsFrom: inDays(0),
+  });
   expect(since).toBe(inDays(-7));
+});
+
+const CALF = "Mollets debout, jambe tendue";
+const recall = (page, index) =>
+  week(page, index)
+    .locator(".hybrid-moment")
+    .filter({ hasText: "Chaîne postérieure" });
+
+test("mercredi : rappel tendons et souplesse, deux séances par semaine", async ({
+  page,
+}) => {
+  await open(page, "hybrid", {}, { tendons: true });
+  await expect(page.locator(".adapted-banner")).toHaveCount(0);
+  // Mercredi puis samedi ; deux séries en semaine allégée.
+  expect((await rows(page, 1, CALF)).map(([dose]) => dose)).toEqual([
+    "3 × 8 / jambe",
+    "3 × 8 / jambe",
+  ]);
+  expect((await rows(page, 3, CALF)).map(([dose]) => dose)).toEqual([
+    "2 × 8 / jambe",
+    "2 × 8 / jambe",
+  ]);
+  await expect(recall(page, 1)).toContainText("Fente basse");
+  // Rien la semaine de la course.
+  const last = (await page.locator(".sbd-week-card").count()) - 1;
+  expect(await rows(page, last, CALF)).toHaveLength(0);
+
+  // Une seule réponse pour tout le rappel ; le sauter ne rate pas la séance.
+  const slot = recall(page, 1);
+  await slot.getByText("Valider ma séance").click();
+  await slot.getByRole("button", { name: "Tout est réussi" }).click();
+  await slot
+    .locator(".session-tracker-item")
+    .filter({ hasText: "Tendons et souplesse" })
+    .getByText("Non fait", { exact: true })
+    .click();
+  await slot.getByRole("button", { name: "Enregistrer la séance" }).click();
+  await expect(slot.getByText("Modifier ma séance")).toBeVisible();
+  const verdict = await page.evaluate(() => {
+    const Log = window.LuxaTrainingLog;
+    return Log.sessionVerdict(Log.list("hybrid").at(-1));
+  });
+  expect(verdict).toBe("partielle");
+});
+
+for (const [name, settings] of [
+  ["avec une séance par jour", { perDay: 1 }],
+  ["au rang Argent", { rank: "argent" }],
+]) {
+  test(`pas de rappel du mercredi ${name}`, async ({ page }) => {
+    await open(page, "hybrid", {}, { tendons: true, settings });
+    expect(await rows(page, 1, CALF)).toHaveLength(0);
+  });
+}
+
+test("programme déjà mis à jour : seul le rappel du mercredi est proposé", async ({
+  page,
+}) => {
+  await open(page, "hybrid", {}, { engine: false });
+  expect(await rows(page, 1, CALF)).toHaveLength(1);
+  const box = page.locator(".adapted-banner");
+  await expect(box).toContainText("Chaîne postérieure");
+  await expect(box).not.toContainText("station trop facile");
+  await box
+    .getByRole("button", { name: "Mettre à jour mon programme" })
+    .click();
+  await expect(box).toHaveCount(0);
+  expect(await rows(page, 1, CALF)).toHaveLength(2);
+  const config = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)).programs.hybrid.config,
+    LOG,
+  );
+  expect(config).toEqual({
+    contentFrom: inDays(-7),
+    tendonsFrom: inDays(0),
+  });
 });
 
 test("progression : une distance allongée est ramenée à la station complète", async ({

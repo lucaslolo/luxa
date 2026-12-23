@@ -204,6 +204,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : version 3 des plans (`README.md`, « Version 3 des plans »). Les programmes déjà validés ne changent pas.
 - **Décidé ensuite** : les choix d'entraînement restés ouverts sont traités dans S-5.
 
+### S-3 — Second travail des tendons, au jour 3
+
+- **Demande** : pas de gainage, plutôt une ou plusieurs séances pour les tendons ou la souplesse ; « fais ce qui est le plus opti ».
+- **Fait** : 15 min de mollets et de souplesse à la fin de « Chaîne postérieure » (2 séances par jour, à partir d'Or), en plus du jour 6. Règles et source : `README.md`.
+- **Programmes en cours** : inchangés, avec le bouton « Mettre à jour mon programme » ; empreintes d'origine conservées.
+- **Données** : une date ajoutée dans `config` (`tendonsFrom`), format du journal inchangé, aucune migration.
+
 ### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
 
 - **Demande** : si les temps des stations sont beaucoup trop simples, moins de récupération ou plus de longueur ; le samedi, renforcer les tendons et travailler la mobilité du coureur au lieu de la mobilité et du gainage.

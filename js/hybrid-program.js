@@ -937,29 +937,44 @@
     // Semaine allégée à la demande du membre (semaines de charge seulement).
     const isLightWeek = (weekIndex) => weekKind(templates[weekIndex]) === "build" && Log.isLight(active, schedule.plan, weekIndex);
 
-    // Jour 6, après la sortie longue : tendons du coureur (charges lourdes et
-    // lentes ou maintiens), puis mobilité. Une série de moins hors des semaines
-    // de charge. Sources : README, « Tendons et mobilité ».
-    function tendonSession(light) {
+    // Tendons du coureur (charges lourdes et lentes ou maintiens), puis mobilité.
+    // Une série de moins hors des semaines de charge. Sources : README, « Tendons
+    // et mobilité ».
+    const TENDON_TEMPO = "3 s pour monter, 3 s pour descendre, sans élan";
+    function runnerRows(light) {
       const sets = light ? 2 : 3;
       const heavy = athlete.conservative || easy || (revised && athlete.painful) ? "Charge légère, RPE 5" : "Lourd, 2 répétitions en réserve";
       const row = (key, name, dose, intensity, rest) => ({ name, dose, intensity, rest, track: { key: `hybrid-${key}`, label: `${name} · ${dose}`, kind: "check", target: {} } });
       return {
-        title: "Tendons et mobilité",
-        load: "recup",
-        intro: "Environ 40 min. Tendons d'abord : 3 s pour monter, 3 s pour descendre, sans élan. Puis mobilité, sans forcer. Une gêne légère est acceptable ; si un tendon fait mal, allège ou arrête l'exercice.",
-        rows: [
-          row("tendon-calf", "Mollets debout, jambe tendue", `${sets} × 8 / jambe`, `${heavy} · tendon d'Achille`, "90 s"),
-          row("tendon-soleus", "Mollets assis, genou plié", `${sets} × 10 / jambe`, `${heavy} · soléaire et tendon d'Achille`, "90 s"),
-          row("tendon-knee", "Chaise contre un mur", `${sets} × 45 s`, "Cuisses presque à l'horizontale · tendon rotulien", "60 s"),
-          row("tendon-hamstring", "Pont sur une jambe, maintenu", `${sets} × 30 s / jambe`, "Bassin haut et immobile · ischio-jambiers", "45 s"),
-          row("mobility-ankle", "Cheville, genou vers le mur", "2 × 10 / côté", "Talon au sol", "—"),
-          row("mobility-hip", "Fente basse, fléchisseurs de hanche", "2 × 45 s / côté", "Fessier serré, buste droit", "—"),
-          row("mobility-hamstring", "Balancements de jambe", "2 × 12 / jambe", "D'avant en arrière, amplitude contrôlée", "—"),
-          row("mobility-back", "Fente avec rotation du buste", "2 × 6 / côté", "Main vers le plafond, expire en tournant", "—"),
-        ],
+        calf: row("tendon-calf", "Mollets debout, jambe tendue", `${sets} × 8 / jambe`, `${heavy} · tendon d'Achille`, "90 s"),
+        soleus: row("tendon-soleus", "Mollets assis, genou plié", `${sets} × 10 / jambe`, `${heavy} · soléaire et tendon d'Achille`, "90 s"),
+        knee: row("tendon-knee", "Chaise contre un mur", `${sets} × 45 s`, "Cuisses presque à l'horizontale · tendon rotulien", "60 s"),
+        hamstring: row("tendon-hamstring", "Pont sur une jambe, maintenu", `${sets} × 30 s / jambe`, "Bassin haut et immobile · ischio-jambiers", "45 s"),
+        ankle: row("mobility-ankle", "Cheville, genou vers le mur", "2 × 10 / côté", "Talon au sol", "—"),
+        hip: row("mobility-hip", "Fente basse, fléchisseurs de hanche", "2 × 45 s / côté", "Fessier serré, buste droit", "—"),
+        swing: row("mobility-hamstring", "Balancements de jambe", "2 × 12 / jambe", "D'avant en arrière, amplitude contrôlée", "—"),
+        back: row("mobility-back", "Fente avec rotation du buste", "2 × 6 / côté", "Main vers le plafond, expire en tournant", "—"),
       };
     }
+    // Jour 6, après la sortie longue : la séance complète.
+    const tendonSession = (light) => ({
+      title: "Tendons et mobilité",
+      load: "recup",
+      intro: `Environ 40 min. Tendons d'abord : ${TENDON_TEMPO}. Puis mobilité, sans forcer. Une gêne légère est acceptable ; si un tendon fait mal, allège ou arrête l'exercice.`,
+      rows: Object.values(runnerRows(light)),
+    });
+    // Jour 3, trois jours avant : rappel court pour les mollets, que le squat et
+    // le soulevé de terre ne travaillent pas, et la souplesse. Mêmes rangs que le
+    // jour 6 ; jamais la semaine de la course ni avec une séance par jour. Une
+    // seule réponse à la validation : sauter ce rappel ne fait pas une séance ratée.
+    const recallRows = (light) => {
+      const { calf, soleus, ankle, hip } = runnerRows(light);
+      const track = { key: "hybrid-tendons", label: "Tendons et souplesse · 15 min", kind: "check", target: {} };
+      return [calf, soleus, ankle, hip].map((item, index, { length }) => ({ ...item, track: index === length - 1 ? track : undefined }));
+    };
+    const volumeLevelFor = (weekIndex) => levels[choice.chosen ? Rhythm.rankFor(choice, rankFor(weekIndex)) : (rankFor(weekIndex) ?? "chad")];
+    const canRecall = (weekIndex) => volumeLevelFor(weekIndex).mobility && !onePerDay && weekKind(templates[weekIndex]) !== "taper";
+    const hasRecall = (weekIndex) => canRecall(weekIndex) && Log.hasNewContent(active, Log.addDaysISO(schedule.start, 7 * weekIndex), "tendonsFrom");
 
     // Kilomètres par semaine (js/weekly-km.js) : null si le membre ne les a pas
     // indiqués, le plan garde alors son contenu.
@@ -973,7 +988,7 @@
 
     function weekSessions(weekIndex) {
       const kind = weekKind(templates[weekIndex]);
-      const volumeLevel = levels[choice.chosen ? Rhythm.rankFor(choice, rankFor(weekIndex)) : (rankFor(weekIndex) ?? "chad")];
+      const volumeLevel = volumeLevelFor(weekIndex);
       const eased = isLightWeek(weekIndex);
       const buildIndex = templates.slice(0, weekIndex).filter((template) => weekKind(template) === "build").length;
       // Les plans courts (moins de 5 semaines de charge) s'arrêtent sous le pic.
@@ -1159,11 +1174,12 @@
         {
           title: "Chaîne postérieure",
           load: hard,
-          intro: "Échauffement 10 min, puis garde 2 répétitions en réserve sur le soulevé de terre.",
+          intro: `Échauffement 10 min, puis garde 2 répétitions en réserve sur le soulevé de terre.${hasRecall(weekIndex) ? ` Termine par les tendons et la souplesse, environ 15 min : mollets lents, ${TENDON_TEMPO}. Si un tendon fait mal, allège ou arrête l'exercice.` : ""}`,
           rows: [
             liftRow("deadlift", light ? lightSets : liftSets, light ? 3 : liftReps, percent(modern ? liftStart - 2.5 : 70, liftMax - 2.5), weekIndex),
             stationRow("farmersCarry", stationSets, weekIndex),
             stationRow("sandbagLunges", stationSets, weekIndex),
+            ...(hasRecall(weekIndex) ? recallRows(kind !== "build" || eased) : []),
           ],
         },
       ];
@@ -1361,6 +1377,7 @@
     }
     const update = Stations.updateBox("hybrid", active, {
       saturday: templates.some((_, index) => index >= schedule.current && weekSessions(index).days.flat().some((session) => session.title === "Mobilité")),
+      wednesday: !active.config?.tendonsFrom && templates.some((_, index) => index >= schedule.current && canRecall(index)),
       onUpdate: (message) => setStatus(message, "success"),
     });
     if (update) results.append(update);
@@ -1655,7 +1672,7 @@
           dateInput.focus();
           return;
         }
-        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), ...WeeklyKm.config() });
+        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), ...WeeklyKm.config() });
       } finally {
         validating = false;
       }
