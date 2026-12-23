@@ -436,6 +436,49 @@
                 avec l'analyse de faisabilité.
               </p>
             </fieldset>
+            <fieldset class="hyrox-profile-controls hyrox-program-profile">
+              <legend>Mes kilomètres de course</legend>
+              <div class="hyrox-profile-grid">
+                <label class="performance-field" for="hybrid-weekly-km">
+                  Kilomètres actuels par semaine
+                  <span class="performance-input-wrap">
+                    <input
+                      id="hybrid-weekly-km"
+                      type="number"
+                      min="5"
+                      max="200"
+                      step="0.5"
+                      placeholder="Ex. 30"
+                      inputmode="decimal"
+                      data-hybrid-weekly-km
+                      aria-describedby="hybrid-km-hint"
+                    /><span>km</span>
+                  </span>
+                </label>
+                <label class="performance-field" for="hybrid-km-goal">
+                  Kilomètres par semaine à la fin du programme
+                  <span class="performance-input-wrap">
+                    <input
+                      id="hybrid-km-goal"
+                      type="number"
+                      min="5"
+                      max="200"
+                      step="0.5"
+                      placeholder="Ex. 50"
+                      inputmode="decimal"
+                      data-hybrid-km-goal
+                      aria-describedby="hybrid-km-hint"
+                    /><span>km</span>
+                  </span>
+                </label>
+              </div>
+              <p class="field-hint" id="hybrid-km-hint">
+                Le programme calcule la hausse nécessaire pour atteindre ton
+                objectif, 13 % au plus par semaine de charge. Les semaines
+                allégées et l'affûtage restent plus légers. Laisse les deux cases
+                vides pour garder le volume prévu pour ton rang.
+              </p>
+            </fieldset>
             <div class="dashboard-form-footer hyrox-validate-footer">
               <p>
                 Une fois validé, le programme est enregistré : pour en créer un

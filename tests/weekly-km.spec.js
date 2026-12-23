@@ -4,6 +4,7 @@ import {
   inDays,
   seedStorage,
   SAMPLE_PROFILE,
+  validateHybrid,
 } from "./fixtures.js";
 
 // Kilomètres de course par semaine : demandés au Dashboard, montés de 10 à 13 %
@@ -12,6 +13,7 @@ import {
 test.use({ supabaseMode: "member" });
 
 const LOG = "luxa-fit-training-log-v1";
+const GOAL_LABEL = "Kilomètres par semaine à la fin du programme";
 const FORMULAS = [
   {
     program: "hybrid",
@@ -215,12 +217,15 @@ for (const formula of FORMULAS) {
       await open(page, formula, { from: -8, known: 30 });
       const before = await plan(page);
       expect(before.join(" ")).not.toContain("km de course à pied");
-      await page
-        .getByRole("button", { name: "Partir de 30 km par semaine" })
-        .click();
-      await expect(
-        page.getByRole("button", { name: "Partir de 30 km par semaine" }),
-      ).toHaveCount(0);
+      // HYROX à 2 séances par jour demande aussi l'objectif de fin.
+      const name =
+        formula.program === "hybrid"
+          ? "Monter vers cet objectif"
+          : "Partir de 30 km par semaine";
+      if (formula.program === "hybrid")
+        await page.getByLabel(GOAL_LABEL).last().fill("50");
+      await page.getByRole("button", { name }).click();
+      await expect(page.getByRole("button", { name })).toHaveCount(0);
       const rows = (index) =>
         page
           .locator(".sbd-week-card")
@@ -280,6 +285,175 @@ for (const formula of FORMULAS) {
     });
   });
 }
+
+test.describe("Objectif de kilomètres", () => {
+  const loads = (km) =>
+    km.filter((_, week) => ![3, 7, 9, 10, 11].includes(week));
+  // Plan de course de 12 semaines, sur 10 km.
+  async function openRunning(page, { from = 0, goal, km = 20 } = {}) {
+    const start = inDays(from);
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": { fiveKm: "22:30", tenKm: "47:00" },
+      "luxa-fit-goals-v1": {
+        running: {
+          distance: 10,
+          time: 2760,
+          weeklyKm: km,
+          longestKm: 8,
+          frequency: 4,
+          start,
+          date: inDays(from + 12 * 7 - 1),
+        },
+      },
+      [LOG]: {
+        format: 4,
+        sessions: [],
+        starts: { running: start },
+        programs: {
+          running: {
+            since: start,
+            settings: {
+              rhythm: "performance",
+              sessions: 4,
+              rank: "or",
+              rest: "",
+            },
+            config: {
+              engine: "running-5",
+              ...(goal ? { weeklyKm: km, kmGoals: [`${start}:${goal}`] } : {}),
+            },
+          },
+        },
+      },
+    });
+    await page.goto("/course.html");
+    await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+  }
+  const summary = (page) => page.locator("[data-running-km-summary]");
+
+  test("HYROX : la hausse est calculée pour arriver à l'objectif", async ({
+    page,
+  }) => {
+    await open(page, FORMULAS[0], {
+      km: 30,
+      config: { kmGoals: [`${inDays(0)}:50`] },
+    });
+    const km = loads(await agendaKm(page, "hybrid"));
+    expect(Math.abs(km[0] - 30)).toBeLessThan(0.8);
+    expect(Math.abs(km.at(-1) - 50)).toBeLessThan(1);
+    for (let week = 1; week < km.length; week += 1)
+      expect(km[week] / km[week - 1]).toBeLessThan(1.11);
+    await expect(
+      page.locator("#hybrid-program-results, main").first(),
+    ).toContainText("Ton objectif de 50 km par semaine est prévu");
+  });
+
+  test("HYROX : objectif trop haut, 13 % au plus et la page le dit", async ({
+    page,
+  }) => {
+    await open(page, FORMULAS[0], {
+      km: 30,
+      config: { kmGoals: [`${inDays(0)}:120`] },
+    });
+    const km = loads(await agendaKm(page, "hybrid"));
+    for (let week = 1; week < km.length; week += 1)
+      expect(km[week] / km[week - 1]).toBeLessThan(1.145);
+    await expect(page.locator("main")).toContainText(
+      "Ton objectif de 120 km n'est pas atteint d'ici la fin",
+    );
+  });
+
+  test("Course : l'objectif est atteint, puis retenu à la fin", async ({
+    page,
+  }) => {
+    await openRunning(page, { goal: 35 });
+    const km = await agendaKm(page, "running");
+    expect(Math.max(...km)).toBeCloseTo(35, 0);
+    await expect(summary(page)).toContainText(
+      "Ton objectif de 35 km par semaine est prévu",
+    );
+    await validateWeeks(page, "running", 5);
+    await page.evaluate(() =>
+      window.LuxaTrainingLog.close("running", {
+        reason: "completed",
+        by: "member",
+      }),
+    );
+    expect(await latest(page)).toMatchObject({
+      km: Math.round(km[4]),
+      program: "running",
+    });
+  });
+
+  test("Course en cours : l'objectif se choisit et se change, les semaines finies restent", async ({
+    page,
+  }) => {
+    await openRunning(page, { from: -15 });
+    const before = await agendaKm(page, "running");
+    const field = page
+      .locator("#running-program-results")
+      .getByLabel(GOAL_LABEL);
+    await field.fill("10");
+    await page
+      .getByRole("button", { name: "Monter vers cet objectif" })
+      .click();
+    await expect(page.getByRole("alert")).toContainText("entre 20 km");
+    await field.fill("40");
+    await page
+      .getByRole("button", { name: "Monter vers cet objectif" })
+      .click();
+    await expect(page.locator("[data-running-status]")).toContainText(
+      "Objectif enregistré : 40 km",
+    );
+    const after = await agendaKm(page, "running");
+    expect(after.slice(0, 2)).toEqual(before.slice(0, 2));
+    expect(Math.max(...after)).toBeGreaterThan(Math.max(...before));
+
+    // Objectif changé : le bouton est rangé avec les explications.
+    await page.evaluate(() =>
+      window.LuxaTrainingLog.setKmGoal("running", 20, 30),
+    );
+    const changed = await agendaKm(page, "running");
+    expect(changed.slice(0, 2)).toEqual(before.slice(0, 2));
+    expect(Math.max(...changed)).toBeCloseTo(30, 0);
+  });
+
+  test("questionnaire HYROX : départ et objectif demandés ensemble", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": {
+        bench: 100,
+        squat: 140,
+        deadlift: 170,
+        fiveKm: "22:30",
+        tenKm: "47:00",
+        hyrox: "1:25:00",
+      },
+    });
+    await page.goto("/hyrox.html?formule=2");
+    const form = page.locator("[data-program-questionnaire]");
+    await form.getByLabel("Kilomètres actuels par semaine").fill("30");
+    await validateHybrid(page);
+    const status = page.locator("[data-hybrid-status]");
+    await expect(status).toContainText("à la fin du programme");
+    await form.getByLabel(GOAL_LABEL).fill("50");
+    await form
+      .getByRole("button", { name: /Valider mon programme HYROX/ })
+      .click();
+    await expect(status).toContainText("Programme HYROX validé");
+    expect(await latest(page)).toMatchObject({ km: 30 });
+    const config = await page.evaluate(
+      () => window.LuxaTrainingLog.activeProgram("hybrid").config,
+    );
+    expect(config).toMatchObject({
+      weeklyKm: 30,
+      kmGoals: [`${inDays(0)}:50`],
+    });
+  });
+});
 
 test("questionnaire : l'étape course enregistre les kilomètres", async ({
   page,

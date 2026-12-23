@@ -118,6 +118,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Bugs et limites connus
 
+- Objectif de kilomètres (version 51) : HYROX à 2 séances par jour et Course montent vers un nombre de kilomètres choisi (`config.kmGoals`), 13 % au plus par semaine de charge. Le journal reste au format 4.
 - Kilomètres par semaine (version 47) : le journal passe au **format 4** (`weeklyKm`, `agenda.km`). La PR 25 (`refonte/integration-v4`), pas fusionnée, utilise aussi le format 4 pour d'autres champs : elle devra passer au format 5 et garder `weeklyKm`. Un onglet resté ouvert sur une version antérieure demande d'actualiser la page avant d'enregistrer.
 - Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
@@ -147,7 +148,9 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande (22 décembre 2026)** : trop de texte sur l'accueil visiteur ; une carte au trésor en pointillés, avec 2021 (débutant, 56 kg), 2022 (70 kg) et quelques performances par an.
 - **Fait** : `#transformation` devient une carte (`.treasure-map`, une étape par `<li>`) : 2021, 2022, aujourd'hui, puis le trésor (Elite 15).
 - **Décision du propriétaire** : son poids s'affiche sur cette carte, contrairement au reste des pages publiques.
-- **Attendu du propriétaire** : ses performances de chaque année, et les années 2023 à 2025.
+- **Performances (version 52, 23 décembre 2026)** : étapes de 2020 à 2026 données par le propriétaire, qui a commencé la salle en octobre 2020. Ses chronos 5 et 10 km restent hors de la carte : relevés avec son téléphone, il les juge peu précis.
+- **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
+- **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
 
 ### P-E — Notes musculaires (version 21)
 
@@ -223,6 +226,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : en-têtes courts sur les pages du membre ; Dashboard affiché une rubrique à la fois (liens profonds et bouton Retour compris) ; temps HYROX repliés ; accueil du membre qui commence par son programme ; programmes juste après le héros sur l'accueil visiteur ; deux gris de texte plus lisibles au lieu d'une quarantaine ; texte de 12 px au minimum ; points de carrousel de 24 px.
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
+
+### S-6 — Compléter les jours à une séance d'un ancien programme
+
+- **Demande** : dans le programme HYROX à 2 séances par jour validé avec l'ancienne version, mettre à jour les prochaines séances, sans toucher aux séances validées ni à celles du jour.
+- **Fait** : le bouton « Mettre à jour mon programme » ajoute les séances manquantes à partir du lendemain. Règles : `README.md`, « Compléter un ancien programme ».
+- **Données** : une date ajoutée dans `config` (`fullDaysFrom`), format du journal inchangé, aucune migration ; empreintes d'origine conservées.
 
 ### S-5 — Choix d'entraînement
 

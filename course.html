@@ -285,6 +285,23 @@
                     /><span>km</span>
                   </span>
                 </label>
+                <label class="performance-field" for="running-km-goal">
+                  Kilomètres par semaine à la fin du programme
+                  <span class="performance-input-wrap">
+                    <input
+                      id="running-km-goal"
+                      type="number"
+                      min="6"
+                      max="200"
+                      step="0.5"
+                      placeholder="Ex. 35"
+                      required
+                      inputmode="decimal"
+                      data-running-km-goal
+                      aria-describedby="running-km-hint"
+                    /><span>km</span>
+                  </span>
+                </label>
                 <label class="performance-field" for="running-longest-km">
                   Sortie la plus longue récente
                   <span class="performance-input-wrap">
@@ -315,11 +332,12 @@
                   </span>
                 </label>
               </div>
-              <p class="field-hint">
+              <p class="field-hint" id="running-km-hint">
                 Indique la moyenne des dernières semaines et ta plus longue
                 sortie confortable récente. Le plan dure jusqu&#39;à ta date
-                (24 semaines au plus), dose la sortie longue, augmente
-                progressivement le volume et prévoit des semaines allégées.
+                (24 semaines au plus), dose la sortie longue, monte
+                vers ton objectif de kilomètres (13 % de plus au maximum par
+                semaine de charge) et prévoit des semaines allégées.
                 L&#39;objectif est partagé avec le Dashboard.
               </p>
             </fieldset>
@@ -603,6 +621,7 @@
     <script src="js/rank-show.js"></script>
     <script src="js/training-log.js"></script>
     <script src="js/training-goals.js"></script>
+    <script src="js/weekly-km.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/account.js"></script>
     <script src="js/account-gate.js"></script>
