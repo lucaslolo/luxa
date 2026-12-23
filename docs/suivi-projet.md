@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 42 du site).
+Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 45 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 42** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site 45** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -46,7 +46,8 @@ Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 
 | 39      | Notes musculaires : repères plus accessibles                                                                     | #78 | 23/12/2026 |
 | 40      | Accueil : « Mon parcours » en carte au trésor                                                                    | #79 | 23/12/2026 |
 | 41      | Semaine de récupération et dernière semaine : 40 % de volume en moins                                            | #75 | 23/12/2026 |
-| 42      | Podium des membres                                                                                               | #72 | 23/12/2026 |
+| 43      | Choix d'entraînement des programmes                                                                              | #80 | 23/12/2026 |
+| 45      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -121,7 +122,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### K-9 — Podium des membres (version 42)
+### K-9 — Podium des membres (version 45)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.
 - **Fait** : section « Podium des membres » en tête de `classements.html` : Général et par épreuve en Force SBD et Course, par station en HYROX. Chaque membre choisit d'apparaître, sous un pseudonyme, et peut quitter le podium. Les rangs personnels restent en dessous.
@@ -211,6 +212,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
+### S-5 — Choix d'entraînement
+
+- **Demande** : décider des 8 conseils restés ouverts après la vérification des programmes (« Je te laisse décider »).
+- **Fait** : les 8 sont appliqués (`README.md`, « Choix d'entraînement »), sauf les mollets et abdos des séances de 30 et 45 min, laissés de côté pour respecter la durée. Les programmes déjà validés ne changent pas.
+
 ### S-4 — Semaine de récupération à −40 %
 
 - **Demande** : « Pour la séance de récupération on diminue le volume de 40 % ».
@@ -222,7 +228,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : vérifier que les programmes sont logiques et sans erreur, puis corriger les 10 erreurs trouvées et les textes faux.
 - **Fait** : version 3 des plans (`README.md`, « Version 3 des plans »). Les programmes déjà validés ne changent pas.
-- **Reste à décider** : sortie longue parfois plus courte qu'une autre séance, seuil sur 5 et 10 km à 4 séances, affûtage de la Course, repos des 1000 m en HYROX à 2 séances par jour, progression « En douceur » en Force, mollets et abdos des séances courtes, répétitions de l'objectif « Santé ».
+- **Décidé ensuite** : les choix d'entraînement restés ouverts sont traités dans S-5.
 
 ### S-2 — Stations trop faciles et samedi « Tendons et mobilité »
 

@@ -258,5 +258,5 @@ test("un nouveau programme HYROX enregistre la version 3 du calcul", async ({
       JSON.parse(localStorage.getItem(key)).programs.hybrid.config.engine,
     LOG,
   );
-  expect(engine).toBe("hybrid-4");
+  expect(engine).toBe("hybrid-5");
 });

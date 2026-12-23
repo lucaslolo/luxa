@@ -151,6 +151,7 @@
     const base = exercise.type === "compound" ? goal.compound : goal.isolation;
     let sets = base.sets;
     let [low, high] = base.reps;
+    if (engine() === ENGINE && profile.goal === "sante" && HEAVY_BARBELL.includes(exercise.id)) [low, high] = [8, 12];
     let rir = goal.rir;
 
     const rank = choice.chosen ? Rhythm.rankFor(choice, savedRank(weekIndex)) : savedRank(weekIndex);
@@ -209,9 +210,13 @@
   // Calcul 2 (README « Version 3 des plans ») : un exercice retiré faute de
   // temps reste disponible, et la semaine allégée a toujours moins de séries.
   // Calcul 3 (README « Semaine de récupération ») : 40 % de séries en moins.
-  const ENGINE = "physique-3";
+  // Calcul 4 (README « Choix d'entraînement ») : mollets et abdos au moins une fois
+  // par semaine dès 60 min, 8 à 12 répétitions à la barre avec l'objectif « Santé ».
+  const ENGINE = "physique-4";
+  const RECOVERY_ENGINES = ["physique-3", ENGINE];
+  const HEAVY_BARBELL = ["back-squat", "deadlift"];
   const engine = () => Log.configOf("physique", active).engine;
-  const revised = () => ["physique-2", ENGINE].includes(engine());
+  const revised = () => ["physique-2", ...RECOVERY_ENGINES].includes(engine());
 
   function buildSessions(profile, flags) {
     const { split, recoveryDays } = chooseSplit(profile, flags);
@@ -294,6 +299,24 @@
       return { name: template.name, focus: template.focus, items, kind: "strength" };
     });
 
+    // Calcul 4 : un exercice de mollets ou d'abdos s'ajoute à la séance la plus
+    // courte qui convient, si la semaine n'en a aucun et que la durée le permet : deux séries, pour ne pas trop allonger la séance.
+    if (engine() === ENGINE && profile.duration >= 60) {
+      const extended = new Set();
+      for (const [pattern, fits] of [["calf", ({ focus }) => focus !== "upper"], ["core", () => true]]) {
+        if (sessions.some(({ items }) => items.some(({ exercise }) => exercise.patterns.includes(pattern)))) continue;
+        const session = sessions
+          .filter((candidate) => fits(candidate) && !extended.has(candidate))
+          .reduce((best, candidate) => (!best || candidate.items.length < best.items.length ? candidate : best), null);
+        const { exercise } = Exercises.pick(pattern, profile, flags, weekUsed);
+        if (!session || !exercise) continue;
+        weekUsed.add(exercise.id);
+        extended.add(session);
+        const end = session.items.findIndex((item) => ["cardio", "balance"].includes(item.exercise.type));
+        session.items.splice(end === -1 ? session.items.length : end, 0, { exercise, priority: false, added: true });
+      }
+    }
+
     for (let day = 0; day < recoveryDays; day += 1) {
       const items = [];
       const cardio = Exercises.pick("cardio", profile, flags).exercise;
@@ -335,7 +358,7 @@
     if (weekIndex === 0) return { sets, reps: low, rir: rir + 1 };
     if (weekIndex === 1) return { sets, reps: Math.round((low + high) / 2), rir };
     if (weekIndex === 2) return { sets, reps: high, rir };
-    const fewer = engine() === ENGINE ? Coach.recover(sets) : Math.ceil(sets * 0.6);
+    const fewer = RECOVERY_ENGINES.includes(engine()) ? Coach.recover(sets) : Math.ceil(sets * 0.6);
     return { sets: Math.max(1, revised() ? Math.min(fewer, sets - 1) : fewer), reps: low, rir: rir + 2 };
   }
 
@@ -422,15 +445,16 @@
   // Lignes d'une séance pour une semaine : utilisées par le tableau et par
   // la validation de séance.
   function sessionRows(session, profile, flags, weekIndex) {
-    return session.items.map(({ exercise, priority }) => {
+    return session.items.map(({ exercise, priority, added }) => {
       if (["compound", "isolation"].includes(exercise.type)) {
         const base = prescription(exercise, profile, flags, weekIndex);
+        if (added) base.sets = Math.min(base.sets, 2);
         const adapted = adapt(exercise, base, weekValues(base, weekIndex, priority), weekIndex);
         return { exercise, priority, base, values: adapted.values, note: adapted.note, logLoad: hasLoad(exercise, profile) };
       }
       const timed = timedPrescription(exercise, profile, flags);
       // Semaine allégée : une série de moins, gainage compris.
-      if (revised() && WEEKS[weekIndex].deload) timed.text = timed.text.replace(/^(2 à )?3 ×/, "2 ×");
+      if (added || (revised() && WEEKS[weekIndex].deload)) timed.text = timed.text.replace(/^(2 à )?3 ×/, "2 ×");
       return { exercise, priority, timed, note: "" };
     });
   }

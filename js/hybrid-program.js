@@ -133,8 +133,10 @@
   // douleurs et au problème cardiaque déclarés dans le profil.
   // Calcul 4 (README « Semaine de récupération ») : la semaine allégée et celle
   // de la course baissent vraiment de 40 %, footings et séries de force compris.
-  const ENGINE = "hybrid-4";
-  const REVISED_ENGINES = ["hybrid-3", ENGINE];
+  // Calcul 5 (README « Choix d'entraînement ») : 2 min entre les 1000 m.
+  const ENGINE = "hybrid-5";
+  const RECOVERY_ENGINES = ["hybrid-4", ENGINE];
+  const REVISED_ENGINES = ["hybrid-3", ...RECOVERY_ENGINES];
   const MODERN_ENGINES = ["hybrid-2", ...REVISED_ENGINES];
   const FULL_DAYS = { tuesdayRun: true, fridayRun: true, gapSession: true };
   const RANK_VOLUME_2 = {
@@ -967,7 +969,7 @@
       const step = Math.min(1, buildIndex / Math.max(buildWeeks - 1, 4));
       // Calcul 4 : 60 % des volumes de la dernière semaine de charge, en semaine
       // allégée comme en semaine de course.
-      const recovery = planEngine === ENGINE && (kind === "deload" || kind === "taper");
+      const recovery = RECOVERY_ENGINES.includes(planEngine) && (kind === "deload" || kind === "taper");
       const loadIndex = recovery ? buildIndex - 1 : buildIndex;
       const volumeStep = Math.min(1, loadIndex / Math.max(buildWeeks - 1, 4));
       const range = (min, max) => Math.round(min + (max - min) * volumeStep);
@@ -1038,7 +1040,7 @@
               load: hard,
               intro: "Échauffement 15 min facile, retour au calme 10 min.",
               rows: [
-                { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions", weekIndex) },
+                { name: "Fractions 1000 m", dose: `${vmaReps} × 1000 m`, intensity: `allure VMA ${pace(p.interval)}`, rest: planEngine === ENGINE ? "2 min" : "90 s", track: runTrack("hybrid-vma", `VMA · ${vmaReps} × 1000 m`, p.interval, "Vitesse moyenne sur les fractions", weekIndex) },
               ],
             },
         {
@@ -1317,8 +1319,8 @@
           "p",
           "sbd-week-meta",
           week.kind === "taper"
-            ? `Volume réduit ${planEngine === ENGINE ? "d'environ 40 %" : revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
-            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${planEngine === ENGINE ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
+            ? `Volume réduit ${RECOVERY_ENGINES.includes(planEngine) ? "d'environ 40 %" : revised ? "de 60 % au plus" : modern ? "de 60 %" : "de moitié"}, rappels d'allure courts, puis la course.`
+            : `${week.kind === "pretaper" ? `${reduced}, mêmes allures et mêmes charges : tu gardes la forme et tu perds la fatigue. ` : ""}${isLightWeek(weekIndex) ? "Semaine allégée à ta demande : environ 25 % de volume en moins, mêmes allures. " : ""}${week.kind === "deload" ? `${RECOVERY_ENGINES.includes(planEngine) ? "Volume réduit d'environ 40 %" : reduced}, charges allégées` : dayLine(week.types)}${dayCount === 6 ? ` · jour ${Log.dayNumber(weekIndex, 6)} repos complet` : ` · ${7 - dayCount} jours de repos`}.`,
         ),
       );
       const sessionGrid = document.createElement("div");

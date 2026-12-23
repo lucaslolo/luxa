@@ -11,11 +11,11 @@ import {
 test.use({ supabaseMode: "member" });
 
 const PAGES = {
-  hybrid: ["/hyrox.html?formule=2", "hybrid-4"],
+  hybrid: ["/hyrox.html?formule=2", "hybrid-5"],
   hyrox: ["/hyrox.html", "hyrox-4"],
-  running: ["/course.html", "running-4"],
-  sbd: ["/force.html", "sbd-3"],
-  physique: ["/physique.html", "physique-3"],
+  running: ["/course.html", "running-5"],
+  sbd: ["/force.html", "sbd-4"],
+  physique: ["/physique.html", "physique-4"],
 };
 const GOALS = {
   hybrid: { hyroxTime: 4400, distance: 10, runTime: 2760 },
@@ -321,3 +321,87 @@ for (const [program, settings, volumeOf] of [
     expect(kept).toBeLessThan(0.7);
   });
 }
+
+// Choix d'entraînement (README, « Choix d'entraînement »).
+const distanceOf = ({ rows }) =>
+  Number(/([\d,]+) km/.exec(rows[0][1])[1].replace(",", "."));
+
+test("Course à 4 séances : sortie longue jamais dépassée, seuil en alternance, fractions réduites à l'affûtage", async ({
+  page,
+}) => {
+  await open(page, "running", { sessions: 4, rank: "or" }, { weeks: 12 });
+  const weeks = await plan(page);
+  for (const week of weeks.slice(0, -2)) {
+    const long = week.sessions.find(({ title }) => /longue/.test(title));
+    for (const session of week.sessions)
+      expect(distanceOf(session)).toBeLessThanOrEqual(distanceOf(long));
+  }
+  const titles = weeks.map(({ sessions }) =>
+    sessions.map(({ title }) => title).join(),
+  );
+  expect(titles[0]).toContain("Intervalles");
+  expect(titles[1]).toContain("Tempo");
+  const fractions = (index) =>
+    page
+      .locator(".sbd-week-card")
+      .nth(index)
+      .evaluate((card) => Number(/(\d+) × \d+ m/.exec(card.textContent)[1]));
+  expect(await fractions(10)).toBeLessThan(await fractions(8));
+});
+
+test("Force en douceur : les charges montent de 65 à 70 %", async ({
+  page,
+}) => {
+  await open(page, "sbd", {
+    rhythm: "douceur",
+    level: "beginner",
+    sessions: 3,
+    rank: "bronze",
+  });
+  const heaviest = (await plan(page))
+    .slice(0, -1)
+    .map((week) =>
+      Math.max(
+        ...rowsOf(week).map(([, , load]) =>
+          Number(/([\d,]+) %/.exec(load)?.[1].replace(",", ".") ?? 0),
+        ),
+      ),
+    );
+  expect(heaviest.slice(0, 2)).toEqual([65, 67.5]);
+  expect(Math.max(...heaviest)).toBe(70);
+});
+
+test("Musculation : mollets chaque semaine dès 60 min, barre en 8 à 12 répétitions pour la santé", async ({
+  page,
+}) => {
+  const base = { goal: "sante", experience: "avance", duration: 60 };
+  await open(
+    page,
+    "physique",
+    {
+      ...base,
+      days: 2,
+      sessions: 2,
+      equipment: "salle",
+      priority: "aucun",
+      rank: "or",
+    },
+    { profile: { ...base, days: 2 } },
+  );
+  const rows = rowsOf((await plan(page))[2]);
+  expect(rows.some(([name]) => /mollets/i.test(name))).toBe(true);
+  expect(rows.find(([name]) => name.startsWith("Squat barre"))[1]).toMatch(
+    /× 12/,
+  );
+});
+
+test("HYROX, 2 séances par jour : 2 min de repos entre les 1000 m", async ({
+  page,
+}) => {
+  await open(page, "hybrid", { rank: "or", sessions: 6, perDay: 2 });
+  const fast = (await plan(page))
+    .flatMap(rowsOf)
+    .filter(([name]) => name.startsWith("Fractions 1000 m"));
+  expect(fast.length).toBeGreaterThan(0);
+  for (const row of fast) expect(row[3]).toMatch(/^2 min/);
+});

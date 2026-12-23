@@ -193,6 +193,21 @@ Les programmes validés depuis cette révision portent `config.engine` = `hyrox-
 
 Une série ne se coupe pas : l'arrondi donne 3 → 2, 4 → 2 et 5 → 3, donc 33 à 50 % de moins sur un exercice et environ 40 % sur la semaine. Ne changent pas : la première semaine d'affûtage (l'avant-dernière du plan), la semaine de test en Force, la semaine allégée à la demande du membre (−25 %) et le programme Course « En douceur ». Les 40 % sont un choix d'entraînement du propriétaire du site.
 
+### Choix d'entraînement
+
+Les programmes validés depuis cette révision portent `config.engine` = `running-5`, `hybrid-5`, `sbd-4` ou `physique-4` (`hyrox-4` ne change pas). **Un programme validé avant garde exactement son plan.** Les règles précédentes restent valables, sauf :
+
+- **Course** :
+  - la sortie longue est au moins aussi longue que les autres séances de la semaine, hors affûtage et semaine de course ;
+  - 5 et 10 km à 4 séances : une séance au seuil les semaines paires (hors semaines allégées), des intervalles les autres ;
+  - avant-dernière semaine : 40 % de fractions en moins, même allure ;
+  - semaine allégée et affûtage : la sortie longue est réduite à partir de la dernière vraiment prévue, pas d'une cible théorique.
+- **Force « En douceur »** : charges plafonnées à 65 %, 67,5 % puis 70 % au lieu de 70 % dès la première semaine.
+- **Musculation** : dès 60 min par séance, une semaine sans mollets ou sans abdos reçoit deux séries de l'exercice manquant ; en 30 ou 45 min, ces muscles peuvent rester absents. Objectif « Santé » : squat barre et soulevé de terre en 8 à 12 répétitions au lieu de 10 à 15.
+- **HYROX, 2 séances par jour** : 2 min de repos entre les 1000 m au lieu de 90 s, comme dans la formule à 1 séance par jour.
+
+Ce sont des choix d'entraînement du site, pas des résultats d'études.
+
 ### Stations trop faciles, tendons et mobilité (HYROX)
 
 Ce contenu s'applique aux programmes HYROX (les deux formules) qui portent `config.contentFrom`, la date à partir de laquelle il vaut : posée à la validation d'un nouveau programme, ou par le bouton « Mettre à jour mon programme » d'un programme déjà en cours. Les semaines terminées avant cette date ne changent pas, ni un programme sans cette date.
