@@ -122,9 +122,9 @@
     summary.append(...[title, facts].filter(Boolean));
     details.append(summary, ...box.childNodes);
     details.open = opened.get(title.id) ?? box.classList.contains("is-alleger");
-    details.addEventListener("toggle", () => {
-      if (details.isConnected) opened.set(title.id, details.open);
-    });
+    // Au clic (ou au clavier), et non à « toggle », qui arrive trop tard si le
+    // programme se recalcule aussitôt.
+    summary.addEventListener("click", () => opened.set(title.id, !details.open));
     box.append(details);
   }
   function notices(results) {
