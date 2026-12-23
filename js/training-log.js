@@ -576,18 +576,20 @@
   // Nouveau contenu des séances HYROX (stations plus exigeantes, tendons et
   // mobilité) : `config.contentFrom` porte la date à partir de laquelle il
   // s'applique, posée à la validation ou quand le membre met son programme à
-  // jour. Sans elle, le plan ne change pas.
+  // jour. Sans elle, le plan ne change pas. `config.tendonsFrom` fait de même
+  // pour le second travail des tendons, au jour 3 (js/hybrid-program.js).
   function refreshContent(program) {
     const state = readState();
     const active = state.programs[program];
     if (!active) return false;
-    const config = normalizeConfig({ ...active.config, contentFrom: localISO(new Date()) });
+    const today = localISO(new Date());
+    const config = normalizeConfig({ contentFrom: today, tendonsFrom: today, ...active.config });
     writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
     emit({ program });
     return true;
   }
   // Vrai pour une semaine qui se termine à cette date ou après.
-  const hasNewContent = (active, weekStart) => isISODate(active?.config?.contentFrom) && addDaysISO(weekStart, 6) >= active.config.contentFrom;
+  const hasNewContent = (active, weekStart, key = "contentFrom") => isISODate(active?.config?.[key]) && addDaysISO(weekStart, 6) >= active.config[key];
 
   // ---- Semaines allégées ------------------------------------------------------
   const weekId = (plan, week) => `${plan}|${week}`;

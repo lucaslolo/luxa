@@ -245,9 +245,16 @@
   const easyStations = (program) => KEYS.filter((key) => Log.stationEase(program, `station-${key}`)).map((key) => STATIONS[key]);
 
   // Programme validé avant ce contenu : le membre choisit de le recevoir.
-  // null s'il l'a déjà.
-  function updateBox(program, active, { saturday = false, onUpdate }) {
-    if (!active || active.config?.contentFrom) return null;
+  // null s'il l'a déjà. `saturday`, `wednesday` : séances que la mise à jour
+  // changerait dans ce programme.
+  function updateBox(program, active, { saturday = false, wednesday = false, onUpdate }) {
+    const stations = !active?.config?.contentFrom;
+    if (!active || (!stations && !wednesday)) return null;
+    const changes = [
+      stations && "Une station trop facile d'après tes temps devient plus exigeante : moins de récupération ou plus de distance.",
+      saturday && "La séance « Mobilité » devient « Tendons et mobilité », pensée pour les coureurs.",
+      wednesday && "La séance « Chaîne postérieure » se termine par environ 15 min pour le tendon d'Achille et la souplesse.",
+    ].filter(Boolean);
     const box = el("section", "adapted-banner");
     box.setAttribute("aria-labelledby", "hyrox-update-title");
     const title = el("h3", "adapted-banner-title", "Mise à jour de ton programme");
@@ -262,7 +269,7 @@
     });
     box.append(
       title,
-      el("p", "", `Une station trop facile d'après tes temps devient plus exigeante : moins de récupération ou plus de distance.${saturday ? " La séance « Mobilité » devient « Tendons et mobilité », pensée pour les coureurs." : ""}`),
+      el("p", "", changes.join(" ")),
       el("p", "", "Le changement commence cette semaine. Tes séances validées, tes dates et ton objectif ne changent pas."),
       button,
     );

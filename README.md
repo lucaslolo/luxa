@@ -224,8 +224,11 @@ Seulement à partir de la semaine en cours et les semaines de charge : jamais en
 
 **Tendons et mobilité** (2 séances par jour, jour 6, après la sortie longue ; à partir d'Or, comme l'ancienne séance « Mobilité ») : mollets jambe tendue puis genou plié, chaise contre un mur, pont sur une jambe (3 séries, 2 hors des semaines de charge), puis mobilité des chevilles, des hanches, de l'arrière des cuisses et du haut du dos. Elle remplace la mobilité générale et le gainage de ce jour.
 
+**Rappel du jour 3** (même formule et mêmes rangs ; `config.tendonsFrom`, posé comme `contentFrom`) : la séance « Chaîne postérieure » se termine par environ 15 min de mollets (jambe tendue, puis genou plié) et de souplesse (chevilles, hanches). Trois jours le séparent de la séance du jour 6. Les mollets y passent en premier car le squat et le soulevé de terre ne les travaillent pas. Une seule réponse à la validation. Jamais la semaine de la course, ni avec une séance par jour.
+
 - Adaptation des tendons, 27 études sur des adultes en bonne santé : les charges élevées (plus de 70 % du maximum) rendent le tendon plus rigide, les charges légères presque pas ; le type de contraction (maintien ou mouvement) compte peu. D'où des charges lourdes et des maintiens. [Bohm 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4532714/)
 - Tendon d'Achille douloureux, 58 patients : le travail lourd et lent donne d'aussi bons résultats que l'excentrique, et il est mieux suivi. Ce sont des patients, pas une preuve de prévention chez le coureur. [Beyer 2015](https://pubmed.ncbi.nlm.nih.gov/26018970/)
+- Tendon d'Achille, 52 hommes en bonne santé, 16 semaines à 90 % de l'effort maximal : gain de rigidité d'environ 33 %, sans différence nette entre 2,5 et 5 séances par semaine. D'où deux séances, et pas davantage. Une seule séance par semaine n'a pas été testée, et l'effet sur les blessures n'est pas mesuré. [Scientific Reports, 2024](https://link.springer.com/article/10.1038/s41598-024-56840-6)
 
 Les seuils, les durées de repos, le choix des exercices et leur dosage sont des choix d'entraînement du site, pas des résultats d'études.
 
