@@ -120,11 +120,6 @@
       <section class="member-home" id="mon-espace" data-requires-account="accueil" data-no-teaser aria-labelledby="member-home-title">
         <div class="detail-page-hero member-home-hero">
           <h1 id="member-home-title">Bonjour.</h1>
-          <p>Ton programme d'abord, puis ta semaine, ton objectif et tes niveaux d'entraînement.</p>
-          <div class="hero-actions">
-            <a class="text-link" href="dashboard.html">Mes données <span aria-hidden="true">↗</span></a>
-            <a class="text-link" href="compte.html">Mon compte <span aria-hidden="true">↗</span></a>
-          </div>
         </div>
         <div class="dashboard-section member-home-body">
           <p class="member-home-status" data-member-home-status role="status" aria-live="polite"></p>
@@ -133,8 +128,12 @@
             <div data-member-programs></div>
           </div>
           <div class="member-week" data-member-week role="group" aria-labelledby="member-week-title" hidden>
-            <p class="eyebrow" id="member-week-title">Ma semaine</p>
-            <dl class="member-week-stats" data-member-week-stats></dl>
+            <div class="member-week-head">
+              <h2 id="member-week-title">Ma semaine</h2>
+              <p data-member-week-streak></p>
+            </div>
+            <ol class="member-week-days" data-member-week-days></ol>
+            <p class="member-week-summary" data-member-week-summary></p>
             <a class="text-link" href="historique.html#semaine">Voir mon bilan de la semaine</a>
           </div>
           <section class="member-load" data-member-load aria-labelledby="program-load-title" hidden></section>
@@ -147,7 +146,6 @@
             <aside class="member-ranks" data-member-ranks aria-labelledby="member-ranks-title">
               <div class="member-ranks-heading">
                 <h2 id="member-ranks-title">Mes niveaux d'entraînement</h2>
-                <p>Calculés pour ton gabarit, ils règlent tes programmes. Enregistre un nouveau record pour passer au niveau supérieur.</p>
                 <a class="text-link" href="dashboard.html#saisie">Mettre à jour mes performances <span aria-hidden="true">↗</span></a>
               </div>
               <ul class="member-rank-list" data-member-ranks-list></ul>

@@ -9385,66 +9385,125 @@ button.rank-logo:active .rank-logo-mark {
   display: none;
 }
 
-/* Ma semaine : trois repères compacts. */
+/* Ma semaine : une case par jour, du lundi au dimanche. */
 .member-week {
   display: grid;
-  gap: 12px;
+  gap: 14px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel);
 }
 
 .member-week[hidden] {
   display: none;
 }
 
-.member-week .eyebrow {
+.member-week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+
+.member-week-head h2 {
   margin: 0;
-}
-
-.member-week-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  margin: 0;
-  border: 1px solid var(--line);
-  background: var(--line);
-}
-
-.member-week-stat {
-  display: grid;
-  gap: 6px;
-  padding: 16px 18px;
-  background: var(--panel);
-}
-
-.member-week-stat dt {
-  color: var(--muted);
-  font-size: 12px;
-  letter-spacing: 0.08em;
+  color: var(--white);
+  font: 700 28px / 1 var(--display);
   text-transform: uppercase;
 }
 
-.member-week-stat dd {
+.member-week-head p {
   margin: 0;
   color: var(--lime);
-  font: 700 clamp(20px, 2.4vw, 26px) / 1.05 var(--display);
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-/* Petit écran : une ligne « libellé / valeur » par repère. */
-@media (max-width: 480px) {
-  .member-week-stats {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.member-week-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 560px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  .member-week-stat {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 12px;
-    padding: 12px 14px;
-  }
+.member-week-day {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  color: var(--text-soft);
+  font-size: 13px;
+  text-align: center;
+}
 
-  .member-week-stat dd {
-    font-size: 19px;
-    text-align: right;
+.member-week-mark {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: #2b2f33;
+  color: #10120c;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.member-week-day.is-done .member-week-mark {
+  background: var(--lime);
+}
+
+.member-week-day.is-planned .member-week-mark,
+.member-week-legend.is-planned::before {
+  background: #7cc4ff;
+}
+
+.member-week-day.is-missed .member-week-mark,
+.member-week-legend.is-missed::before {
+  border-color: #f2b84b;
+  background: #1b1710;
+}
+
+.member-week-day[aria-current="date"] {
+  color: var(--white);
+  font-weight: 700;
+}
+
+.member-week-day[aria-current="date"] .member-week-mark {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+.member-week-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.member-week-summary strong {
+  color: var(--white);
+}
+
+.member-week-legend::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+
+@media (max-width: 760px) {
+  .member-week {
+    padding: 18px 16px;
   }
 }
 
@@ -14621,4 +14680,82 @@ html:has(:is(.welcome, .tour)[open]) {
   margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Accueil membre court (version 71) : objectif sur la carte du programme,
+   bilan et courbes repliés, trois rangs côte à côte sur téléphone. */
+.member-program-goal {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.member-program-more {
+  min-width: 0;
+  margin-top: 0;
+}
+
+.member-home-goal[hidden] {
+  display: none;
+}
+
+.member-home-goal[hidden] + .member-ranks {
+  grid-column: 1 / -1;
+}
+
+/* Chaque partie d'un rang prend sa place dans la grille : le détail s'ouvre
+   ainsi sur toute la largeur, sous les trois badges. */
+@media (max-width: 760px) {
+  .member-home .member-home-body {
+    gap: 22px;
+  }
+
+  .member-home .member-rank-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .member-home .member-rank {
+    display: contents;
+  }
+
+  .member-home .member-rank > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
+    grid-column: 1;
+    text-align: center;
+  }
+
+  .member-home .member-rank:nth-child(2) > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
+    grid-column: 2;
+  }
+
+  .member-home .member-rank:nth-child(3) > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
+    grid-column: 3;
+  }
+
+  .member-home .member-rank > .member-rank-head {
+    grid-row: 1;
+    justify-content: flex-start;
+  }
+
+  .member-home .member-rank > .progress-track {
+    grid-row: 2;
+  }
+
+  .member-home .member-rank > .member-rank-meta {
+    grid-row: 3;
+  }
+
+  .member-home .member-rank > .rank-detail-toggle {
+    grid-row: 4;
+    padding: 0;
+  }
+
+  .member-home .member-rank > .rank-detail {
+    grid-column: 1 / -1;
+  }
+
+  .member-home .member-rank-head .rank-logo:not(.rank-unranked) .rank-logo-mark {
+    width: clamp(72px, 24vw, 96px);
+    height: clamp(72px, 24vw, 96px);
+    flex-basis: clamp(72px, 24vw, 96px);
+  }
 }
