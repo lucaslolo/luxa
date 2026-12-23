@@ -1420,6 +1420,9 @@
     dateInput.min = Goals.addDays(Goals.today(), 7);
     dateInput.max = Goals.addDays(Goals.today(), Goals.MAX_DAYS);
     const goal = Goals.load("running");
+    // Kilomètres indiqués au Dashboard, proposés tant qu'aucun objectif n'est là.
+    const known = Log.weeklyKm();
+    if (!goal && known) weeklyKmInput.value = String(Math.round(known.km));
     if (!goal) return null;
     distanceInput.value = String(goal.distance);
     goalTimeInput.value = formatDuration(goal.time);

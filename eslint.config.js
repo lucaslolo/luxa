@@ -42,6 +42,7 @@ const luxaGlobals = {
   LuxaSessionTracker: "readonly",
   LuxaTrainingCharts: "readonly",
   LuxaHyroxStations: "readonly",
+  LuxaWeeklyKm: "readonly",
   LuxaProgramResult: "readonly",
   LuxaTrainingLog: "readonly",
   LuxaTrainingScience: "readonly",

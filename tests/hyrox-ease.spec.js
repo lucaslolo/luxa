@@ -185,7 +185,9 @@ test("programme déjà validé : inchangé, puis mis à jour à la demande", asy
   await expect(page.locator("[data-hybrid-status]")).toContainText(
     "Programme mis à jour",
   );
-  await expect(page.locator(".adapted-banner")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Mettre à jour mon programme" }),
+  ).toHaveCount(0);
   // La semaine passée garde sa séance, la semaine en cours change.
   expect(await rows(page, 0, "Mobilité")).toHaveLength(1);
   expect(await rows(page, 1, "Mobilité")).toHaveLength(0);
