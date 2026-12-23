@@ -67,7 +67,7 @@
         <a href="mentalite.html" data-visitor-only>Mentalité</a>
         <a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a>
         <a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a>
-        <a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a>
+        <a href="classements.html">Classements</a>
         <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Mes données</a>
       </nav>
       <div class="header-account">
@@ -89,13 +89,14 @@
       <section class="detail-page-hero history-hero">
         <h1>Ma progression</h1>
         <p>
-          Tes courbes, tes records, tes objectifs, tes badges et tes programmes
+          Tes courbes, ta semaine, tes records, tes objectifs, tes badges et tes programmes
           passés, avec leurs séances. Une rubrique à la fois.
         </p>
       </section>
 
       <nav class="dashboard-subnav" aria-label="Rubriques de ma progression" data-requires-account="historique">
         <a href="#courbes">Courbes</a>
+        <a href="#semaine">Semaine</a>
         <a href="#records">Records</a>
         <a href="#ameliorer">Objectifs</a>
         <a href="#badges">Badges</a>
@@ -115,6 +116,18 @@
         <section class="history-block" aria-labelledby="history-runs-title" data-history-runs-block hidden>
           <h2 id="history-runs-title">Mes courses Garmin</h2>
           <div data-history-runs></div>
+        </section>
+      </section>
+
+      <section class="dashboard-section history-section" id="semaine" aria-label="Semaine" data-requires-account="historique">
+        <section class="history-block week-review" aria-labelledby="week-review-title" data-week-review>
+          <h2 id="week-review-title">Mon bilan de la semaine</h2>
+          <div class="week-review-nav">
+            <button class="btn btn-outline" type="button" data-week-previous>Semaine d'avant</button>
+            <p role="status" data-week-dates></p>
+            <button class="btn btn-outline" type="button" data-week-next>Semaine d'après</button>
+          </div>
+          <div class="week-review-body" data-week-body></div>
         </section>
       </section>
 
@@ -347,7 +360,7 @@
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html">Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>
@@ -376,6 +389,9 @@
     <script src="js/main.js"></script>
     <script src="js/duration-picker.js"></script>
     <script src="js/training-science.js"></script>
+    <script src="js/program-coach.js"></script>
+    <script src="js/program-rhythm.js"></script>
+    <script src="js/program-load.js"></script>
     <script src="js/training-charts.js"></script>
     <script src="js/heart-rate.js"></script>
     <script src="js/run-file.js"></script>
@@ -384,6 +400,7 @@
     <script src="js/garmin-runs.js"></script>
     <script src="js/hyrox-stations.js"></script>
     <script src="js/rank-badges.js"></script>
+    <script src="js/week-review.js"></script>
     <script src="js/program-result.js"></script>
     <script src="js/goals-dashboard.js"></script>
     <script src="js/member-programs.js"></script>

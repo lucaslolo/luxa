@@ -59,13 +59,13 @@ test.describe("Accueil visiteur", () => {
       .locator(":scope > li");
     await expect(stops).toHaveCount(8);
     for (const [index, text] of [
-      /2020.*Débutant.*56 kg/s,
+      /2020.*Débutant.*56\skg/s,
       /2021.*PPL/s,
-      /2022.*70 kg/s,
-      /2023.*100 kg au couché.*185 kg.*150 kg/s,
-      /2024.*210 kg au soulevé.*120 kg.*170 kg/s,
+      /2022.*70\skg/s,
+      /2023.*100\skg au couché.*185\skg.*150\skg/s,
+      /2024.*210\skg au soulevé.*120\skg.*170\skg/s,
       /2025.*Je commence à courir/s,
-      /2026.*1h34.*1h32.*50 km.*135 kg.*215 kg/s,
+      /2026.*1h34.*1h32.*50\skm.*135\skg.*215\skg/s,
       /Le trésor.*Elite 15/s,
     ].entries()) {
       await expect(stops.nth(index)).toContainText(text);
