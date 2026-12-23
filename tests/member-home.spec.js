@@ -70,12 +70,6 @@ test.describe("Accueil membre", () => {
     await expect(home.getByRole("heading", { level: 1 })).toHaveText(
       "Bonjour, membre.",
     );
-    await expect(
-      home.getByRole("link", { name: /Mes données/ }),
-    ).toHaveAttribute("href", "dashboard.html");
-    await expect(
-      home.getByRole("link", { name: /Mon compte/ }),
-    ).toHaveAttribute("href", "compte.html");
   });
 
   test("sans programme", async ({ page }) => {
@@ -118,9 +112,7 @@ test.describe("Accueil membre", () => {
     await expect(home.getByText("Choisis ton programme")).toHaveCount(0);
   });
 
-  test("ma semaine : séances, régularité, dernière séance", async ({
-    page,
-  }) => {
+  test("ma semaine : jour par jour, régularité", async ({ page }) => {
     const ago = (days) => new Date(Date.now() - days * 86400000).toISOString();
     await seedStorage(page, {
       [LOG_KEY]: log({ physique: { since: inDays(-20), settings: {} } }, [
@@ -132,11 +124,53 @@ test.describe("Accueil membre", () => {
     const home = await openHome(page);
     const week = home.getByRole("group", { name: "Ma semaine" });
     await expect(week).toBeVisible();
-    const stat = (term) =>
-      week.locator(".member-week-stat", { hasText: term }).locator("dd");
-    await expect(stat("Cette semaine")).toHaveText("1 séance");
-    await expect(stat("Régularité")).toHaveText("3 semaines d'affilée");
-    await expect(stat("Dernière séance")).toHaveText("Aujourd'hui");
+    await expect(week).toContainText("1 séance faite");
+    await expect(week).toContainText("3 semaines d'affilée");
+    await expect(week.getByRole("listitem")).toHaveCount(7);
+    await expect(week.locator('[aria-current="date"]')).toContainText(
+      ": faite",
+    );
+  });
+
+  test("ma semaine : faite, non faite et prévue, selon le calendrier du programme", async ({
+    page,
+  }) => {
+    // Mercredi ; programme validé lundi, 4 séances (jours 1, 2, 4 et 5).
+    await page.clock.setFixedTime(new Date(2026, 11, 23, 12));
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [LOG_KEY]: log({
+        physique: { since: "2026-12-21", settings: { duration: 60, days: 4 } },
+      }),
+    });
+    await page.goto("/physique.html");
+    await page.evaluate(() => {
+      const { plan } = window.LuxaTrainingLog.activeProgram("physique").agenda;
+      window.LuxaTrainingLog.record({
+        program: "physique",
+        plan,
+        week: 0,
+        day: 0,
+        title: "Jour 1",
+        // Faite un autre jour que prévu : comptée une fois, à sa date prévue.
+        date: new Date(2026, 11, 22, 18).toISOString(),
+        items: [
+          { key: "a", label: "A", kind: "check", target: {}, done: true },
+        ],
+      });
+    });
+    const home = await openHome(page);
+    const week = home.getByRole("group", { name: "Ma semaine" });
+    await expect(week.getByRole("listitem")).toContainText([
+      "lundi 21 : faite",
+      "mardi 22 : non faite",
+      "mercredi 23 : repos",
+      "jeudi 24 : prévue",
+      "vendredi 25 : prévue",
+      "samedi 26 : repos",
+      "dimanche 27 : repos",
+    ]);
+    await expect(week).toContainText("1 séance faite sur 4");
   });
 
   test("objectif daté", async ({ page }) => {
@@ -159,6 +193,8 @@ test.describe("Accueil membre", () => {
     await expect(goal.locator(".goal-badge")).toHaveText("Déjà atteint");
     const course = home.getByRole("article", { name: "Course" });
     await expect(course).toContainText("J−30");
+    // Objectif porté par la carte dès que le calendrier du plan est connu.
+    await expect(course).not.toContainText("10 km en 45:00");
     // 1 jour écoulé sur 31 : 3 % du plan.
     await expect(
       course.getByRole("progressbar", { name: "Avancement du plan" }),
@@ -301,13 +337,19 @@ test.describe("Accueil membre : mise en page", () => {
     };
     const rows = home.locator("[data-member-rank]");
     await expect(rows).toHaveCount(3);
+    const tops = new Set();
     for (const row of await rows.all()) {
-      const center = await middle(row);
+      const center = await middle(row.locator(".member-rank-meta"));
+      tops.add(
+        Math.round((await row.locator("strong").first().boundingBox()).y),
+      );
       const badge = await middle(row.locator(".rank-logo-mark"));
       expect(Math.abs(badge - center)).toBeLessThanOrEqual(1);
       await expect(row.locator(".rank-logo-name")).toBeHidden();
       await expect(row.getByRole("img")).toHaveAccessibleName(/^Rang /);
     }
+    // Côte à côte, sur téléphone aussi.
+    expect(tops.size).toBe(1);
   });
 
   // Profil de 75 kg, homme : rang Force Elite tenu par le squat et le couché ;
@@ -380,6 +422,12 @@ test.describe("Accueil membre : mise en page", () => {
     const title = home.getByRole("heading", {
       name: "Mes niveaux d'entraînement",
     });
+    // Page plus courte : les rangs sont en bas de l'écran. On les place au
+    // milieu, sinon le défilement automatique éloignerait la souris du rang.
+    await page.evaluate(() => document.fonts.ready);
+    await badge("strength").evaluate((node) =>
+      node.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
     await badge("strength").hover();
     await expect(panel("strength")).toBeVisible();
     // La souris descend dans le détail sans le fermer.

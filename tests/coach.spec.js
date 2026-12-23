@@ -416,6 +416,13 @@ test.describe("Accueil : statistiques du programme", () => {
     await page.goto("/index.html");
     const card = page.getByRole("article", { name: "Course" });
     await expect(card).toContainText(/Semaine 3 sur \d+/);
+    // L'objectif est sur la carte : pas de carte « Mon objectif » en double.
+    await expect(card).toContainText("10 km en 38:00");
+    await expect(
+      page.getByRole("article", { name: "Mon objectif" }),
+    ).toBeHidden();
+    await expect(card.getByText("Régularité", { exact: true })).toBeHidden();
+    await card.getByText("Bilan et prévision").click();
     const tile = (name) => card.locator(".coach-stat", { hasText: name });
     await expect(tile("Semaine en cours")).toContainText("1 / 4");
     await expect(tile("Régularité")).toContainText("75 %");
@@ -428,7 +435,11 @@ test.describe("Accueil : statistiques du programme", () => {
     await expect(forecast).toContainText("39:30 →");
     await expect(forecast).toContainText("Objectif 38:00");
     await expect(forecast).toContainText(/environ \d+ séances sur \d+/);
-    const charts = card.getByRole("region", { name: "Ma progression" });
+    await expect(
+      forecast.getByRole("link", { name: "Voir l'analyse" }),
+    ).toHaveAttribute("href", "historique.html#ameliorer");
+    await card.getByText("Mes courbes").click();
+    const charts = card.locator("details", { hasText: "Mes courbes" });
     await expect(
       charts.getByRole("img", { name: /Allure VMA et intervalles/ }),
     ).toBeVisible();

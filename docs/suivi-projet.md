@@ -135,6 +135,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-9 — Accueil membre plus court (version 71)
+
+- **Demande** (23 décembre 2026) : troisième des propositions de design acceptées.
+- **Fait** : l'objectif passe sur la carte du programme, le bilan, la prévision et les courbes sont repliés, la semaine se lit jour par jour et les trois rangs sont côte à côte sur téléphone. Un bilan de fatigue ou de douleur reste visible. Règles : `.claude/rules/espace-membre.md`.
+- **Choix** : une séance passée s'affiche « Non faite » et non « À rattraper », car le site conseille souvent de ne pas la rattraper.
+
 ### D-8 — La semaine juste après la prochaine séance (version 70)
 
 - **Demande** (23 décembre 2026) : deuxième des propositions de design acceptées.
