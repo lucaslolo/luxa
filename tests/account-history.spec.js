@@ -39,13 +39,10 @@ const saveRace = (page) =>
     const times = race
       .getSnapshot()
       .segments.map(({ id, kind }) => [id, kind === "run" ? 300 : 240]);
-    race.updateRace(Object.fromEntries(times), 360, { penaltySeconds: 15 });
-    // Lieu choisi dans Mes données.
-    const saved = JSON.parse(localStorage.getItem(race.storageKey));
-    saved.raceId = "2026-09-17-maastricht";
-    localStorage.setItem(race.storageKey, JSON.stringify(saved));
-    race.reload();
-    window.dispatchEvent(new CustomEvent("luxafit:hyroxchange"));
+    race.updateRace(Object.fromEntries(times), 360, {
+      penaltySeconds: 15,
+      raceId: "2026-09-17-maastricht",
+    });
     return window.LuxaAccount.syncNow();
   });
 
@@ -125,8 +122,7 @@ test("course HYROX : lieu, temps et pénalité sous le chrono correspondant", as
   await saveRace(page);
   await expect(lines(page)).toHaveCount(2);
   const race = lines(page).nth(0).locator(".perf-race");
-  await expect(race).toContainText("Maastricht");
-  await expect(race).toContainText("17 sept. 2026");
+  await expect(race).toContainText("Maastricht, septembre 2026");
   await expect(race).toContainText("1:18:10");
   await expect(race.locator(".perf-race-facts")).toContainText("0:15");
   await expect(race.getByRole("row")).toHaveCount(8);

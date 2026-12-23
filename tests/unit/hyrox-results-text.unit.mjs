@@ -134,7 +134,23 @@ Best Run Lap\t00:05:09\t364`);
   assert.equal(result.runTotalSeconds, 2473);
   assert.equal(result.bestRunSeconds, 309);
   assert.equal(result.totalSeconds, null);
+  assert.equal(result.penaltySeconds, null);
   assert.equal(result.gapSeconds, null);
+  // Chrono officiel 1:32:36 : 10 s d'arrondis, avec ou sans la pénalité.
+  Race.updateRace(result.segments, result.roxzoneSeconds, {
+    ...result,
+    penaltySeconds: 15,
+  });
+  const check = Race.checkTotal(5556);
+  assert.equal(check.gapSeconds, 10);
+  assert.equal(check.runGapSeconds, 4);
+  assert.ok(check.gapSeconds <= Race.TOTAL_TOLERANCE);
+  assert.ok(Race.checkTotal(5616).gapSeconds > Race.TOTAL_TOLERANCE);
+  assert.equal(Race.checkTotal(null).gapSeconds, null);
+  Race.updateSegment("run1", null);
+  assert.equal(Race.checkTotal(5556).missing, 1);
+  assert.equal(Race.checkTotal(5556).gapSeconds, null);
+  assert.equal(Race.checkTotal(5556).runGapSeconds, null);
 });
 
 test("le reste de la page : pénalité avec son motif et temps total", () => {

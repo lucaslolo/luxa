@@ -73,8 +73,7 @@
       facts.append(group);
     };
     const shown = (seconds) => (seconds === null ? null : clock(seconds));
-    fact("Lieu", event?.city ?? "Non renseigné");
-    if (event) fact("Date de la course", day(new Date(`${event.start}T00:00:00`)));
+    fact("Lieu", event ? window.LuxaHyroxEvents.labelOf(event) : "Non renseigné");
     fact("Catégorie", race.benchmarkGroup);
     fact("Chrono total", shown(chrono));
     fact("Course à pied", shown(totalOf(runs, race.runTotalSeconds)));

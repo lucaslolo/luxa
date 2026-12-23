@@ -243,9 +243,18 @@ Les seuils, les durées de repos, le choix des exercices et leur dosage sont des
 Au Dashboard, « Temps de course et de stations » lit le texte copié d'une page de résultats (`readResults`, `js/hyrox-race-data.js`). Le site ne se connecte jamais à HYROX, dont les conditions interdisent la lecture automatique : c'est le membre qui copie ses propres temps.
 
 - **Lecture sur l'appareil** : le texte n'est ni envoyé ni gardé, seuls les temps le sont, après un aperçu et l'accord du membre. Ils remplacent tous les temps de l'ancienne course ; un temps non trouvé reste vide.
-- **Prudence** : le premier temps qui suit un nom est le sien, sauf si un autre texte les sépare. Une colonne de noms suivie d'une colonne de temps n'est lue que si les deux ont la même longueur. Les heures de passage (« SkiErg In », « SkiErg Out ») sont ignorées. Un écart de plus d'une minute avec le chrono total est signalé.
-- **Pénalité** : lue si le membre copie aussi le reste de la page (« BBJ (15s) »). Le tableau « Résumé de la course » ne la contient pas, ni le chrono total, alors demandé au membre.
+- **Prudence** : le premier temps qui suit un nom est le sien, sauf si un autre texte les sépare. Une colonne de noms suivie d'une colonne de temps n'est lue que si les deux ont la même longueur. Les heures de passage (« SkiErg In », « SkiErg Out ») sont ignorées. Un écart de plus de 30 secondes avec le chrono total est signalé.
+- **Pénalité** : lue si le membre copie aussi le reste de la page (« BBJ (15s) »). Le tableau « Résumé de la course » ne la contient pas, ni le chrono total, alors demandé au membre. Elle a sa case, sous « Meilleur chrono » ; absente du texte collé, celle de la case est gardée.
+- **Vérification du chrono** (`checkTotal`) : « Meilleur chrono » est comparé à la somme des 8 courses, des 8 stations et de la Roxzone, dès qu'aucun temps ne manque. Un écart de plus de 30 secondes est signalé, sans rien bloquer. La pénalité peut être déjà comprise dans une station ou non : le plus petit des deux écarts compte. Les 30 secondes sont un choix du site : un vrai résultat officiel a 10 secondes d'écart, dues aux arrondis. Le total de course à pied est comparé de la même façon aux 8 courses.
 - **Meilleur chrono** : rempli seulement s'il est vide, et enregistré par le membre avec la date de la course.
+
+### Lieu de la course HYROX
+
+Au Dashboard et dans le questionnaire, « Ta course » propose les courses HYROX depuis janvier 2025 (`js/hyrox-events.js`). Une course n'apparaît qu'à partir de sa date de début.
+
+- **Sources**, lues le 23 décembre 2026 : [hyranking.com](https://hyranking.com/events?tab=completed) et [tryformd.com](https://tryformd.com/results/events) pour les courses passées, [hyrox.com](https://hyrox.com/find-my-race/) pour 2027. Les deux premières diffèrent parfois d'un jour : le site affiche seulement le mois.
+- **Mise à jour à la main** : ajouter les nouvelles courses en fin de liste. New York 2027 n'avait pas encore de date.
+- **Une seule course gardée**, avec ses temps (`raceId`, dans les données HYROX du membre). Elle est vidée quand le résultat d'un programme remplace ces temps.
 
 ### Kilomètres par semaine (HYROX)
 
@@ -297,7 +306,7 @@ Le questionnaire demande les kilomètres par semaine voulus à la fin du program
 ### Mes dernières performances (js/account-history.js)
 
 - Page Compte : les 10 derniers enregistrements de `performance_history`. Chaque fiche montre seulement ce qui a changé depuis l'enregistrement précédent, et de combien.
-- **Course HYROX** : lieu, date, catégorie, chrono, pénalité, Roxzone et les 16 temps, lus dans Mes données. Une seule course est gardée : la nouvelle remplace l'ancienne. Elle s'affiche sous l'enregistrement dont le chrono correspond à la somme des temps (30 s au plus) ; sinon sur sa propre ligne, en premier, avec ce qui reste à compléter. La pénalité est affichée à part, jamais ajoutée au total.
+- **Course HYROX** : lieu, mois, catégorie, chrono, pénalité, Roxzone et les 16 temps, lus dans Mes données. Une seule course est gardée : la nouvelle remplace l'ancienne. Elle s'affiche sous l'enregistrement dont le chrono correspond à la somme des temps (30 s au plus) ; sinon sur sa propre ligne, en premier, avec ce qui reste à compléter. La pénalité est affichée à part, jamais ajoutée au total.
 - **Supprimer une ligne** : après confirmation, elle quitte l'historique du compte. Les records actuels, les rangs et les classements ne changent pas. Une valeur toujours en vigueur peut donc réapparaître sur la ligne suivante. Si la ligne porte le détail de la course HYROX, ses temps, sa pénalité et son lieu sont effacés aussi (la catégorie reste) : ils ne comptent plus pour les badges de station ni pour le programme HYROX.
 
 ### Données sportives conservées
