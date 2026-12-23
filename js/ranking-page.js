@@ -1,9 +1,10 @@
 // Page « Classements » (classements.html) : première visite, vue d'ensemble avec le
 // podium des membres (js/ranking-podium.js), détail d'une discipline, seuils et
-// historique. L'écran vient de l'ancre (#course, #force, #hyrox, #historique,
-// #seuils). Tout est relu et recalculé à chaque changement ; les fenêtres sont dans js/ranking-form.js, les textes et
-// les briques communes dans js/ranking-view.js. Écrans : docs/superpowers/specs/
-// 2026-12-21-classements/k2/user-interface.md.
+// historique. Les records du Dashboard y entrent tout seuls (js/ranking-dashboard.js).
+// L'écran vient de l'ancre (#course, #force, #hyrox, #historique, #seuils). Tout est
+// relu et recalculé à chaque changement ; les fenêtres sont dans js/ranking-form.js,
+// les textes et les briques communes dans js/ranking-view.js. Écrans : docs/
+// superpowers/specs/2026-12-21-classements/k2/user-interface.md.
 (() => {
   const zone = document.querySelector("[data-ranking-view]");
   if (!zone) return;
@@ -11,6 +12,7 @@
   const Hyrox = window.LuxaRankingHyrox;
   const Form = window.LuxaRankingForm;
   const Podium = window.LuxaRankingPodium;
+  const Dashboard = window.LuxaRankingDashboard;
   const Engine = window.LuxaRankingEngine;
   const { RANKS, EVENTS } = window.LuxaRankingReference;
   const { el, button, badge, progress, facts, DISCIPLINES, EVENT_NAMES, CATEGORIES } = View;
@@ -30,10 +32,9 @@
     if (name) node.setAttribute("aria-label", name);
     return node;
   }
-  function link(text, href, name) {
-    const node = el("a", "ranking-link", text);
-    node.href = href;
-    node.dataset.focusKey = href;
+  function link(text, href, { name, className, key = href } = {}) {
+    const node = View.link(text, href, className);
+    node.dataset.focusKey = key;
     if (name) node.setAttribute("aria-label", name);
     return node;
   }
@@ -61,67 +62,65 @@
     return node;
   }
   const rankText = (rank, text) => el("strong", rank ? `ranking-rank rank-${rank}` : "ranking-rank is-plain", text);
-  const addButton = (event, className = "btn btn-outline") =>
-    action(`Ajouter mon ${View.inSentence(event)}`, className, `add-${event}`, () => Form.openAdd({ event }));
+  // Un record se note dans le Dashboard, et nulle part ailleurs.
+  const RECORDS = "dashboard.html#saisie";
+  const recordLink = (event) =>
+    link(`${window.luxaFitPerformance.getAmount(event) === null ? "Ajouter" : "Mettre à jour"} mon ${View.inSentence(event)}`, RECORDS, {
+      className: "btn btn-outline",
+      key: `add-${event}`,
+    });
   const isUnread = (entry) => entry.isAlive && entry.reasons[0] === "needs-confirmation";
   const waitingEntry = (data, event) => data.performances.find((entry) => entry.row.event === event && isUnread(entry));
 
   // ---- Première visite -------------------------------------------------------
-  function firstVisit(data) {
-    const draft = { category: null };
-    const line = Form.errorLine();
+  // Les records du Dashboard entrent tout seuls (js/ranking-dashboard.js). Cet écran
+  // ne s'affiche que s'il manque le profil, ou une catégorie que le profil ne dit pas.
+  function firstVisit() {
     const ranks = el("ul", "ranking-ladder");
     RANKS.forEach((rank) => {
       const item = el("li", `rank-${rank}`);
       item.append(badge("strength", rank, "definitif"), el("span", "", View.rankName(rank)));
       ranks.append(item);
     });
-
+    const steps = el("div", "ranking-first");
+    steps.append(ranks, window.LuxaAthleteProfile.load().saved ? categoryStep() : profileStep());
+    return {
+      title: "Où en es-tu vraiment ?",
+      lead: "Tes records du Dashboard, comparés à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
+      nodes: [steps, Podium.section(), footnote()],
+    };
+  }
+  function profileStep() {
+    const node = el("section", "ranking-choice");
+    node.append(
+      el("h2", "", "Commence par ton profil"),
+      el("p", "ranking-help", "Ton âge et ton poids servent à choisir tes repères. Ensuite, tes classements se remplissent tout seuls avec les records de ton Dashboard."),
+      row("ranking-buttons", link("Compléter mon profil", "dashboard.html#profil", { className: "btn btn-primary" })),
+    );
+    return node;
+  }
+  function categoryStep() {
+    let chosen = null;
+    const line = Form.errorLine();
     const category = Form.pills("À quels repères te comparer ?", Object.entries(CATEGORIES), {
       help: "Les seuils sont différents pour chaque catégorie. Tu pourras changer d'avis, rien ne sera effacé.",
       onChange: (value) => {
-        draft.category = value;
+        chosen = value;
         line.textContent = "";
       },
     });
-    const boxes = Form.distanceBoxes([]);
-    const distances = el("fieldset", "ranking-choice");
-    distances.append(
-      el("legend", "", "Quelles distances cours-tu ?"),
-      el("p", "ranking-help", "Seules les distances choisies comptent dans ton rang de course."),
-      boxes.node,
-    );
-
-    // La catégorie est enregistrée avant la première performance : le moteur ne
-    // calcule rien sans elle.
-    const start = (next) => () => {
-      if (!draft.category) {
-        category.error.textContent = "Choisis une catégorie pour commencer.";
-        category.focus();
-        return;
-      }
-      const events = boxes.read();
-      const choices = [Form.categoryChoice(draft.category), ...(events.length ? [Form.distancesChoice(events)] : [])];
-      if (Form.save({ choices }, line)) next(events);
-    };
-    const last = el("section", "ranking-choice");
-    last.append(
-      el("h2", "", "Ajoute ce que tu as déjà fait"),
-      el("p", "ranking-help", "Tes records du Dashboard sont repris un par un. Tu complètes la date, l'âge et le poids du jour."),
+    category.node.append(
       row(
         "ranking-buttons",
-        button("Ajouter une performance", "btn btn-primary", start(() => Form.openAdd())),
-        button("Partir de mes records", "btn btn-outline", start(() => Form.openRecords())),
+        button("Voir mes classements", "btn btn-primary", () => {
+          if (chosen) return Form.save({ choices: [Form.categoryChoice(chosen)] }, line);
+          category.error.textContent = "Choisis une catégorie pour commencer.";
+          category.focus();
+        }),
       ),
       line,
     );
-    const steps = el("div", "ranking-first");
-    steps.append(ranks, category.node, distances, last);
-    return {
-      title: "Où en es-tu vraiment ?",
-      lead: "Tes performances en force et en course, comparées à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
-      nodes: [steps, Podium.section(data), footnote()],
-    };
+    return category.node;
   }
 
   const footnote = () =>
@@ -177,10 +176,11 @@
     const unread = EVENTS[discipline].map((event) => waitingEntry(data, event)).find(Boolean);
     const absent = standing.missing.find((event) => standing.events[event].reason === "no-performance");
     if (unread) foot.append(action(`Relire mon ${View.inSentence(unread.row.event)}`, "btn btn-outline", `review-${discipline}`, () => Form.openConfirm(unread)));
-    else if (discipline === "running" && !data.distances.length) foot.append(action("Choisir mes distances", "btn btn-outline", "distances", Form.openDistances));
-    else if (absent) foot.append(addButton(absent));
-    else if (standing.status === "none") foot.append(addButton(discipline === "running" ? data.distances[0] : EVENTS[discipline][0]));
-    foot.append(link("Voir le détail", `#${slug}`, `Voir le détail : ${DISCIPLINES[discipline]}`));
+    else if (discipline === "running" && !data.distances.length && data.performances.some(({ row: line, isAlive }) => isAlive && line.discipline === discipline))
+      foot.append(action("Choisir mes distances", "btn btn-outline", "distances", Form.openDistances));
+    else if (absent) foot.append(recordLink(absent));
+    else if (standing.status === "none") foot.append(recordLink(discipline === "running" ? (data.distances[0] ?? "fiveKm") : EVENTS[discipline][0]));
+    foot.append(link("Voir le détail", `#${slug}`, { name: `Voir le détail : ${DISCIPLINES[discipline]}` }));
     node.append(foot);
     return node;
   }
@@ -192,6 +192,7 @@
     words.append(rankText(null, "Pas encore de rang"), el("span", "ranking-tag", "Référentiel indisponible"));
     node.append(el("h2", "ranking-card-name", DISCIPLINES.hyrox), row("ranking-summary", badge("hyrox", null, null), words));
     const series = Hyrox.summaryOf(data);
+    const race = Hyrox.raceRecords();
     if (series.length) {
       const list = el("ul", "ranking-events is-pairs");
       series.forEach(([name, count]) => {
@@ -200,12 +201,20 @@
         list.append(item);
       });
       node.append(list);
-    } else node.append(el("p", "ranking-text", "Garde tes temps de station, seuls ou en compétition, et suis leur évolution."));
+    } else if (race.length) {
+      const list = el("ul", "ranking-events is-pairs");
+      race.forEach(({ event, value }) => {
+        const item = el("li");
+        item.append(el("span", "", EVENT_NAMES[event]), el("span", "ranking-event-mark", View.formatTime(value)));
+        list.append(item);
+      });
+      node.append(el("p", "ranking-text", "Ta course, reprise de ton Dashboard."), list);
+    } else node.append(el("p", "ranking-text", "Ajoute les temps de ta course dans ton Dashboard : ils s'affichent ici tout seuls."));
     const unread = data.performances.find((entry) => isUnread(entry) && entry.row.discipline === "hyrox");
     const foot = row("ranking-card-foot");
     if (unread) foot.append(action(`Relire mon temps : ${EVENT_NAMES[unread.row.event]}`, "btn btn-outline", "review-hyrox", () => Form.openConfirm(unread)));
-    else if (!series.length) foot.append(action("Ajouter un temps", "btn btn-outline", "add-hyrox", () => Form.openAdd({ event: Hyrox.STATIONS[0] })));
-    foot.append(link(series.length ? "Voir mes temps" : "Pourquoi ?", "#hyrox", series.length ? "Voir mes temps HYROX" : "Pourquoi HYROX n'a pas encore de rang"));
+    else if (!series.length && !race.length) foot.append(link("Ajouter ma course", "dashboard.html#hyrox-performance", { className: "btn btn-outline" }));
+    foot.append(link(series.length ? "Voir mes temps" : "Pourquoi ?", "#hyrox", { name: series.length ? "Voir mes temps HYROX" : "Pourquoi HYROX n'a pas encore de rang" }));
     node.append(foot);
     return node;
   }
@@ -227,12 +236,20 @@
       "ranking-setting",
       el("span", "", `Catégorie de référence : ${CATEGORIES[data.category]}`),
       action("Changer de catégorie", "ranking-link", "category", Form.openCategory),
-      action("Partir de mes records", "ranking-link", "records", Form.openRecords),
     );
     return {
       ...HOME,
-      actions: [action("Ajouter une performance", "btn btn-primary", "add", () => Form.openAdd())],
-      nodes: [...versionBoxes(data), Podium.section(data), el("h2", "ranking-own-title", "Mes rangs"), cards, row("ranking-info", why, more), settings, footnote()],
+      actions: [link("Mettre à jour mes records", RECORDS, { className: "btn btn-primary", key: "records" })],
+      nodes: [
+        ...versionBoxes(data),
+        Podium.section(),
+        el("h2", "ranking-own-title", "Mes rangs"),
+        el("p", "ranking-text", "Calculés avec les records de ton Dashboard, sans rien ressaisir."),
+        cards,
+        row("ranking-info", why, more),
+        settings,
+        footnote(),
+      ],
     };
   }
 
@@ -318,6 +335,7 @@
       const profile = window.LuxaAthleteProfile.load();
       const targets = Engine.next(standing, profile.saved ? { age: profile.profile.age, bodyWeight: profile.profile.weight } : null);
       const summary = el("section", "ranking-card ranking-detail-summary");
+      summary.dataset.rankingCard = discipline;
       summary.setAttribute("aria-label", "Classement actuel");
       summary.append(...summaryOf(data, discipline));
       const version = standing.version ? standing : View.offeredVersion(discipline);
@@ -331,7 +349,7 @@
       const events = row("ranking-detail-events", ...EVENTS[discipline].map((event) => eventBlock(data, event, targets.find((target) => target.event === event))));
       return {
         title: DISCIPLINES[discipline],
-        lead: discipline === "running" ? "Tes temps, distance par distance." : "Tes charges, mouvement par mouvement.",
+        lead: `${discipline === "running" ? "Tes temps, distance par distance." : "Tes charges, mouvement par mouvement."} Les records de ton Dashboard y entrent tout seuls.`,
         actions: [
           action("Ajouter une performance", "btn btn-primary", "add", () => Form.openAdd({ event: discipline === "running" ? (data.distances[0] ?? "fiveKm") : "squat" })),
         ],
@@ -376,7 +394,7 @@
     node.append(
       row(
         "ranking-card-foot",
-        unread ? action(`Relire mon ${View.inSentence(event)}`, "btn btn-outline", `review-${event}`, () => Form.openConfirm(unread)) : addButton(event),
+        unread ? action(`Relire mon ${View.inSentence(event)}`, "btn btn-outline", `review-${event}`, () => Form.openConfirm(unread)) : recordLink(event),
         action("Voir les seuils", "ranking-link", `thresholds-${event}`, () => {
           scale.event = event;
           window.location.hash = "seuils";
@@ -401,6 +419,17 @@
     const now = isRunning ? "à ton âge actuel" : "à ton poids actuel";
     const then = isRunning ? "à l'âge de cette performance" : "au poids de cette performance";
     return `${View.progressText(result)} · ${View.formatTarget(target)} ${target.from === "profile" ? now : then}`;
+  }
+
+  const WITHDRAWN = {
+    correction: "Retirée : tu l'as corrigée. Elle ne compte plus.",
+    [Dashboard.ORIGIN]: "Retirée : ce record a changé dans ton Dashboard. Elle ne compte plus.",
+  };
+  // Reprise toute seule : ce que le membre n'a pas dit est écrit en clair.
+  function importedText({ discipline, conditions }) {
+    const rules =
+      discipline === "running" ? "distance complète, pauses comprises, sur route ou sur piste" : "mouvement complet, barre droite, sans matériel d'assistance";
+    return `Reprise de ton Dashboard${conditions.dated ? "" : ", à la date de la reprise"}. Conditions supposées : ${rules}. Si ce n'est pas le cas, retire-la.`;
   }
 
   // Une performance, avec tout ce qui a été gardé et pourquoi elle compte ou non.
@@ -436,7 +465,9 @@
     node.dataset.rankingPerformance = line.id;
 
     const texts = [];
-    if (withdrawal) texts.push(withdrawal.reason === "correction" ? "Retirée : tu l'as corrigée. Elle ne compte plus." : View.REASONS.withdrawn);
+    const isImported = Dashboard.isImported(line);
+    if (isImported) texts.push(importedText(line));
+    if (withdrawal) texts.push(WITHDRAWN[withdrawal.reason] ?? View.REASONS.withdrawn);
     else if (!isLocal) texts.push(...reasons.map((reason) => View.reasonText(reason, line.event)));
     if (!withdrawal && assessment?.control === "confirmed") texts.push("Confirmée par toi.");
     texts.push(View.syncText(entry, window.LuxaAccount.getState().validationFailed));
@@ -446,7 +477,7 @@
         ["Âge ce jour-là", `${line.age} ans`],
         ["Poids ce jour-là", line.body_weight_kg == null ? null : View.formatKg(line.body_weight_kg)],
         ["Catégorie", CATEGORIES[line.category]],
-        ["Répétitions", line.conditions.reps ? String(line.conditions.reps) : null],
+        ["Répétitions", line.conditions.reps && !isImported ? String(line.conditions.reps) : null],
         ...(isStation ? Hyrox.factsOf(line) : []),
         ["Part de la référence", assessment?.p == null ? null : `${(Math.floor(assessment.p * 10) / 10).toLocaleString("fr-FR")} %`],
         ["Seuils", assessment?.version ? versionText(assessment.version, assessment.state) : null],
@@ -548,15 +579,28 @@
     panel.setAttribute("aria-labelledby", `ranking-tab-${where.context}`);
     panel.append(divisionSwitch(data));
     if (done.length) panel.append(row("ranking-detail-events", ...done.map((event) => stationBlock(data, event, where))));
-    if (absent.length) panel.append(absentStations(absent, where, done.length > 0));
+    const hasRace = Hyrox.raceRecords().length > 0;
+    const title = done.length ? "Sans temps pour l'instant" : hasRace ? "Aucun temps daté pour l'instant" : "Aucun temps pour l'instant";
+    if (absent.length) panel.append(absentStations(absent, where, title));
     return {
       ...screen,
       actions: [action("Ajouter un temps", "btn btn-primary", "add", () => Form.openAdd({ event: absent[0] ?? Hyrox.STATIONS[0], place: where }))],
-      nodes: [back(), contextTabs(), panel, why, footnote()],
+      nodes: [back(), ...(hasRace ? [raceNote()] : []), contextTabs(), panel, why, footnote()],
     };
   }
 
-  function absentStations(events, where, isRest) {
+  // Le Dashboard garde une course sans sa date : elle ne peut pas entrer seule dans une
+  // évolution, et rien n'est inventé.
+  function raceNote() {
+    const node = el("section", "ranking-card");
+    node.append(
+      el("p", "ranking-text", "Les temps de ta course sont déjà repris de ton Dashboard. Pour suivre aussi leur évolution d'une course à l'autre, il manque sa date."),
+      row("ranking-buttons", action("Dater ma course", "btn btn-outline", "race", Form.openRecords)),
+    );
+    return node;
+  }
+
+  function absentStations(events, where, title) {
     const node = el("section", "ranking-card");
     const list = el("ul", "ranking-records");
     events.forEach((event) => {
@@ -566,7 +610,7 @@
       item.append(words, action("Ajouter", "btn btn-outline", `add-${event}`, () => Form.openAdd({ event, place: where }), `Ajouter un temps : ${EVENT_NAMES[event]}`));
       list.append(item);
     });
-    node.append(el("h2", "ranking-card-name", isRest ? "Sans temps pour l'instant" : "Aucun temps pour l'instant"), list);
+    node.append(el("h2", "ranking-card-name", title), list);
     return node;
   }
 
@@ -806,7 +850,7 @@
         list.append(item);
       });
       nodes.push(list);
-    } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ta première performance validée en force ou en course."));
+    } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ton premier record validé en force ou en course."));
     const other = el("p", "ranking-text");
     const records = el("a", "ranking-link", "Mon historique d'entraînement");
     records.href = "historique.html";
@@ -895,9 +939,9 @@
     });
     awaiting = new Set(data.performances.filter((entry) => entry.isAlive && !entry.isCovered).map((entry) => entry.row.id));
 
-    // Montée d'un rang définitif obtenue depuis cette page.
+    // Montée d'un rang définitif obtenue depuis cette page, ou par un nouveau record.
     const now = Object.fromEntries(View.RANKED.map((key) => [key, RANKS.indexOf(data.disciplines[key].official?.global?.definitive?.rank)]));
-    const risen = View.RANKED.find((key) => now[key] > (reached[key] ?? Infinity) && done.some(({ row: line }) => line.discipline === key && Form.previews.has(line.id)));
+    const risen = View.RANKED.find((key) => now[key] > (reached[key] ?? Infinity) && done.some(({ row: line }) => line.discipline === key && (Form.previews.has(line.id) || Dashboard.isImported(line))));
     reached = now;
     return risen;
   }
@@ -930,14 +974,19 @@
       return;
     }
     if (!account.syncing && (account.lastSync || account.error)) settledFor = account.user.id;
+    // Records et classements lus dans le compte : ceux d'un autre appareil sont là.
+    const isRead = Boolean(account.lastSync) && !account.error;
     // L'état du compte change souvent : l'écran n'est refait que s'il en dépend.
     const signature = JSON.stringify([
       window.LuxaRankingStore.load(), slug, settledFor, account.validationFailed, navigator.onLine,
       settledFor && account.error, window.LuxaAthleteProfile.load().profile,
+      isRead, window.luxaFitPerformance.getPerformance(),
     ]);
     if (signature === shown && !force) return;
     shown = signature;
     const data = View.read();
+    // Enregistrer appelle de nouveau update() : l'affichage est déjà à jour.
+    if (isRead && Dashboard.fill(data)) return;
     const risen = announce(data);
     notices.replaceChildren(...(data.outdated ? [] : noticesFor(data)));
     render(screenFor(data, account));

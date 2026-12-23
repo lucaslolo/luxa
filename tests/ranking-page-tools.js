@@ -95,6 +95,11 @@ export const validated = (page) =>
     )
     .toBe(true);
 
+// Saisie à la main, dans le détail de la Force : le squat est proposé.
+export async function openForm(page) {
+  await page.evaluate(() => (window.location.hash = "force"));
+  await page.getByRole("button", { name: "Ajouter une performance" }).click();
+}
 export const submit = (page) =>
   dialog(page)
     .getByRole("button", { name: "Enregistrer", exact: true })

@@ -1,5 +1,10 @@
 # Podium des membres
 
+> **Remplacé en partie le 23 décembre 2026.** Le podium lit maintenant les records du
+> Dashboard, avec une seule liste de compétences :
+> `../2026-12-23-podium-dashboard/README.md`. Le pseudonyme, l'accord du membre et la
+> table `podium_members` décrits ici s'appliquent toujours.
+
 Demande du propriétaire (22 décembre 2026) : la page Classements doit classer les
 utilisateurs de l'application entre eux, pour qu'ils voient leur podium. Les rangs
 personnels (Bronze à Chad) restent en dessous, inchangés.

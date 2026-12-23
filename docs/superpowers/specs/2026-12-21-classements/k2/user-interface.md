@@ -114,6 +114,8 @@ Cette performance est très élevée. Elle est peut-être exacte.
 
 ### 3.5 Partir de mes records
 
+**Remplacé le 23 décembre 2026** par la reprise automatique (`../../2026-12-23-podium-dashboard/README.md`). Conception d'origine :
+
 Liste des records datés du journal, à défaut des records du Dashboard sans date. Chaque ligne indique ce qui manque (« poids du jour, conditions »). Rien n'est importé sans passer par la fenêtre d'ajout, et aucun record estimé n'est proposé.
 
 ### 3.6 Changer de catégorie

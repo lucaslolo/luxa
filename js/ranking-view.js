@@ -91,7 +91,7 @@
     "missing-sled": () => "le sol, le modèle, la charge ou la longueur du sled manque.",
   };
   const REASONS = {
-    "no-performance": "Non évalué. Ajoute une performance pour obtenir ton rang.",
+    "no-performance": "Non évalué. Ajoute ton record dans ton Dashboard pour obtenir ton rang.",
     "no-distances": "Choisis tes distances pour obtenir ton rang de course.",
     "no-reference": "Référentiel indisponible. Ton résultat est gardé, sans rang pour l'instant.",
     "too-young": "Les classements commencent à 18 ans. Ton résultat est gardé.",
@@ -254,9 +254,10 @@
       return none("Pas encore de rang", pill ?? "Référentiel indisponible", reasonText(reasons[0]));
     }
     if (status === "none") {
-      if (reasons[0] === "no-distances") return none("Pas encore de rang", "Distances à choisir", REASONS["no-distances"]);
+      const isEmpty = !data.performances.some(({ row, isAlive }) => isAlive && row.discipline === discipline);
+      if (reasons[0] === "no-distances" && !isEmpty) return none("Pas encore de rang", "Distances à choisir", REASONS["no-distances"]);
       const isWaiting = Object.values(standing.events).some(({ reason }) => reason === "needs-confirmation");
-      return none("Non évalué", null, isWaiting ? REASONS["needs-confirmation"] : "Ajoute une performance pour obtenir ton rang.");
+      return none("Non évalué", null, isWaiting ? REASONS["needs-confirmation"] : "Ajoute tes records dans ton Dashboard : ton rang se calcule tout seul.");
     }
     if (status === "partial") {
       const unit = discipline === "running" ? "distance" : "mouvement";
@@ -313,6 +314,11 @@
     node.addEventListener("click", onClick);
     return node;
   }
+  function link(text, href, className = "ranking-link") {
+    const node = el("a", className, text);
+    node.href = href;
+    return node;
+  }
   // Badge et son contour. Décoratif : le rang et l'étiquette sont toujours écrits.
   function badge(discipline, rank, kind) {
     const node = el("span", `ranking-badge ${kind ? `is-${kind}` : "is-empty"} ${rank ? `rank-${rank}` : ""}`.trim());
@@ -350,11 +356,10 @@
   // Une preuve n'est un lien que si c'est une adresse https ; sinon, du texte.
   function proof(text) {
     if (!/^https:\/\/\S+$/.test(text ?? "")) return text || null;
-    const link = el("a", "ranking-link", text);
-    link.href = text;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    return link;
+    const node = link(text, text);
+    node.target = "_blank";
+    node.rel = "noopener noreferrer";
+    return node;
   }
 
   window.LuxaRankingView = Object.freeze({
@@ -364,6 +369,6 @@
     rankName, nextRank, percentOf, progressText,
     violationText, reasonText, shortReason, indicativeText,
     offeredVersion, versionLabel, newVersion, read, previousOf, presentEvent, headline, syncText,
-    el, button, badge, progress, facts, proof,
+    el, button, link, badge, progress, facts, proof,
   });
 })();

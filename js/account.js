@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 50;
+  const APP_VERSION = 56;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1327,7 +1327,7 @@
     },
     // Podium des membres (js/ranking-podium.js) : réponses de Supabase, { data, error }.
     podium: Object.freeze({
-      read: (board) => client.rpc("member_podium", board),
+      read: (board) => client.rpc("member_board", board),
       entry: () => client.from("podium_members").select("pseudonym").eq("user_id", state.user.id).maybeSingle(),
       // Change le pseudonyme du membre, ou crée sa ligne s'il ne participe pas.
       async join(pseudonym) {

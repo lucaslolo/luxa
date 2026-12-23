@@ -81,6 +81,8 @@ Tous gardent leur source. Le nom « Niveaux d'entraînement » ne touche que des
 
 Aucune table ne peut accueillir une performance classable sans changer de sens.
 
+**Modifié le 23 décembre 2026** : les records de `performances` et les dates du journal entrent maintenant seuls dans les classements, avec l'âge et le poids du profil (`../../2026-12-23-podium-dashboard/README.md`).
+
 ### 2.4 Synchronisation actuelle
 
 `account.js` envoie une ligne par type et par membre, avec écriture conditionnelle, fusion et trois tentatives. Ce mécanisme protège des lignes **modifiables**. Pour des lignes jamais modifiées, une réunion par identifiant suffit.
@@ -228,7 +230,9 @@ Règles d'isolation, contrôlées par des tests :
 4. aucun attribut `data-performance-…`, `data-rank-…` ou `data-member-ranks` sur la nouvelle page, car `performance.js` les remplit ;
 5. nouvel événement `luxafit:rankingchange`, écouté seulement par `account.js` et la page.
 
-Conséquence : une performance ajoutée aux classements ne met pas à jour les records du Dashboard. Le formulaire propose les records existants pour limiter la double saisie.
+Conséquence : une performance ajoutée aux classements ne met pas à jour les records du Dashboard.
+
+**Modifié le 23 décembre 2026**, à la demande du propriétaire : l'inverse est maintenant automatique. `ranking-dashboard.js` reprend les records du Dashboard dans les classements ; les points 2 et 3 ne s'appliquent donc plus. Règles : `../../2026-12-23-podium-dashboard/README.md`.
 
 ## 7. À vérifier avant toute migration
 
@@ -246,7 +250,7 @@ Avant une migration, avec l'accord du propriétaire et en lecture seule :
 6. informer les membres : nouvelles données conservées, dont l'âge et le poids datés, et page de confidentialité à jour ;
 7. après la migration, vérifier que les décomptes et la structure des tables existantes sont identiques.
 
-Aucune performance n'est créée d'office pour ces membres : ils démarrent « Non évalué » et choisissent ce qu'ils importent.
+Aucune performance n'est créée d'office pour ces membres : ils démarrent « Non évalué » et choisissent ce qu'ils importent. (Remplacé le 23 décembre 2026 par la reprise automatique des records.)
 
 ### 7.2 Divergence entre la production et le dépôt
 

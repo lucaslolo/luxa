@@ -2,12 +2,12 @@ import {
   test,
   expect,
   inDays,
+  SAMPLE_PROFILE,
   seedStorage,
   selectDuration,
   useRankings,
 } from "./fixtures.js";
 import {
-  DAY,
   fact,
   choice,
   view,
@@ -21,6 +21,7 @@ import {
   seed,
   validated,
   submit,
+  openForm,
   openRow,
   axe,
   overflow,
@@ -118,15 +119,16 @@ async function fill(page, { load, time, age = 28, weight = 70, no = [] }) {
   }
 }
 // ---- Première visite ----------------------------------------------------------
+// Un membre dont le profil est rempli ne la voit pas : ses records du Dashboard
+// entrent tout seuls (tests/ranking-dashboard.spec.js).
 test.describe("Première visite", () => {
-  test("rien n'est choisi d'avance, et la catégorie est demandée", async ({
+  test("profil vide : la page y mène, et montre les six rangs", async ({
     page,
   }) => {
     await open(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Où en es-tu vraiment ?",
     );
-    await expect(view(page).locator("input:checked")).toHaveCount(0);
     await expect(view(page).locator(".ranking-ladder li")).toHaveText([
       "Bronze",
       "Argent",
@@ -135,23 +137,44 @@ test.describe("Première visite", () => {
       "Champion",
       "Chad",
     ]);
+    await expect(
+      page.getByRole("link", { name: "Compléter mon profil" }),
+    ).toHaveAttribute("href", "dashboard.html#profil");
+    expect((await load(page)).choices).toEqual([]);
+  });
 
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
-    await expect(dialog(page)).toHaveCount(0);
+  test("sexe non précisé : la catégorie est demandée, puis tout se remplit", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, sex: "autre" },
+      "luxa-fit-performance-v1": { squat: 150 },
+    });
+    await open(page);
+    await expect(view(page).locator("input:checked")).toHaveCount(0);
+    const start = page.getByRole("button", { name: "Voir mes classements" });
+    await start.click();
     await expect(
       view(page).getByText("Choisis une catégorie pour commencer."),
     ).toBeVisible();
     await expect(page.getByLabel("Femme")).toBeFocused();
     expect((await load(page)).choices).toEqual([]);
+
+    await page.getByLabel("Homme").check();
+    await start.click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Classements",
+    );
+    await expect(card(page, "strength")).toContainText("Provisoire");
+    expect((await load(page)).performances).toHaveLength(1);
   });
 
-  test("premier squat : catégorie, saisie, résultat validé, puis vue d'ensemble", async ({
+  test("premier squat à la main : saisie, résultat validé, puis vue d'ensemble", async ({
     page,
   }) => {
     await open(page);
-    await page.getByLabel("Homme").check();
-    await page.getByLabel("5 km", { exact: true }).check();
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await seed(page);
+    await openForm(page);
     await fill(page, { load: 150 });
     const preview = dialog(page).getByRole("region", { name: "Aperçu" });
     await expect(preview).toContainText(
@@ -165,12 +188,11 @@ test.describe("Première visite", () => {
     await expect(page.locator("[data-ranking-status]")).toHaveText(
       "Squat : Elite. Résultat validé.",
     );
-    const { performances, choices } = await load(page);
-    expect(choices.map(({ kind }) => kind)).toEqual([
-      "category",
-      "distances",
-      "version",
-    ]);
+    // Le podium et les programmes lisent le Dashboard, qui ne l'a pas.
+    await expect(
+      dialog(page).getByRole("link", { name: "Mettre à jour mes records" }),
+    ).toHaveAttribute("href", "dashboard.html#saisie");
+    const { performances } = await load(page);
     expect(performances).toHaveLength(1);
     expect(performances[0]).toMatchObject({
       ...lift("squat", 150),
@@ -178,6 +200,7 @@ test.describe("Première visite", () => {
     });
 
     await dialog(page).getByRole("button", { name: "Fermer" }).last().click();
+    await page.getByRole("link", { name: "← Classements" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Classements",
     );
@@ -190,6 +213,9 @@ test.describe("Première visite", () => {
       "Provisoire : 1 mouvement sur 3. Il manque ton bench et ton deadlift, la tendance peut changer.",
     );
     await expect(card(page, "running")).toContainText("Non évalué");
+    await expect(
+      card(page, "running").getByRole("link", { name: "Ajouter mon 5 km" }),
+    ).toHaveAttribute("href", "dashboard.html#saisie");
     await expect(view(page)).toContainText(
       "Tes classements comparent tes performances. Tes niveaux d'entraînement règlent tes programmes. Ils peuvent être différents.",
     );
@@ -206,9 +232,10 @@ test.describe("Première visite", () => {
     await useRankings(page);
     await page.goto("/classements.html");
     await expect(view(page)).toContainText("Chargement de tes classements…");
-    await expect(page.getByLabel("Homme")).toHaveCount(0);
+    const profile = page.getByRole("link", { name: "Compléter mon profil" });
+    await expect(profile).toHaveCount(0);
     await page.evaluate(() => window.__endReading());
-    await expect(page.getByLabel("Homme")).toBeVisible();
+    await expect(profile).toBeVisible();
   });
 
   test("compte illisible : message, puis nouvel essai", async ({ page }) => {
@@ -241,7 +268,7 @@ test.describe("Ajouter une performance", () => {
   }) => {
     await open(page);
     await seed(page, [], { distances: ["fiveKm"] });
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await dialog(page).getByLabel("Course").check();
     await expect(
       dialog(page).getByLabel("5 km", { exact: true }),
@@ -271,7 +298,7 @@ test.describe("Ajouter une performance", () => {
   }) => {
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     const form = dialog(page);
     await form.getByLabel(/^Charge/).fill("150.3");
     await form.getByLabel("Date").fill(inDays(1));
@@ -316,7 +343,7 @@ test.describe("Ajouter une performance", () => {
     await seed(page);
     const profile = await page.evaluate(() => window.LuxaAthleteProfile.load());
     expect(profile.saved).toBe(true);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     const form = dialog(page);
     await expect(form.getByLabel("Poids ce jour-là")).toHaveValue("71.2");
     await expect(form).toContainText(
@@ -339,7 +366,7 @@ test.describe("Ajouter une performance", () => {
   test("progression arrondie vers le bas", async ({ page }) => {
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await fill(page, { load: 110 });
     // Calcul à la main, sans le moteur : à 28 ans et 70 kg, la référence du squat
     // est de 173,24 kg. 110 kg en font 63,50 %, soit 56,65 % du chemin entre
@@ -352,10 +379,10 @@ test.describe("Ajouter une performance", () => {
   test("conditions non respectées : enregistrée sans rang, avec la raison", async ({
     page,
   }) => {
-    await open(page, "#force");
+    await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Ajouter mon deadlift" }).click();
-    await expect(dialog(page).getByLabel("Deadlift")).toBeChecked();
+    await openForm(page);
+    await dialog(page).getByLabel("Deadlift").check();
     await fill(page, { load: 200, no: ["matériel"] });
     await expect(
       dialog(page).getByRole("region", { name: "Aperçu" }),
@@ -375,7 +402,7 @@ test.describe("Ajouter une performance", () => {
   }) => {
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await fill(page, { load: 280 });
     await submit(page);
     const form = dialog(page);
@@ -400,9 +427,8 @@ test.describe("Ajouter une performance", () => {
       .getByRole("button", { name: "Confirmer cette performance" })
       .click();
     await expect(form).toHaveCount(0);
-    await expect(
-      card(page, "strength").locator(".ranking-events li").first(),
-    ).toContainText("280 kg");
+    await expect(block(page, "squat")).toContainText("280 kg");
+    await expect(block(page, "squat")).toContainText("Rang indicatif");
     const { performances, choices } = await load(page);
     expect(choices.at(-1)).toMatchObject({
       kind: "confirmation",
@@ -428,9 +454,7 @@ test.describe("Ajouter une performance", () => {
     }) => {
       await open(page);
       await seed(page);
-      await page
-        .getByRole("button", { name: "Ajouter une performance" })
-        .click();
+      await openForm(page);
       await fill(page, { load: load_kg });
       await submit(page);
       const form = dialog(page);
@@ -445,40 +469,12 @@ test.describe("Ajouter une performance", () => {
       await expect(card(page, "strength")).toContainText("Non évalué");
     });
 
-  test("records du Dashboard : repris un par un, complétés par le membre", async ({
-    page,
-  }) => {
-    await seedStorage(page, {
-      "luxa-fit-performance-v1": { squat: 150, fiveKm: "21:50" },
-    });
-    await open(page);
-    await page.getByLabel("Homme").check();
-    await page.getByRole("button", { name: "Partir de mes records" }).click();
-    const list = dialog(page).getByRole("listitem");
-    await expect(list).toHaveCount(2);
-    await expect(list.first()).toContainText("Squat · 150 kg");
-    await expect(list.first()).toContainText("poids du jour et conditions");
-    // Rien n'est ajouté tant que le membre n'a pas complété.
-    expect((await load(page)).performances).toEqual([]);
-    await list.first().getByRole("button").click();
-    await expect(dialog(page).getByLabel(/^Charge/)).toHaveValue("150");
-    if (!(await dialog(page).getByLabel("Date").inputValue()))
-      await dialog(page).getByLabel("Date").fill(DAY);
-    await fill(page, {});
-    await submit(page);
-    await expect(dialog(page)).toContainText("Résultat validé");
-    await dialog(page).getByRole("button", { name: "Fermer" }).last().click();
-    await page.getByRole("button", { name: "Partir de mes records" }).click();
-    await expect(list.first()).toContainText("Déjà dans tes classements.");
-    await expect(list.first().getByRole("button")).toHaveCount(0);
-  });
-
   test("double refusé, et espace plein signalé sans perdre la saisie", async ({
     page,
   }) => {
     await open(page);
     await seed(page, [lift("squat", 150, { performed_on: inDays(0) })]);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await fill(page, { load: 150 });
     await submit(page);
     await expect(dialog(page)).toContainText(
@@ -729,9 +725,7 @@ test.describe("Badges : un rang définitif seulement quand tout est réuni", () 
       ["bench", 100],
     ]) {
       await expect(badge(page)).not.toHaveClass(/is-leveling-up/);
-      await page
-        .getByRole("button", { name: "Ajouter une performance" })
-        .click();
+      await openForm(page);
       await dialog(page)
         .getByLabel(event === "squat" ? "Squat" : "Bench")
         .check();
@@ -927,7 +921,7 @@ test.describe("États du compte et de l'appareil", () => {
         return answer;
       };
     });
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await fill(page, { load: 150 });
     await submit(page);
     await expect(page.locator("[data-ranking-status]")).toHaveText(
@@ -1007,7 +1001,7 @@ test.describe("États du compte et de l'appareil", () => {
     await seed(page, SBD);
     await expect(card(page, "strength")).toContainText("Elite");
     // Dans un autre onglet, par exemple : une fenêtre est restée ouverte.
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     await page.evaluate(() => window.LuxaAccount.signOut());
     await expect(dialog(page)).toHaveCount(0);
     await expect(page.locator('html[data-account="visitor"]')).toBeAttached();
@@ -1038,16 +1032,12 @@ test.describe("Accessibilité (axe-core)", () => {
       await axe(page, hash || "vue d'ensemble");
     }
     await page.goto("/classements.html");
-    for (const name of [
-      "Changer de catégorie",
-      "Partir de mes records",
-      "Ajouter une performance",
-    ]) {
-      await page.getByRole("button", { name }).click();
-      if (name.startsWith("Ajouter")) await submit(page);
-      await axe(page, name);
-      if (!name.startsWith("Ajouter")) await page.keyboard.press("Escape");
-    }
+    await page.getByRole("button", { name: "Changer de catégorie" }).click();
+    await axe(page, "changer de catégorie");
+    await page.keyboard.press("Escape");
+    await openForm(page);
+    await submit(page);
+    await axe(page, "ajouter une performance");
     await fill(page, { load: 280 });
     await submit(page);
     await axe(page, "performance inhabituelle");
@@ -1071,7 +1061,7 @@ test.describe("Petit écran", () => {
       expect(await overflow(page), hash).toEqual([0]);
     }
     await page.goto("/classements.html");
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     expect(await overflow(page)).toEqual([0, 0]);
     await dialog(page).getByLabel("Course").check();
     await fill(page, { time: "10:12:05" });
@@ -1085,7 +1075,7 @@ test.describe("Clavier et menu", () => {
     isMobile,
   }) => {
     test.skip(isMobile, "Clavier physique");
-    await open(page);
+    await open(page, "#force");
     await seed(page);
     const opener = page.getByRole("button", {
       name: "Ajouter une performance",
