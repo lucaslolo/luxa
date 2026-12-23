@@ -111,7 +111,8 @@ test("la même case sert dans le questionnaire d'inscription", async ({
     await next.click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible();
   }
-  await times.locator("summary").click();
+  // « Oui » ouvre la zone des temps.
+  await page.getByRole("radio", { name: /^Oui/ }).check();
   await times.getByLabel("Texte de mes résultats").fill(RESULTS);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
   await times.getByRole("button", { name: "Utiliser ces temps" }).click();
