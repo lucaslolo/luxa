@@ -128,50 +128,78 @@
     return node;
   }
 
+  // Badge pas encore obtenu : éteint sous un cadenas, comme dans « Mes badges ».
+  function lockedImage(file, size) {
+    const lock = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    lock.setAttribute("class", "badge-lock");
+    lock.setAttribute("viewBox", "0 0 24 24");
+    lock.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10h2Zm2 0h6V7a3 3 0 0 0-6 0v3Z");
+    lock.append(path);
+    const picture = el("span", "member-page-locked");
+    picture.append(image(file, size), lock);
+    return picture;
+  }
+  // Sans le poids, le rang d'une charge est inconnu : ni badge, ni cadenas.
+  const isRankHidden = (page, system) => system === "strength" && !page.weight_kg && Object.keys(SPORTS.strength.marks).some((key) => page.marks[key]);
+
   function badges(page, ranks) {
     const list = el("ul", "member-page-badges");
     list.setAttribute("role", "list");
-    Object.entries(SPORTS).forEach(([system, { name, badge }]) => {
-      const rank = ranks.systems[system];
-      if (!rank) return;
+    const addBadge = (name, file, rank) => {
       const item = el("li");
-      item.append(image(`badge-${badge}-${rank}`, 560), el("strong", "", name), el("span", "", window.luxaFitPerformance.getRankName(rank)));
+      item.append(
+        rank ? image(`badge-${file}-${rank}`, 560) : lockedImage(`badge-${file}-bronze`, 560),
+        el("strong", "", name),
+        el("span", "", rank ? window.luxaFitPerformance.getRankName(rank) : "Verrouillé"),
+      );
       list.append(item);
+    };
+    // Musculation : le rang vient de notes personnelles, que la base ne donne pas à
+    // cette page. Son badge y reste donc verrouillé pour tout le monde.
+    addBadge("Musculation", "musculation", null);
+    Object.entries(SPORTS).forEach(([system, { name, badge }]) => {
+      if (!isRankHidden(page, system)) addBadge(name, badge, ranks.systems[system]);
     });
-    const nodes = [list.children.length ? list : el("p", "member-page-text", "Pas encore de badge à montrer.")];
-    const hasLift = Object.keys(SPORTS.strength.marks).some((key) => page.marks[key]);
-    if (page.is_me && hasLift && !page.weight_kg)
+    const nodes = [list];
+    if (page.is_me) nodes.push(el("p", "member-page-text", "Musculation reste verrouillé ici, même si tu as un rang : il vient de tes notes personnelles."));
+    if (page.is_me && isRankHidden(page, "strength"))
       nodes.push(el("p", "member-page-text", "Tes badges de force dépendent de ton poids : ils s'affichent si tu choisis de le montrer."));
     return section(page.is_me ? "Mes badges" : "Ses badges", ...nodes);
   }
 
+  // Chaque mouvement, distance et station, verrouillé tant qu'il n'a pas de badge.
   function marks(page, ranks) {
-    const groups = Object.entries(SPORTS).flatMap(([system, sport]) => {
-      const known = Object.entries(sport.marks).filter(([key]) => page.marks[key]);
-      if (!known.length) return [];
+    const groups = Object.entries(SPORTS).map(([system, sport]) => {
       const group = el("div", "member-page-sport");
       const list = el("ul", "member-page-marks");
       list.setAttribute("role", "list");
       list.append(
-        ...known.map(([key, name]) => {
+        ...Object.entries(sport.marks).map(([key, name]) => {
+          const value = page.marks[key];
           const rank = ranks.marks[key];
+          const isHidden = value && isRankHidden(page, system);
           const item = el("li");
           // Le chrono HYROX n'a que le badge du sport.
-          if (rank) item.append(image(key === "hyrox" ? `badge-${sport.badge}-${rank}` : `${sport.image}-${key}-${rank}`, 192));
+          const file = key === "hyrox" ? `badge-${sport.badge}` : `${sport.image}-${key}`;
+          if (rank) item.append(image(`${file}-${rank}`, 192));
+          else if (!isHidden) item.append(lockedImage(`${file}-bronze`, 192));
           const label = el("span", "member-page-mark-name", name);
-          if (rank) label.append(el("small", "", window.luxaFitPerformance.getRankName(rank)));
-          item.append(label, el("strong", "", system === "strength" ? `${number(page.marks[key])}\u00a0kg` : clock(page.marks[key])));
+          if (!isHidden) label.append(el("small", "", rank ? window.luxaFitPerformance.getRankName(rank) : "Verrouillé"));
+          item.append(label);
+          if (value) item.append(el("strong", "", system === "strength" ? `${number(value)}\u00a0kg` : clock(value)));
           return item;
         }),
       );
       group.append(el("h3", "", sport.name), list);
-      return [group];
+      return group;
     });
     const grid = el("div", "member-page-sports");
     grid.append(...groups);
     return section(
       page.is_me ? "Mes performances" : "Ses performances",
-      groups.length ? grid : el("p", "member-page-text", "Aucune performance pour l'instant."),
+      grid,
       el("p", "member-page-text", "Ces records viennent des données de chaque membre : ils ne sont pas vérifiés."),
     );
   }

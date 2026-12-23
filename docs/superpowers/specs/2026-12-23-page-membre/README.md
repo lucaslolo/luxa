@@ -15,9 +15,11 @@ explique son parcours ».
 | Âge, taille, poids                      | S'il coche la case, une par une ; décochées au départ        |
 | Badges de force                         | Avec le poids : leur rang permettrait de le deviner          |
 
-La page est publique, comme le classement, en `noindex`. Pas de badge Musculation : il
-vient de notes personnelles, que personne n'a accepté de montrer. Moins de 18 ans, accord
-retiré, données ou compte effacés : la page n'existe plus.
+La page est publique, comme le classement, en `noindex`. Un sport, un mouvement, une
+distance ou une station sans badge y est verrouillé ; sans le poids, une charge n'a ni
+badge ni cadenas. Le badge Musculation y est verrouillé pour tout le monde (demande du 23
+décembre 2026) : son rang vient de notes personnelles, que personne n'a accepté de montrer.
+Moins de 18 ans, accord retiré, données ou compte effacés : la page n'existe plus.
 
 ## Choix techniques
 

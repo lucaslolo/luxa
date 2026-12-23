@@ -143,7 +143,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ### K-12 — Page d'un membre (version 72)
 
 - **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
-- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et bio n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
+- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et bio n'y sont que si le membre les ajoute ; les badges de force suivent le poids. Version 81 : tout sport, mouvement, distance ou station sans badge y est verrouillé ; Musculation toujours, car son rang vient de notes personnelles.
 - **Données** : migration `20261223210000_member_pages.sql`, installée et vérifiée le 23 décembre 2026. Aucune ligne existante modifiée.
 - **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
 

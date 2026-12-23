@@ -14888,8 +14888,8 @@ html:has(:is(.welcome, .tour)[open]) {
 
 .member-page-badges {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 200px));
-  gap: 12px clamp(8px, 2vw, 28px);
+  grid-template-columns: repeat(4, minmax(0, 200px));
+  gap: 20px clamp(8px, 2vw, 28px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -14905,6 +14905,31 @@ html:has(:is(.welcome, .tour)[open]) {
 .member-page-badges img {
   width: 100%;
   height: auto;
+}
+
+/* Badge verrouillé : éteint sous un cadenas, comme dans « Mes badges ». */
+.member-page-locked {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.member-page-locked img {
+  display: block;
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.6;
+}
+
+.member-page-locked .badge-lock {
+  top: 32%;
+  left: 32%;
+  width: 36%;
+  height: 36%;
+}
+
+@media (max-width: 600px) {
+  .member-page-badges {
+    grid-template-columns: repeat(2, minmax(0, 200px));
+  }
 }
 
 .member-page-badges strong {
