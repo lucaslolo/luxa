@@ -141,6 +141,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-10 — Une photo avant, une photo après (version 75)
+
+- **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
+- **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
+
 ### K-12 — Page d'un membre (version 72)
 
 - **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
@@ -196,7 +201,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (23 décembre 2026)** : pour apparaître dans le classement, une performance doit être validée par l'administrateur, sur une photo ou, de préférence, une vidéo envoyée par le membre.
 - **Fait** : « Mes preuves » pour le membre et « Performances à valider » pour l'administrateur, dans Classements. Le classement et les pages des membres ne montrent que ce qui est validé. Confidentialité mise à jour.
-- **Données** : migration `20261223230000_ranking_proofs.sql` et une ligne dans `admins`, à installer avant la fusion. Fichiers privés dans Supabase Storage, effacés après la décision.
+- **Données** : migration `20261223230000_ranking_proofs.sql` et une ligne dans `admins`, installées et vérifiées en production le 23 décembre 2026. Fichiers privés dans Supabase Storage, effacés après la décision.
 - **Limite connue** : aucun e-mail ne prévient l'administrateur ni le membre. Règles et installation : `docs/superpowers/specs/2026-12-23-preuves-classement/README.md`.
 
 ### K-11 — Classement public (version 60)

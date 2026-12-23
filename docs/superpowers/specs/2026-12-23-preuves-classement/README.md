@@ -22,8 +22,8 @@ pour tshoney avec validation des performances ».
 - Un temps HYROX vaut pour la division de l'envoi : validé en Open, il ne compte ni en Pro
   ni en duo.
 - Le total SBD demande les trois mouvements validés.
-- Les records de l'administrateur entrent sans preuve (choix fait au développement, à
-  confirmer par le propriétaire).
+- Les records de l'administrateur entrent sans preuve (choix du
+  propriétaire, le 23 décembre 2026).
 - À l'installation, plus aucune performance n'apparaît sans validation. Le seul membre
   classé ce jour-là était l'administrateur.
 
@@ -53,6 +53,8 @@ pour tshoney avec validation des performances ».
 - Après effacement du fichier, il ne reste que la décision : une preuve ne se relit pas.
 
 ## Installation
+
+Faite et vérifiée en production le 23 décembre 2026, étapes 1 à 3.
 
 1. Exécuter `supabase/migrations/20261223230000_ranking_proofs.sql`.
 2. Ajouter l'administrateur, avec l'identifiant de son compte (Authentication → Users),
