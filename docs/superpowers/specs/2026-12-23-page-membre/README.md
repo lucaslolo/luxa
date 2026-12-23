@@ -14,12 +14,13 @@ explique son parcours ».
 | Photo, parcours                         | S'il les ajoute dans « Mon compte », « Ma page »             |
 | Âge, taille, poids                      | S'il coche la case, une par une ; décochées au départ        |
 | Badges de force                         | Avec le poids : leur rang permettrait de le deviner          |
+| Badge Musculation                       | S'il coche la case ; décochée au départ                      |
 
 La page est publique, comme le classement, en `noindex`. Un sport, un mouvement, une
 distance ou une station sans badge y est verrouillé ; sans le poids, une charge n'a ni
-badge ni cadenas. Le badge Musculation y est verrouillé pour tout le monde (demande du 23
-décembre 2026) : son rang vient de notes personnelles, que personne n'a accepté de montrer.
-Moins de 18 ans, accord retiré, données ou compte effacés : la page n'existe plus.
+badge ni cadenas. Le badge Musculation y est verrouillé tant que le membre
+n'a pas choisi de montrer son rang (« oui » du propriétaire, 23 décembre 2026). La base
+renvoie ce rang seul, jamais les notes ni leur moyenne. Moins de 18 ans, accord retiré, données ou compte effacés : la page n'existe plus.
 
 ## Choix techniques
 
@@ -44,3 +45,7 @@ Moins de 18 ans, accord retiré, données ou compte effacés : la page n'existe 
 
 `20261223210000_member_pages.sql`, installée le 23 décembre 2026, avant la version 72. Le site en ligne
 ignore la nouvelle colonne de `member_board`. Retour : `retour-arriere.sql`.
+
+`20261223231000_muscle_rank.sql` (rang Musculation), installée le 23 décembre 2026, avant
+la version 86 : sans la colonne `show_muscle_rank`, la carte « Ma page » reste masquée.
+Test : `test-rang-musculation.mjs`. Retour : `retour-rang-musculation.sql`.

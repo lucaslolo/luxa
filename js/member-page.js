@@ -156,14 +156,15 @@
       );
       list.append(item);
     };
-    // Musculation : le rang vient de notes personnelles, que la base ne donne pas à
-    // cette page. Son badge y reste donc verrouillé pour tout le monde.
-    addBadge("Musculation", "musculation", null);
+    // Musculation : la base ne donne le rang que si le membre a choisi de le montrer,
+    // et jamais les notes dont il vient.
+    addBadge("Musculation", "musculation", page.muscle_rank ?? null);
     Object.entries(SPORTS).forEach(([system, { name, badge }]) => {
       if (!isRankHidden(page, system)) addBadge(name, badge, ranks.systems[system]);
     });
     const nodes = [list];
-    if (page.is_me) nodes.push(el("p", "member-page-text", "Musculation reste verrouillé ici, même si tu as un rang : il vient de tes notes personnelles."));
+    if (page.is_me && !page.muscle_rank)
+      nodes.push(el("p", "member-page-text", "Ton badge Musculation s'affiche si tu as noté tes six grands muscles et choisi de montrer ton rang."));
     if (page.is_me && isRankHidden(page, "strength"))
       nodes.push(el("p", "member-page-text", "Tes badges de force dépendent de ton poids : ils s'affichent si tu choisis de le montrer."));
     return section(page.is_me ? "Mes badges" : "Ses badges", ...nodes);
@@ -241,7 +242,7 @@
   function prepare() {
     const form = card.querySelector("[data-member-page-form]");
     const { photo: input, bio } = form.elements;
-    const CHOICES = ["show_age", "show_height", "show_weight"];
+    const CHOICES = ["show_age", "show_height", "show_weight", "show_muscle_rank"];
     const canvas = card.querySelector("[data-member-photo]");
     const remove = card.querySelector("[data-member-photo-remove]");
     const state = card.querySelector("[data-member-page-state]");
