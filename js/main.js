@@ -440,8 +440,6 @@ document.querySelectorAll("[data-rank-system]").forEach((card) => {
     ".journey-card",
     ".social-card",
     ".lesson-card",
-    ".next-chapter-copy",
-    ".hyrox-scoreboard",
     ".detail-columns > *",
     ".text-panel > .eyebrow",
     ".text-panel > h2",

@@ -26,7 +26,6 @@ test.describe("Accueil visiteur", () => {
       "transformation",
       "parcours",
       "piliers",
-      "hyrox",
       "youtube",
     ]);
   });
@@ -58,11 +57,19 @@ test.describe("Accueil visiteur", () => {
     const stops = section
       .getByRole("list", { name: "Mon parcours, année par année" })
       .locator(":scope > li");
-    await expect(stops).toHaveCount(4);
-    await expect(stops.nth(0)).toContainText(/2021.*Débutant.*56 kg/s);
-    await expect(stops.nth(1)).toContainText(/2022.*70 kg/s);
-    await expect(stops.nth(2)).toContainText(/Aujourd'hui.*1h32/s);
-    await expect(stops.nth(3)).toContainText(/Le trésor.*Elite 15/s);
+    await expect(stops).toHaveCount(8);
+    for (const [index, text] of [
+      /2020.*Débutant.*56 kg/s,
+      /2021.*PPL/s,
+      /2022.*70 kg/s,
+      /2023.*100 kg au couché.*185 kg.*150 kg/s,
+      /2024.*210 kg au soulevé.*120 kg.*170 kg/s,
+      /2025.*Je commence à courir/s,
+      /2026.*1h34.*1h32.*50 km.*135 kg.*215 kg/s,
+      /Le trésor.*Elite 15/s,
+    ].entries()) {
+      await expect(stops.nth(index)).toContainText(text);
+    }
     // Jamais de chrono 5 / 10 km de l'auteur sur une zone visiteur.
     await expect(section).not.toContainText(/\b\d{1,2}:\d{2}\b/);
   });
@@ -72,7 +79,7 @@ test.describe("Accueil visiteur", () => {
   }) => {
     // Demande du propriétaire (22/12/2026) : 56 puis 70 kg sur la carte. Les
     // rangs de force affichent des charges (kg) : non vérifiés ici.
-    for (const id of ["#piliers", "#programmes", "#hyrox"]) {
+    for (const id of ["#piliers", "#programmes"]) {
       await expect(page.locator(id)).not.toContainText(/\b56\b|\b70 ?kg\b/i);
     }
   });
