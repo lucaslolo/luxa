@@ -68,9 +68,9 @@ test.describe("Badges de rang", () => {
     });
 
   for (const [path, sheet] of [
-    ["/force.html", "rangs-force.webp"],
+    ["/force.html", "rangs-sbd.webp"],
     ["/course.html", "rangs-course.webp"],
-    ["/hyrox.html", "rangs-hyrox-finisher.webp"],
+    ["/hyrox.html", "rangs-hyrox-coureur.webp"],
     ["/physique.html", "rangs-musculation.webp"],
   ]) {
     test(`${path} montre les sept badges de son sport, dans l'ordre`, async ({
@@ -107,7 +107,7 @@ test.describe("Badges de rang", () => {
       await expect(
         page.getByRole("img", { name: "Rang Force : Argent" }),
       ).toBeVisible();
-      expect(await badgeOf(mark("strength"))).toEqual(["rangs-force.webp", 1]);
+      expect(await badgeOf(mark("strength"))).toEqual(["rangs-sbd.webp", 1]);
       expect((await badgeOf(mark("running")))[0]).toBe("rangs-course.webp");
       expect((await badgeOf(mark("hyrox")))[0]).toBe("aucune");
     });
