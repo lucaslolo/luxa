@@ -186,15 +186,27 @@
     return `${from}-${from + 4}`;
   };
 
+  // Catégories du sexe du profil et duo mixte ; toutes s'il n'est pas précisé.
+  // Celle déjà enregistrée reste proposée. Les autres sont retirées de la liste :
+  // Safari affiche une option seulement masquée.
+  const categoryGroups = [...categoryInput.querySelectorAll("optgroup")].map((group) => [group, [...group.children]]);
+  function listCategories(gender, savedValue) {
+    const fits = ({ value }) => !gender || value === savedValue || [gender, "mixed"].includes(value.split("-")[2]);
+    categoryGroups.forEach(([group, options]) => group.replaceChildren(...options.filter(fits)));
+  }
+
   // Jamais enregistrée : Open, selon le sexe du profil, à confirmer.
   function renderCategory() {
-    if (raceData.isSaved()) {
-      const { format, division, gender } = raceData.getSnapshot().profile;
-      categoryInput.value = `${format}-${division}-${gender}`;
-      return;
-    }
     const { profile, saved } = Profile.load();
     const gender = { homme: "men", femme: "women" }[saved ? profile.sex : ""];
+    if (raceData.isSaved()) {
+      const race = raceData.getSnapshot().profile;
+      const value = `${race.format}-${race.division}-${race.gender}`;
+      listCategories(gender, value);
+      categoryInput.value = value;
+      return;
+    }
+    listCategories(gender);
     categoryInput.value = gender ? `solo-open-${gender}` : "";
   }
 
