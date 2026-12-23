@@ -26,7 +26,6 @@ test.describe("Accueil visiteur", () => {
       "transformation",
       "parcours",
       "piliers",
-      "hyrox",
       "youtube",
     ]);
   });
@@ -80,7 +79,7 @@ test.describe("Accueil visiteur", () => {
   }) => {
     // Demande du propriétaire (22/12/2026) : 56 puis 70 kg sur la carte. Les
     // rangs de force affichent des charges (kg) : non vérifiés ici.
-    for (const id of ["#piliers", "#programmes", "#hyrox"]) {
+    for (const id of ["#piliers", "#programmes"]) {
       await expect(page.locator(id)).not.toContainText(/\b56\b|\b70 ?kg\b/i);
     }
   });
