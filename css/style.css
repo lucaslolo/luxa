@@ -6656,6 +6656,31 @@ html:has(.session-mode[open]) {
   display: none;
 }
 
+.vital-use,
+.vital-watch {
+  margin-bottom: 18px;
+}
+
+.vital-watch[hidden] {
+  display: none;
+}
+
+.vital-choice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--white);
+  cursor: pointer;
+}
+
+.vital-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--lime);
+}
+
 .performance-date {
   margin-top: 18px;
 }
