@@ -4,13 +4,17 @@
   const tableBody = section?.querySelector("[data-hyrox-times-body]");
   const penaltyInput = section?.querySelector("[data-hyrox-times-penalty]");
   const status = section?.querySelector("[data-hyrox-times-status]");
+  const categoryInput = document.querySelector("[data-hyrox-category]");
+  const categoryStatus = document.querySelector("[data-hyrox-category-status]");
 
   if (
     !section ||
     !raceData ||
     !tableBody ||
     !(penaltyInput instanceof HTMLInputElement) ||
-    !status
+    !status ||
+    !(categoryInput instanceof HTMLSelectElement) ||
+    !categoryStatus
   ) {
     throw new Error("La saisie des temps HYROX nécessite son tableau et ses contrôles.");
   }
@@ -171,17 +175,65 @@
     }
   });
 
+  // ---- Catégorie de course (poids des stations) ------------------------------
+  const Profile = window.LuxaAthleteProfile;
+  // Tranche d'âge HYROX, d'après la date de naissance du profil.
+  const ageGroupOf = (age) => {
+    if (age < 25) return "16-24";
+    if (age >= 70) return "70+";
+    const from = age - (age % 5);
+    return `${from}-${from + 4}`;
+  };
+
+  // Jamais enregistrée : Open, selon le sexe du profil, à confirmer.
+  function renderCategory() {
+    if (raceData.isSaved()) {
+      const { format, division, gender } = raceData.getSnapshot().profile;
+      categoryInput.value = `${format}-${division}-${gender}`;
+      return;
+    }
+    const { profile, saved } = Profile.load();
+    const gender = { homme: "men", femme: "women" }[saved ? profile.sex : ""];
+    categoryInput.value = gender ? `solo-open-${gender}` : "";
+  }
+
+  categoryInput.addEventListener("change", () => {
+    if (!categoryInput.value) {
+      renderCategory();
+      return;
+    }
+    const [format, division, gender] = categoryInput.value.split("-");
+    const { profile, saved } = Profile.load();
+    const current = raceData.getSnapshot().profile;
+    const next = { format, division, gender, ageGroup: saved ? ageGroupOf(profile.age) : current.ageGroup };
+    categoryInput.removeAttribute("aria-invalid");
+    // Rien de nouveau : pas d'envoi inutile vers le compte.
+    if (raceData.isSaved() && Object.keys(next).every((key) => next[key] === current[key])) return;
+    try {
+      raceData.updateProfile(next);
+      categoryStatus.textContent = "Catégorie enregistrée.";
+    } catch (error) {
+      console.warn("Impossible d'enregistrer la catégorie HYROX.", error);
+      categoryInput.setAttribute("aria-invalid", "true");
+      categoryStatus.textContent = error.message;
+    }
+  });
+  window.addEventListener("luxafit:profilechange", renderCategory);
+
   renderTimes();
+  renderCategory();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
     : "Les temps sont enregistrés automatiquement dans ton compte.";
 
   window.addEventListener("storage", (event) => {
+    if (event.key === Profile.STORAGE_KEY) renderCategory();
     if (event.key !== raceData.storageKey) return;
 
     try {
       raceData.reload();
       renderTimes();
+      renderCategory();
       status.textContent = "Temps synchronisés depuis un autre onglet.";
     } catch (error) {
       console.error("Impossible de synchroniser les temps HYROX.", error);

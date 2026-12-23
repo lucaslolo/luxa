@@ -169,6 +169,18 @@ function installFakeSupabase({ member = false } = {}) {
             message: 'violates check constraint "profiles_goal_check"',
           },
         };
+      // Base sans la migration 20261223200000_achilles_limitation.sql.
+      if (
+        window.__fakeSupabaseOldLimitations &&
+        payload.limitations?.includes("achille")
+      )
+        return {
+          data: null,
+          error: {
+            code: "23514",
+            message: 'violates check constraint "profiles_limitations_check"',
+          },
+        };
       const unknown = (window.__fakeSupabaseMissingColumns || []).find(
         (column) => column in payload,
       );

@@ -54,6 +54,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
+| 63      | Tendon d'Achille, catégorie HYROX dans le questionnaire                                                          | —   | à venir    |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -130,6 +131,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### Q-2 — Tendon d'Achille et catégorie HYROX (version 63)
+
+- **Demande du propriétaire (23 décembre 2026)** : ajouter le tendon d'Achille aux douleurs, et demander la catégorie HYROX (Open homme ou femme, duo…) dans le questionnaire d'inscription.
+- **Fait** : la douleur « Tendon d'Achille » a les mêmes effets que les genoux sur l'impact (pas de fractionné dans le cardio de Musculation, pas de sauts pogo, kilomètres augmentés plus lentement) et, en HYROX à 2 séances par jour, des traîneaux au poids de course et des tendons à charge légère. La catégorie se choisit en une liste dans Mes données et à l'étape HYROX du questionnaire ; elle est écrite dans les données de course (`luxa-fit-hyrox-race-v1`, `profile`), que les deux formules HYROX, l'analyse et le podium lisent déjà. La tranche d'âge suit la date de naissance.
+- **Données** : migration `20261223200000_achilles_limitation.sql` (une valeur acceptée de plus, 7 douleurs au plus), à exécuter **avant** la publication. Aucune donnée modifiée.
+- **Limites** : pas de catégorie Relais, ni Duo Pro mixte. Un programme HYROX à 2 séances par jour déjà validé garde les poids choisis à sa validation ; un programme à 1 séance par jour suit la catégorie actuelle.
 
 ### K-10 — Classements remplis par le Dashboard (version 56)
 

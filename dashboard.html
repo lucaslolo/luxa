@@ -233,6 +233,7 @@
                 <label><input type="checkbox" name="limitations" value="epaules" /> Épaules</label>
                 <label><input type="checkbox" name="limitations" value="coudes-poignets" /> Coudes ou poignets</label>
                 <label><input type="checkbox" name="limitations" value="hanches" /> Hanches</label>
+                <label><input type="checkbox" name="limitations" value="achille" /> Tendon d'Achille</label>
                 <label><input type="checkbox" name="limitations" value="cardio" /> Problème cardiaque ou tension</label>
               </div>
             </fieldset>
@@ -458,7 +459,31 @@
               <p class="field-hint" data-run-test-result role="status"></p>
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance" data-question="hyrox">
-              <legend>HYROX <span>HEURES · MINUTES · SECONDES</span></legend>
+              <legend>HYROX <span>CATÉGORIE ET CHRONO</span></legend>
+              <label class="performance-field"
+                >Ta catégorie
+                <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
+                  <option value="">Choisis ta catégorie</option>
+                  <optgroup label="Seul (Solo)">
+                    <option value="solo-open-men">Open homme</option>
+                    <option value="solo-open-women">Open femme</option>
+                    <option value="solo-pro-men">Pro homme</option>
+                    <option value="solo-pro-women">Pro femme</option>
+                  </optgroup>
+                  <optgroup label="En duo (Doubles)">
+                    <option value="doubles-open-men">Duo homme</option>
+                    <option value="doubles-open-women">Duo femme</option>
+                    <option value="doubles-open-mixed">Duo mixte</option>
+                    <option value="doubles-pro-men">Duo Pro homme</option>
+                    <option value="doubles-pro-women">Duo Pro femme</option>
+                  </optgroup>
+                </select>
+              </label>
+              <p class="field-hint" id="hyrox-category-hint">
+                Celle de ta dernière course, ou celle que tu vises. Elle règle
+                les poids des stations. Débutant : choisis Open.
+              </p>
+              <p class="field-hint" data-hyrox-category-status role="status"></p>
               <label class="performance-field"
                 >Meilleur chrono
                 <span class="performance-input-wrap"

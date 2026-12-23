@@ -13,6 +13,7 @@ const PROFILE = "luxa-fit-profile-v1";
 const PERFORMANCE = "luxa-fit-performance-v1";
 const NUTRITION = "luxa-fit-nutrition-v1";
 const LOG = "luxa-fit-training-log-v1";
+const HYROX = "luxa-fit-hyrox-race-v1";
 
 const read = (page, key) =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
@@ -65,6 +66,7 @@ test.describe("Questionnaire d'inscription", () => {
     await fillIdentity(page);
     await page.getByLabel("Objectif principal").selectOption("performance");
     await page.getByLabel("Genoux", { exact: true }).check();
+    await page.getByLabel("Tendon d'Achille").check();
     await next(page);
 
     await step(page, 3);
@@ -77,6 +79,9 @@ test.describe("Questionnaire d'inscription", () => {
     await selectDuration(page, "5 km", "22:30");
     await next(page);
     await step(page, 5);
+    // Proposée d'après le sexe, puis choisie.
+    await expect(page.getByLabel("Ta catégorie")).toHaveValue("solo-open-men");
+    await page.getByLabel("Ta catégorie").selectOption("Duo mixte");
     await selectDuration(page, "Meilleur chrono", "1:25:00");
     await next(page);
     await step(page, 6);
@@ -96,12 +101,17 @@ test.describe("Questionnaire d'inscription", () => {
       birthDate: "1996-04-12",
       weight: 80,
       goal: "performance",
-      limitations: ["genoux"],
+      limitations: ["genoux", "achille"],
     });
     expect(await read(page, PERFORMANCE)).toMatchObject({
       squat: 140,
       fiveKm: "22:30",
       hyrox: "1:25:00",
+    });
+    expect((await read(page, HYROX)).profile).toMatchObject({
+      format: "doubles",
+      division: "open",
+      gender: "mixed",
     });
     expect(await read(page, NUTRITION)).toMatchObject({
       allergens: ["arachides"],
@@ -139,6 +149,10 @@ test.describe("Questionnaire d'inscription", () => {
     await page.getByRole("button", { name: "Terminer" }).click();
     await page.waitForURL(/\/(index\.html)?$/);
     expect(await read(page, PERFORMANCE)).toBeNull();
+    // La catégorie proposée d'après le sexe est gardée, sans aucun temps.
+    const race = await read(page, HYROX);
+    expect(race.profile).toMatchObject({ division: "open", gender: "men" });
+    expect(race.segments.every(({ seconds }) => seconds === null)).toBe(true);
     expect((await read(page, LOG))?.programs ?? {}).toEqual({});
   });
 

@@ -24,6 +24,7 @@
   const performanceForm = $("[data-performance-form]");
   const kmForm = $("[data-weekly-km-form]");
   const vitalsForm = $("[data-vitals-form]");
+  const categoryInput = $("[data-hyrox-category]");
 
   function setStatus(message, state = "error") {
     status.textContent = message;
@@ -59,6 +60,11 @@
     const typed = (input.value || input.validity.badInput) && !isSaved;
     return savePerformance() && (!typed || send(kmForm, "data-weekly-km-status"));
   }
+  // Catégorie de course, proposée d'après le sexe : enregistrée même sans y toucher.
+  function saveHyrox() {
+    if (categoryInput.value) categoryInput.dispatchEvent(new Event("change"));
+    return !categoryInput.hasAttribute("aria-invalid") && savePerformance();
+  }
   function saveVitals() {
     const typed = ["value", "pace"].some((name) => vitalsForm.elements.namedItem(name).value || vitalsForm.elements.namedItem(name).validity.badInput);
     return !typed || send(vitalsForm, "data-vitals-status");
@@ -69,7 +75,7 @@
     { key: "entrainement", title: "Ton entraînement.", intro: "Ce que tu veux, le temps que tu as, et ce qui te gêne.", save: () => send(profileForm, "data-profile-status") },
     { key: "force", title: "Tes charges.", intro: "Le maximum que tu soulèves une fois. Facultatif : laisse vide ce que tu ne connais pas.", save: savePerformance },
     { key: "course", title: "Tes temps de course.", intro: "Tes meilleurs chronos. Facultatif : laisse à zéro les distances que tu n'as pas courues.", save: saveRunning },
-    { key: "hyrox", title: "Ton HYROX.", intro: "Jamais fait de HYROX ? Continue sans rien remplir.", save: savePerformance },
+    { key: "hyrox", title: "Ton HYROX.", intro: "Jamais fait de HYROX ? Vérifie seulement ta catégorie, puis continue.", save: saveHyrox },
     { key: "seuils", title: "Tes seuils.", intro: "Facultatif : VMA, fréquence cardiaque, seuils, si tu les as mesurés.", save: saveVitals },
     { key: "alimentation", title: "Ton alimentation.", intro: "Tes menus éviteront ce que tu ne peux pas ou ne veux pas manger.", save: () => send($("[data-nutrition-preferences]"), "data-nutrition-status") },
     { key: "programmes", title: "Tes programmes.", intro: "Un programme d'entraînement et un programme de nutrition à la fois. Tu pourras en changer.", save: finish },
