@@ -424,11 +424,12 @@
   function foldable(key, name, nodes) {
     const details = el("details", "program-more member-program-more");
     details.open = opened.has(key);
-    details.append(el("summary", "program-more-summary", name), ...nodes);
-    details.addEventListener("toggle", () => {
-      if (!details.isConnected) return;
-      if (details.open) opened.add(key);
-      else opened.delete(key);
+    const summary = el("summary", "program-more-summary", name);
+    details.append(summary, ...nodes);
+    // Au clic : « toggle » arrive trop tard si la page se recalcule aussitôt.
+    summary.addEventListener("click", () => {
+      if (details.open) opened.delete(key);
+      else opened.add(key);
     });
     return details;
   }
