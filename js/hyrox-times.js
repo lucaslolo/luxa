@@ -171,7 +171,95 @@
     }
   });
 
+  // Résultats collés : lus et montrés d'abord, enregistrés seulement ensuite.
+  function bindPaste() {
+    const paste = section.querySelector("[data-hyrox-paste]");
+    if (!paste) return;
+    const part = (name) => paste.querySelector(`[data-hyrox-paste-${name}]`);
+    const text = part("text");
+    const message = part("status");
+    const preview = part("preview");
+    const chrono = section.closest("form")?.elements.namedItem("hyrox");
+    let result = null;
+
+    const forget = () => {
+      result = null;
+      preview.hidden = true;
+    };
+    const row = (label, seconds) => {
+      const line = document.createElement("tr");
+      const name = document.createElement("td");
+      const time = document.createElement("td");
+      name.textContent = label;
+      time.textContent = seconds === null ? "Non trouvé" : formatDuration(seconds);
+      line.append(name, time);
+      return line;
+    };
+
+    text.addEventListener("input", () => {
+      forget();
+      message.textContent = "";
+    });
+    part("read").addEventListener("click", () => {
+      forget();
+      const read = raceData.readResults(text.value);
+      if (!read.count) {
+        message.textContent = text.value.trim()
+          ? "Aucun temps trouvé. Copie la page qui montre tes 8 courses et tes 8 stations, pas la liste des résultats."
+          : "Colle d'abord le texte de tes résultats.";
+        text.focus();
+        return;
+      }
+      result = read;
+      const segments = raceData.getSnapshot().segments;
+      part("body").replaceChildren(
+        ...segments.map(({ id, label }) => row(label, read.segments[id])),
+        row("Roxzone", read.roxzoneSeconds),
+        ...(read.penaltySeconds ? [row("Pénalité", read.penaltySeconds)] : []),
+        ...(read.totalSeconds ? [row("Chrono total", read.totalSeconds)] : []),
+      );
+      const parts = [`${read.count} temps trouvés sur ${segments.length}. Vérifie-les avant de les utiliser.`];
+      if (read.gapSeconds > 60) parts.push("Attention : leur somme ne correspond pas à ton chrono total, un temps est peut-être mal lu.");
+      message.textContent = parts.join(" ");
+      preview.hidden = false;
+    });
+    part("cancel").addEventListener("click", () => {
+      forget();
+      message.textContent = "Rien n'a été changé.";
+      text.focus();
+    });
+    part("apply").addEventListener("click", () => {
+      if (!result) return;
+      try {
+        raceData.updateRace(result.segments, result.roxzoneSeconds, result);
+      } catch (error) {
+        console.error("Impossible d'enregistrer les temps HYROX collés.", error);
+        message.textContent = error.message;
+        return;
+      }
+      renderTimes();
+      const total = result.totalSeconds;
+      const parts = ["Tes temps sont enregistrés. Tu peux encore les corriger dans le tableau."];
+      // Le chrono n'est jamais remplacé : la course collée n'est peut-être pas la
+      // meilleure. Vide, il est rempli et le membre l'enregistre avec sa date.
+      // Le questionnaire d'inscription enregistre avec « Continuer ».
+      const save = document.documentElement.classList.contains("is-questionnaire") ? "continue" : "indique la date de la course et enregistre tes performances";
+      // Le tableau de HYROX ne contient pas ce chrono : il est alors demandé.
+      if (!total && chrono instanceof HTMLInputElement && !chrono.value) {
+        parts.push(`Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis ${save}.`);
+      } else if (total && chrono instanceof HTMLInputElement && !chrono.value) {
+        chrono.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
+      }
+      text.value = "";
+      forget();
+      message.textContent = parts.join(" ");
+      text.focus();
+    });
+  }
+
   renderTimes();
+  bindPaste();
   status.textContent = raceData.getLoadWarning()
     ? `${raceData.getLoadWarning()}`
     : "Les temps sont enregistrés automatiquement dans ton compte.";

@@ -695,6 +695,33 @@ test.describe("Indicateurs physiologiques", () => {
     expect((await readLog(page)).vitals).toHaveLength(2);
   });
 
+  test("dit à quoi sert chaque valeur, et la plage qu'elles donnent", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html#physiologie");
+    const use = page.locator("[data-vitals-use]");
+    const hint = page.locator("[data-vitals-hint]");
+    await expect(use).toContainText("Aucune plage pour l'instant");
+    // Les deux valeurs utiles d'abord.
+    await expect(form(page).getByLabel("Indicateur")).toHaveValue("fcmax");
+    await expect(hint).toContainText("Sert à calculer ta plage cardio");
+    await form(page).getByLabel("Valeur").fill("190");
+    await form(page).getByLabel("Provenance").selectOption("test");
+    await submit(page);
+    await form(page).getByLabel("Indicateur").selectOption("fcrepos");
+    await expect(hint).toContainText("au réveil");
+    await form(page).getByLabel("Valeur").fill("50");
+    await form(page).getByLabel("Provenance").selectOption("test");
+    await submit(page);
+    await expect(use).toContainText("Séances faciles : 134 à 148 bpm.");
+    await expect(use).toContainText("Séances au seuil : 162 à 176 bpm.");
+    await expect(use).toContainText("active « Ma fréquence cardiaque »");
+    await form(page).getByLabel("Indicateur").selectOption("vma");
+    await expect(hint).toContainText("elle ne change pas tes séances");
+    // Sans montre Garmin reliée, rien n'en parle.
+    await expect(page.locator("[data-vitals-watch]")).toBeHidden();
+  });
+
   test("valeur impossible refusée, retrait confirmé", async ({ page }) => {
     await page.goto("/dashboard.html#physiologie");
     await form(page).getByLabel("Indicateur").selectOption("vma");

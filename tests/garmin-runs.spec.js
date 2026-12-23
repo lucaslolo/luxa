@@ -224,6 +224,71 @@ test("bilan : à 320 px, tout tient dans la page", async ({ page }) => {
   ).toBeLessThanOrEqual(320);
 });
 
+test("Mes données : les valeurs de la montre sont proposées, le membre choisit", async ({
+  page,
+}) => {
+  await installMany(page);
+  await page.goto("/dashboard.html#physiologie");
+  const box = page.locator("[data-vitals-watch]");
+  await box
+    .getByRole("button", { name: "Remplir avec ma montre Garmin" })
+    .click();
+  await expect(box.getByRole("checkbox")).toHaveCount(5);
+  const choice = (name) => box.getByRole("checkbox", { name });
+  await expect(choice(/maximale : 190 bpm/)).toBeChecked();
+  await expect(choice(/lactique : 172 bpm/)).toBeChecked();
+  // Ni une estimation, ni la FC au repos ne sont cochées d'avance.
+  await expect(choice(/repos : 55 bpm/)).not.toBeChecked();
+  await expect(choice(/SV1.*≈ 152 bpm/)).not.toBeChecked();
+  const vitals = () =>
+    page.evaluate(() =>
+      window.LuxaTrainingLog.vitals().map(({ kind, value, source }) => [
+        kind,
+        value,
+        source,
+      ]),
+    );
+  expect(await vitals()).toEqual([]);
+  await box
+    .getByRole("button", { name: "Ajouter les valeurs cochées" })
+    .click();
+  await expect(page.locator("[data-vitals-status]")).toContainText("ajoutées");
+  await expect(box).toBeHidden();
+  expect(await vitals()).toEqual([
+    ["fcmax", 190, "montre"],
+    ["lactate", 172, "montre"],
+  ]);
+});
+
+test("Mes données : Garmin n'est interrogé que dans la rubrique des seuils", async ({
+  page,
+}) => {
+  await install(page);
+  await page.goto("/dashboard.html#profil");
+  await expect(page.locator("#profil")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-account", "member");
+  const calls = () => page.evaluate(() => window.__garminCalls.length);
+  expect(await calls()).toBe(0);
+  await page
+    .getByRole("navigation", { name: "Rubriques" })
+    .getByRole("link", { name: "Physiologie" })
+    .click();
+  await expect(page.locator("[data-vitals-watch]")).toBeVisible();
+  expect(await calls()).toBe(1);
+});
+
+test("Mes données : rien de la montre avec un problème cardiaque signalé", async ({
+  page,
+}) => {
+  await installMany(page);
+  await seedStorage(page, {
+    "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, limitations: ["cardio"] },
+  });
+  await page.goto("/dashboard.html#physiologie");
+  await expect(page.locator("[data-vitals-use]")).toContainText("ton médecin");
+  await expect(page.locator("[data-vitals-watch]")).toBeHidden();
+});
+
 for (const [name, options] of [
   ["un autre membre", { code: "not-owner", status: 403 }],
   ["la fonction absente", null],
