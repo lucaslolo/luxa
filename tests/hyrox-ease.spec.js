@@ -38,7 +38,14 @@ async function open(
   page,
   program,
   ratios,
-  { updated = true, tendons, extra, settings = {}, engine = true } = {},
+  {
+    updated = true,
+    tendons,
+    extra,
+    settings = {},
+    engine = true,
+    records = {},
+  } = {},
 ) {
   const start = inDays(-7);
   const dates = { start, date: inDays(63) };
@@ -56,6 +63,7 @@ async function open(
       fiveKm: "22:30",
       tenKm: "47:00",
       hyrox: "1:15:00",
+      ...records,
     },
     "luxa-fit-goals-v1": {
       hybrid: { hyroxTime: 4400, distance: 10, runTime: 2760, ...dates },
@@ -403,3 +411,150 @@ test("progression : une distance allongée est ramenée à la station complète"
   });
   expect(values.sort()).toEqual([120, 80].sort());
 });
+
+// Le tableau d'une séance et son formulaire doivent annoncer la même chose,
+// avant et après l'enregistrement : un temps noté ne change que la suite.
+const SLOT = ".hybrid-moment, .custom-session:not(:has(.hybrid-moment))";
+const slots = (page, index) => week(page, index).locator(SLOT);
+// Lignes du tableau liées à un exercice du formulaire dont le volume, le temps
+// ou la charge n'est pas celui de son libellé ; `compared` : lignes comparées.
+const compare = (blocks) =>
+  blocks.evaluateAll((list) => {
+    const out = { compared: 0, wrong: [] };
+    list.forEach((block) => {
+      // Le formulaire est construit à la première ouverture.
+      if (!block.querySelector(".session-tracker-form"))
+        block.querySelector(".session-tracker-summary").click();
+      const labels = [
+        ...block.querySelectorAll(
+          ".session-tracker-name, .session-tracker-stations label",
+        ),
+      ].map((node) => node.textContent);
+      block.querySelectorAll("tbody tr").forEach((row) => {
+        const [name, dose, intensity] = [...row.cells].map((cell) =>
+          cell.firstChild.textContent.trim(),
+        );
+        const label = labels.find((text) =>
+          text.startsWith(`${name.replace(" au poids de course", "")} · `),
+        );
+        const value = label?.match(/ (?:en|à|prévu) ([\d,:]+(?: kg)?)/)?.[1];
+        if (!value) return;
+        out.compared += 1;
+        if (
+          !label.toLowerCase().includes(dose.toLowerCase()) ||
+          !intensity.includes(value)
+        )
+          out.wrong.push(`${label} ≠ ${dose}, ${intensity}`);
+      });
+    });
+    return out;
+  });
+const expectSame = async (blocks) => {
+  const { compared, wrong } = await compare(blocks);
+  expect(wrong).toEqual([]);
+  expect(compared).toBeGreaterThan(1);
+};
+
+for (const [name, program, stations] of [
+  ["2 séances par jour", "hybrid", ["Farmers Carry", "Sandbag Lunges"]],
+  ["1 séance par jour", "hyrox", ["SkiErg", "Sled Push"]],
+]) {
+  test(`séance validée, ${name} : le tableau garde les distances notées`, async ({
+    page,
+  }) => {
+    await open(page, program, {});
+    const slot = slots(page, 1)
+      .filter({ has: page.locator(".session-tracker") })
+      .filter({
+        has: page.locator("tbody td:nth-child(2)", { hasText: /^\d × \d+/ }),
+      })
+      .filter({ hasText: stations[0] })
+      .filter({ hasText: stations[1] })
+      .last();
+    const id = await slot
+      .locator(".session-tracker")
+      .getAttribute("data-session-id");
+    const saved = slots(page, 1).filter({
+      has: page.locator(`[data-session-id="${id}"]`),
+    });
+    const before = await saved.locator("tbody").innerText();
+    await expectSame(saved);
+
+    // Moitié du temps prévu à chaque station : les suivantes s'allongent.
+    await page.evaluate((sessionId) => {
+      const [program, plan, week, day] = sessionId.split("|");
+      const block = document.querySelector(`[data-session-id="${sessionId}"]`);
+      const items = [...block.querySelectorAll(".session-tracker-name")].map(
+        (node) => node.textContent,
+      );
+      const keys = window.LuxaHyroxStations.STATIONS;
+      window.LuxaTrainingLog.record({
+        program,
+        plan,
+        week: Number(week),
+        day: Number(day),
+        title: "Essai",
+        rpe: 4,
+        items: items.flatMap((label) => {
+          const time = label.match(/ en (\d+):(\d+)$/);
+          const key = Object.keys(keys).find((one) =>
+            label.startsWith(keys[one]),
+          );
+          if (!time || !key) return [];
+          const seconds = Number(time[1]) * 60 + Number(time[2]);
+          return [
+            {
+              key: `station-${key}`,
+              label,
+              kind: "time",
+              done: true,
+              target: { seconds },
+              actual: { seconds: Math.round(seconds / 2) },
+            },
+          ];
+        }),
+      });
+    }, id);
+    await expect(saved.getByText("Modifier ma séance")).toBeAttached();
+    expect(await saved.locator("tbody").innerText()).toBe(before);
+    await expectSame(saved);
+    // La suite du programme, elle, devient plus exigeante.
+    await expect(week(page, 2)).toContainText("deux fois plus longues");
+    // Et rien ne change après un rechargement.
+    await page.reload();
+    await expect(saved.getByText("Modifier ma séance")).toBeAttached();
+    expect(await saved.locator("tbody").innerText()).toBe(before);
+  });
+}
+
+for (const [name, program, options] of [
+  ["2 séances par jour", "hybrid", {}],
+  ["1 séance par jour", "hyrox", {}],
+  // Traîneaux lourds, puis au poids de course.
+  [
+    "1 séance par jour, squat limitant",
+    "hyrox",
+    { engine: false, records: { squat: 80 } },
+  ],
+]) {
+  test(`${name} : tableau et formulaire annoncent la même chose dans tout le programme`, async ({
+    page,
+  }) => {
+    const easy = {
+      skiErg: 0.6,
+      sledPush: 0.6,
+      sledPull: 0.85,
+      sandbagLunges: 0.6,
+      wallBalls: 0.85,
+    };
+    await open(page, program, easy, options);
+    if (options.records)
+      await expect(week(page, 1)).toContainText("au poids de course");
+    await expectSame(
+      page
+        .locator(".sbd-week-card")
+        .locator(SLOT)
+        .filter({ has: page.locator(".session-tracker") }),
+    );
+  });
+}
