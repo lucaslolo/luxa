@@ -117,7 +117,7 @@ test.describe("Récit HYROX", () => {
     await page.goto("/hyrox.html");
     await expect(page.locator(VISITOR)).toBeAttached();
     const story = page.locator("#progression");
-    for (const fact of ["4 ans de salle", "le matin", "le soir", "Elite 15"]) {
+    for (const fact of ["5 ans de salle", "le matin", "le soir", "Elite 15"]) {
       await expect(story).toContainText(fact);
     }
     // Aucun chrono de course (mm:ss) ni poids de l'auteur.

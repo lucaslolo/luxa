@@ -97,7 +97,7 @@ test.describe("Univers membre", () => {
     "Le programme",
     "Passer à l'action",
   ];
-  const AUTHOR_TEXTS = ["1h32", "1h34", "4 ans de salle", "Elite 15"];
+  const AUTHOR_TEXTS = ["1h32", "1h34", "5 ans de salle", "Elite 15"];
   for (const path of [
     "/index.html",
     "/physique.html",

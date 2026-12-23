@@ -174,6 +174,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Décision du propriétaire** : son poids s'affiche sur cette carte, contrairement au reste des pages publiques.
 - **Performances (version 52, 23 décembre 2026)** : étapes de 2020 à 2026 données par le propriétaire, qui a commencé la salle en octobre 2020. Ses chronos 5 et 10 km restent hors de la carte : relevés avec son téléphone, il les juge peu précis.
 - **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
+- **Années de salle (version 58)** : « 5 ans de salle » avant la course, au lieu de 4 (octobre 2020 à septembre 2025), à sa demande.
 - **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
 
 ### P-E — Notes musculaires (version 21)
