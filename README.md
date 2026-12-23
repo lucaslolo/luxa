@@ -64,7 +64,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 - **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
 - **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
 - **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
-- **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `supabase-config.js`.
+- **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `account-history.js`, `supabase-config.js`.
 - **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
 
 ## Autres fichiers
@@ -293,6 +293,12 @@ Le questionnaire demande les kilomètres par semaine voulus à la fin du program
 - **Nouveau record proposé** (`js/session-records.js`) : sous la séance enregistrée, « Enregistrer ce nouveau record ? » montre l'ancien et le nouveau. Rien n'est enregistré sans réponse, et un refus est définitif, sauf si la séance est corrigée avec un meilleur résultat.
 - **Ce qui est proposé** : une charge vraiment soulevée au moins une fois, jamais un 1RM estimé ; le chrono d'un test final ou d'une course ; une sortie entière, mesurée, au moins aussi longue que 5 km, 10 km, semi ou marathon et plus rapide que le record ; la course HYROX d'Hybride si sa durée est notée. Un chrono est calculé d'après la séance et se corrige avant d'être accepté. Un premier record se saisit toujours au Dashboard.
 - **Force sans objectif daté** : au début du bloc suivant, « Bloc réussi » propose d'augmenter la base de calcul de chaque mouvement. Il faut que ses séances des 3 semaines chargées soient faites (une absence au plus) et toutes réussies, sans douleur ni semaine allégée. La séance la plus dure décide : effort de 1 à 7 (ou non noté), +2,5 kg ; de 8 (ou ancien « dur »), hausse prudente de +1,25 kg ; de 9 ou 10, aucune hausse. Le membre accepte ou refuse, une fois par bloc. Le record ne change pas, et un nouveau record remplace les kilos ajoutés.
+
+### Mes dernières performances (js/account-history.js)
+
+- Page Compte : les 10 derniers enregistrements de `performance_history`. Chaque fiche montre seulement ce qui a changé depuis l'enregistrement précédent, et de combien.
+- **Course HYROX** : lieu, date, catégorie, chrono, pénalité, Roxzone et les 16 temps, lus dans Mes données. Une seule course est gardée : la nouvelle remplace l'ancienne. Elle s'affiche sous l'enregistrement dont le chrono correspond à la somme des temps (30 s au plus) ; sinon sur sa propre ligne, en premier, avec ce qui reste à compléter. La pénalité est affichée à part, jamais ajoutée au total.
+- **Supprimer une ligne** : après confirmation, elle quitte l'historique du compte. Les records actuels, les rangs et les classements ne changent pas. Une valeur toujours en vigueur peut donc réapparaître sur la ligne suivante. Si la ligne porte le détail de la course HYROX, ses temps, sa pénalité et son lieu sont effacés aussi (la catégorie reste) : ils ne comptent plus pour les badges de station ni pour le programme HYROX.
 
 ### Données sportives conservées
 

@@ -365,6 +365,11 @@
     commit(nextData);
   }
 
+  // Efface la course (temps, pénalité, lieu) ; la catégorie du membre reste.
+  function clearRace() {
+    commit({ ...cloneData(defaultData), profile: currentData.profile });
+  }
+
   // Noms des lignes d'une page de résultats (site officiel, application, texte
   // copié d'une capture). « SkiErg In » ou « SkiErg Out » sont des heures de
   // passage, jamais le temps de la station.
@@ -614,6 +619,7 @@
     updateSegment,
     updateSummary,
     updateRace,
+    clearRace,
     readResults,
     updatePenalty,
     updateProfile,

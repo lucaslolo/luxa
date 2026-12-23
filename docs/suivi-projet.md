@@ -139,6 +139,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### « Mes dernières performances » (version 80)
+
+- **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
+- **Fait** : une fiche par enregistrement à la place du tableau de neuf colonnes, suppression confirmée, détail de la course. Règles : `README.md`, « Mes dernières performances ». Aucune migration : le droit de supprimer ses lignes existait déjà.
+- **Limite** : une seule course HYROX est gardée. En garder plusieurs demande un nouveau stockage.
+
 ### Catégories HYROX selon le sexe du profil (version 77)
 
 - **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).

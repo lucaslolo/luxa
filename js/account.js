@@ -1383,6 +1383,11 @@
           .limit(limit),
       );
     },
+    // Retire une seule ligne de l'historique. Les performances actuelles, et
+    // donc les rangs, ne changent pas.
+    async deleteHistory(id) {
+      await check(client.from("performance_history").delete().eq("user_id", state.user.id).eq("id", id));
+    },
     // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
     // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas
     // confirmé effacé. Le reste quitte aussi l'appareil, comme demandé : gardé
