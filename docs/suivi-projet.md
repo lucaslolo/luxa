@@ -139,10 +139,10 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
-### D-10 — Une photo avant, une photo après (version 74)
+### D-10 — Une photo avant, une photo après (version 75)
 
 - **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
-- **Fait** : la photo des débuts et la photo de dos restent, avec la transition ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
+- **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
 
 ### K-12 — Page d'un membre (version 72)
 
