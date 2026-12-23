@@ -339,6 +339,17 @@ Le site conseille, le membre décide : rien n'est allégé ni augmenté sans un 
 - **Courbes** (accueil et Dashboard, `js/training-charts.js`) : séances par semaine, 1RM estimé par mouvement, allures VMA, seuil et intervalles HYROX, charge utilisée en Physique (4 exercices les plus notés). Une courbe ne mélange jamais deux types de séance.
 - **Données** : tout est dans le journal (`luxa-fit-training-log-v1`), sans migration. Douleur, fréquence cardiaque et indicateurs physiologiques sont des données de santé : ils restent sur l'appareil et dans le compte.
 
+### Bilan de la semaine dans la Progression (js/week-review.js)
+
+Page « Progression », onglet « Semaine », avec un lien depuis « Ma semaine » sur l'accueil. Le bilan ci-dessus suit les semaines d'un programme ; celui-ci va du lundi au dimanche, tous programmes d'entraînement confondus. Lecture seule : rien n'est enregistré.
+
+- **Semaine affichée** : la dernière semaine terminée, ou celle en cours le dimanche ou si la précédente est vide. Deux boutons remontent jusqu'à la première séance.
+- **Séances** : effectuées cette semaine-là, à côté du nombre prévu par les programmes en cours.
+- **Kilomètres** : distance notée dans la séance, sinon celle du programme pour une course réussie (signalée) ; une course sans aucune distance est signalée, jamais devinée. Pour le propriétaire, les courses Garmin s'ajoutent : pour chaque jour, le plus grand des deux totaux, pour ne pas compter deux fois la même course.
+- **Records battus** : registre des records, du record d'avant à celui de la fin de semaine. Une première valeur ou une correction à la baisse ne compte pas.
+- **Badge le plus proche** : plus petit écart, en part de la performance, entre un mouvement, une distance, le chrono HYROX ou une station et son rang suivant. Musculation n'y est pas : ses rangs viennent de notes, pas de performances.
+- **Conseils** : ceux du bilan de chaque programme (`LuxaProgramCoach.advice`), et ceux du bilan des courses qui passent avant tout (reprise après 14 jours, course trop longue ; `LuxaRunAnalysis.advise`), sauf problème cardiaque dans le profil. Badge et conseils partent d'aujourd'hui : ils ne s'affichent pas pour une semaine plus ancienne.
+
 ### Plusieurs programmes en même temps (js/program-load.js)
 
 Le site conseille, le membre décide : aucun programme n'est supprimé, déplacé ou allégé sans un clic. Seuls les cinq programmes d'entraînement comptent, pas Nutrition ni Mentalité.

@@ -55,6 +55,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
 | 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
 | 60      | Classement public, nom du compte, accord en un clic                                                              | #95 | 23/12/2026 |
+| 62      | Progression : bilan de la semaine                                                                                | #98 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
