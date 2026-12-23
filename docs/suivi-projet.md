@@ -139,6 +139,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Catégories HYROX selon le sexe du profil (version 77)
+
+- **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).
+- **Fait** : liste filtrée dans Mes données et dans le questionnaire, qui partagent le même champ. Règle : `README.md`, « Catégorie HYROX ». Données inchangées.
+
 ### K-12 — Page d'un membre (version 72)
 
 - **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
