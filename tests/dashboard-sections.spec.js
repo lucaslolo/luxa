@@ -1,11 +1,11 @@
 import { test, expect } from "./fixtures.js";
 
-// Dashboard : une rubrique à la fois, choisie par l'ancre de l'adresse
+// Mes données (dashboard.html) et Progression (historique.html) : une rubrique à la fois, choisie par l'ancre de l'adresse
 // (js/main.js). Les liens profonds des autres pages ouvrent la bonne rubrique.
-const SECTIONS = ["profil", "saisie", "badges", "ameliorer", "physiologie"];
+const SECTIONS = ["profil", "saisie", "physiologie"];
 
 const tabs = (page) =>
-  page.getByRole("navigation", { name: "Sections du dashboard" });
+  page.getByRole("navigation", { name: "Rubriques de mes données" });
 
 async function expectOnly(page, id) {
   for (const section of SECTIONS) {
@@ -15,7 +15,7 @@ async function expectOnly(page, id) {
   }
 }
 
-test.describe("Dashboard : rubriques", () => {
+test.describe("Mes données : rubriques", () => {
   test.use({ supabaseMode: "member", realFonts: true });
 
   test("s'ouvre sur le profil, puis un onglet affiche sa rubrique", async ({
@@ -26,9 +26,9 @@ test.describe("Dashboard : rubriques", () => {
     const profile = tabs(page).getByRole("link", { name: "Profil" });
     await expect(profile).toHaveAttribute("aria-current", "true");
 
-    await tabs(page).getByRole("link", { name: "Objectifs" }).click();
-    await expect(page).toHaveURL(/#ameliorer$/);
-    await expectOnly(page, "ameliorer");
+    await tabs(page).getByRole("link", { name: "Physiologie" }).click();
+    await expect(page).toHaveURL(/#physiologie$/);
+    await expectOnly(page, "physiologie");
     await expect(profile).not.toHaveAttribute("aria-current");
 
     await page.goBack();
@@ -161,4 +161,43 @@ test.describe("Dashboard : rubriques", () => {
       await expect(page.locator(`#${id}`)).toBeVisible();
     }
   });
+});
+
+test.describe("Progression : rubriques", () => {
+  test.use({ supabaseMode: "member" });
+
+  test("s'ouvre sur les courbes, puis un onglet affiche sa rubrique", async ({
+    page,
+  }) => {
+    await page.goto("/historique.html");
+    const nav = page.getByRole("navigation", {
+      name: "Rubriques de ma progression",
+    });
+    const sections = {
+      Courbes: "courbes",
+      Records: "records",
+      Objectifs: "ameliorer",
+      Badges: "badges",
+      Programmes: "programmes-passes",
+    };
+    for (const [name, id] of Object.entries(sections)) {
+      if (id !== "courbes")
+        await nav.getByRole("link", { name, exact: true }).click();
+      await expect(nav.locator("[aria-current]")).toHaveText(name);
+      for (const other of Object.values(sections))
+        await expect(page.locator(`#${other}`)).toBeVisible({
+          visible: other === id,
+        });
+    }
+  });
+
+  for (const id of ["badges", "ameliorer"]) {
+    test(`l'ancien lien dashboard.html#${id} mène à Progression`, async ({
+      page,
+    }) => {
+      await page.goto(`/dashboard.html#${id}`);
+      await expect(page).toHaveURL(new RegExp(`/historique\\.html#${id}$`));
+      await expect(page.locator(`#${id}`)).toBeVisible();
+    });
+  }
 });

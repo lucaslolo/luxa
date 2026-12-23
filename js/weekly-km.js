@@ -144,7 +144,7 @@
     if (!known) {
       const link = el("a", "btn btn-primary", "Indiquer mes kilomètres");
       link.href = "dashboard.html#kilometres";
-      section.append(el("p", "", "Indique dans le Dashboard combien de kilomètres tu cours par semaine : ton programme partira de là et en ajoutera 10 à 13 % à chaque semaine de charge."), link);
+      section.append(el("p", "", "Indique dans Mes données combien de kilomètres tu cours par semaine : ton programme partira de là et en ajoutera 10 à 13 % à chaque semaine de charge."), link);
       return section;
     }
     const button = el("button", "btn btn-primary", `Partir de ${formatKm(known.km)} par semaine`);

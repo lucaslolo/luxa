@@ -268,7 +268,7 @@ test("Course en douceur : marche et course, sans chrono ni objectif", async ({
   // L'accueil et le Dashboard lisent ce programme sans objectif.
   await page.goto("/index.html");
   await expect(page.locator("#mon-espace")).toContainText("Course");
-  await page.goto("/dashboard.html#ameliorer");
+  await page.goto("/historique.html#ameliorer");
   await expect(page.locator("#ameliorer")).toBeVisible();
 });
 

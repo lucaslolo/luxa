@@ -1032,7 +1032,7 @@ test.describe("page Nutrition", () => {
       await expect(page.getByText("Ton espace est ailleurs")).toHaveCount(0);
       await expect(page.locator("h1:visible")).toHaveCount(1);
       await expect(
-        page.getByRole("link", { name: /Mon Dashboard/ }).first(),
+        page.getByRole("link", { name: /Mes données/ }).first(),
       ).toBeVisible();
     });
   });

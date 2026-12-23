@@ -71,7 +71,7 @@ test.describe("Accueil membre", () => {
       "Bonjour, membre.",
     );
     await expect(
-      home.getByRole("link", { name: /Mon Dashboard/ }),
+      home.getByRole("link", { name: /Mes données/ }),
     ).toHaveAttribute("href", "dashboard.html");
     await expect(
       home.getByRole("link", { name: /Mon compte/ }),
@@ -229,7 +229,7 @@ test.describe("Accueil membre", () => {
     await expect(goal).toContainText("Aucun objectif daté");
     await expect(
       goal.getByRole("link", { name: "Fixer un objectif" }),
-    ).toHaveAttribute("href", "dashboard.html#ameliorer");
+    ).toHaveAttribute("href", "historique.html#ameliorer");
     await expect(home.locator("[data-member-ranks]")).toContainText(
       "Renseigne tes trois 1RM pour être classé.",
     );

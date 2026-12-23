@@ -206,13 +206,13 @@
     const maxes = {};
     // Aucun 1RM enregistré : pas de charge inventée.
     if (Object.keys(lifts).some((liftKey) => data[liftKey] === "" || data[liftKey] == null)) {
-      setStatus("Enregistre tes 1RM (squat, développé couché, soulevé de terre) dans le Dashboard pour calculer tes charges.", "info");
+      setStatus("Enregistre tes 1RM (squat, développé couché, soulevé de terre) dans Mes données pour calculer tes charges.", "info");
       return null;
     }
     for (const liftKey of Object.keys(lifts)) {
       const value = Number(data[liftKey]);
       if (!isValidMax(value)) {
-        setStatus(`Le 1RM ${lifts[liftKey].label} chargé depuis le Dashboard est invalide.`, "error");
+        setStatus(`Le 1RM ${lifts[liftKey].label} chargé depuis Mes données est invalide.`, "error");
         return null;
       }
       maxes[liftKey] = value;
@@ -450,7 +450,7 @@
         "p",
         "",
         free
-          ? `${level.frequency} · sans 1RM enregistrés, choisis une charge que tu maîtrises : il doit te rester 3 à 4 répétitions à la fin de chaque série. Enregistre tes 1RM dans le Dashboard le jour où tu les connais, et le programme calcule tes charges.`
+          ? `${level.frequency} · sans 1RM enregistrés, choisis une charge que tu maîtrises : il doit te rester 3 à 4 répétitions à la fin de chaque série. Enregistre tes 1RM dans Mes données le jour où tu les connais, et le programme calcule tes charges.`
           : allSubstituted
           ? `${level.frequency} · mouvements de la barre remplacés par des variantes adaptées à ton profil, charge réglée au ressenti (RPE).`
           : `${level.frequency} · périodisation ondulée : jour lourd, jour de volume et variante technique pour chaque mouvement, charges calculées sur tes 1RM${capIntensity ? " · intensité plafonnée à 70 % et 5 répétitions minimum" : ""}. Si le RPE réel dépasse la cible de plus d'un point, retire 5 % sur les séries suivantes.`,
@@ -918,7 +918,7 @@
     setStatus(
       saved
         ? `Bloc ${level.label.toLowerCase()} validé et enregistré : il est ${maxes ? "calculé à partir de tes records et " : ""}adapté à ton profil.`
-        : `Bloc ${level.label.toLowerCase()} validé et enregistré. Renseigne ton profil dans le Dashboard pour l'adapter à ton âge et à tes douleurs.`,
+        : `Bloc ${level.label.toLowerCase()} validé et enregistré. Renseigne ton profil dans Mes données pour l'adapter à ton âge et à tes douleurs.`,
       "success",
     );
     return true;

@@ -56,7 +56,7 @@ test("sans note, aucun rang ni badge, et un envoi vide est refusé", async ({
     "Note au moins un muscle avant d'enregistrer.",
   );
   expect(await stored(page)).toEqual([]);
-  await page.goto("/dashboard.html#badges");
+  await page.goto("/historique.html#badges");
   await expect(badges(page)).toContainText("0 sur 7");
 });
 
@@ -93,8 +93,8 @@ test("colore le bonhomme, donne le rang et les badges, et garde les notes", asyn
     biceps: 10,
   });
 
-  // Badges mis à jour sans recharger.
-  await page.getByRole("link", { name: "Badges", exact: true }).click();
+  // Badges mis à jour dans Progression.
+  await page.goto("/historique.html#badges");
   await expect(badges(page)).toContainText("3 sur 7");
   await expect(badges(page).locator(".rank-logo-mark").first()).toHaveCSS(
     "background-image",
@@ -210,7 +210,7 @@ test("un badge est daté du jour depuis lequel les notes le tiennent", async ({
       assessments: [entry(-60, 5), entry(-30, 3), entry(-2, 10)],
     },
   });
-  await page.goto("/dashboard.html#badges");
+  await page.goto("/historique.html#badges");
   await expect(badges(page)).toContainText("7 sur 7");
   const day = (days) =>
     new Date(`${inDays(days)}T12:00:00`).toLocaleDateString("fr-FR", {

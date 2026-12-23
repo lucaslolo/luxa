@@ -430,8 +430,8 @@ for (const [name, time, label] of [
       await expect(results(page)).toBeVisible();
       expect(await read(), `après ${days} jours`).toEqual(first);
     }
-    // Le Dashboard et l'accueil lisent la même analyse.
-    await page.goto("/dashboard.html");
+    // Progression et l'accueil lisent la même analyse.
+    await page.goto("/historique.html#ameliorer");
     await expect(
       page.locator('[data-goal-card="running"] .goal-badge'),
     ).toHaveText(label);

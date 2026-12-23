@@ -38,13 +38,13 @@ const readKeys = (page) =>
 test.describe("Espace membre : visiteur non connecté", () => {
   test.use({ supabaseMode: "fake" });
 
-  test("le Dashboard est remplacé par une vitrine qui invite à s'inscrire", async ({
+  test("« Mes données » est remplacée par une vitrine qui invite à s'inscrire", async ({
     page,
   }) => {
     await page.goto("/dashboard.html");
     const gate = page.locator("[data-account-gate]");
     await expect(
-      gate.getByRole("heading", { name: /Ton centre de pilotage/ }),
+      gate.getByRole("heading", { name: /Tes données/ }),
     ).toBeVisible();
     await expect(
       gate.getByRole("link", { name: /Créer mon compte/ }),
@@ -57,7 +57,7 @@ test.describe("Espace membre : visiteur non connecté", () => {
     await expect(page.locator("[data-performance-form]")).toBeHidden();
     await expect(page.locator("#profil")).toBeHidden();
     // Une seule rubrique à la fois : chacune est vérifiée par son adresse.
-    for (const id of ["saisie", "ameliorer", "physiologie"]) {
+    for (const id of ["saisie", "physiologie"]) {
       await page.goto(`/dashboard.html#${id}`);
       await expect(page.locator(`#${id}`)).not.toHaveClass(/is-tab-hidden/);
       await expect(page.locator(`#${id}`)).toBeHidden();
@@ -181,7 +181,7 @@ test.describe("Espace membre : connecté", () => {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-performance-v1": VISITOR_PERFORMANCE,
     });
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("105");
     await card.getByLabel("Date visée").fill(inDays(84));

@@ -25,7 +25,7 @@
   }
 
   const SYSTEMS = {
-    physique: { label: "Musculation", empty: "Note tes muscles dans Performances, section Musculation, pour obtenir ton premier badge." },
+    physique: { label: "Musculation", empty: "Note tes muscles dans Mes données, Performances, section Musculation, pour obtenir ton premier badge." },
     strength: { label: "Force", keys: ["bench", "squat", "deadlift"], empty: "Enregistre tes trois charges (développé couché, squat, soulevé de terre) pour obtenir ton premier badge." },
     running: { label: "Course", keys: ["fiveKm", "tenKm", "halfMarathon", "marathon"], empty: "Enregistre un chrono de course pour obtenir ton premier badge." },
     hyrox: { label: "HYROX", keys: ["hyrox"], empty: "Termine une course HYROX et enregistre ton chrono pour obtenir ton premier badge." },

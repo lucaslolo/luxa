@@ -130,7 +130,7 @@
     if (runTest) times.runTest = runTest;
     if (!Object.keys(times).length) {
       // Rien d'enregistré : on n'invente pas de valeur de départ.
-      setStatus("Enregistre un chrono de course ou fais le test de 12 minutes dans le Dashboard pour générer ton plan.", "info");
+      setStatus("Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données pour générer ton plan.", "info");
       return null;
     }
     return times;
@@ -941,7 +941,7 @@
           currentTime,
         )} (${formatPace(currentPace)}/km, ${formatSpeed(
           currentPace,
-        )}); records Dashboard : ${recordText}; allure moyenne visée : ${formatPace(goalPace)}/km (${formatSpeed(
+        )}); records enregistrés : ${recordText}; allure moyenne visée : ${formatPace(goalPace)}/km (${formatSpeed(
           goalPace,
         )}).`,
       ),
@@ -970,7 +970,7 @@
       insight += " Ton chrono actuel est déjà au niveau de l'objectif ou plus rapide; le test servira à le confirmer.";
     }
     if (times.fiveKm / 5 > times.tenKm / 10 + 10) {
-      insight += " Les chronos 5 km et 10 km semblent incohérents : vérifie-les dans le Dashboard; les séances utilisent le chrono de la distance choisie.";
+      insight += " Les chronos 5 km et 10 km semblent incohérents : vérifie-les dans Mes données; les séances utilisent le chrono de la distance choisie.";
     }
     if (!isLong(settings.distance) && settings.weeklyKm < settings.distanceKm * 1.5) {
       insight += " Le test représente une grosse part de ton volume récent; privilégie la récupération et envisage plus de semaines de préparation.";
@@ -1272,9 +1272,9 @@
     try {
       updateTimes(JSON.parse(value));
     } catch (error) {
-      console.error("Impossible de lire les chronos du Dashboard.", error);
+      console.error("Impossible de lire les chronos de Mes données.", error);
       setStatus(
-        "Impossible de lire les chronos du Dashboard. Vérifie-les dans le Dashboard.",
+        "Impossible de lire les chronos de Mes données. Vérifie-les dans Mes données.",
         "error",
       );
     }

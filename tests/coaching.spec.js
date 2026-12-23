@@ -24,7 +24,7 @@ const readStorage = (page, key) =>
 // Le Dashboard et les programmes sont réservés aux membres connectés.
 test.use({ supabaseMode: "member" });
 
-test.describe("Dashboard : améliorer mes performances", () => {
+test.describe("Progression : mes objectifs", () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
@@ -35,7 +35,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   test("un objectif SBD réaliste est enregistré, analysé et repris par la page Force", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html");
+    await page.goto("/historique.html");
     await page.getByRole("link", { name: "Objectifs" }).click();
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("142.5");
@@ -75,7 +75,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   test("un objectif irréaliste est signalé avec une explication", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("300");
     await card.getByLabel("Date visée").fill(inDays(28));
@@ -89,7 +89,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
   });
 
   test("refuse une date trop proche", async ({ page }) => {
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="hyrox"]');
     await selectDuration(card, "Temps visé", "1:20:00");
     await card.getByLabel("Date de la course").fill(inDays(3));
@@ -101,10 +101,10 @@ test.describe("Dashboard : améliorer mes performances", () => {
     expect(await readStorage(page, GOALS_KEY)).toBeNull();
   });
 
-  test("Dashboard : objectif Hybride enregistré avec verdict", async ({
+  test("Progression : objectif Hybride enregistré avec verdict", async ({
     page,
   }) => {
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="hybrid"]');
     await selectDuration(card, "Temps HYROX visé", "1:20:00");
     await card.getByLabel("Distance").selectOption("10");
@@ -133,7 +133,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
     });
   });
 
-  test("Dashboard : objectif Hybride verrouillé quand le programme est validé", async ({
+  test("Progression : objectif Hybride verrouillé quand le programme est validé", async ({
     page,
   }) => {
     await seedStorage(page, {
@@ -143,7 +143,7 @@ test.describe("Dashboard : améliorer mes performances", () => {
         programs: { hybrid: { since: inDays(0), settings: {} } },
       },
     });
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="hybrid"]');
     await expect(card.locator('[data-goal-form="hybrid"]')).toBeHidden();
     await expect(

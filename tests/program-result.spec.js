@@ -392,7 +392,7 @@ test.describe("progression par station", () => {
     await openProgram(page, "running", 30);
     await page.goto("/historique.html");
     await expect(
-      page.getByRole("heading", { name: "Mes records" }),
+      page.getByRole("heading", { name: "Mes courbes d'entraînement" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Mes stations HYROX" }),

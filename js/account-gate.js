@@ -67,16 +67,16 @@
 
   const CONTEXTS = {
     dashboard: {
-      title: ["Ton centre de pilotage", "t'attend."],
-      lead: "Profil, performances, objectifs datés et suivi de chaque séance : tout ton entraînement réuni au même endroit, et retrouvé sur tous tes appareils.",
+      title: ["Tes données,", "réunies au même endroit."],
+      lead: "Profil, performances et seuils : tu les renseignes une fois, tous tes programmes s'en servent, et tu les retrouves sur tous tes appareils.",
     },
     programmes: {
       title: ["Tes programmes,", "réunis au même endroit."],
       lead: "Entraînement, nutrition et mentalité : un programme en cours par pilier, sa prochaine séance et le moyen d'en changer quand tu as terminé.",
     },
     historique: {
-      title: ["Ton historique,", "programme après programme."],
-      lead: "Chaque programme terminé ou abandonné reste consultable : tu vois d'où tu pars et le chemin parcouru.",
+      title: ["Ta progression,", "séance après séance."],
+      lead: "Courbes, records, objectifs datés, badges et programmes passés : tu vois d'où tu pars et le chemin parcouru.",
     },
     classements: {
       title: ["Où en es-tu", "vraiment ?"],

@@ -344,7 +344,7 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
         programs: { sbd: { since: inDays(0), settings: { level: "expert" } } },
       },
     });
-    await page.goto("/dashboard.html#ameliorer");
+    await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await expect(card.locator('[data-goal-form="sbd"]')).toBeHidden();
     await expect(card).toContainText(

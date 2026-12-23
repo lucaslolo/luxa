@@ -107,7 +107,7 @@
     const last = el("section", "ranking-choice");
     last.append(
       el("h2", "", "Ajoute ce que tu as déjà fait"),
-      el("p", "ranking-help", "Tes records du Dashboard sont repris un par un. Tu complètes la date, l'âge et le poids du jour."),
+      el("p", "ranking-help", "Tes records de Mes données sont repris un par un. Tu complètes la date, l'âge et le poids du jour."),
       row(
         "ranking-buttons",
         button("Ajouter une performance", "btn btn-primary", start(() => Form.openAdd())),
@@ -808,7 +808,7 @@
       nodes.push(list);
     } else nodes.push(el("p", "ranking-text", "Rien pour l'instant. Ton historique commence avec ta première performance validée en force ou en course."));
     const other = el("p", "ranking-text");
-    const records = el("a", "ranking-link", "Mon historique d'entraînement");
+    const records = el("a", "ranking-link", "Ma progression à l'entraînement");
     records.href = "historique.html";
     other.append("Tes programmes passés et tes records sont ailleurs : ", records);
     nodes.push(other);

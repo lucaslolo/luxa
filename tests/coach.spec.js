@@ -481,12 +481,12 @@ test.describe("Accueil : statistiques du programme", () => {
   });
 });
 
-test("Dashboard : courbes de force tirées des séances validées", async ({
+test("Progression : courbes de force tirées des séances validées", async ({
   page,
 }) => {
-  await page.goto("/dashboard.html#ameliorer");
-  const charts = page.locator("[data-coach-charts]");
-  await expect(charts).toContainText("Valide tes séances");
+  await page.goto("/historique.html#courbes");
+  const charts = page.locator("[data-history-progress]");
+  await expect(charts).toContainText("Aucune courbe pour l'instant");
   await page.evaluate(() => {
     [0, 7, 14].forEach((ago, index) =>
       window.LuxaTrainingLog.record({

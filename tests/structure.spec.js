@@ -76,7 +76,7 @@ for (const [slug, name] of PAGES) {
       expect(eyebrows).not.toContain("Mon parcours");
       expect(eyebrows).toContain("Ton programme");
       await expect(
-        page.getByRole("link", { name: /Mon Dashboard/ }).first(),
+        page.getByRole("link", { name: /Mes données/ }).first(),
       ).toBeVisible();
     });
   });

@@ -69,7 +69,7 @@ test.describe("Responsive", () => {
     await expect(nav).toBeVisible();
     await expect(toggle).toHaveAccessibleName("Fermer le menu");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(nav.getByRole("link", { name: /Dashboard$/ })).toBeVisible();
+    await expect(nav.getByRole("link", { name: /Mes données$/ })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(nav).not.toHaveClass(/open/);
@@ -90,10 +90,10 @@ test.describe("Responsive", () => {
     const nav = page.locator(".nav");
     for (const name of [
       "Accueil",
-      "Mes programmes",
-      "Dashboard",
+      "Programmes",
+      "Progression",
       "Classements",
-      "Historique",
+      "Mes données",
     ]) {
       const link = nav.getByRole("link", { name: new RegExp(`${name}$`) });
       await link.scrollIntoViewIfNeeded();
@@ -105,8 +105,8 @@ test.describe("Responsive", () => {
     expect(fits).toBe(true);
   });
 
-  // Membre : « Historique » est le dernier lien du menu.
-  test("l'accueil : le lien Historique tient dans l'en-tête", async ({
+  // Membre : « Mes données » est le dernier lien du menu.
+  test("l'accueil : le lien Mes données tient dans l'en-tête", async ({
     page,
     isMobile,
   }) => {
@@ -116,11 +116,11 @@ test.describe("Responsive", () => {
     if (isMobile) {
       await page.locator(".menu-toggle").click();
       await expect(
-        nav.getByRole("link", { name: /Historique$/ }),
+        nav.getByRole("link", { name: /Mes données$/ }),
       ).toBeVisible();
       return;
     }
-    await expect(nav.getByRole("link", { name: "Historique" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Mes données" })).toBeVisible();
     const fits = await page.evaluate(() => {
       const header = document.querySelector(".header");
       const nav = document.querySelector(".header .nav");
@@ -205,7 +205,7 @@ test.describe("Responsive", () => {
     await expect(
       page
         .getByRole("navigation", { name: "Navigation principale" })
-        .getByRole("link", { name: "Mes programmes" }),
+        .getByRole("link", { name: "Programmes", exact: true }),
     ).toBeVisible();
   });
 });

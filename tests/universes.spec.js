@@ -27,10 +27,10 @@ test.describe("Univers visiteur", () => {
       await expect(navLink(page, name)).toBeVisible();
     }
     for (const name of [
-      "Mes programmes",
-      "Dashboard",
+      "Programmes",
+      "Progression",
       "Classements",
-      "Historique",
+      "Mes données",
     ]) {
       await expect(navLink(page, name)).toBeHidden();
     }
@@ -128,13 +128,13 @@ test.describe("Univers membre", () => {
     await expect(page.locator(MEMBER)).toBeAttached();
     const nav = page.locator(".nav");
     // Menu membre (refonte, R-B) : les rubriques de l'auteur laissent la place
-    // à l'espace du membre ; les programmes sont dans « Mes programmes ».
+    // à l'espace du membre ; les programmes sont dans « Programmes ».
     const expected = {
       Accueil: "index.html",
-      "Mes programmes": "programmes.html",
-      Dashboard: "dashboard.html",
+      Programmes: "programmes.html",
+      Progression: "historique.html",
       Classements: "classements.html",
-      Historique: "historique.html",
+      "Mes données": "dashboard.html",
     };
     for (const [name, href] of Object.entries(expected)) {
       await expect(
@@ -142,13 +142,13 @@ test.describe("Univers membre", () => {
       ).toHaveAttribute("href", href);
     }
     await expect(nav.getByRole("link")).toHaveCount(5);
-    // Le Dashboard est marqué sur sa page.
+    // « Mes données » est marquée sur sa page.
     await expect(
-      nav.getByRole("link", { name: "Dashboard", exact: true }),
+      nav.getByRole("link", { name: "Mes données", exact: true }),
     ).toHaveAttribute("aria-current", "page");
   });
 
-  test("membre mobile : le Dashboard est dans le menu", async ({
+  test("membre mobile : « Mes données » est dans le menu", async ({
     page,
     isMobile,
   }) => {
@@ -158,7 +158,7 @@ test.describe("Univers membre", () => {
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
     await page
       .locator(".nav")
-      .getByRole("link", { name: /Dashboard$/ })
+      .getByRole("link", { name: /Mes données$/ })
       .click();
     await expect(page).toHaveURL(/dashboard\.html$/);
   });

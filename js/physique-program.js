@@ -578,7 +578,7 @@
       el(
         "p",
         "",
-        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${volume ? ` ${volume}.` : ""}${saved ? "" : " Profil par défaut : renseigne le tien dans le Dashboard."}`,
+        `${goal.summary} ${Profile.OPTIONS.experience[profile.experience]} · ${profile.duration} min par séance · ${Profile.OPTIONS.equipment[profile.equipment]}.${volume ? ` ${volume}.` : ""}${saved ? "" : " Profil par défaut : renseigne le tien dans Mes données."}`,
       ),
     );
     container.append(heading);
@@ -729,7 +729,7 @@
     }
     const { profile, saved } = Profile.load();
     if (!saved) {
-      setStatus("Renseigne ton profil dans le Dashboard avant de valider ton programme : il sert de questionnaire.", "error");
+      setStatus("Renseigne ton profil dans Mes données avant de valider ton programme : il sert de questionnaire.", "error");
       return;
     }
     const answers = questions.values();

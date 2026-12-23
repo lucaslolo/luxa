@@ -1000,10 +1000,10 @@
       })),
     );
     if (!records.length) {
-      const link = el("a", "btn btn-outline", "Ouvrir mon Dashboard");
+      const link = el("a", "btn btn-outline", "Ouvrir Mes données");
       link.href = "dashboard.html#saisie";
       frame.body.append(
-        el("p", "ranking-lead", "Ton Dashboard ne contient encore aucun record en force ou en course, ni aucun temps de station HYROX."),
+        el("p", "ranking-lead", "Tes données ne contiennent encore aucun record en force ou en course, ni aucun temps de station HYROX."),
         actions(button("Ajouter une performance", "btn btn-primary", () => openAdd()), link),
       );
       return;
