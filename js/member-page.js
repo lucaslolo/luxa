@@ -203,7 +203,7 @@
     const ranks = window.luxaFitPerformance.getRanksOf(page.marks, { sex: page.sex, weight: page.weight_kg });
     content.append(
       identity(page),
-      ...(page.bio ? [section(page.is_me ? "Mon parcours" : "Son parcours", el("p", "member-page-bio", page.bio))] : []),
+      ...(page.bio ? [section("Bio", el("p", "member-page-bio", page.bio))] : []),
       badges(page, ranks),
       marks(page, ranks),
     );

@@ -71,11 +71,14 @@ test("classement : le nom ouvre la page du membre", async ({ page }) => {
   await expect(page).toHaveTitle("Max — LUXA FIT");
 });
 
-test("page : parcours, données choisies, badges et performances", async ({
+test("page : bio, données choisies, badges et performances", async ({
   page,
 }) => {
   await openPage(page, MAX);
   const main = content(page);
+  await expect(
+    main.getByRole("heading", { name: "Bio", exact: true }),
+  ).toBeVisible();
   await expect(main.getByText("Premier HYROX en 2025.")).toBeVisible();
   await expect(main.locator(".member-page-facts li")).toHaveText([
     "Homme",
@@ -225,7 +228,7 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
 
   await mine.getByLabel(/Photo de profil/).setInputFiles(PHOTO);
   await expect(mine.getByText(/Photo prête/)).toBeVisible();
-  await mine.getByLabel(/Mon parcours/).fill("Mes débuts en 2020.");
+  await mine.getByLabel(/^Bio/).fill("Mes débuts en 2020.");
   await mine.getByLabel("Mon âge").check();
   await mine.getByRole("button", { name: "Enregistrer ma page" }).click();
   await expect(mine.getByText("Ta page est enregistrée.")).toBeVisible();
@@ -241,9 +244,7 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
 
   // Relue au retour ; la photo se retire.
   await page.reload();
-  await expect(mine.getByLabel(/Mon parcours/)).toHaveValue(
-    "Mes débuts en 2020.",
-  );
+  await expect(mine.getByLabel(/^Bio/)).toHaveValue("Mes débuts en 2020.");
   await expect(
     mine.getByRole("img", { name: "Aperçu de ta photo" }),
   ).toBeVisible();
