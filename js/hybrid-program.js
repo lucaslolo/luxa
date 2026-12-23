@@ -607,7 +607,7 @@
           keptAt: sessionCount(struggle.plan),
         },
         `Programme adapté : à partir de la semaine ${struggle.from + 1}, il vise ${aim}. Ton objectif ne change pas.`,
-        ".adapted-banner button",
+        ".adapted-banner summary",
       );
     });
     const keep = textElement("button", "btn btn-outline", "Garder mes temps cibles");
@@ -1787,7 +1787,7 @@
     // L'encadré « trop dur » a déjà été annoncé par renderProgram, sauf si
     // la pop-up ouverte retarde son annonce.
     if (!currentStruggle || struggleAnnouncePending) {
-      setStatus("Programme chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "info");
+      setStatus("Programme chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "loaded");
     }
   } else if (!lock.isActive()) {
     const missing = missingPrerequisites(savedRecords());

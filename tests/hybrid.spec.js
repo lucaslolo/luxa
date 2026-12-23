@@ -1589,7 +1589,7 @@ test.describe("Programme hybride : ça devient trop dur", () => {
       page.locator("#hybrid-program-results .goal-feasibility"),
     ).toContainText(`Le programme adapté vise ${adaptedClock}.`);
     await expect(
-      banner.getByRole("button", { name: "Revenir à mes temps cibles" }),
+      banner.locator("summary", { hasText: "Programme adapté le" }),
     ).toBeFocused();
 
     // Semaine 1 inchangée, dernière semaine de charge moins rapide.
@@ -1622,6 +1622,7 @@ test.describe("Programme hybride : ça devient trop dur", () => {
       .getByRole("button", { name: "Adapter le programme" })
       .click();
     const banner = page.getByRole("region", { name: /Programme adapté le/ });
+    await banner.locator("summary").click();
     await banner
       .getByRole("button", { name: "Revenir à mes temps cibles" })
       .click();

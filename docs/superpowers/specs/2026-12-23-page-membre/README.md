@@ -40,5 +40,5 @@ retiré, données ou compte effacés : la page n'existe plus.
 
 ## Installation
 
-`20261223210000_member_pages.sql` avant la publication de la version 72. Le site en ligne
+`20261223210000_member_pages.sql`, installée le 23 décembre 2026, avant la version 72. Le site en ligne
 ignore la nouvelle colonne de `member_board`. Retour : `retour-arriere.sql`.

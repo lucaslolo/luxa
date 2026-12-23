@@ -118,9 +118,24 @@
     return best;
   }
 
+  // Objectif déjà porté par la carte de son programme en cours.
+  function isOnCard(kind) {
+    const place = PROGRAMS.some(({ key, goal }) => goal === kind && Log.activeProgram(key)) ? Coach.position(kind) : null;
+    return Boolean(place && !place.finished && place.end);
+  }
+
+  function verdictLine(assessment) {
+    const verdict = el("p", "member-home-verdict");
+    verdict.append("Faisabilité : ");
+    if (assessment) verdict.append(el("span", `goal-badge is-${assessment.verdict}`, assessment.label));
+    else verdict.append("—");
+    return verdict;
+  }
+
   function renderGoal() {
     if (!goalBody) return;
     const nearest = nearestGoal();
+    goalBody.closest(".member-home-goal").hidden = Boolean(nearest && isOnCard(nearest.kind));
     if (!nearest) {
       goalBody.replaceChildren(
         el("p", "member-home-empty", "Aucun objectif daté"),
@@ -139,58 +154,78 @@
     }
     const head = el("div", "coach-report-head");
     head.append(el("span", "member-home-countdown", countdown(days)), el("span", "coach-countdown", Goals.formatDate(goal.date)));
-    const verdict = el("p", "member-home-verdict");
-    verdict.append("Faisabilité : ");
-    if (assessment) verdict.append(el("span", `goal-badge is-${assessment.verdict}`, assessment.label));
-    else verdict.append("—");
-    const nodes = [el("p", "member-home-goal-name", GOAL_NAMES[kind]), el("p", "member-home-goal-target", describeGoal(kind, goal)), head, verdict];
+    const nodes = [el("p", "member-home-goal-name", GOAL_NAMES[kind]), el("p", "member-home-goal-target", describeGoal(kind, goal)), head, verdictLine(assessment)];
     if (!assessment) nodes.push(link("text-link", "Renseigner mes performances", "dashboard.html#saisie"));
     else nodes.push(link("text-link", "Voir l'analyse", "historique.html#ameliorer"));
     goalBody.replaceChildren(...nodes);
   }
 
   // ---- Ma semaine -------------------------------------------------------------------------
-  // Trois repères, sans détail : séances validées cette semaine (tous
-  // programmes), semaines d'affilée avec au moins une séance, dernière séance.
+  // Du lundi au dimanche, tous programmes d'entraînement confondus : séances
+  // faites, non faites et prévues. Le calendrier vient de js/program-load.js.
+  const DAY_STATES = { done: "Faite", missed: "Non faite", planned: "Prévue", rest: "Repos" };
   function weekOf(date) {
     const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return Math.floor(daysBetween(mondayOfThisWeek(), day) / 7);
   }
-  function sinceLabel(days) {
-    if (days <= 0) return "Aujourd'hui";
-    if (days === 1) return "Hier";
-    return `Il y a ${days} jours`;
+  // [{ date, state }] : une séance prévue compte à sa date prévue, même faite
+  // un autre jour ; une séance hors calendrier compte le jour où elle est faite.
+  function weekDays(performed) {
+    const monday = isoDay(mondayOfThisWeek());
+    const today = isoDay(new Date());
+    const keyOf = ({ program, week, day }) => `${program}|${week}|${day}`;
+    const places = new Map(PROGRAMS.map(({ key }) => [key, Coach.position(key)]));
+    const current = performed.filter((session) => places.get(session.program)?.plan === session.plan);
+    const done = new Set(current.map(keyOf));
+    const entries = window.LuxaProgramLoad.entries({ from: monday, to: Log.addDaysISO(monday, 6) })
+      .filter((entry) => !entry.race)
+      .map((entry) => ({ date: entry.date, key: keyOf(entry), done: done.has(keyOf(entry)), since: places.get(entry.program).active.since }))
+      // Programme validé en cours de semaine : rien n'est « non fait » avant.
+      .filter((entry) => entry.done || entry.date >= entry.since);
+    const planned = new Set(entries.map(({ key }) => key));
+    const extra = performed
+      .filter((session) => !(current.includes(session) && planned.has(keyOf(session))))
+      .map((session) => ({ date: isoDay(new Date(session.date)), done: true }));
+    const all = [...entries, ...extra];
+    return [0, 1, 2, 3, 4, 5, 6].map((offset) => {
+      const date = Log.addDaysISO(monday, offset);
+      const sessions = all.filter((entry) => entry.date === date);
+      const state = !sessions.length ? "rest" : sessions.every((entry) => entry.done) ? "done" : date < today ? "missed" : "planned";
+      return { date, state, sessions, isToday: date === today };
+    });
   }
   function renderWeek() {
     if (!weekBody) return;
-    const dates = Log.list()
+    const performed = Log.list()
       .filter(Log.isPerformed)
-      .filter((session) => session.program !== "nutrition" && session.program !== "mentalite")
-      .map((session) => new Date(session.date))
-      .filter((date) => !Number.isNaN(date.getTime()));
-    weekBody.hidden = !dates.length;
-    if (!dates.length) return;
-    const weeks = new Set(dates.map(weekOf));
-    const thisWeek = dates.filter((date) => weekOf(date) === 0).length;
+      .filter((session) => session.program !== "nutrition" && session.program !== "mentalite" && !Number.isNaN(new Date(session.date).getTime()));
+    const days = weekDays(performed);
+    const total = days.reduce((sum, { sessions }) => sum + sessions.length, 0);
+    weekBody.hidden = !performed.length && !total;
+    if (weekBody.hidden) return;
+    const weeks = new Set(performed.map((session) => weekOf(new Date(session.date))));
     // La semaine en cours compte dès qu'elle a une séance ; sinon, la série
     // part de la semaine dernière (elle n'est pas rompue en milieu de semaine).
     let streak = 0;
     for (let week = weeks.has(0) ? 0 : -1; weeks.has(week); week -= 1) streak += 1;
-    const latest = dates.reduce((a, b) => (b > a ? b : a));
-    const lastDay = new Date(latest.getFullYear(), latest.getMonth(), latest.getDate());
-    const stats = [
-      ["Cette semaine", `${thisWeek} séance${thisWeek > 1 ? "s" : ""}`],
-      ["Régularité", streak ? `${streak} semaine${streak > 1 ? "s" : ""} d'affilée` : "—"],
-      ["Dernière séance", sinceLabel(daysBetween(lastDay, startOfToday()))],
-    ];
-    const list = weekBody.querySelector("[data-member-week-stats]");
-    list.replaceChildren(
-      ...stats.map(([term, value]) => {
-        const item = el("div", "member-week-stat");
-        item.append(el("dt", "", term), el("dd", "", value));
+    weekBody.querySelector("[data-member-week-streak]").textContent = streak ? `${plural(streak, "semaine")} d'affilée` : "";
+    weekBody.querySelector("[data-member-week-days]").replaceChildren(
+      ...days.map(({ date, state, isToday }) => {
+        const day = localDate(date);
+        const item = el("li", `member-week-day is-${state}`);
+        if (isToday) item.setAttribute("aria-current", "date");
+        const name = el("span", "", day.toLocaleDateString("fr-FR", { weekday: "narrow" }).toUpperCase());
+        const mark = el("span", "member-week-mark", state === "done" ? "✓" : "");
+        name.setAttribute("aria-hidden", "true");
+        mark.setAttribute("aria-hidden", "true");
+        item.append(name, mark, el("span", "visually-hidden", `${day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })} : ${DAY_STATES[state].toLowerCase()}`));
         return item;
       }),
     );
+    const done = days.reduce((sum, { sessions }) => sum + sessions.filter((entry) => entry.done).length, 0);
+    const summary = weekBody.querySelector("[data-member-week-summary]");
+    summary.replaceChildren(el("strong", "", `${plural(done, "séance")} faite${done > 1 ? "s" : ""}${total > done ? ` sur ${total}` : ""}`));
+    ["missed", "planned"].filter((state) => days.some((day) => day.state === state)).forEach((state) => summary.append(el("span", `member-week-legend is-${state}`, DAY_STATES[state])));
   }
 
   let uid = 0;
@@ -323,6 +358,10 @@
       console.warn("Prévision impossible.", error);
     }
     if (!assessment) return null;
+    return { assessment, rows: rowsOf(kind, goal, assessment, adherence) };
+  }
+
+  function rowsOf(kind, goal, assessment, adherence) {
     const share = adherence ?? 1;
     const at = (part) => part.current + (part.projected - part.current) * share;
     const kilos = (value) => `${fmtKg(Math.round(value * 2) / 2)} kg`;
@@ -348,7 +387,7 @@
     box.setAttribute("aria-labelledby", heading.id);
     box.append(heading);
     const goal = place.end && program.goal ? goals[program.goal] : null;
-    const rows = goal ? forecastRows(program.goal, goal, figures.adherence) : null;
+    const { assessment, rows } = (goal && forecastRows(program.goal, goal, figures.adherence)) || {};
     if (rows) {
       const list = el("ul", "member-forecast");
       rows.forEach((row) => {
@@ -360,7 +399,7 @@
         );
         list.append(item);
       });
-      box.append(el("p", "field-hint", `Ton niveau aujourd'hui → ton niveau estimé le ${Goals.formatDate(goal.date)}.`), list);
+      box.append(el("p", "field-hint", `Ton niveau aujourd'hui → ton niveau estimé le ${Goals.formatDate(goal.date)}.`), list, verdictLine(assessment), link("text-link", "Voir l'analyse", "historique.html#ameliorer"));
     } else if (goal) {
       const missing = el("p", "field-hint", "Il manque des performances pour estimer ton niveau à la date visée. ");
       missing.append(link("text-link", "Compléter mes performances", "dashboard.html#saisie"));
@@ -380,27 +419,39 @@
     return box;
   }
 
-  // Statistiques, bilan, prévision et courbes. Le calendrier du plan est écrit
+  // Bloc replié ; il reste ouvert quand la page se met à jour.
+  const opened = new Set();
+  function foldable(key, name, nodes) {
+    const details = el("details", "program-more member-program-more");
+    details.open = opened.has(key);
+    details.append(el("summary", "program-more-summary", name), ...nodes);
+    details.addEventListener("toggle", () => {
+      if (!details.isConnected) return;
+      if (details.open) opened.add(key);
+      else opened.delete(key);
+    });
+    return details;
+  }
+
+  // Bilan, prévision et courbes, repliés. Le calendrier du plan est écrit
   // par la page du programme : sans lui (programme jamais ouvert sur cet
   // appareil), on invite à l'ouvrir.
   function trainingBlocks(program, goals) {
     const place = Coach.position(program.key);
     if (!place) return [el("p", "field-hint", "Ouvre ton programme une fois sur cet appareil : tes statistiques, ta prévision et le bilan de la semaine s'afficheront ici.")];
     const figures = planFigures(program.key, place);
-    const nodes = [statTiles(figures, place)];
     const feedback = Coach.feedback(program.key, "h4");
-    if (feedback) nodes.push(feedback);
+    const nodes = [];
+    // Fatigue ou douleur signalée : le bilan reste visible.
+    const isUrgent = feedback?.classList.contains("is-alleger");
+    if (isUrgent) nodes.push(feedback);
     if (place.finished) nodes.push(el("p", "", "Ton plan est terminé. Enregistre ton résultat dans Mes données, puis crée ton prochain programme."));
-    else nodes.push(forecast(program, place, figures, goals));
+    const report = [statTiles(figures, place)];
+    if (feedback && !isUrgent) report.push(feedback);
+    if (!place.finished) report.push(forecast(program, place, figures, goals));
+    nodes.push(foldable(`${program.key}-bilan`, place.finished ? "Mon bilan" : "Bilan et prévision", report));
     const charts = window.LuxaTrainingCharts?.grid(program.key);
-    if (charts) {
-      const box = el("section", "member-program-block");
-      const heading = el("h4", "", "Ma progression");
-      heading.id = `member-charts-${program.key}`;
-      box.setAttribute("aria-labelledby", heading.id);
-      box.append(heading, charts);
-      nodes.push(box);
-    }
+    if (charts) nodes.push(foldable(`${program.key}-courbes`, "Mes courbes", [charts]));
     return nodes;
   }
 
@@ -429,6 +480,7 @@
     head.append(el("span", "member-program-week", place ? `Semaine ${place.current + 1} sur ${place.weeks}` : `Semaine ${week}`));
     const days = program.goal ? upcoming(goals[program.goal]) : null;
     if (days !== null) head.append(el("span", "member-home-countdown", countdown(days)));
+    if (days !== null && isOnCard(program.goal)) head.append(el("span", "member-program-goal", describeGoal(program.goal, goals[program.goal])));
 
     const count = el(
       "p",

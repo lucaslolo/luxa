@@ -135,19 +135,42 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### K-12 — Page d'un membre (version 72)
+
+- **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
+- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et parcours n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
+- **Données** : migration `20261223210000_member_pages.sql`, installée et vérifiée le 23 décembre 2026. Aucune ligne existante modifiée.
+- **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
+
+### D-9 — Accueil membre plus court (version 71)
+
+- **Demande** (23 décembre 2026) : troisième des propositions de design acceptées.
+- **Fait** : l'objectif passe sur la carte du programme, le bilan, la prévision et les courbes sont repliés, la semaine se lit jour par jour et les trois rangs sont côte à côte sur téléphone. Un bilan de fatigue ou de douleur reste visible. Règles : `.claude/rules/espace-membre.md`.
+- **Choix** : une séance passée s'affiche « Non faite » et non « À rattraper », car le site conseille souvent de ne pas la rattraper.
+
+### D-8 — La semaine juste après la prochaine séance (version 70)
+
+- **Demande** (23 décembre 2026) : deuxième des propositions de design acceptées.
+- **Fait** : dans les cinq programmes, les messages (bilan, séances manquées, kilomètres, mises à jour) sont repliés sous la semaine dans « À savoir », avec un lien en haut ; une fatigue ou une douleur reste dépliée. Règles : `.claude/rules/javascript.md`.
+
+### D-7 — Menu fixe en bas du téléphone pour les membres (version 69)
+
+- **Demande** (23 décembre 2026) : première des propositions de design acceptées.
+- **Fait** : les cinq rubriques restent visibles en bas de l'écran ; le pied de page du membre est réduit. Règles : `.claude/rules/html-css.md`.
+
+### D-6 — Photos « Mes débuts » et « Aujourd'hui » (version 68)
+
+- **Demande** (23 décembre 2026) : une photo de l'auteur à ses débuts, puis une transition vers sa photo de dos.
+- **Fait** : en haut de l'accueil visiteur, à la place de la semaine type, qui passe sous les cartes des programmes. Règles : `.claude/rules/html-css.md`.
+- **Choix** : parmi les trois photos proposées, celle dont le visage est caché par le téléphone, avec un cadrage proche de la photo de dos.
+- **Ensuite** : trois photos de plus, choisies par des vignettes. Sur l'une d'elles, le texte et les boutons de l'application sont effacés à sa demande.
+
 ### A-1 — Accueil des nouveaux membres (version 66)
 
 - **Demande** (23 décembre 2026) : à l'inscription, une animation qui souhaite la bienvenue dans le programme LUXA et confirme l'inscription, un didacticiel qui présente chaque page, puis les animations des badges qui viennent d'être débloqués.
 - **Fait** : `js/welcome.js`. Règles : `README.md`, « Accueil d'un nouveau membre ».
 - **Lecture retenue** : la visite vient après le questionnaire, car les badges dépendent de ses réponses. Elle se joue une fois, se passe et se revoit depuis « Mon compte ».
 - **Données** : une réponse ajoutée dans `acks` (`visite-guidee`), format du journal inchangé, aucune migration.
-
-### K-12 — Page d'un membre (version 72)
-
-- **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
-- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et parcours n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
-- **Données** : migration `20261223210000_member_pages.sql`, à installer **avant** la publication. Aucune ligne existante modifiée.
-- **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
 
 ### Q-2 — Tendon d'Achille et catégorie HYROX (version 65)
 

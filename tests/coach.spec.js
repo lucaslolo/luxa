@@ -302,6 +302,7 @@ test("séances manquées : jamais deux grosses séances empilées", async ({
   // séance d'hier est manquée, aujourd'hui est libre mais demain est dur.
   await seedProgram(page, "physique", { ago: 2 });
   const box = page.getByRole("region", { name: /non validée/ });
+  await box.locator("summary").click();
   await expect(box.getByRole("listitem")).toHaveCount(2);
   await expect(box).toContainText("laisse-la, deux grosses séances");
   await expect(box).not.toContainText("tu peux la faire aujourd'hui");
@@ -316,6 +317,7 @@ test("séance manquée : rattrapable un jour libre, sans séance dure le lendema
   await seedProgram(page, "physique", { ago: 5 });
   await record(page, "physique", [{ day: 0 }, { day: 1 }, { day: 2 }]);
   const box = page.getByRole("region", { name: "Séance non validée" });
+  await box.locator("summary").click();
   await expect(box.getByRole("listitem")).toHaveCount(1);
   await expect(box).toContainText("tu peux la faire aujourd'hui");
 });
@@ -334,6 +336,7 @@ test("montée de rang : le nouveau volume commence la semaine suivante", async (
   const box = page.getByRole("region", {
     name: "Tu es passé au rang Champion",
   });
+  await box.locator("summary").click();
   await box.getByRole("button", { name: "Passer au volume Champion" }).click();
   await expect(box).toHaveCount(0);
   expect([await count(0), await count(1)]).toEqual([7, 12]);
@@ -353,6 +356,7 @@ test("montée de rang : le nouveau volume commence la semaine suivante", async (
 test("montée de rang : garder son volume", async ({ page }) => {
   await seedProgram(page, "sbd", { settings: { rank: "or" } });
   const box = page.getByRole("region", { name: /Tu es passé au rang/ });
+  await box.locator("summary").click();
   await box.getByRole("button", { name: "Garder mon volume" }).click();
   await expect(box).toHaveCount(0);
   await page.reload();
@@ -412,6 +416,13 @@ test.describe("Accueil : statistiques du programme", () => {
     await page.goto("/index.html");
     const card = page.getByRole("article", { name: "Course" });
     await expect(card).toContainText(/Semaine 3 sur \d+/);
+    // L'objectif est sur la carte : pas de carte « Mon objectif » en double.
+    await expect(card).toContainText("10 km en 38:00");
+    await expect(
+      page.getByRole("article", { name: "Mon objectif" }),
+    ).toBeHidden();
+    await expect(card.getByText("Régularité", { exact: true })).toBeHidden();
+    await card.getByText("Bilan et prévision").click();
     const tile = (name) => card.locator(".coach-stat", { hasText: name });
     await expect(tile("Semaine en cours")).toContainText("1 / 4");
     await expect(tile("Régularité")).toContainText("75 %");
@@ -424,7 +435,11 @@ test.describe("Accueil : statistiques du programme", () => {
     await expect(forecast).toContainText("39:30 →");
     await expect(forecast).toContainText("Objectif 38:00");
     await expect(forecast).toContainText(/environ \d+ séances sur \d+/);
-    const charts = card.getByRole("region", { name: "Ma progression" });
+    await expect(
+      forecast.getByRole("link", { name: "Voir l'analyse" }),
+    ).toHaveAttribute("href", "historique.html#ameliorer");
+    await card.getByText("Mes courbes").click();
+    const charts = card.locator("details", { hasText: "Mes courbes" });
     await expect(
       charts.getByRole("img", { name: /Allure VMA et intervalles/ }),
     ).toBeVisible();

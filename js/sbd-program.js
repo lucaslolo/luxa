@@ -933,7 +933,7 @@
       currentPlan = null;
       return;
     }
-    if (generate(false) && message) setStatus(message, "info");
+    if (generate(false) && message) setStatus(message, "loaded");
   }
 
   // Étapes « avant de créer ton programme » (js/program-lock.js).

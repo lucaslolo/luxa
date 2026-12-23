@@ -217,6 +217,7 @@ test("une séance non effectuée reste signalée comme manquée", async ({
     { day: 3, result: "skipped" },
   ]);
   const box = page.getByRole("region", { name: "Séance manquée" });
+  await box.locator("summary").click();
   await expect(box.getByRole("listitem")).toHaveCount(1);
   await expect(box).toContainText("non effectuée");
   await expect(box).toContainText("tu peux la faire aujourd'hui");
