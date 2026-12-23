@@ -613,6 +613,21 @@
     emit({ program });
     return true;
   }
+  // Objectif de kilomètres par semaine d'un programme en cours (js/weekly-km.js),
+  // à partir de cette semaine. Les choix précédents restent, « date:km », car
+  // les semaines terminées en dépendent. `km` : kilomètres de départ.
+  function setKmGoal(program, km, goal) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const today = localISO(new Date());
+    const start = active.config?.weeklyKm ? {} : { weeklyKm: km, kmFrom: today };
+    const earlier = (active.config?.kmGoals ?? []).filter((entry) => !entry.startsWith(`${today}:`));
+    const config = normalizeConfig({ ...active.config, ...start, kmGoals: [...earlier, `${today}:${goal}`].slice(-20) });
+    writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
+    emit({ program });
+    return true;
+  }
   // Vrai pour une semaine qui se termine à cette date ou après.
   const hasNewContent = (active, weekStart, key = "contentFrom") => isISODate(active?.config?.[key]) && addDaysISO(weekStart, 6) >= active.config[key];
 
@@ -713,7 +728,7 @@
     return true;
   }
 
-  // Kilomètres retenus à la fin d'un programme HYROX : ceux de sa plus grosse
+  // Kilomètres retenus à la fin d'un programme HYROX ou Course : ceux de sa plus grosse
   // semaine vraiment faite (au moins trois quarts des séances), s'ils dépassent
   // la valeur connue. Une valeur saisie par le membre pendant le programme n'est
   // jamais remplacée. Le même identifiant sur tous les appareils.
@@ -1284,6 +1299,7 @@
     stationEase,
     refreshContent,
     startWeeklyKm,
+    setKmGoal,
     hasNewContent,
     goalsOf,
     RACE_DAY,

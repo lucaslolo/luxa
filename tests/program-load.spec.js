@@ -551,6 +551,7 @@ const VALIDATIONS = {
     await selectDuration(form, "Temps visé", "49:00");
     await form.locator("#running-weekly-km").fill("30");
     await form.locator("#running-longest-km").fill("9");
+    await form.locator("#running-km-goal").fill("40");
     await form.locator("#running-date").fill(inDays(83));
     await form.getByRole("button", { name: /Valider mon/ }).click();
   },

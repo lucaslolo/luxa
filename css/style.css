@@ -6952,6 +6952,12 @@ html:has(.session-mode[open]) {
   margin: 0;
 }
 
+.adapted-banner form {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
 .struggle-box-title,
 .adapted-banner-title {
   margin: 0;

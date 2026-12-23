@@ -31,6 +31,8 @@
   const Rhythm = window.LuxaProgramRhythm;
   const Stations = window.LuxaHyroxStations;
   const WeeklyKm = window.LuxaWeeklyKm;
+  const weeklyKmInput = document.querySelector("[data-hybrid-weekly-km]");
+  const kmGoalInput = document.querySelector("[data-hybrid-km-goal]");
   const perDayInput = document.querySelector("[data-hybrid-per-day]");
   const PERFORMANCE_KEY = "luxa-fit-performance-v1";
   let viewedWeek = null;
@@ -978,11 +980,13 @@
 
     // Kilomètres par semaine (js/weekly-km.js) : null si le membre ne les a pas
     // indiqués, le plan garde alors son contenu.
+    const prudentKm = athlete.conservative || athlete.lowImpact || athlete.cardio;
     const kmPlan = WeeklyKm.plan({
       active,
       start: schedule.start,
       weeks: templates.map((template, index) => ({ kind: weekKind(template), light: isLightWeek(index) })),
-      growth: WeeklyKm.growthFor(choice, athlete.conservative || athlete.lowImpact || athlete.cardio),
+      growth: WeeklyKm.growthFor(choice, prudentKm),
+      goalGrowth: WeeklyKm.GOAL_GROWTH[prudentKm ? "prudent" : "usual"],
       build: (weekIndex) => weekSessions(weekIndex),
     });
 
@@ -1381,10 +1385,11 @@
       onUpdate: (message) => setStatus(message, "success"),
     });
     if (update) results.append(update);
-    const kmBox = WeeklyKm.box("hybrid", active, { onUpdate: (message) => setStatus(message, "success") });
-    if (kmBox) results.append(kmBox);
+    const kmBox = WeeklyKm.goalBox("hybrid", active, { from: active?.config?.weeklyKm ?? Log.weeklyKm()?.km, onUpdate: (message) => setStatus(message, "success") });
+    if (kmBox && !WeeklyKm.goalKm(active)) results.append(kmBox);
     const weekKms = kmPlan ? templates.map((_, index) => Math.round(weekSessions(index).km * 10) / 10) : null;
     if (kmPlan) heading.append(textElement("p", "hyrox-race-insight", kmPlan.summary(weekKms)));
+    if (kmBox && WeeklyKm.goalKm(active)) heading.append(kmBox);
     if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
     results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) || easy }));
 
@@ -1555,6 +1560,8 @@
     distanceInput.value = goal ? String(goal.distance) : "10";
     runTimeInput.value = goal ? clock(goal.runTime) : "";
     dateInput.value = goal ? goal.date : "";
+    weeklyKmInput.value = String(Log.weeklyKm()?.km ?? "");
+    kmGoalInput.value = "";
     const active = Log.activeProgram("hybrid");
     if (active) {
       const settings = normalizeSettings(active.settings);
@@ -1654,6 +1661,21 @@
       dateInput.focus();
       return;
     }
+    // Kilomètres : facultatifs, mais un départ demande un objectif, et inversement.
+    const { min, max } = Log.WEEKLY_KM;
+    const weeklyKm = Math.round(weeklyKmInput.valueAsNumber * 10) / 10;
+    const wantsKm = [weeklyKmInput, kmGoalInput].some((input) => input.value || input.validity.badInput);
+    if (wantsKm && !(weeklyKm >= min && weeklyKm <= max)) {
+      setStatus(`Indique tes kilomètres actuels, entre ${min} et ${max} km par semaine, ou laisse les deux cases vides.`, "error");
+      weeklyKmInput.focus();
+      return;
+    }
+    const kmGoal = wantsKm ? WeeklyKm.readGoal(kmGoalInput, weeklyKm) : {};
+    if (kmGoal.error) {
+      setStatus(kmGoal.error, "error");
+      kmGoalInput.focus();
+      return;
+    }
     // Réglages lus avant d'enregistrer : Goals.save et Log.activate émettent
     // luxafit:goalchange et luxafit:trainingchange, ignorés pendant la
     // validation (le questionnaire n'est pas rempli à nouveau depuis le profil
@@ -1672,7 +1694,8 @@
           dateInput.focus();
           return;
         }
-        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), ...WeeklyKm.config() });
+        if (wantsKm && weeklyKm !== Log.weeklyKm()?.km) Log.addWeeklyKm(weeklyKm);
+        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), ...(wantsKm ? { weeklyKm, kmGoals: [`${Goals.today()}:${kmGoal.km}`] } : {}) });
       } finally {
         validating = false;
       }
