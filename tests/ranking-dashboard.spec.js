@@ -354,15 +354,26 @@ test("changer de catégorie : les records suivent, sans doublon au retour", asyn
   expect(rows.map(({ category }) => category)).toEqual(["homme", "femme"]);
 });
 
-test.describe("Présentation", () => {
-  test.use({ bypassCSP: true, realFonts: true });
+test.describe("Accessibilité (axe-core)", () => {
+  // Voir accessibility.spec.js : axe relit les feuilles de style par le réseau.
+  test.use({ bypassCSP: true });
 
-  test("accessible, et rien ne déborde à 320 px", async ({ page }) => {
+  test("accessibilité : page remplie avec les records", async ({ page }) => {
     await seedStorage(page, dashboard());
     await open(page);
     await validated(page);
     await axe(page, "vue d'ensemble remplie");
+  });
+});
+
+test.describe("mise en page", () => {
+  test.use({ realFonts: true });
+
+  test("à 320 px : rien ne déborde, détails ouverts", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
+    await seedStorage(page, dashboard());
+    await open(page);
+    await validated(page);
     for (const hash of ["", "#force", "#course"]) {
       await page.goto(`/classements.html${hash}`);
       await expect(view(page)).not.toContainText("Chargement");
