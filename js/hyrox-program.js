@@ -1389,7 +1389,7 @@
   });
 
   if (performanceLoadWarning) setStatus(performanceLoadWarning, "error");
-  else if (performanceReady && lock.isActive()) setStatus("Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.", "success");
+  else if (performanceReady && lock.isActive()) setStatus("Programme personnalisé selon tes splits, ton rang visé, ta force et tes chronos de course.", "loaded");
   else if (performanceReady) setStatus("Choisis ton format, ton rang visé et, si tu veux, un objectif chronométré, puis valide ton programme.", "info");
 
   // ---------- Objectif chronométré (même stockage que le Dashboard) ----------

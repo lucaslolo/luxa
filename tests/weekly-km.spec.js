@@ -14,6 +14,11 @@ test.use({ supabaseMode: "member" });
 
 const LOG = "luxa-fit-training-log-v1";
 const GOAL_LABEL = "Kilomètres par semaine à la fin du programme";
+// Les propositions sont repliées sous la semaine, dans « À savoir ».
+const openKmBox = (page) =>
+  page
+    .locator("summary", { hasText: /(Fixe|Fais monter) .*kilomètres/ })
+    .click();
 const FORMULAS = [
   {
     program: "hybrid",
@@ -205,6 +210,7 @@ for (const formula of FORMULAS) {
     }) => {
       await open(page, formula);
       expect(await agendaKm(page, formula.program)).toBeUndefined();
+      await openKmBox(page);
       await expect(
         page.getByRole("link", { name: "Indiquer mes kilomètres" }).first(),
       ).toHaveAttribute("href", "dashboard.html#kilometres");
@@ -217,6 +223,7 @@ for (const formula of FORMULAS) {
       await open(page, formula, { from: -8, known: 30 });
       const before = await plan(page);
       expect(before.join(" ")).not.toContain("km de course à pied");
+      await openKmBox(page);
       // HYROX à 2 séances par jour demande aussi l'objectif de fin.
       const name =
         formula.program === "hybrid"
@@ -394,6 +401,7 @@ test.describe("Objectif de kilomètres", () => {
     const field = page
       .locator("#running-program-results")
       .getByLabel(GOAL_LABEL);
+    await openKmBox(page);
     await field.fill("10");
     await page
       .getByRole("button", { name: "Monter vers cet objectif" })

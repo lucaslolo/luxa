@@ -434,6 +434,7 @@ test("page d'un programme : conflits avec les autres programmes", async ({
   });
   await open(page, "physique");
   await expect(box(page)).toContainText("Musculation + Course");
+  await box(page).locator("summary").click();
   await box(page)
     .getByRole("button", { name: "Appliquer cette répartition" })
     .click();

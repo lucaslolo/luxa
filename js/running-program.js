@@ -1487,11 +1487,11 @@
   }
 
   // Affiche le plan validé, ouvert sur la semaine en cours.
-  function showSavedPlan(message) {
+  function showSavedPlan(message, state = "info") {
     const active = Log.activeProgram("running");
     if (Rhythm.read(active).easy) {
       renderEasyPlan(active);
-      if (message) setStatus("Plan chargé : il s'ouvre sur ta semaine en cours.", "info");
+      if (message) setStatus("Plan chargé : il s'ouvre sur ta semaine en cours.", "loaded");
       return true;
     }
     const goal = fillFromGoal();
@@ -1506,7 +1506,7 @@
     }
     const schedule = runSchedule(goal);
     renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
-    if (message) setStatus(message, "info");
+    if (message) setStatus(message, state);
     return true;
   }
 
@@ -1580,5 +1580,5 @@
     }
   });
 
-  showSavedPlan("Plan chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.");
+  showSavedPlan("Plan chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "loaded");
 })();
