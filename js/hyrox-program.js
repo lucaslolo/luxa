@@ -850,15 +850,17 @@
       const recovery = Boolean(loadBefore(weekIndex));
       const n = deload && !recovery ? Math.max(1, Math.ceil(sets / 2)) : sets;
       const drillOf = (count, rest) => Stations.drill(easeOf(key, weekIndex), { sets: count, rest, quarter: st.quarter, half: st.half });
-      const { sets: count, distance, mark, time } = drillOf(n, "");
+      // Au poids de course après les séries lourdes : deux répétitions.
+      const heavyFirst = ["sledPush", "sledPull"].includes(key) && squatLimiter && !deload && !revised;
+      const { sets: count, distance, mark, time } = drillOf(heavyFirst ? 2 : n, "");
       const splitSeconds = time(plan[key]) * timeFactor * calmFactor;
       const split = clock(splitSeconds);
-      const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par répétition" };
+      const track = { key: `station-${key}`, label: `${st.name} · ${count} × ${distance}${mark} en ${split}`, kind: "time", target: { seconds: Math.round(splitSeconds), ...Log.appliedTarget(timeFactor) }, timeLabel: "Temps moyen par série" };
       const rows = [];
       switch (key) {
         case "sledPush":
         case "sledPull":
-          if (squatLimiter && !deload && !revised) {
+          if (heavyFirst) {
             rows.push({ name: `${st.name} lourd`, dose: `${n} × ${st.quarter}`, intensity: heavy(key, weekIndex), rest: "90 s" });
             rows.push({ name: `${st.name} au poids de course`, dose: `2 × ${st.quarter}`, intensity: `${weightFor(key)} · en ${split}`, rest: "90 s", track });
           } else {
@@ -884,9 +886,8 @@
       }
       return rows.map((row) => {
         if (row.track !== track) return row;
-        // Au poids de course après les séries lourdes : deux répétitions.
-        const drill = drillOf(row.name.endsWith("au poids de course") ? 2 : n, row.rest);
-        return { ...row, dose: `${drill.sets} × ${drill.distance}`, rest: drill.rest, note: stationNote(timeFactor, drill.note) };
+        const drill = drillOf(heavyFirst ? 2 : n, row.rest);
+        return { ...row, dose: `${drill.sets} × ${drill.distance}`, rest: drill.rest, baseRest: row.rest, note: stationNote(timeFactor, drill.note) };
       });
     }
 
@@ -1044,7 +1045,10 @@
       let rounds = lighten(week, plannedRounds(weekIndex, week));
       // Semaine de course du calcul 2 : deux tours au plus, à l'allure de course.
       if (week.race && !loadBefore(weekIndex)) rounds = Math.min(rounds, 2);
-      if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
+      // Séance déjà validée : son nombre de tours reste celui qui a été noté.
+      const notedRounds = Log.itemHistory("hyrox", "hyrox-hybrid", cycle.plan).find((item) => item.week === weekIndex)?.target.rounds;
+      if (notedRounds) rounds = Math.min(rounds, notedRounds);
+      else if (adapted(weekIndex) && roundsCap !== null && !week.deload) rounds = Math.max(1, Math.min(rounds, roundsCap + 1));
       return rounds;
     }
 
@@ -1212,7 +1216,10 @@
         if (Tracker && dates[day]) block.append(Tracker.dateLine(dates[day], block));
         block.append(
           textElement("p", "custom-session-warmup", session.intro),
-          sessionTable(`HYROX semaine ${index + 1}, jour ${Log.dayNumber(index, day)}`, session.rows),
+          sessionTable(
+            `HYROX semaine ${index + 1}, jour ${Log.dayNumber(index, day)}`,
+            Stations.recorded({ program: "hyrox", plan: cycle.plan, week: index, day }, session.rows),
+          ),
         );
         if (Tracker) {
           const items = session.rows.filter((row) => row.track).map((row) => row.track);

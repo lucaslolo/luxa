@@ -7,7 +7,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 5. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -61,6 +61,8 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 66      | Accueil des nouveaux membres : bienvenue, visite guidée, premiers badges                                         | #101 | 23/12/2026 |
 | 72      | Page d'un membre, ouverte depuis le classement                                                                   | #108 | 23/12/2026 |
 | 73      | Page d'un membre : « Bio » à la place de « Mon parcours »                                                        | #109 | 23/12/2026 |
+| 74      | HYROX : une séance validée garde ses distances, temps et charges                                                 | #111 | 23/12/2026 |
+| 76      | HYROX : un temps par série de station, moyenne calculée                                                          | #112 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -129,6 +131,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ## Bugs et limites connus
 
 - Objectif de kilomètres (version 51) : HYROX à 2 séances par jour et Course montent vers un nombre de kilomètres choisi (`config.kmGoals`), 13 % au plus par semaine de charge. Le journal reste au format 4.
+- Un temps par série de station (version 76) : le journal passe au **format 5** (`setSeconds` par exercice). La PR 25 devra prendre un format plus haut.
 - Kilomètres par semaine (version 47) : le journal passe au **format 4** (`weeklyKm`, `agenda.km`). La PR 25 (`refonte/integration-v4`), pas fusionnée, utilise aussi le format 4 pour d'autres champs : elle devra passer au format 5 et garder `weeklyKm`. Un onglet resté ouvert sur une version antérieure demande d'actualiser la page avant d'enregistrer.
 - Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
@@ -154,6 +157,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).
 - **Fait** : liste filtrée dans Mes données et dans le questionnaire, qui partagent le même champ. Règle : `README.md`, « Catégorie HYROX ». Données inchangées.
+
+### D-10 — Une photo avant, une photo après (version 75)
+
+- **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
+- **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
 
 ### K-12 — Page d'un membre (version 72)
 
