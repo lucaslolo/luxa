@@ -237,6 +237,15 @@ Seulement à partir de la semaine en cours et les semaines de charge : jamais en
 
 Les seuils, les durées de repos, le choix des exercices et leur dosage sont des choix d'entraînement du site, pas des résultats d'études.
 
+### Résultats HYROX collés
+
+Au Dashboard, « Temps de course et de stations » lit le texte copié d'une page de résultats (`readResults`, `js/hyrox-race-data.js`). Le site ne se connecte jamais à HYROX, dont les conditions interdisent la lecture automatique : c'est le membre qui copie ses propres temps.
+
+- **Lecture sur l'appareil** : le texte n'est ni envoyé ni gardé, seuls les temps le sont, après un aperçu et l'accord du membre. Ils remplacent tous les temps de l'ancienne course ; un temps non trouvé reste vide.
+- **Prudence** : le premier temps qui suit un nom est le sien, sauf si un autre texte les sépare. Une colonne de noms suivie d'une colonne de temps n'est lue que si les deux ont la même longueur. Les heures de passage (« SkiErg In », « SkiErg Out ») sont ignorées. Un écart de plus d'une minute avec le chrono total est signalé.
+- **Pénalité** : lue si le membre copie aussi le reste de la page (« BBJ (15s) »). Le tableau « Résumé de la course » ne la contient pas, ni le chrono total, alors demandé au membre.
+- **Meilleur chrono** : rempli seulement s'il est vide, et enregistré par le membre avec la date de la course.
+
 ### Kilomètres par semaine (HYROX)
 
 Le membre indique au Dashboard (rubrique « Performances », ou à l'étape course du questionnaire) combien de kilomètres il court par semaine, entre 5 et 200. Son prochain programme HYROX, dans les deux formules, part de ce nombre. Un programme déjà en cours ne change que par le bouton de la page HYROX, à partir de la semaine en cours. Sans kilomètres indiqués, le programme garde son contenu d'origine. Règles dans `js/weekly-km.js`.
