@@ -75,7 +75,7 @@ test("un texte sans temps, ou un refus, ne change rien", async ({ page }) => {
   ).toBeNull();
 });
 
-test("la case est accessible et tient dans l'écran", async ({ page }) => {
+test("la case est accessible", async ({ page }) => {
   const times = await openPaste(page);
   await times.getByLabel("Texte de mes résultats").fill(RESULTS);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
@@ -85,11 +85,33 @@ test("la case est accessible et tient dans l'écran", async ({ page }) => {
     .options({ preload: false })
     .analyze();
   expect(violations).toEqual([]);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
+});
+
+test.describe("mise en page", () => {
+  // Mesures : avec les polices du site, une police de secours est plus large.
+  test.use({ realFonts: true });
+
+  test("la case tient dans l'écran", async ({ page }) => {
+    const times = await openPaste(page);
+    await page.evaluate(() => document.fonts.ready);
+    await times.getByLabel("Texte de mes résultats").fill(RESULTS);
+    await times.getByRole("button", { name: "Lire mes temps" }).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+    // Le formulaire masque ce qui dépasse : sa largeur est donc mesurée aussi.
+    expect(
+      await page
+        .locator("[data-performance-form]")
+        .evaluate(
+          (form) =>
+            form.getBoundingClientRect().right -
+            form.parentElement.getBoundingClientRect().right,
+        ),
+    ).toBeLessThanOrEqual(1);
+  });
 });
 
 test("la même case sert dans le questionnaire d'inscription", async ({
