@@ -90,6 +90,35 @@
     return input;
   }
 
+  // Nombre de séries d'une station, lu dans son libellé (« 3 × 25 m en 1:17 »).
+  const setsOf = (item) => Math.min(20, Number(item.label.match(/ · (\d+) × /)?.[1]) || 1);
+
+  // Un temps par série, facultatif. La moyenne se calcule avec les séries
+  // remplies ; noter une moyenne à la main remplace les séries.
+  function buildSetTimes(count, mean, known) {
+    const box = el("fieldset", "session-tracker-sets");
+    const grid = el("div", "session-tracker-measures-grid");
+    const inputs = Array.from({ length: count }, (_, index) => textInput("set-seconds", "Ex. 1:05", known[index] ? clock(known[index]) : ""));
+    inputs.forEach((input, index) => {
+      grid.append(field(`Série ${index + 1}`, input));
+      input.addEventListener("change", () => {
+        const times = inputs.map((entry) => parseClock(entry.value)).filter(Boolean);
+        mean.value = times.length ? clock(times.reduce((sum, time) => sum + time, 0) / times.length) : "";
+      });
+    });
+    mean.addEventListener("change", () => {
+      inputs.forEach((input) => {
+        input.value = "";
+      });
+    });
+    box.append(
+      el("legend", "", "Temps de chaque série"),
+      el("p", "field-hint", "La moyenne se calcule toute seule. Pas tout chronométré ? Remplis seulement la moyenne."),
+      grid,
+    );
+    return box;
+  }
+
   // Champs « réalisé » d'un exercice. Pour la course, la vitesse reste
   // visible : elle sert à ajuster les allures même quand l'objectif est tenu.
   function buildActualFields(item, previous) {
@@ -159,12 +188,10 @@
     } else if (item.kind === "rounds") {
       fields.push(field("Tours réalisés", numberInput("rounds", { min: 0, max: 50, step: 1, value: actual.rounds ?? "" }), "tours"));
     } else if (item.kind === "time") {
-      fields.push(
-        field(
-          item.timeLabel || "Temps réalisé (par répétition)",
-          textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : ""),
-        ),
-      );
+      const mean = textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : "");
+      const count = setsOf(item);
+      if (count > 1) fields.push(buildSetTimes(count, mean, previous?.setSeconds ?? []));
+      fields.push(field(item.timeLabel || "Temps réalisé (par répétition)", mean));
     }
     return fields;
   }
@@ -893,6 +920,8 @@
               return;
             }
             if (seconds) entry.actual.seconds = seconds;
+            const times = [...actual.querySelectorAll('[name="set-seconds"]')].map((input) => parseClock(input.value) || 0);
+            if (seconds && times.some(Boolean)) entry.setSeconds = times;
           }
           // Détail par série : celui du mode séance ou du journal, tant que le
           // résultat n'a pas été corrigé.

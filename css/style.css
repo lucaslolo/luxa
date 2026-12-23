@@ -6771,7 +6771,8 @@ html:has(.session-mode[open]) {
 }
 
 /* Temps des stations d'un tour hybride ou d'une simulation. */
-.session-tracker-stations {
+.session-tracker-stations,
+.session-tracker-sets {
   min-width: 0;
   margin: 16px 0 0;
   padding: 0;
@@ -6782,7 +6783,18 @@ html:has(.session-mode[open]) {
   display: none;
 }
 
-.session-tracker-stations legend {
+/* Un temps par série, puis la moyenne : chacun sur toute la largeur. */
+.session-tracker-sets,
+.session-tracker-sets ~ .session-tracker-field {
+  grid-column: 1 / -1;
+}
+
+.session-tracker-sets {
+  margin: 0;
+}
+
+.session-tracker-stations legend,
+.session-tracker-sets legend {
   padding: 0 0 6px;
   color: var(--white);
   font-size: 14px;
