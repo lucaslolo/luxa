@@ -60,7 +60,7 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * non installée. Voir aussi `useRankings`.
  *
  * Podium des membres : `window.__fakePodium = (choix) => lignes` répond à la place
- * de la fonction SQL member_podium, absente sinon ; `window.__fakePodiumTaken`
+ * de la fonction SQL member_board, absente sinon ; `window.__fakePodiumTaken`
  * liste les pseudonymes déjà pris, en minuscules.
  */
 function installFakeSupabase({ member = false } = {}) {
@@ -508,7 +508,7 @@ function installFakeSupabase({ member = false } = {}) {
     window.__fakeSupabaseCalls.push(args ? ["rpc", name, args] : ["rpc", name]);
     const failure = window.__fakeSupabaseFail?.[name];
     if (failure) return error(failure);
-    if (name === "member_podium" && window.__fakePodium)
+    if (name === "member_board" && window.__fakePodium)
       return { data: await window.__fakePodium(args), error: null };
     const missing = window.__fakeSupabaseMissing || [];
     const erased = {

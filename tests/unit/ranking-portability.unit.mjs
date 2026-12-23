@@ -60,6 +60,7 @@ test("isolation : aucun lien avec les niveaux d'entraînement ni les programmes"
     "js/ranking-view.js",
     "js/ranking-hyrox.js",
     "js/ranking-form.js",
+    "js/ranking-dashboard.js",
     "js/ranking-podium.js",
     "js/ranking-page.js",
   ];

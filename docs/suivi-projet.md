@@ -2,12 +2,12 @@
 
 Document de reprise : état réel, lots, décisions et blocages. Mis à jour à la fin de chaque lot. Les règles de travail restent celles de `CLAUDE.md`.
 
-Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 49 du site).
+Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le Dashboard (version 56 du site).
 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site 49** sur `main`, une fois la PR #72 fusionnée, journal au format 3 (R-A). Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261222200000_member_podium.sql`, s'installe juste avant la fusion de la PR #72 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées ; la dernière, `20261223140000_dashboard_podium.sql`, l'est depuis le 23 décembre 2026 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -53,6 +53,7 @@ Dernière mise à jour : 23 décembre 2026, avec le podium des membres (version 
 | 47      | HYROX : kilomètres par semaine                                                                                   | #84 | 23/12/2026 |
 | 48      | Mes badges : revoir l'animation d'un badge obtenu                                                                | #85 | 23/12/2026 |
 | 49      | Podium des membres                                                                                               | #72 | 23/12/2026 |
+| 56      | Classements remplis par le Dashboard, podium par compétence                                                      | #91 | 23/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -104,6 +105,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-7  | Classements : temps des stations HYROX, sans rang                                  | PR #54 (d'abord #51)                                      |
 | K-8  | « Mes rangs » devient « Mes niveaux d'entraînement » sur l'accueil et le Dashboard | PR #54                                                    |
 | K-9  | Classements : podium des membres                                                   | PR #72                                                    |
+| K-10 | Classements : remplis par le Dashboard, podium par compétence                      | PR #91                                                    |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -118,6 +120,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Bugs et limites connus
 
+- Objectif de kilomètres (version 51) : HYROX à 2 séances par jour et Course montent vers un nombre de kilomètres choisi (`config.kmGoals`), 13 % au plus par semaine de charge. Le journal reste au format 4.
 - Kilomètres par semaine (version 47) : le journal passe au **format 4** (`weeklyKm`, `agenda.km`). La PR 25 (`refonte/integration-v4`), pas fusionnée, utilise aussi le format 4 pour d'autres champs : elle devra passer au format 5 et garder `weeklyKm`. Un onglet resté ouvert sur une version antérieure demande d'actualiser la page avant d'enregistrer.
 - Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
@@ -127,6 +130,14 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### K-10 — Classements remplis par le Dashboard (version 56)
+
+- **Demande du propriétaire (23 décembre 2026)** : les classements se font tout seuls avec les données du Dashboard, et une liste déroulante choisit la compétence. Pas de Musculation pour l'instant.
+- **Décision** : chaque membre choisit toujours d'apparaître sur le podium, en un clic et sous un pseudonyme.
+- **Fait** : les records du Dashboard entrent seuls dans les rangs Force SBD et Course (`ranking-dashboard.js`). Le podium lit les données du Dashboard (`member_board`) : total SBD, squat, bench, deadlift, 5 km à marathon, chrono HYROX et 8 stations. Le « Général » par rang global disparaît.
+- **Données** : migration `20261223140000_dashboard_podium.sql`, une fonction de lecture, installée avant la publication ; ni table, ni règle, ni ligne modifiée. Règles et limites : `docs/superpowers/specs/2026-12-23-podium-dashboard/README.md`.
+- **Limite connue** : le Dashboard ne garde pas la date de la course HYROX. Ses temps entrent dans le podium, mais pas seuls dans l'évolution par station.
 
 ### U-1 — Revue du site : corrections
 
@@ -152,7 +163,9 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande (22 décembre 2026)** : trop de texte sur l'accueil visiteur ; une carte au trésor en pointillés, avec 2021 (débutant, 56 kg), 2022 (70 kg) et quelques performances par an.
 - **Fait** : `#transformation` devient une carte (`.treasure-map`, une étape par `<li>`) : 2021, 2022, aujourd'hui, puis le trésor (Elite 15).
 - **Décision du propriétaire** : son poids s'affiche sur cette carte, contrairement au reste des pages publiques.
-- **Attendu du propriétaire** : ses performances de chaque année, et les années 2023 à 2025.
+- **Performances (version 52, 23 décembre 2026)** : étapes de 2020 à 2026 données par le propriétaire, qui a commencé la salle en octobre 2020. Ses chronos 5 et 10 km restent hors de la carte : relevés avec son téléphone, il les juge peu précis.
+- **« Un nouveau défi. Elite 15. »** : section retirée de l'accueil à sa demande, l'objectif étant déjà le trésor de la carte.
+- **Records et forme du jour** : 170 kg au squat (2024) et 215 kg au soulevé de terre sont ses records ; il s'estime aujourd'hui vers 160 et 190 kg. Les pages publiques disent donc « record », plus « charge actuelle ».
 
 ### P-E — Notes musculaires (version 21)
 
@@ -228,6 +241,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : en-têtes courts sur les pages du membre ; Dashboard affiché une rubrique à la fois (liens profonds et bouton Retour compris) ; temps HYROX repliés ; accueil du membre qui commence par son programme ; programmes juste après le héros sur l'accueil visiteur ; deux gris de texte plus lisibles au lieu d'une quarantaine ; texte de 12 px au minimum ; points de carrousel de 24 px.
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
+
+### S-6 — Compléter les jours à une séance d'un ancien programme
+
+- **Demande** : dans le programme HYROX à 2 séances par jour validé avec l'ancienne version, mettre à jour les prochaines séances, sans toucher aux séances validées ni à celles du jour.
+- **Fait** : le bouton « Mettre à jour mon programme » ajoute les séances manquantes à partir du lendemain. Règles : `README.md`, « Compléter un ancien programme ».
+- **Données** : une date ajoutée dans `config` (`fullDaysFrom`), format du journal inchangé, aucune migration ; empreintes d'origine conservées.
 
 ### S-5 — Choix d'entraînement
 

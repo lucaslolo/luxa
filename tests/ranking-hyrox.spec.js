@@ -15,6 +15,7 @@ import {
   load,
   add,
   open,
+  openForm,
   seed,
   validated,
   submit,
@@ -156,7 +157,9 @@ test.describe("Aucun rang", () => {
     await open(page, "#hyrox");
     await expect(page.getByRole("tab")).toHaveCount(0);
     await page.getByRole("link", { name: "Choisir ma catégorie" }).click();
-    await expect(page.getByLabel("Homme")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Où en es-tu vraiment ?",
+    );
   });
 });
 
@@ -286,7 +289,7 @@ test.describe("Ajouter un temps", () => {
   }) => {
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Ajouter une performance" }).click();
+    await openForm(page);
     const form = dialog(page);
     await form.getByLabel("HYROX", { exact: true }).check();
     await form.getByLabel("Sled Push").check();
@@ -620,16 +623,27 @@ const dashboardRace = (format) => {
     },
   };
 };
-test.describe("Course du Dashboard", () => {
+test.describe("Course de « Mes données »", () => {
   test("solo : ses stations sont proposées, à compléter", async ({ page }) => {
     await seedStorage(page, dashboardRace("solo"));
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Partir de mes records" }).click();
+    // Ses temps sont déjà sur la vue d'ensemble, sans rien saisir.
+    await expect(card(page, "hyrox")).toContainText(
+      "reprise de « Mes données »",
+    );
+    await expect(card(page, "hyrox").locator(".ranking-events li")).toHaveText([
+      /SkiErg\s*4:30/,
+      /Sled Push\s*3:00/,
+    ]);
+    await page.goto("/classements.html#hyrox");
+    await expect(view(page)).toContainText("Aucun temps daté pour l'instant");
+    const again = page.getByRole("button", { name: "Dater ma course" });
+    await again.click();
     const form = dialog(page);
     const list = form.getByRole("listitem");
     await expect(list).toHaveCount(2);
-    await expect(list.first()).toContainText("SkiErg · 4:30 · HYROX");
+    await expect(list.first()).toContainText("SkiErg · 4:30");
     await expect(list.first()).toContainText("date et compétition");
     await list.first().getByRole("button").click();
     await expect(form.getByLabel("Homme Pro")).toBeChecked();
@@ -649,18 +663,20 @@ test.describe("Course du Dashboard", () => {
     await close(page);
     const { performances } = await load(page);
     expect(performances.map(({ seconds }) => seconds)).toEqual([270, 180]);
-    await page.getByRole("button", { name: "Partir de mes records" }).click();
-    await expect(list.first()).toContainText("Déjà dans tes classements.");
+    await again.click();
+    await expect(list.first()).toContainText("Déjà dans ton évolution.");
   });
 
   test("en double : jamais proposée", async ({ page }) => {
     await seedStorage(page, dashboardRace("doubles"));
     await open(page);
     await seed(page);
-    await page.getByRole("button", { name: "Partir de mes records" }).click();
-    await expect(dialog(page)).toContainText(
-      "ni aucun temps de station HYROX.",
-    );
+    await expect(card(page, "hyrox").locator(".ranking-events")).toHaveCount(0);
+    await page.goto("/classements.html#hyrox");
+    await expect(page.getByRole("tab")).toHaveCount(2);
+    await expect(
+      page.getByRole("button", { name: "Dater ma course" }),
+    ).toHaveCount(0);
   });
 });
 

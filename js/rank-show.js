@@ -5,7 +5,7 @@
 //   from   : rang quitté (clé), ou null pour un premier badge
 //   to     : rang atteint (clé)
 //   image  : images du badge d'un mouvement, d'une distance ou d'une station
-//            (« lift-squat », « station-row »…) ; facultatif
+//            (« mouvement-squat », « station-row »…) ; facultatif
 // Le badge quitté se charge d'énergie, vole en éclats, puis le nouveau s'écrase
 // à sa place. Chaque rang a sa propre scène, de plus en plus violente. Un seul
 // éclair plein écran par passage (photosensibilité). Avec

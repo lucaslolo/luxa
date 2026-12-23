@@ -6,6 +6,7 @@
   const distanceInput = document.querySelector("[data-running-distance]");
   const goalTimeInput = document.querySelector("[data-running-goal-time]");
   const weeklyKmInput = document.querySelector("[data-running-weekly-km]");
+  const kmGoalInput = document.querySelector("[data-running-km-goal]");
   const longestRunInput = document.querySelector("[data-running-longest-km]");
   const startInput = document.querySelector("[data-running-start]");
   const goalFields = [...document.querySelectorAll("[data-running-goal-fields]")];
@@ -15,6 +16,7 @@
   const Tracker = window.LuxaSessionTracker;
   const Goals = window.LuxaGoals;
   const Rhythm = window.LuxaProgramRhythm;
+  const WeeklyKm = window.LuxaWeeklyKm;
   let viewedWeek = null;
   let lastRender = null;
 
@@ -25,6 +27,8 @@
     !(distanceInput instanceof HTMLSelectElement) ||
     !(goalTimeInput instanceof HTMLInputElement) ||
     !(weeklyKmInput instanceof HTMLInputElement) ||
+    !(kmGoalInput instanceof HTMLInputElement) ||
+    !WeeklyKm ||
     !(longestRunInput instanceof HTMLInputElement) ||
     !(startInput instanceof HTMLSelectElement) ||
     !(easyFields instanceof HTMLFieldSetElement) ||
@@ -230,6 +234,13 @@
   const refined = () => planEngine() === ENGINE;
   const isLightWeek = (weekIndex) => Log.isLight(activePlan.active, activePlan.plan, weekIndex);
 
+  // Hausse au plus avec un objectif de kilomètres : 13 %, ou les 3 % habituels
+  // avec un problème cardiaque ou un profil sans impact.
+  const goalGrowth = () => {
+    const flags = getProfileFlags();
+    return flags.lowImpact || flags.cardio ? 1.03 : WeeklyKm.GOAL_GROWTH.usual;
+  };
+
   // `distancesFor(semaine)` : distances de ses séances une fois plafonnées. Le
   // volume réellement tenu sert de base aux semaines allégées et à l'affûtage.
   function getWeeklyVolumes(startKm, distanceKm, frequency, numberOfWeeks, distance, distancesFor) {
@@ -240,14 +251,20 @@
     let peakVolume = startKm;
     let heldVolume = startKm;
     let heldLongKm = 0;
+    const isFinalWeek = (index) => index === numberOfWeeks - 1;
+    // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %). Calcul
+    // 2 : aussi sur 10 km et semi, à partir de 8 semaines.
+    const isTaperWeek = (index) => index === numberOfWeeks - 2 && ((distance === 42 && numberOfWeeks >= 6) || (modern() && distance >= 10 && numberOfWeeks >= 8));
+    const isDeloadWeek = (index) => !isFinalWeek(index) && !isTaperWeek(index) && (index + 1) % deloadEvery === 0;
+    // Semaines de charge restantes, celle-ci comprise.
+    const chargesLeft = (from) => Array.from({ length: numberOfWeeks - from }, (_, offset) => from + offset).filter((index) => !isFinalWeek(index) && !isTaperWeek(index) && !isDeloadWeek(index)).length;
 
     for (let index = 0; index < numberOfWeeks; index += 1) {
       const weekNumber = index + 1;
-      const isFinal = weekNumber === numberOfWeeks;
-      // Marathon : deux semaines d'affûtage (l'avant-dernière à 75 %). Calcul
-      // 2 : aussi sur 10 km et semi, à partir de 8 semaines.
-      const isTaper = !isFinal && weekNumber === numberOfWeeks - 1 && ((distance === 42 && numberOfWeeks >= 6) || (modern() && distance >= 10 && numberOfWeeks >= 8));
-      const isDeload = !isFinal && !isTaper && weekNumber % deloadEvery === 0;
+      const isFinal = isFinalWeek(index);
+      const isTaper = isTaperWeek(index);
+      const isDeload = isDeloadWeek(index);
+      const kmGoal = activePlan.start ? WeeklyKm.goalAt(activePlan.active, Log.addDaysISO(activePlan.start, 7 * index)) : null;
       let totalKm;
 
       if (index === 0) {
@@ -265,6 +282,11 @@
         );
       } else if (isDeload) {
         totalKm = heldVolume * (recoveryVolume() ?? 0.8);
+      } else if (kmGoal !== null) {
+        // Objectif de kilomètres du membre (README, « Objectif de kilomètres ») :
+        // la hausse nécessaire, sans le plafond du rang.
+        peakVolume = Math.min(peakVolume * WeeklyKm.rateTo(kmGoal, peakVolume, chargesLeft(index), goalGrowth()), kmGoal);
+        totalKm = peakVolume;
       } else {
         const maxKm = Math.max(startKm * volumeLevel(index).growth, VOLUME_FLOOR[distance]);
         peakVolume = Math.min(peakVolume * growth, maxKm);
@@ -982,6 +1004,16 @@
       line.dataset.runningVolume = "";
       heading.append(line);
     }
+    const kmGoal = schedule ? WeeklyKm.goalKm(activePlan.active) : null;
+    const kmBox = schedule ? WeeklyKm.goalBox("running", activePlan.active, { from: settings.weeklyKm, onUpdate: (message) => setStatus(message, "success") }) : null;
+    if (kmGoal) {
+      const charge = weeks.filter((week) => week.isCharge);
+      const top = charge.reduce((best, week) => (week.totalKm > best.totalKm ? week : best), charge[0]);
+      const reason = `la hausse reste à ${Math.round((goalGrowth() - 1) * 100)} % au plus et tes séances gardent une durée raisonnable`;
+      const line = createTextElement("p", "program-adapt-summary", `Tes kilomètres : ${formatKm(charge[0].totalKm)} en semaine ${charge[0].weekNumber}, jusqu'à ${formatKm(top.totalKm)} en semaine ${top.weekNumber}. Les semaines allégées et l'affûtage restent plus légers.${WeeklyKm.goalText(kmGoal, top.totalKm, reason)}`);
+      line.dataset.runningKmSummary = "";
+      heading.append(line, kmBox);
+    }
     const speedPercent = Math.round((speed.factor - 1) * 100);
     if (speed.samples && speedPercent) {
       heading.append(
@@ -993,6 +1025,7 @@
       );
     }
     results.append(heading);
+    if (kmBox && !kmGoal) results.append(kmBox);
     if (assessment) results.append(renderAssessment(goal, assessment, schedule));
     if (note?.reduced) results.append(reducedBox(note.text));
     if (assessment?.changed) results.append(changedBox());
@@ -1097,6 +1130,8 @@
             end: schedule.final.date,
             counts: weeks.map(() => settings.frequency),
             fixed: weeks.filter((week) => week.isDeload || week.isFinal).map((week) => week.index),
+            // Kilomètres retenus à la fin : sans ceux du test ou de la course.
+            km: weeks.map((week) => roundDistance(week.totalKm - (week.isFinal ? week.distances.at(-1) : 0))),
           },
           sessions: planned,
           rank: {
@@ -1362,6 +1397,13 @@
       return;
     }
 
+    const kmGoal = WeeklyKm.readGoal(kmGoalInput, weeklyKm);
+    if (kmGoal.error) {
+      setStatus(kmGoal.error, "error");
+      kmGoalInput.focus();
+      return;
+    }
+
     if (!dateInput.value) {
       setStatus("Indique la date de ton test ou de ta course.", "error");
       dateInput.focus();
@@ -1389,7 +1431,7 @@
         dateInput.focus();
         return;
       }
-      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen }, { engine: ENGINE });
+      Log.activate("running", { rank: window.luxaFitPerformance.getMemberRanks()?.running ?? "bronze", ...answers, ...chosen }, { engine: ENGINE, weeklyKm, kmGoals: [`${Goals.today()}:${kmGoal.km}`] });
       lock.render();
       const schedule = runSchedule(goal);
       const note = renderPlan(times, settingsFromGoal(goal, schedule), goal, schedule);
@@ -1501,7 +1543,7 @@
       hidePlan();
       questions.reset();
       fillFromGoal();
-      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}. Remplis le questionnaire pour créer un nouveau plan.`, "info");
+      setStatus(`${reason === "completed" ? "Programme terminé" : "Programme abandonné"}.${WeeklyKm.keptText("running")} Remplis le questionnaire pour créer un nouveau plan.`, "info");
     },
   });
 

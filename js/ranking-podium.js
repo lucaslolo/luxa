@@ -1,8 +1,9 @@
 // Podium des membres (classements.html, lu par js/ranking-page.js). Le classement
-// vient tout fait de la base (fonction member_podium) : pseudonyme, place, rang, et
-// charge ou temps. Un membre n'y apparaît que s'il l'a choisi, et rien n'est gardé
-// sur l'appareil. Règles, droits et limites : docs/superpowers/specs/
-// 2026-12-22-podium-membres/README.md.
+// vient tout fait de la base (fonction member_board), qui lit les records du
+// Dashboard de ceux qui participent : rien à ressaisir. Il donne la place, le
+// pseudonyme et la charge ou le temps. Un membre n'y apparaît que s'il l'a choisi, et
+// rien n'est gardé sur l'appareil. Règles, droits et limites : docs/superpowers/specs/
+// 2026-12-23-podium-dashboard/README.md.
 (() => {
   const View = window.LuxaRankingView;
   const Hyrox = window.LuxaRankingHyrox;
@@ -10,20 +11,31 @@
   const { EVENTS } = window.LuxaRankingReference;
   const { el, button, DISCIPLINES, EVENT_NAMES } = View;
 
-  const GROUPS = { femme: "Femmes", homme: "Hommes" };
+  // Compétences classées, dans l'ordre du site. Pas encore de musculation.
+  const SKILLS = {
+    strength: { total: "Total SBD", ...named(EVENTS.strength) },
+    running: named(EVENTS.running),
+    hyrox: { hyrox: "Chrono HYROX", ...named(EVENTS.hyrox) },
+  };
+  function named(events) {
+    return Object.fromEntries(events.map((event) => [event, EVENT_NAMES[event]]));
+  }
+  const groupOf = (skill) => Object.keys(SKILLS).find((key) => Object.hasOwn(SKILLS[key], skill));
+  const nameOf = (skill) => SKILLS[groupOf(skill)][skill];
+  const GROUPS = { "": "Tous", femme: "Femmes", homme: "Hommes" };
   // Même règle que la table podium_members.
   const PSEUDONYM = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:[ ._-][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
   const [SHORTEST, LONGEST] = [3, 20];
   const STEPS = 3; // les marches ; les suivants sont en liste
 
-  const START = { discipline: "strength", event: "", category: null, division: "open" };
+  const START = { skill: "total", category: null, division: null };
   let board = { ...START };
-  let data = null;
   let owner = null; // membre auquel appartient tout ce qui suit
   let pseudonym; // undefined : pas encore lu ; null : ne participe pas
   let answer = null; // { key, view, rows } ou { key, view, failed }
   let asked = null;
   let isChosen = false; // le membre vient de changer de classement : l'annoncer
+  let isOpen = false; // la page a affiché la section pour ce membre
   let isMissing = false; // la migration du podium n'est pas installée
 
   // ---- Éléments fixes ----------------------------------------------------------
@@ -56,14 +68,20 @@
   }
 
   // ---- Choix du classement -----------------------------------------------------
-  const isHyrox = () => board.discipline === "hyrox";
-  // HYROX n'a pas de rang, donc pas de Général : la première station où le membre a
-  // un temps de compétition.
-  const firstEvent = (discipline) =>
-    discipline === "hyrox"
-      ? (EVENTS.hyrox.find((event) => data.performances.some(({ row, isAlive }) => isAlive && row.event === event && row.context === "competition")) ?? EVENTS.hyrox[0])
-      : "";
-  const category = () => board.category ?? data.category ?? "femme";
+  const isHyrox = () => groupOf(board.skill) === "hyrox";
+  // Au départ, le classement du membre : sa catégorie, et la division de sa course.
+  function category() {
+    const { sex } = window.LuxaAthleteProfile.load().profile;
+    return board.category ?? (Object.hasOwn(GROUPS, sex) ? sex : "");
+  }
+  function division() {
+    if (board.division) return board.division;
+    try {
+      return window.luxaHyroxRaceData.reload().profile.division;
+    } catch {
+      return "open"; // course illisible : déjà signalé par js/hyrox-race-data.js
+    }
+  }
 
   function change(values) {
     Object.assign(board, values);
@@ -85,42 +103,41 @@
     return group;
   }
   function drawControls() {
-    const select = keyed(el("select"), "event");
-    if (!isHyrox()) select.append(new Option("Général", ""));
-    select.append(...EVENTS[board.discipline].map((event) => new Option(EVENT_NAMES[event], event)));
-    select.value = board.event;
-    select.addEventListener("change", () => change({ event: select.value }));
+    const select = keyed(el("select"), "skill");
+    Object.entries(SKILLS).forEach(([discipline, skills]) => {
+      const group = el("optgroup");
+      group.label = DISCIPLINES[discipline];
+      group.append(...Object.entries(skills).map(([skill, name]) => new Option(name, skill)));
+      select.append(group);
+    });
+    select.value = board.skill;
+    select.addEventListener("change", () => change({ skill: select.value }));
     const box = el("div", "ranking-input");
     box.append(select);
     const field = el("label", "ranking-field");
-    field.append(el("span", "", isHyrox() ? "Station" : "Classement"), box);
+    field.append(el("span", "", "Compétence"), box);
 
     const filters = el("div", "ranking-podium-filters");
-    filters.append(field);
-    if (board.event) filters.append(choices("Catégorie", GROUPS, category(), "category", (value) => change({ category: value })));
-    if (isHyrox()) filters.append(choices("Division", Hyrox.DIVISIONS, board.division, "division", (value) => change({ division: value })));
-
-    controls.replaceChildren(
-      choices("Discipline", DISCIPLINES, board.discipline, "discipline", (discipline) => change({ discipline, event: firstEvent(discipline) })),
-      filters,
-    );
+    filters.append(field, choices("Catégorie", GROUPS, category(), "category", (value) => change({ category: value })));
+    if (isHyrox()) filters.append(choices("Division", Hyrox.DIVISIONS, division(), "division", (value) => change({ division: value })));
+    controls.replaceChildren(filters);
   }
 
   // ---- Classement --------------------------------------------------------------
-  function rule() {
-    if (isHyrox()) return "Meilleur temps de station en compétition. Les tests isolés n'y sont pas : le matériel et le sol changent trop.";
-    if (board.event) return `${board.discipline === "strength" ? "Charge la plus lourde" : "Meilleur temps"}, sans tenir compte de l'âge${board.discipline === "strength" ? " ni du poids" : ""}.`;
-    return `Niveau global, selon l'âge${board.discipline === "strength" ? ", le poids" : ""} et la catégorie. À rang égal, le niveau exact départage.`;
-  }
+  const RULES = {
+    total: "Squat, bench et deadlift additionnés : il faut les trois.",
+    strength: "Charge la plus lourde, sans tenir compte de l'âge ni du poids.",
+    running: "Meilleur temps, sans tenir compte de l'âge.",
+    hyrox: "Temps d'une course HYROX en solo.",
+  };
+  const rule = () => `${RULES[board.skill] ?? RULES[groupOf(board.skill)]} Les records viennent des données de chaque membre : ils ne sont pas vérifiés.`;
   function placeItem(row, index) {
     const isStep = index < STEPS;
     const item = el("li", ["ranking-place", isStep ? `is-step step-${Math.min(row.place, STEPS)}` : "", row.is_me ? "is-me" : ""].filter(Boolean).join(" "));
     const name = el("span", "ranking-place-name", row.pseudonym);
     if (row.is_me) name.append(" ", el("span", "ranking-tag", "Toi"));
     item.append(el("span", "ranking-place-number", row.place), name);
-    // Un rang (Général), ou la charge ou le temps (épreuve).
-    if (board.event) item.append(el("span", "ranking-event-mark", View.formatMark(row)));
-    else item.append(el("span", row.rank ? `ranking-event-rank rank-${row.rank}` : "ranking-event-rank", row.rank ? View.rankName(row.rank) : "Sous Bronze"));
+    item.append(el("span", "ranking-event-mark", View.formatMark(row)));
     return item;
   }
   function drawBoard() {
@@ -154,15 +171,23 @@
     list.replaceChildren(places, el("p", "ranking-help", rule()));
   }
 
-  // Ce qu'il manque au membre qui participe, mais n'est pas dans ce classement.
-  function missingText() {
-    if (board.event && data.category !== category()) return "";
-    const { discipline, event, division } = board;
-    if (discipline === "hyrox") return `Pour y entrer, ajoute un temps de compétition : ${EVENT_NAMES[event]}, ${Hyrox.DIVISIONS[division]}.`;
-    if (event) return `Pour y entrer, ajoute une performance qui compte : ${EVENT_NAMES[event]}.`;
-    return discipline === "strength"
-      ? "Pour y entrer, il te faut un squat, un bench et un deadlift qui comptent."
-      : "Pour y entrer, il te faut un temps qui compte sur chacune des distances que tu as choisies.";
+  // Record du Dashboard qu'il manque pour ce classement, en clair ; "" s'il y est.
+  function missingRecord() {
+    const { skill } = board;
+    const known = (event) => window.luxaFitPerformance.getAmount(event) !== null;
+    const mine = (events) => View.enumerate(events.filter((event) => !known(event)).map((event) => `ton ${View.inSentence(event)}`));
+    if (skill === "total") return mine(EVENTS.strength);
+    if (skill === "hyrox") return known(skill) ? "" : "ton chrono HYROX";
+    if (!isHyrox()) return mine([skill]);
+    return Hyrox.raceRecords().some(({ event }) => event === skill) ? "" : `ton temps de ${nameOf(skill)}`;
+  }
+  // Pourquoi un membre qui participe n'est pas dans ce classement.
+  function absentText() {
+    const { sex } = window.LuxaAthleteProfile.load().profile;
+    if (category() && category() !== sex) return "";
+    const missing = missingRecord();
+    if (missing) return `Pour y entrer, ajoute ${missing} dans « Mes données ».`;
+    return `Tu n'y es pas : vérifie ton âge${isHyrox() ? ", ta division" : ""} et ton record dans « Mes données ». Le podium commence à 18 ans.`;
   }
   function drawMine() {
     const text = el("p", "ranking-text");
@@ -177,7 +202,13 @@
     } else {
       text.append("Tu participes sous le nom ", el("strong", "", pseudonym), ".");
       const isAbsent = answer?.view === viewOf() && answer.rows && !answer.rows.some((row) => row.is_me);
-      if (isAbsent && missingText()) text.append(` ${missingText()}`);
+      const reason = isAbsent ? absentText() : "";
+      if (reason) {
+        const dashboard = keyed(el("a", "ranking-link", "Mettre à jour mes records"), "records");
+        dashboard.href = "dashboard.html#saisie";
+        text.append(` ${reason}`);
+        actions.append(dashboard);
+      }
       actions.append(action("Changer de nom", "ranking-link", "name", openJoin), action("Quitter le podium", "ranking-link", "leave", leave));
     }
     mine.replaceChildren(text, actions);
@@ -186,7 +217,7 @@
   function draw() {
     node.hidden = isMissing;
     if (isMissing) empty();
-    if (isMissing || !data) return;
+    if (isMissing || !isOpen) return;
     keepFocus(() => {
       drawControls();
       drawBoard();
@@ -196,15 +227,15 @@
 
   // ---- Lecture -----------------------------------------------------------------
   const request = () => ({
-    of_discipline: board.discipline,
-    of_event: board.event || null,
-    of_category: board.event ? category() : null,
-    of_division: isHyrox() ? board.division : null,
+    of_skill: board.skill,
+    of_category: category() || null,
+    of_division: isHyrox() ? division() : null,
   });
   const viewOf = () => JSON.stringify(request());
-  // Le classement est relu quand le choix, la participation ou les résultats du
-  // membre changent ; en attendant, celui du même choix reste affiché.
-  const keyOf = () => JSON.stringify([viewOf(), pseudonym ?? null, data.results.length, data.facts.choices.length]);
+  // Le classement est relu quand le choix ou la participation change, et après chaque
+  // synchronisation : un record vient peut-être d'arriver dans le compte. En
+  // attendant, celui du même choix reste affiché.
+  const keyOf = () => JSON.stringify([viewOf(), pseudonym ?? null, window.LuxaAccount.getState().lastSync]);
   const isUninstalled = (error) => ["PGRST202", "PGRST205"].includes(error?.code);
   const attempt = async (call) => {
     try {
@@ -245,7 +276,7 @@
   }
   function announce(rows) {
     const own = rows.find((row) => row.is_me);
-    const name = [DISCIPLINES[board.discipline], board.event ? EVENT_NAMES[board.event] : "Général"].join(", ");
+    const name = [nameOf(board.skill), GROUPS[category()], isHyrox() ? Hyrox.DIVISIONS[division()] : null].filter(Boolean).join(", ");
     status.textContent = `${name} : ${rows.length ? `${rows[0].pseudonym} en tête` : "personne pour l'instant"}.${own ? ` Tu es à la place ${own.place}.` : ""}`;
   }
 
@@ -309,14 +340,14 @@
       frame.body.append(
         facts("Les autres membres verront", [
           "ton pseudonyme et tes places ;",
-          "ton rang global en force et en course ;",
-          "ta charge la plus lourde ou ton meilleur temps de chaque épreuve, et ta catégorie.",
+          "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
+          "ta catégorie et ta division HYROX.",
         ]),
-        facts("Ils ne verront pas", ["ton âge et ton poids ;", "ton adresse e-mail et ton nom ;", "les dates, les conditions et les preuves de tes performances."]),
+        facts("Ils ne verront pas", ["ton âge et ton poids ;", "ton adresse e-mail et ton nom ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
       );
     }
     frame.body.append(field.node, line);
-    if (!isMember) frame.body.append(el("p", "ranking-help", "Tu peux quitter le podium quand tu veux : tu n'y apparais plus aussitôt."));
+    if (!isMember) frame.body.append(el("p", "ranking-help", "Ta place suit « Mes données », sans rien ressaisir. Tu peux quitter le podium quand tu veux : tu n'y apparais plus aussitôt."));
     frame.body.append(submit);
     field.focus();
   }
@@ -347,18 +378,24 @@
   function reset(id = null) {
     owner = id;
     board = { ...START };
-    [data, answer, asked, isMissing, isChosen] = [null, null, null, false, false];
+    [answer, asked, isMissing, isChosen, isOpen] = [null, null, false, false, false];
     pseudonym = undefined;
     status.textContent = "";
     empty();
   }
 
+  // Fin d'une synchronisation : les records du compte ont pu changer.
+  window.addEventListener("luxafit:accountchange", () => {
+    const { user, syncing } = window.LuxaAccount.getState();
+    if (isOpen && !syncing && user?.id === owner) load();
+  });
+
   window.LuxaRankingPodium = Object.freeze({
-    // Section du podium, tenue à jour. `fresh` : LuxaRankingView.read().
-    section(fresh) {
+    // Section du podium, tenue à jour.
+    section() {
       const { id } = window.LuxaAccount.getState().user;
       if (id !== owner) reset(id);
-      data = fresh;
+      isOpen = true;
       draw();
       load();
       return node;

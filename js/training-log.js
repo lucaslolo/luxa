@@ -592,12 +592,13 @@
   // s'applique, posée à la validation ou quand le membre met son programme à
   // jour. Sans elle, le plan ne change pas. `config.tendonsFrom` fait de même
   // pour le second travail des tendons, au jour 3 (js/hybrid-program.js).
-  function refreshContent(program) {
+  // `extra` : dates propres au programme ; une date déjà posée ne bouge pas.
+  function refreshContent(program, extra = {}) {
     const state = readState();
     const active = state.programs[program];
     if (!active) return false;
     const today = localISO(new Date());
-    const config = normalizeConfig({ contentFrom: today, tendonsFrom: today, ...active.config });
+    const config = normalizeConfig({ contentFrom: today, tendonsFrom: today, ...extra, ...active.config });
     writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
     emit({ program });
     return true;
@@ -609,6 +610,21 @@
     const active = state.programs[program];
     if (!active) return false;
     const config = normalizeConfig({ ...active.config, weeklyKm: km, kmFrom: localISO(new Date()) });
+    writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
+    emit({ program });
+    return true;
+  }
+  // Objectif de kilomètres par semaine d'un programme en cours (js/weekly-km.js),
+  // à partir de cette semaine. Les choix précédents restent, « date:km », car
+  // les semaines terminées en dépendent. `km` : kilomètres de départ.
+  function setKmGoal(program, km, goal) {
+    const state = readState();
+    const active = state.programs[program];
+    if (!active) return false;
+    const today = localISO(new Date());
+    const start = active.config?.weeklyKm ? {} : { weeklyKm: km, kmFrom: today };
+    const earlier = (active.config?.kmGoals ?? []).filter((entry) => !entry.startsWith(`${today}:`));
+    const config = normalizeConfig({ ...active.config, ...start, kmGoals: [...earlier, `${today}:${goal}`].slice(-20) });
     writeState({ ...state, programs: { ...state.programs, [program]: { ...active, config } } });
     emit({ program });
     return true;
@@ -713,7 +729,7 @@
     return true;
   }
 
-  // Kilomètres retenus à la fin d'un programme HYROX : ceux de sa plus grosse
+  // Kilomètres retenus à la fin d'un programme HYROX ou Course : ceux de sa plus grosse
   // semaine vraiment faite (au moins trois quarts des séances), s'ils dépassent
   // la valeur connue. Une valeur saisie par le membre pendant le programme n'est
   // jamais remplacée. Le même identifiant sur tous les appareils.
@@ -1284,6 +1300,7 @@
     stationEase,
     refreshContent,
     startWeeklyKm,
+    setKmGoal,
     hasNewContent,
     goalsOf,
     RACE_DAY,

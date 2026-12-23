@@ -268,7 +268,7 @@ test.describe("Progression : mes badges", () => {
     page,
   }) => {
     const parts = [
-      ...["bench", "squat", "deadlift"].map((key) => `lift-${key}`),
+      ...["bench", "squat", "deadlift"].map((key) => `mouvement-${key}`),
       ...["fiveKm", "tenKm", "halfMarathon", "marathon"].map(
         (key) => `distance-${key}`,
       ),
@@ -290,7 +290,7 @@ test.describe("Progression : mes badges", () => {
     ).toBeVisible();
     await expect(
       part(page, "Squat").locator("summary .rank-logo-mark"),
-    ).toHaveCSS("background-image", /lift-squat-bronze\.webp/);
+    ).toHaveCSS("background-image", /mouvement-squat-bronze\.webp/);
     await expect(
       part(page, "10 km").locator("summary .rank-logo-mark"),
     ).toHaveCSS("background-image", /distance-tenKm-bronze\.webp/);
@@ -549,7 +549,7 @@ test.describe("Progression : mes badges", () => {
     expect(images).toHaveLength(133);
     expect(
       images.every((image) =>
-        /(rangs?|lift|distance|station)-[\w-]+\.webp/.test(image),
+        /(rangs?|mouvement|distance|station)-[\w-]+\.webp/.test(image),
       ),
     ).toBe(true);
   });

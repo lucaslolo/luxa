@@ -299,6 +299,9 @@ test("Course : 6 séances par semaine jusqu'au test", async ({ page }) => {
   await selectDuration(form(page), "Temps visé", "34:00");
   await form(page).getByLabel("Kilomètres actuels par semaine").fill("60");
   await form(page).getByLabel("Sortie la plus longue récente").fill("16");
+  await form(page)
+    .getByLabel("Kilomètres par semaine à la fin du programme")
+    .fill("90");
   await form(page).getByLabel("Date du test ou de la course").fill(inDays(60));
   await rest(page, ["Vendredi"]);
   await page.getByRole("button", { name: /Valider mon plan/ }).click();

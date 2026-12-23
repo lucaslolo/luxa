@@ -1,6 +1,6 @@
 // Classements : fenêtres de la page (js/ranking-page.js). Ajouter ou corriger une
-// performance, relire une performance inhabituelle, partir des records, changer
-// de catégorie ou de distances, retirer. Chaque validation enregistre un seul
+// performance, relire une performance inhabituelle, reprendre les stations d'une
+// course, changer de catégorie ou de distances, retirer. Chaque validation enregistre un seul
 // geste par LuxaRankingStore.add. Le rang affiché ici est un aperçu : le serveur
 // refait le calcul. Écrans : docs/superpowers/specs/2026-12-21-classements/k2/
 // user-interface.md, sections 3.3 à 3.6.
@@ -393,8 +393,8 @@
     hyrox: "Choisis ton temps.",
   };
 
-  // event : épreuve proposée. replaces : performance corrigée. record : record du
-  // Dashboard { event, value, on } à compléter. HYROX : place { context,
+  // event : épreuve proposée. replaces : performance corrigée. record : station
+  // de la course du Dashboard (Hyrox.raceRecords) à compléter. HYROX : place { context,
   // division } proposée, et follows, le temps qui vient d'être enregistré.
   function openAdd({ event = "squat", replaces = null, record = null, follows = null, place = null } = {}) {
     const data = View.read();
@@ -877,6 +877,11 @@
       panel.replaceChildren(...(rank ? [View.badge(row.discipline, rank, isDefinitive ? "definitif" : entry.isCovered ? "indicatif" : "attente")] : []), words);
 
       extra.replaceChildren();
+      if (!isStation && isAboveDashboard(row))
+        extra.append(
+          el("p", "ranking-help", "Ce record n'est pas encore dans « Mes données » : le podium et tes programmes ne le voient pas."),
+          View.link("Mettre à jour mes records", "dashboard.html#saisie"),
+        );
       if (row.discipline !== "running" || fresh.distances.includes(row.event)) return;
       const line = errorLine();
       extra.append(
@@ -899,6 +904,11 @@
       : button("Ajouter une autre performance", "btn btn-outline", () => openAdd({ event: row.event, place: row }));
     frame.body.replaceChildren(panel, extra, actions(button("Fermer", "btn btn-primary", frame.close), another));
     frame.setTitle(isCorrection ? "Performance corrigée" : "Performance enregistrée");
+  }
+
+  function isAboveDashboard({ event, load_kg: load, seconds }) {
+    const known = window.luxaFitPerformance.getAmount(event);
+    return known === null || (load === null ? seconds < known : load > known);
   }
 
   // Résultat d'une performance enregistrée, en quelques mots.
@@ -980,54 +990,28 @@
     );
   }
 
-  // ---- Records du Dashboard --------------------------------------------------
+  // ---- Stations de la course du Dashboard ------------------------------------
+  // Force et course sont reprises toutes seules (js/ranking-dashboard.js). Une
+  // station demande sa date, sa saison et ses charges : le Dashboard ne les a pas.
   function openRecords() {
     const data = View.read();
-    const frame = openWindow("Partir de mes records");
-    const records = [...EVENTS.strength, ...EVENTS.running].flatMap((event) => {
-      const value = window.luxaFitPerformance.getAmount(event);
-      if (value === null) return [];
-      // La date vient du journal ; un record saisi avant lui n'en a pas.
-      const dated = window.LuxaTrainingLog.records(event).filter((entry) => entry.value === value).at(-1);
-      const isAdded = data.performances.some(({ row, isAlive }) => isAlive && row.event === event && (row.load_kg ?? row.seconds) === value);
-      return [{ event, value, on: dated?.on ?? null, isAdded }];
-    });
-    // Stations de la course gardée par le Dashboard.
-    records.push(
-      ...Hyrox.raceRecords().map((record) => ({
-        ...record,
-        isAdded: data.performances.some(({ row, isAlive }) => isAlive && row.event === record.event && row.seconds === record.value && Hyrox.belongs(row, record)),
-      })),
-    );
-    if (!records.length) {
-      const link = el("a", "btn btn-outline", "Ouvrir Mes données");
-      link.href = "dashboard.html#saisie";
-      frame.body.append(
-        el("p", "ranking-lead", "Tes données ne contiennent encore aucun record en force ou en course, ni aucun temps de station HYROX."),
-        actions(button("Ajouter une performance", "btn btn-primary", () => openAdd()), link),
-      );
-      return;
-    }
+    const frame = openWindow("Dater ma course");
     const list = el("ul", "ranking-records");
-    records.forEach((record) => {
-      const isLift = View.disciplineOf(record.event) === "strength";
-      const mark = View.formatMark(isLift ? { load_kg: record.value } : { seconds: record.value });
+    Hyrox.raceRecords().forEach((record) => {
+      const mark = View.formatMark({ seconds: record.value });
+      const isAdded = data.performances.some(({ row, isAlive }) => isAlive && row.event === record.event && row.seconds === record.value && Hyrox.belongs(row, record));
       const item = el("li");
       const words = el("div");
-      const missing = [record.on ? null : "date", isLift ? "poids du jour" : null, record.context ? "compétition" : "conditions"].filter(Boolean);
-      words.append(
-        el("strong", "", `${View.EVENT_NAMES[record.event]} · ${mark}${record.context ? " · HYROX" : ""}`),
-        el("span", "ranking-help", `${record.on ? `${View.formatDay(record.on)}. ` : ""}${record.isAdded ? "Déjà dans tes classements." : `À compléter : ${View.enumerate(missing)}.`}`),
-      );
+      words.append(el("strong", "", `${View.EVENT_NAMES[record.event]} · ${mark}`), el("span", "ranking-help", isAdded ? "Déjà dans ton évolution." : "À compléter : date et compétition."));
       item.append(words);
-      if (!record.isAdded) {
+      if (!isAdded) {
         const add = button("Compléter", "btn btn-outline", () => openAdd({ record }));
         add.setAttribute("aria-label", `Compléter ${View.EVENT_NAMES[record.event]}, ${mark}`);
         item.append(add);
       }
       list.append(item);
     });
-    frame.body.append(el("p", "ranking-lead", "Choisis un record, puis complète ce qui manque. Rien n'est ajouté sans toi."), list);
+    frame.body.append(el("p", "ranking-lead", "Choisis une station, puis complète ce qui manque."), list);
   }
 
   // ---- Catégorie et distances ------------------------------------------------
@@ -1057,7 +1041,7 @@
     );
   }
 
-  // Cases des distances, partagées avec la première visite.
+  // Cases des distances.
   function distanceBoxes(chosen) {
     const row = el("div", "ranking-pills");
     EVENTS.running.forEach((event) => {
@@ -1096,6 +1080,6 @@
 
   window.LuxaRankingForm = Object.freeze({
     openWindow, openAdd, openConfirm, openWithdraw, openRecords, openCategory, openDistances,
-    distanceBoxes, pills, field, save, errorLine, categoryChoice, distancesChoice, previews, refresh, close,
+    pills, field, save, errorLine, categoryChoice, distancesChoice, knownOn, rowFrom, previews, refresh, close,
   });
 })();

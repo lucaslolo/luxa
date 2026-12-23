@@ -47,7 +47,7 @@ Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` e
 | `mentalite.html`                            | repères personnels                                                     | « Bientôt disponible » (un programme déjà validé reste affiché)                                    |
 | `programmes.html`                           | vitrine                                                                | « Mes programmes » : en cours, ou à choisir ; bouton « Abandonner »                                |
 | `dashboard.html`                            | vitrine                                                                | profil, records, objectifs, alimentation, temps HYROX, indicateurs physiologiques, courbes         |
-| `classements.html`                          | vitrine                                                                | podium des membres, rangs Force et Course, stations HYROX, seuils                                  |
+| `classements.html`                          | vitrine                                                                | podium des membres et rangs, remplis avec les records du Dashboard ; stations HYROX, seuils        |
 | `historique.html`                           | vitrine                                                                | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
 | `compte.html`                               | connexion et inscription                                               | identité, synchronisation, effacement des données                                                  |
 | `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html` | de même                                                                                            |
@@ -73,7 +73,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 - `assets/rangs-sbd.webp`, `rangs-course.webp`, `rangs-hyrox-coureur.webp`, `rangs-musculation.webp` : badges de rang (`sbd` : Force). Une planche par sport, six cases de 192 × 192 px dans l'ordre Bronze, Argent, Or, Elite, Champion, Chad, et `rang-ultime-sbd.webp`, `-course`, `-hyrox-coureur`, `-musculation` pour Ultime ; `css/style.css` (`.rank-…`) choisit la planche et la case. Les images sont en cache une semaine : pour en changer une, lui donner un nouveau nom de fichier.
 - `assets/badge-<musculation|sbd|course|hyrox-coureur>-<rang>.webp` : les mêmes badges en 560 × 560 px, un fichier par rang, chargés seulement par l'animation de passage de rang (`js/rank-show.js`).
 - `assets/station-<clé>-<rang>.webp` : badges des huit stations HYROX, en 192 × 192 px, un fichier par station et par rang (`js/rank-badges.js`) ; `assets/badge-station-<clé>-<rang>.webp` : les mêmes en 560 × 560 px, chargés seulement par l'animation (`js/rank-show.js`). Athlète et matériel modélisés en 3D pour LUXA FIT, à partir du corps MakeHuman (licence CC0).
-- `assets/lift-<bench|squat|deadlift>-<rang>.webp` et `assets/distance-<fiveKm|tenKm|halfMarathon|marathon>-<rang>.webp` : badges de chaque mouvement et de chaque distance, en 192 × 192 px ; `assets/badge-lift-…` et `assets/badge-distance-…` : les mêmes en 560 × 560 px, pour l'animation.
+- `assets/mouvement-<bench|squat|deadlift>-<rang>.webp` et `assets/distance-<fiveKm|tenKm|halfMarathon|marathon>-<rang>.webp` : badges de chaque mouvement et de chaque distance, en 192 × 192 px ; `assets/badge-mouvement-…` et `assets/badge-distance-…` : les mêmes en 560 × 560 px, pour l'animation.
 - `assets/plats/` : à créer pour les photos des plats (voir « Photos des plats ») ; aucune n'est encore fournie.
 - `supabase/migrations/` : schéma de la base.
 - `wrangler.jsonc`, `.assetsignore` (fichiers publiés), `_headers` (sécurité et cache), `version.json` (version du site), `site.webmanifest`, `robots.txt`, `sitemap.xml`.
@@ -166,6 +166,8 @@ Ce que disent les études, et leurs limites :
 
 Le nombre exact de fractions, de séries et de minutes par rang, la semaine de simulation à −25 % et l'alternance des stations sont des choix d'entraînement du site, pas des résultats d'études.
 
+**Compléter un ancien programme** : un programme HYROX à 2 séances par jour validé avant cette version peut recevoir les séances qui manquent avec le bouton « Mettre à jour mon programme » (`config.fullDaysFrom`). Le changement commence le lendemain, ou le lendemain du dernier jour déjà validé d'avance. Mêmes footings et même séance « Lacunes » que ci-dessus, mais 5 min de souplesse remplacent le gainage. Les charges, les allures et l'affûtage d'origine ne changent pas. Kilomètres par semaine : les séances ajoutées comptent à partir de la première semaine complétée en entier.
+
 ### Version 3 des plans : sécurité et logique
 
 Les programmes validés depuis cette révision portent `config.engine` = `hyrox-3`, `hybrid-3`, `running-3`, `sbd-2` ou `physique-2`. **Un programme validé avant garde exactement son plan** ; pour profiter des corrections, il faut valider un nouveau programme. Les règles de la version 2 restent valables, sauf :
@@ -237,9 +239,9 @@ Les seuils, les durées de repos, le choix des exercices et leur dosage sont des
 
 ### Kilomètres par semaine (HYROX)
 
-Le membre indique au Dashboard (rubrique « Performances », ou à l'étape course du questionnaire) combien de kilomètres il court par semaine, entre 5 et 200. Son prochain programme HYROX, dans les deux formules, part de ce nombre. Un programme déjà en cours ne change que par le bouton « Partir de X km par semaine » de la page HYROX, à partir de la semaine en cours. Sans kilomètres indiqués, le programme garde son contenu d'origine. Règles dans `js/weekly-km.js`.
+Le membre indique au Dashboard (rubrique « Performances », ou à l'étape course du questionnaire) combien de kilomètres il court par semaine, entre 5 et 200. Son prochain programme HYROX, dans les deux formules, part de ce nombre. Un programme déjà en cours ne change que par le bouton de la page HYROX, à partir de la semaine en cours. Sans kilomètres indiqués, le programme garde son contenu d'origine. Règles dans `js/weekly-km.js`.
 
-- **Hausse d'une semaine de charge à l'autre** : 10 % en douceur, avec un profil prudent, sans impact ou cardiaque ; 12 % en équilibré ; 13 % en performance.
+- **Hausse d'une semaine de charge à l'autre**, sans objectif de kilomètres (1 séance par jour, ou programme validé avant cette question) : 10 % en douceur, avec un profil prudent, sans impact ou cardiaque ; 12 % en équilibré ; 13 % en performance.
 - **Semaines plus légères**, en part de la dernière semaine de charge : récupération 60 %, simulation 75 %, première semaine d'affûtage 60 %, semaine de course 40 % (sans compter la course, footings de 40 min au plus). Une semaine allégée à la demande compte pour 75 %, et la suivante reprend où la progression en était.
 - **Ce qui s'allonge** : les footings et la sortie longue, puis le retour au calme des séances rapides. Les répétitions rapides et les tours ne dépassent jamais le programme d'origine ; ils baissent si le membre court peu.
 - **Limites** : sortie longue de 90 min au plus au départ, +10 % au plus par semaine de charge, 120 min au maximum ; footing de 60 min (2 séances par jour) ou 75 min (1 séance par jour) ; séance rapide d'environ 90 min. La hausse s'arrête quand toutes les séances sont à leur maximum : 13 % par semaine sans limite feraient plus que doubler les kilomètres en sept semaines de charge.
@@ -247,7 +249,17 @@ Le membre indique au Dashboard (rubrique « Performances », ou à l'étape cour
 - **À la fin** (programme terminé ou abandonné) : les kilomètres de la plus grosse semaine vraiment faite (trois quarts des séances au moins) sont retenus au Dashboard s'ils dépassent la valeur connue. Une valeur saisie par le membre pendant le programme n'est jamais remplacée.
 - **Sans date de course** : chaque nouveau bloc repart des semaines de charge vraiment faites dans les précédents.
 
-Le pourcentage de hausse est une demande du propriétaire ; les parts, durées et limites sont des choix d'entraînement du site. La limite de 10 % de la sortie longue suit la source déjà citée dans « Version 2 des plans et sources ». Le programme Course garde sa propre progression.
+Le pourcentage de hausse est une demande du propriétaire ; les parts, durées et limites sont des choix d'entraînement du site. La limite de 10 % de la sortie longue suit la source déjà citée dans « Version 2 des plans et sources ».
+
+### Objectif de kilomètres (HYROX à 2 séances par jour et Course)
+
+Le questionnaire demande les kilomètres par semaine voulus à la fin du programme : obligatoire en Course ; en HYROX, à remplir avec les kilomètres actuels, ou à laisser vide avec eux. Un programme en cours peut fixer ou changer son objectif depuis sa page. Les semaines terminées ne changent pas.
+
+- **Hausse** : celle qu'il faut pour arriver à l'objectif à la dernière semaine de charge, répartie également. Elle dépasse 10 % seulement si l'objectif le demande, et jamais 13 %. Limites plus basses : 10 % en HYROX avec un profil prudent, sans impact ou cardiaque ; 3 % en Course avec un profil sans impact ou cardiaque, comme avant.
+- **Objectif trop haut** : la page dit jusqu'où le plan monte. Les durées maximales des séances ne changent pas.
+- **Course** : l'objectif remplace la hausse de 5 % et le plafond selon le rang. Semaines allégées, affûtage, allures et sortie longue suivent les règles habituelles. Un programme sans objectif garde son plan.
+- **HYROX** : si les séances contiennent au minimum plus que les kilomètres déclarés, la hausse part de ce minimum.
+- **À la fin** : les kilomètres atteints sont retenus au Dashboard, en Course aussi, sans compter le test ou la course.
 
 ### Objectifs et suivi intelligent
 

@@ -205,6 +205,7 @@ test("programme déjà validé : inchangé, puis mis à jour à la demande", asy
   expect(config).toEqual({
     contentFrom: inDays(0),
     tendonsFrom: inDays(0),
+    fullDaysFrom: inDays(1),
   });
   expect(since).toBe(inDays(-7));
 });
@@ -266,7 +267,7 @@ for (const [name, settings] of [
   });
 }
 
-test("programme déjà mis à jour : seul le rappel du mercredi est proposé", async ({
+test("programme déjà mis à jour : les stations ne sont plus proposées", async ({
   page,
 }) => {
   await open(page, "hybrid", {}, { engine: false });
@@ -286,8 +287,87 @@ test("programme déjà mis à jour : seul le rappel du mercredi est proposé", a
   expect(config).toEqual({
     contentFrom: inDays(-7),
     tendonsFrom: inDays(0),
+    fullDaysFrom: inDays(1),
   });
 });
+
+// Séances de chaque jour d'une semaine, avec tout leur contenu.
+const daysOf = (page, index) =>
+  week(page, index)
+    .locator(".hybrid-day")
+    .evaluateAll((days) =>
+      days.map((day) =>
+        [...day.querySelectorAll(".hybrid-moment")].map((slot) => ({
+          title: slot.querySelector("h6").textContent,
+          text: slot.querySelector("table").textContent,
+        })),
+      ),
+    );
+const counts = (days) => days.map((day) => day.length);
+
+test("ancien calcul : les jours à venir reçoivent leur seconde séance, pas aujourd'hui", async ({
+  page,
+}) => {
+  await open(page, "hybrid", {}, { tendons: true, engine: false });
+  const past = await daysOf(page, 0);
+  const before = await daysOf(page, 1);
+  expect(counts(before)).toEqual([2, 2, 1, 1, 1, 2]);
+  const box = updateBox(page);
+  await expect(box).toContainText("Dès demain");
+  await box
+    .getByRole("button", { name: "Mettre à jour mon programme" })
+    .click();
+  await expect(box).toHaveCount(0);
+  await expect(page.locator("[data-hybrid-status]")).toContainText(
+    "à partir de demain",
+  );
+
+  expect(await daysOf(page, 0)).toEqual(past);
+  const after = await daysOf(page, 1);
+  // Aujourd'hui est le premier jour de la semaine 2.
+  expect(after[0]).toEqual(before[0]);
+  expect(counts(after)).toEqual([2, 2, 2, 2, 2, 2]);
+  // Les séances déjà prévues gardent leur contenu.
+  expect(after[2][1].text).toBe(before[2][0].text);
+  expect(after[3][0].text).toBe(before[3][0].text);
+  expect(after[4][1].text).toBe(before[4][0].text);
+  expect(after[5]).toEqual(before[5]);
+  expect(after[2][0].title).toBe("Matin · Footing facile");
+  expect(after[3][1].title).toBe("Soir · Lacunes");
+  expect(after[3][1].text).not.toContain("Gainage");
+  expect(after[4][0].title).toBe("Matin · Footing d'activation");
+  await expect(page.locator(".sbd-result-heading").first()).toContainText(
+    "12 séances par semaine",
+  );
+});
+
+test("ancien calcul : une séance validée d'avance ne change pas", async ({
+  page,
+}) => {
+  // Séance du jour 3 de la semaine 2, faite avant la mise à jour.
+  await open(page, "hybrid", {}, { tendons: true, engine: false });
+  const slot = recall(page, 1);
+  await slot.getByText("Valider ma séance").click();
+  await slot.getByRole("button", { name: "Tout est réussi" }).click();
+  await slot.getByRole("button", { name: "Enregistrer la séance" }).click();
+  await expect(slot.getByText("Modifier ma séance")).toBeVisible();
+  await updateBox(page)
+    .getByRole("button", { name: "Mettre à jour mon programme" })
+    .click();
+  expect(counts(await daysOf(page, 1))).toEqual([2, 2, 1, 2, 2, 2]);
+  await expect(recall(page, 1).getByText("Modifier ma séance")).toBeVisible();
+});
+
+for (const [name, options] of [
+  ["calcul récent", {}],
+  ["une séance par jour", { engine: false, settings: { perDay: 1 } }],
+  ["rang Chad, déjà complet", { engine: false, settings: { rank: "chad" } }],
+]) {
+  test(`pas de seconde séance à proposer : ${name}`, async ({ page }) => {
+    await open(page, "hybrid", {}, { tendons: true, ...options });
+    await expect(updateBox(page)).toHaveCount(0);
+  });
+}
 
 test("progression : une distance allongée est ramenée à la station complète", async ({
   page,
