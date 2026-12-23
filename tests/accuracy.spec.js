@@ -2,6 +2,7 @@ import {
   test,
   expect,
   seedStorage,
+  selectDuration,
   inDays,
   SAMPLE_PROFILE,
 } from "./fixtures.js";
@@ -146,6 +147,28 @@ test.describe("HYROX sans splits saisis", () => {
     // L'analyse n'affiche aucun temps tant que rien n'est saisi.
     await expect(page.locator("[data-hyrox-run-total]")).toHaveText("—");
     await expect(page.locator("[data-hyrox-overall-total]")).toHaveText("—");
+  });
+
+  test("les temps se saisissent au Dashboard et s'analysent sur la page HYROX", async ({
+    page,
+  }) => {
+    await page.goto("/hyrox.html");
+    const analysis = page.locator("#analyse-temps");
+    await expect(analysis.getByText("Aucun temps enregistré")).toBeVisible();
+    await expect(analysis.locator("[data-hyrox-analysis]")).toBeHidden();
+    await analysis.getByRole("link", { name: "Saisir mes temps" }).click();
+
+    const times = page.locator("[data-hyrox-times]");
+    await selectDuration(times, "Temps 1000m SkiErg, facultatif", "05:30");
+
+    await page.goto("/hyrox.html");
+    await expect(analysis.getByText("Aucun temps enregistré")).toBeHidden();
+    await analysis.getByText("Voir chaque temps").click();
+    await expect(
+      analysis.getByRole("row", { name: /1000m SkiErg/ }),
+    ).toContainText("05:30");
+    // Une seule saisie : seuls les choix de catégorie restent modifiables ici.
+    await expect(analysis.locator("input")).toHaveCount(0);
   });
 
   test("les anciennes valeurs de départ enregistrées sont ignorées, les vrais temps gardés", async ({

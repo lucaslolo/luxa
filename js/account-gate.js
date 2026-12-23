@@ -114,7 +114,7 @@
   const PROGRAMS = [
     ["physique", "Musculation", "Hypertrophie et force", "physique.html"],
     ["force", "Force SBD", "Squat, développé, soulevé", "force.html"],
-    ["course", "Course", "Du 5 km au marathon", "course.html"],
+    ["course", "Course à pied", "Du 5 km au marathon", "course.html"],
     ["hyrox", "HYROX", "Course hybride", "hyrox.html"],
     ["nutrition", "Nutrition", "Plan alimentaire", "nutrition.html"],
   ];

@@ -129,6 +129,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### U-1 — Revue du site : corrections
+
+- **Demande (23 décembre 2026)** : réorganiser le site au complet, vérifier la structure, corriger les bugs ; l'ancien pseudo apparaissait une seconde à chaque changement de page.
+- **Fait** : le pseudo est gardé sur l'appareil (`displayName` dans `luxa-fit-sync-meta-v1`), effacé à la déconnexion ; lien « Confidentialité » ajouté à Classements ; bas de page des membres complété ; « Force SBD » et « Course à pied » dans les menus, cartes et titres (les phrases gardent « Course ») ; « Crée ton compte » n'est plus montré à un membre ; temps HYROX saisis seulement au Dashboard, analysés sur la page HYROX, qui n'affiche rien de vide.
+- **Suite (U-2)** : menu des membres regroupé par usage, choisi par le propriétaire : Accueil, Programmes, Progression, Classements, Mes données.
+
 ### K-9 — Podium des membres (version 49)
 
 - **Demande du propriétaire (22 décembre 2026)** : la page Classements classe les utilisateurs de l'application entre eux, pour qu'ils voient leur podium.

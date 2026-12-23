@@ -20,13 +20,13 @@
   const PROGRAMS = [
     { key: "physique", name: "Musculation", page: "physique.html", goal: null, text: "Hypertrophie et force" },
     { key: "sbd", name: "Force SBD", page: "force.html", goal: "sbd", text: "Squat, développé, soulevé" },
-    { key: "running", name: "Course", page: "course.html", goal: "running", text: "Du 5 km au marathon" },
+    { key: "running", name: "Course à pied", page: "course.html", goal: "running", text: "Du 5 km au marathon" },
     { key: "hyrox", name: "HYROX", page: "hyrox.html", goal: "hyrox", text: "Course hybride" },
     { key: "hybrid", name: "HYROX", page: "hyrox.html?formule=2", goal: "hybrid", text: "Course le matin, salle le soir" },
     { key: "nutrition", name: "Nutrition", page: "nutrition.html", goal: null, text: "Plan alimentaire" },
     { key: "mentalite", name: "Mentalité", page: "mentalite.html", goal: null, text: "Objectifs, sommeil, stress" },
   ];
-  const GOAL_NAMES = { sbd: "Force SBD", running: "Course", hyrox: "HYROX", hybrid: "HYROX" };
+  const GOAL_NAMES = { sbd: "Force SBD", running: "Course à pied", hyrox: "HYROX", hybrid: "HYROX" };
   // Sans programme validé : les trois piliers (refonte, R-B), vers « Mes programmes ».
   const PILLAR_CARDS = [
     { name: "Entraînement", text: "Musculation, force, course à pied ou HYROX.", href: "programmes.html#entrainement" },
