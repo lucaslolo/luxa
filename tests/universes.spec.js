@@ -22,16 +22,18 @@ test.describe("Univers visiteur", () => {
     if (isMobile) {
       await page.getByRole("button", { name: "Ouvrir le menu" }).click();
     }
-    // Les quatre rubriques de l'auteur ; aucun lien du menu membre.
-    for (const name of ["Accueil", "Entraînement", "Nutrition", "Mentalité"]) {
+    // Les rubriques de l'auteur et le classement, ouvert à tous ; aucun autre lien
+    // du menu membre.
+    for (const name of [
+      "Accueil",
+      "Entraînement",
+      "Nutrition",
+      "Mentalité",
+      "Classements",
+    ]) {
       await expect(navLink(page, name)).toBeVisible();
     }
-    for (const name of [
-      "Programmes",
-      "Progression",
-      "Classements",
-      "Mes données",
-    ]) {
+    for (const name of ["Programmes", "Progression", "Mes données"]) {
       await expect(navLink(page, name)).toBeHidden();
     }
     // Aucune vitrine sur l'accueil : rien n'y est réservé aux membres.

@@ -67,7 +67,7 @@
         <a href="mentalite.html" data-visitor-only>Mentalité</a>
         <a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a>
         <a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a>
-        <a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a>
+        <a href="classements.html">Classements</a>
         <a href="dashboard.html" data-requires-account="menu" data-no-teaser>Mes données</a>
       </nav>
       <div class="header-account">
@@ -182,7 +182,7 @@
               <li><strong>Ton historique</strong> Chaque mise à jour de tes performances est conservée pour suivre ta progression.</li>
               <li><strong>Des programmes à jour</strong> Musculation, force, course et HYROX se recalculent avec tes dernières données.</li>
             </ul>
-            <p class="small-note">Tes données restent privées : toi seul peux les lire ou les modifier.</p>
+            <p class="small-note">Tes données restent privées : toi seul peux les lire ou les modifier, sauf les records que tu acceptes de montrer dans le classement.</p>
           </aside>
         </div>
 
@@ -209,10 +209,11 @@
             <form class="account-inline-form" data-auth-form="display-name">
               <label class="performance-field"
                 >Prénom ou pseudo
-                <span class="performance-input-wrap"><input name="displayName" type="text" maxlength="60" required /></span>
+                <span class="performance-input-wrap"><input name="displayName" type="text" maxlength="60" required aria-describedby="name-hint" /></span>
               </label>
               <button class="btn btn-outline" type="submit">Modifier</button>
             </form>
+            <p class="field-hint" id="name-hint">Si tu acceptes d'apparaître dans le <a href="classements.html">classement</a>, tout le monde y voit ce nom.</p>
             <p class="dashboard-status" data-name-status role="status" aria-live="polite"></p>
           </article>
 
@@ -292,7 +293,7 @@
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
-            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html" data-requires-account="menu" data-no-teaser>Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
+            <a href="index.html" data-requires-account="menu" data-no-teaser>Accueil</a><a href="training.html" data-visitor-only>Programmes</a><a href="programmes.html" data-requires-account="menu" data-no-teaser>Programmes</a><a href="historique.html" data-requires-account="menu" data-no-teaser>Progression</a><a href="classements.html">Classements</a><a href="dashboard.html">Mes données</a><a href="compte.html">Mon compte</a>
           </div>
           <div>
             <span class="footer-title">Réseaux</span>

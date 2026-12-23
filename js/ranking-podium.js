@@ -1,9 +1,9 @@
 // Podium des membres (classements.html, lu par js/ranking-page.js). Le classement
 // vient tout fait de la base (fonction member_board), qui lit les records du
-// Dashboard de ceux qui participent : rien à ressaisir. Il donne la place, le
-// pseudonyme et la charge ou le temps. Un membre n'y apparaît que s'il l'a choisi, et
-// rien n'est gardé sur l'appareil. Règles, droits et limites : docs/superpowers/specs/
-// 2026-12-23-podium-dashboard/README.md.
+// Dashboard : rien à ressaisir. Il donne la place, le nom du compte et la charge ou le
+// temps. Tout le monde peut le lire, même sans compte ; un membre n'y apparaît que s'il
+// l'a accepté. Rien n'est gardé sur l'appareil. Règles, droits et limites : docs/
+// superpowers/specs/2026-12-23-classement-public/README.md.
 (() => {
   const View = window.LuxaRankingView;
   const Hyrox = window.LuxaRankingHyrox;
@@ -23,19 +23,16 @@
   const groupOf = (skill) => Object.keys(SKILLS).find((key) => Object.hasOwn(SKILLS[key], skill));
   const nameOf = (skill) => SKILLS[groupOf(skill)][skill];
   const GROUPS = { "": "Tous", femme: "Femmes", homme: "Hommes" };
-  // Même règle que la table podium_members.
-  const PSEUDONYM = /^[A-Za-zÀ-ÖØ-öø-ÿ0-9]+(?:[ ._-][A-Za-zÀ-ÖØ-öø-ÿ0-9]+)*$/;
-  const [SHORTEST, LONGEST] = [3, 20];
   const STEPS = 3; // les marches ; les suivants sont en liste
 
   const START = { skill: "total", category: null, division: null };
   let board = { ...START };
-  let owner = null; // membre auquel appartient tout ce qui suit
-  let pseudonym; // undefined : pas encore lu ; null : ne participe pas
+  let owner; // membre auquel appartient tout ce qui suit ; null : visiteur sans compte
+  let isIn; // undefined : pas encore lu ; sinon, le membre a accepté ou non
   let answer = null; // { key, view, rows } ou { key, view, failed }
   let asked = null;
   let isChosen = false; // le membre vient de changer de classement : l'annoncer
-  let isOpen = false; // la page a affiché la section pour ce membre
+  let isOpen = false; // la page a affiché la section pour cette personne
   let isMissing = false; // la migration du podium n'est pas installée
 
   // ---- Éléments fixes ----------------------------------------------------------
@@ -55,8 +52,7 @@
     item.dataset.focusKey = `podium-${key}`;
     return item;
   }
-  // « Participer » et « Changer de nom » ont la même : l'un remplace l'autre quand
-  // la fenêtre se ferme.
+  // « Apparaître » et « Ne plus apparaître » ont la même : l'un remplace l'autre.
   const action = (text, className, key, onClick) => keyed(button(text, className, onClick), key);
   // Tout nouvel affichage passe par ici : le focus reste sur la même commande, ou va
   // au premier bouton du membre si elle a disparu.
@@ -70,6 +66,7 @@
   // ---- Choix du classement -----------------------------------------------------
   const isHyrox = () => groupOf(board.skill) === "hyrox";
   // Au départ, le classement du membre : sa catégorie, et la division de sa course.
+  // Un visiteur voit tout le monde.
   function category() {
     const { sex } = window.LuxaAthleteProfile.load().profile;
     return board.category ?? (Object.hasOwn(GROUPS, sex) ? sex : "");
@@ -134,7 +131,8 @@
   function placeItem(row, index) {
     const isStep = index < STEPS;
     const item = el("li", ["ranking-place", isStep ? `is-step step-${Math.min(row.place, STEPS)}` : "", row.is_me ? "is-me" : ""].filter(Boolean).join(" "));
-    const name = el("span", "ranking-place-name", row.pseudonym);
+    const name = el("span", "ranking-place-name");
+    name.append(el("span", "ranking-place-text", row.pseudonym));
     if (row.is_me) name.append(" ", el("span", "ranking-tag", "Toi"));
     item.append(el("span", "ranking-place-number", row.place), name);
     item.append(el("span", "ranking-event-mark", View.formatMark(row)));
@@ -189,18 +187,23 @@
     if (missing) return `Pour y entrer, ajoute ${missing} dans « Mes données ».`;
     return `Tu n'y es pas : vérifie ton âge${isHyrox() ? ", ta division" : ""} et ton record dans « Mes données ». Le podium commence à 18 ans.`;
   }
+  // Le nom du compte, comme la base l'affiche.
+  const ownName = () => window.LuxaAccount.getState().displayName || "Athlète";
   function drawMine() {
-    const text = el("p", "ranking-text");
-    const actions = el("div", "ranking-buttons");
-    if (pseudonym === undefined) {
+    const { displayName, lastSync } = window.LuxaAccount.getState();
+    // Visiteur, réponse attendue, ou nom du compte pas encore lu : il doit être dit
+    // avant d'accepter.
+    if (isIn === undefined || (!displayName && !lastSync)) {
       mine.replaceChildren();
       return;
     }
-    if (pseudonym === null) {
-      text.append("Tu n'y apparais pas : les autres membres ne voient rien de toi.");
-      actions.append(action("Participer au podium", "btn btn-primary", "name", openJoin));
+    const text = el("p", "ranking-text");
+    const actions = el("div", "ranking-buttons");
+    if (!isIn) {
+      text.append("Tu n'y apparais pas : personne ne voit tes records.");
+      actions.append(action("Apparaître dans le classement", "btn btn-primary", "choice", openChoice));
     } else {
-      text.append("Tu participes sous le nom ", el("strong", "", pseudonym), ".");
+      text.append("Tu y apparais sous le nom ", el("strong", "", ownName()), ", visible par tout le monde.");
       const isAbsent = answer?.view === viewOf() && answer.rows && !answer.rows.some((row) => row.is_me);
       const reason = isAbsent ? absentText() : "";
       if (reason) {
@@ -209,7 +212,7 @@
         text.append(` ${reason}`);
         actions.append(dashboard);
       }
-      actions.append(action("Changer de nom", "ranking-link", "name", openJoin), action("Quitter le podium", "ranking-link", "leave", leave));
+      actions.append(action("Ne plus apparaître", "ranking-link", "choice", leave));
     }
     mine.replaceChildren(text, actions);
   }
@@ -235,7 +238,7 @@
   // Le classement est relu quand le choix ou la participation change, et après chaque
   // synchronisation : un record vient peut-être d'arriver dans le compte. En
   // attendant, celui du même choix reste affiché.
-  const keyOf = () => JSON.stringify([viewOf(), pseudonym ?? null, window.LuxaAccount.getState().lastSync]);
+  const keyOf = () => JSON.stringify([viewOf(), isIn ?? null, window.LuxaAccount.getState().lastSync]);
   const isUninstalled = (error) => ["PGRST202", "PGRST205"].includes(error?.code);
   const attempt = async (call) => {
     try {
@@ -249,7 +252,7 @@
     const { podium } = window.LuxaAccount;
     const id = owner;
     if (isMissing) return;
-    if (pseudonym === undefined) {
+    if (id && isIn === undefined) {
       const { data: row, error } = await attempt(podium.entry);
       if (owner !== id) return;
       if (isUninstalled(error)) {
@@ -258,7 +261,7 @@
         return;
       }
       // Sans réponse, la participation reste inconnue : aucun bouton n'est proposé.
-      if (!error) pseudonym = row?.pseudonym ?? null;
+      if (!error) isIn = Boolean(row);
     }
     const key = keyOf();
     if ((key === answer?.key && !answer.failed) || key === asked) return keepFocus(drawMine);
@@ -280,76 +283,58 @@
     status.textContent = `${name} : ${rows.length ? `${rows[0].pseudonym} en tête` : "personne pour l'instant"}.${own ? ` Tu es à la place ${own.place}.` : ""}`;
   }
 
-  // ---- Participer --------------------------------------------------------------
-  function openJoin() {
-    const isMember = pseudonym !== null;
-    const input = el("input");
-    Object.assign(input, { type: "text", maxLength: LONGEST, value: pseudonym ?? "", autocomplete: "off", spellcheck: false });
-    const frame = Form.openWindow(isMember ? "Changer de nom" : "Participer au podium", { isDirty: () => input.value.trim() !== (pseudonym ?? "") });
-    const field = Form.field("Ton pseudonyme", input, { help: `De ${SHORTEST} à ${LONGEST} caractères : lettres, chiffres, espace, point ou tiret. N'écris pas ton nom complet.` });
+  // ---- Accepter ou refuser -----------------------------------------------------
+  // Tout ce qui sera visible est dit avant. Rien à saisir : le nom est celui du compte.
+  function openChoice() {
+    const frame = Form.openWindow("Apparaître dans le classement ?");
+    const name = el("p", "ranking-text");
+    const account = el("a", "ranking-link", "Mon compte");
+    account.href = "compte.html";
+    name.append("Tu y seras sous le nom ", el("strong", "", ownName()), ", celui de ton compte. Tu peux le changer dans ", account, ".");
+    const facts = (title, items) => {
+      const block = el("div", "ranking-podium-terms");
+      const points = el("ul", "ranking-list");
+      points.append(...items.map((text) => el("li", "", text)));
+      block.append(el("h3", "", title), points);
+      return block;
+    };
     const line = Form.errorLine();
-    const submit = button(isMember ? "Enregistrer" : "Apparaître sur le podium", "btn btn-primary ranking-submit", save);
+    const accept = button("J'accepte", "btn btn-primary", save);
+    const answers = el("div", "ranking-buttons");
+    answers.append(accept, button("Je refuse", "btn btn-outline", frame.close));
 
     async function save() {
-      const value = input.value.normalize("NFC").trim().replace(/\s+/g, " ");
-      const isValid = value.length >= SHORTEST && value.length <= LONGEST && PSEUDONYM.test(value);
-      field.error.textContent = isValid ? "" : `Choisis un pseudonyme de ${SHORTEST} à ${LONGEST} caractères, sans symbole.`;
-      input.toggleAttribute("aria-invalid", false);
-      if (!isValid) {
-        input.setAttribute("aria-invalid", "true");
-        field.focus();
-        return;
-      }
       line.textContent = "";
-      submit.disabled = true;
+      accept.disabled = true;
       const id = owner;
-      const { error } = await attempt(() => window.LuxaAccount.podium.join(value));
-      submit.disabled = false;
+      const { error } = await attempt(window.LuxaAccount.podium.join);
+      accept.disabled = false;
       // Déconnecté pendant l'envoi.
       if (owner !== id) return;
-      if (error?.code === "23505") {
-        field.error.textContent = "Ce pseudonyme est déjà pris.";
-        input.setAttribute("aria-invalid", "true");
-        field.focus();
-        return;
-      }
-      if (error) {
+      // 23505 : déjà accepté, depuis un autre onglet ou appareil.
+      if (error && error.code !== "23505") {
         line.textContent = "Rien n'a été enregistré. Vérifie ta connexion, puis réessaie.";
+        accept.focus();
         return;
       }
-      pseudonym = value;
-      input.value = value;
+      isIn = true;
       draw();
       load();
       frame.close();
     }
-    input.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter") return;
-      event.preventDefault();
-      if (!submit.disabled) save();
-    });
 
-    if (!isMember) {
-      const facts = (title, items) => {
-        const block = el("div", "ranking-podium-terms");
-        const points = el("ul", "ranking-list");
-        points.append(...items.map((text) => el("li", "", text)));
-        block.append(el("h3", "", title), points);
-        return block;
-      };
-      frame.body.append(
-        facts("Les autres membres verront", [
-          "ton pseudonyme et tes places ;",
-          "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
-          "ta catégorie et ta division HYROX.",
-        ]),
-        facts("Ils ne verront pas", ["ton âge et ton poids ;", "ton adresse e-mail et ton nom ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
-      );
-    }
-    frame.body.append(field.node, line);
-    if (!isMember) frame.body.append(el("p", "ranking-help", "Ta place suit « Mes données », sans rien ressaisir. Tu peux quitter le podium quand tu veux : tu n'y apparais plus aussitôt."));
-    frame.body.append(submit);
-    field.focus();
+    frame.body.append(
+      name,
+      facts("Tout le monde verra, même sans compte", [
+        "ton nom et tes places ;",
+        "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
+        "ta catégorie et ta division HYROX.",
+      ]),
+      facts("Personne ne verra", ["ton âge et ton poids ;", "ton adresse e-mail ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
+      el("p", "ranking-help", "Ta place suivra « Mes données » toute seule. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
+      line,
+      answers,
+    );
   }
   async function leave(event) {
     const trigger = event.currentTarget;
@@ -364,22 +349,22 @@
       mine.querySelector(".ranking-error")?.remove();
       const line = Form.errorLine();
       mine.append(line);
-      line.textContent = "Tu es toujours sur le podium : ton départ n'a pas été enregistré. Réessaie.";
+      line.textContent = "Tu apparais encore dans le classement : ton choix n'a pas été enregistré. Réessaie.";
       return;
     }
-    pseudonym = null;
+    isIn = false;
     draw();
     mine.querySelector("button")?.focus({ preventScroll: true });
     await load();
-    status.textContent = "Tu n'apparais plus sur le podium.";
+    status.textContent = "Tu n'apparais plus dans le classement.";
   }
 
   // Autre membre, ou déconnexion : rien du précédent ne reste.
-  function reset(id = null) {
+  function reset(id) {
     owner = id;
     board = { ...START };
     [answer, asked, isMissing, isChosen, isOpen] = [null, null, false, false, false];
-    pseudonym = undefined;
+    isIn = undefined;
     status.textContent = "";
     empty();
   }
@@ -387,13 +372,13 @@
   // Fin d'une synchronisation : les records du compte ont pu changer.
   window.addEventListener("luxafit:accountchange", () => {
     const { user, syncing } = window.LuxaAccount.getState();
-    if (isOpen && !syncing && user?.id === owner) load();
+    if (isOpen && !syncing && (user?.id ?? null) === owner) load();
   });
 
   window.LuxaRankingPodium = Object.freeze({
     // Section du podium, tenue à jour.
     section() {
-      const { id } = window.LuxaAccount.getState().user;
+      const id = window.LuxaAccount.getState().user?.id ?? null;
       if (id !== owner) reset(id);
       isOpen = true;
       draw();

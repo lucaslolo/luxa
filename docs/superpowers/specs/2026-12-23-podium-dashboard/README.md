@@ -10,6 +10,10 @@ Ce document remplace deux règles plus anciennes : « jamais importé seul »
 « Général » (`2026-12-22-podium-membres/README.md`). Le reste de ces deux documents
 s'applique toujours, dont l'accord du membre avant d'apparaître sur le podium.
 
+**Remplacé en partie le même jour** par `2026-12-23-classement-public/README.md` : le nom
+est celui du compte, le podium se lit sans compte, et `member_podium` est retirée. Le
+calcul des places décrit ici ne change pas.
+
 ## Ce qui change pour un membre
 
 | Avant                                               | Maintenant                                                    |
