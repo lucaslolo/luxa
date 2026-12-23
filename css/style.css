@@ -4575,6 +4575,16 @@ td > .duration-picker .duration-picker-unit {
   white-space: nowrap;
 }
 
+.hyrox-splits-detail {
+  margin: 12px 0;
+}
+
+.hyrox-splits-detail > summary {
+  padding: 12px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .hyrox-edit-hint {
   margin: 0 0 8px;
 }

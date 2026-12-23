@@ -3,7 +3,7 @@
   const raceData = window.luxaHyroxRaceData;
   const table = section?.querySelector(".hyrox-splits-table");
   const tableBody = table?.querySelector("[data-hyrox-splits]");
-  const penaltyInput = section?.querySelector("[data-hyrox-penalty]");
+  const emptyNote = document.querySelector("[data-hyrox-empty]");
   const calculationStatus = section?.querySelector(
     "[data-hyrox-calculation-status]",
   );
@@ -27,7 +27,6 @@
   const benchmarkTotalOutput = section?.querySelector(
     "[data-hyrox-station-benchmark-total]",
   );
-  let tableRendered = false;
 
   if (
     !section ||
@@ -35,7 +34,7 @@
     typeof raceData.analyze !== "function" ||
     !(table instanceof HTMLTableElement) ||
     !tableBody ||
-    !(penaltyInput instanceof HTMLInputElement) ||
+    !emptyNote ||
     !calculationStatus ||
     !dataWarning ||
     !profileStatus ||
@@ -48,7 +47,7 @@
     !benchmarkTotalOutput
   ) {
     throw new Error(
-      "Le suivi HYROX nécessite ses données, son tableau, le champ de pénalité et ses résultats.",
+      "Le suivi HYROX nécessite ses données, son tableau et ses résultats.",
     );
   }
 
@@ -61,7 +60,7 @@
     const remainder = String(roundedSeconds % 60).padStart(2, "0");
     return `${hours}:${minutes}:${remainder}`;
   };
-  const formatEditableDuration = (seconds) => {
+  const formatSplit = (seconds) => {
     if (seconds === null) return "";
     const totalMinutes = Math.floor(seconds / 60);
     const remainder = String(seconds % 60).padStart(2, "0");
@@ -71,19 +70,6 @@
     const hours = Math.floor(seconds / 3600);
     const minutes = String(Math.floor((seconds % 3600) / 60)).padStart(2, "0");
     return `${hours}:${minutes}:${remainder}`;
-  };
-  const parseEditableDuration = (value) => {
-    const match = value.trim().match(
-      /^(\d{1,3}):([0-5]\d)(?::([0-5]\d))?$/,
-    );
-    if (!match) return null;
-
-    const first = Number(match[1]);
-    const second = Number(match[2]);
-    const third = match[3] === undefined ? null : Number(match[3]);
-    const seconds =
-      third === null ? first * 60 + second : first * 3600 + second * 60 + third;
-    return seconds > 0 && seconds <= 86400 ? seconds : null;
   };
   const formatPace = (seconds) => {
     const rounded = Math.round(seconds);
@@ -233,7 +219,7 @@
           ((segment.seconds - segment.benchmarkSeconds) /
             segment.benchmarkSeconds) *
           100;
-        benchmark.textContent = `Moy. ${formatEditableDuration(
+        benchmark.textContent = `Moy. ${formatSplit(
           segment.benchmarkSeconds,
         )} · ${formatPercentDifference(differencePercent)}`;
       } else {
@@ -244,8 +230,8 @@
     return cell;
   }
 
-  function createTimeRow(item, profile, summaryKey = "") {
-    const assessment = summaryKey
+  function createTimeRow(item, profile, isSummary = false) {
+    const assessment = isSummary
       ? item.seconds === null
         ? { level: "unknown", label: "NON SAISI" }
         : { level: item.level, label: analysisLabel(item.level) }
@@ -257,37 +243,7 @@
     const name = document.createElement("td");
     name.textContent = item.label;
     const timeCell = document.createElement("td");
-    const input = document.createElement("input");
-    input.className = "hyrox-time-input";
-    input.type = "text";
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    input.maxLength = 9;
-    // Saisi avec les listes minutes / secondes (js/duration-picker.js).
-    input.dataset.duration = "auto";
-    input.dataset.durationParts = "ms";
-    input.value = formatEditableDuration(item.seconds);
-    input.setAttribute(
-      "aria-label",
-      `Temps ${item.label}, facultatif`,
-    );
-    if (summaryKey) {
-      input.dataset.hyroxSummary = summaryKey;
-    } else {
-      input.dataset.hyroxTimeId = item.id;
-    }
-    input.addEventListener("input", handleTimeChange);
-    input.addEventListener("blur", () => {
-      const seconds = parseEditableDuration(input.value);
-      if (seconds !== null) input.value = formatEditableDuration(seconds);
-    });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        input.blur();
-      }
-    });
-    timeCell.append(input);
+    timeCell.textContent = item.seconds === null ? "—" : formatSplit(item.seconds);
     row.append(
       name,
       timeCell,
@@ -309,7 +265,6 @@
         label: "Roxzone Time",
         seconds: profile.roxzoneSeconds,
         level: "warning",
-        summaryKey: "roxzoneSeconds",
       },
       {
         id: "run-total",
@@ -317,7 +272,6 @@
         label: "Run Total",
         seconds: snapshot.runTotalSeconds,
         level: "good",
-        summaryKey: "runTotalSeconds",
       },
       {
         id: "best-run",
@@ -325,103 +279,13 @@
         label: "Best Run Lap",
         seconds: profile.bestRunSeconds,
         level: "good",
-        summaryKey: "bestRunSeconds",
       },
     ].forEach((summary) =>
       rows.push(
-        createTimeRow(
-          summary,
-          profile,
-          summary.summaryKey,
-        ),
+        createTimeRow(summary, profile, true),
       ),
     );
     tableBody.replaceChildren(...rows);
-    tableRendered = true;
-  }
-
-  function updateTableRatings(profile) {
-    if (!tableRendered) {
-      renderTable(profile);
-      return;
-    }
-
-    raceData.getSnapshot().segments.forEach((segment, index) => {
-      const badge = tableBody.children[index]?.children[2]?.firstElementChild;
-      if (!badge) {
-        throw new Error(`L'analyse du segment ${segment.label} est manquante.`);
-      }
-      const assessment = getSegmentAssessment(segment, profile);
-      badge.className = `hyrox-split-rating is-${assessment.level}`;
-      badge.textContent = assessment.label;
-      const benchmark = badge.parentElement.querySelector(".hyrox-benchmark");
-      if (segment.kind === "station") {
-        if (!benchmark) {
-          throw new Error(
-            `La moyenne de référence pour ${segment.label} est manquante.`,
-          );
-        }
-        benchmark.textContent = !Number.isInteger(segment.seconds)
-          ? "Temps facultatif"
-          : profile.hasStationBenchmarks
-          ? `Moy. ${formatEditableDuration(
-              segment.benchmarkSeconds,
-            )} · ${formatPercentDifference(
-              ((segment.seconds - segment.benchmarkSeconds) /
-                segment.benchmarkSeconds) *
-                100,
-            )}`
-          : "Pas de moyenne";
-      }
-    });
-  }
-
-  function handleTimeChange(event) {
-    const input = event.currentTarget;
-    if (input.value.trim() === "") {
-      input.removeAttribute("aria-invalid");
-      try {
-        if (input.dataset.hyroxSummary) raceData.updateSummary(input.dataset.hyroxSummary, null);
-        else raceData.updateSegment(input.dataset.hyroxTimeId, null);
-        updateTotals();
-      } catch (error) {
-        console.error("Impossible d'effacer ce temps HYROX.", error);
-        input.setAttribute("aria-invalid", "true");
-        calculationStatus.textContent = error.message;
-      }
-      return;
-    }
-
-    const seconds = parseEditableDuration(input.value);
-    if (seconds === null) {
-      input.setAttribute("aria-invalid", "true");
-      calculationStatus.textContent =
-        "Temps invalide. Choisis les minutes et les secondes.";
-      return;
-    }
-
-    input.removeAttribute("aria-invalid");
-    try {
-      if (input.dataset.hyroxSummary) {
-        raceData.updateSummary(input.dataset.hyroxSummary, seconds);
-      } else {
-        raceData.updateSegment(input.dataset.hyroxTimeId, seconds);
-      }
-      updateTotals();
-    } catch (error) {
-      console.error("Impossible de modifier ce temps HYROX.", error);
-      input.setAttribute("aria-invalid", "true");
-      input.value = formatEditableDuration(
-        input.dataset.hyroxSummary
-          ? raceData.getSnapshot()[input.dataset.hyroxSummary]
-          : raceData
-              .getSnapshot()
-              .segments.find(
-                (segment) => segment.id === input.dataset.hyroxTimeId,
-              ).seconds,
-      );
-      calculationStatus.textContent = error.message;
-    }
   }
 
   function renderAnalysis(profile, burpeeAdjusted) {
@@ -436,16 +300,16 @@
       .slice(0, 2)
       .map((station) =>
         profile.hasStationBenchmarks
-          ? `${station.exercise} (${formatEditableDuration(
+          ? `${station.exercise} (${formatSplit(
               station.seconds,
-            )} vs moy. ${formatEditableDuration(
+            )} vs moy. ${formatSplit(
               station.benchmarkSeconds,
             )}, ${formatDifference(
               station.benchmarkDifferenceSeconds,
             )} / ${formatPercentDifference(
               station.benchmarkDifferencePercent,
             )})`
-          : `${station.exercise} (${formatEditableDuration(
+          : `${station.exercise} (${formatSplit(
               station.seconds,
             )})`,
       )
@@ -462,7 +326,7 @@
     const penaltyText =
       burpeeAdjusted === null
         ? `Temps de Burpee Broad Jump non renseigné; la pénalité de ${profile.penaltySeconds}s n'est pas incluse dans le total.`
-        : `Pénalité : ${profile.penaltySeconds}s; temps corrigé ${formatEditableDuration(
+        : `Pénalité : ${profile.penaltySeconds}s; temps corrigé ${formatSplit(
             burpeeAdjusted,
           )}.`;
     const primaryLevel = primaryStation
@@ -473,9 +337,9 @@
     const primaryText = !profile.stationTimesEntered
       ? "Aucun temps de station saisi. Renseigne seulement les splits que tu connais pour obtenir une comparaison."
       : primaryStation && profile.hasStationBenchmarks
-        ? `${primaryStation.label} : ${formatEditableDuration(
+        ? `${primaryStation.label} : ${formatSplit(
             primaryStation.seconds,
-          )} vs moyenne ${formatEditableDuration(
+          )} vs moyenne ${formatSplit(
             primaryStation.benchmarkSeconds,
           )} (${formatDifference(
             primaryStation.benchmarkDifferenceSeconds,
@@ -483,7 +347,7 @@
             primaryStation.benchmarkDifferencePercent,
           )}). ${penaltyText} Priorité à la technique et au respect du standard.`
         : primaryStation
-          ? `Aucune moyenne de référence n'est disponible pour ${profile.benchmarkGroup}. ${primaryStation.label} est le split brut le plus long (${formatEditableDuration(
+          ? `Aucune moyenne de référence n'est disponible pour ${profile.benchmarkGroup}. ${primaryStation.label} est le split brut le plus long (${formatSplit(
               primaryStation.seconds,
             )}); ce classement est indicatif, car les formats diffèrent. ${penaltyText}`
           : `Aucune station renseignée ne dépasse de 5 % la moyenne de référence (${profile.benchmarkGroup}). ${penaltyText} Garde un travail d'entretien régulier.`;
@@ -533,14 +397,6 @@
   }
 
   const updateTotals = () => {
-    if (!penaltyInput.validity.valid) {
-      penaltyInput.setAttribute("aria-invalid", "true");
-      calculationStatus.textContent =
-        "Saisis un nombre entier de secondes entre 0 et 3 600.";
-      return;
-    }
-
-    penaltyInput.removeAttribute("aria-invalid");
     const profile = raceData.analyze();
     const burpees = profile.stations.find(
       (station) => station.key === "burpees",
@@ -557,7 +413,16 @@
       profile.roxzoneSeconds +
       profile.penaltySeconds;
 
-    updateTableRatings(profile);
+    // Sans aucun temps, l'analyse n'aurait que des tirets : elle laisse la place
+    // au lien vers la saisie.
+    const empty =
+      !profile.stationTimesEntered &&
+      !profile.runTimesEntered &&
+      [profile.runTotalSeconds, profile.roxzoneSeconds, profile.bestRunSeconds].every((seconds) => seconds === null);
+    section.hidden = empty;
+    emptyNote.hidden = !empty;
+
+    renderTable(profile);
     setOutput("[data-hyrox-run-total]", profile.runTotalSeconds);
     stationTotalLabel.textContent = profile.stationTimesComplete
       ? "Total des 8 stations"
@@ -665,28 +530,9 @@
       ? `Moyennes chargées pour ${profile.benchmarkGroup}.`
       : `Pas de moyenne de référence chargée pour ${profile.benchmarkGroup}; fournis les temps de cette catégorie pour une comparaison précise.`;
     calculationStatus.textContent =
-      `Analyse actualisée. ${profile.stationTimesEntered}/${profile.stationTimesTotal} temps de station renseignés. Modifications enregistrées automatiquement. Pénalité : ${profile.penaltySeconds} seconde(s).`;
+      `Analyse actualisée. ${profile.stationTimesEntered}/${profile.stationTimesTotal} temps de station renseignés. Pénalité : ${profile.penaltySeconds} seconde(s).`;
   };
 
-  penaltyInput.value = String(raceData.getSnapshot().penaltySeconds);
-  penaltyInput.addEventListener("input", () => {
-    if (!penaltyInput.validity.valid) {
-      penaltyInput.setAttribute("aria-invalid", "true");
-      calculationStatus.textContent =
-        "Saisis un nombre entier de secondes entre 0 et 3 600.";
-      return;
-    }
-    try {
-      raceData.updatePenalty(penaltyInput.valueAsNumber);
-      penaltyInput.removeAttribute("aria-invalid");
-      updateTotals();
-    } catch (error) {
-      console.error("Impossible de modifier la pénalité HYROX.", error);
-      penaltyInput.value = String(raceData.getSnapshot().penaltySeconds);
-      penaltyInput.setAttribute("aria-invalid", "true");
-      calculationStatus.textContent = error.message;
-    }
-  });
   Object.values(profileInputs).forEach((input) => {
     input.addEventListener("change", handleProfileChange);
   });
@@ -697,32 +543,12 @@
 
     try {
       raceData.reload();
-      const snapshot = raceData.getSnapshot();
       syncProfileControls();
-      snapshot.segments.forEach((segment) => {
-        const input = tableBody.querySelector(
-          `[data-hyrox-time-id="${segment.id}"]`,
-        );
-        if (!input) {
-          throw new Error(`Le champ du segment ${segment.label} est manquant.`);
-        }
-        input.value = formatEditableDuration(segment.seconds);
-      });
-      for (const [key, value] of [
-        ["runTotalSeconds", snapshot.runTotalSeconds],
-        ["roxzoneSeconds", snapshot.roxzoneSeconds],
-        ["bestRunSeconds", snapshot.bestRunSeconds],
-      ]) {
-        const input = tableBody.querySelector(`[data-hyrox-summary="${key}"]`);
-        if (!input) throw new Error(`Le champ du total ${key} est manquant.`);
-        input.value = formatEditableDuration(value);
-      }
-      penaltyInput.value = String(snapshot.penaltySeconds);
       updateTotals();
     } catch (error) {
       console.error("Impossible de synchroniser les temps HYROX.", error);
       calculationStatus.textContent =
-        "Impossible de synchroniser les temps HYROX. Recharge le dashboard.";
+        "Impossible de synchroniser les temps HYROX. Recharge la page.";
     }
   });
 })();

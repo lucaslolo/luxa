@@ -210,6 +210,19 @@
     if (readJson(KEYS.rankings)?.owner !== userId) localStorage.removeItem(KEYS.rankings);
   }
 
+  // Le pseudo est gardé sur l'appareil, à côté de `owner` : sans lui, chaque page
+  // montrerait le début de l'e-mail en attendant la réponse du compte.
+  function rememberName(displayName) {
+    state.displayName = displayName;
+    updateMeta((meta) => {
+      meta.displayName = displayName;
+    });
+  }
+  const knownName = () => {
+    const name = readJson(KEYS.meta)?.displayName;
+    return typeof name === "string" ? name : "";
+  };
+
   function localIsNewer(kind, remoteUpdatedAt) {
     const meta = readJson(KEYS.meta) || {};
     return Boolean(meta[kind] && remoteUpdatedAt && new Date(meta[kind]) > new Date(remoteUpdatedAt));
@@ -609,7 +622,7 @@
     // La ligne n'a pas changé, et pourtant l'écriture n'a rien modifié : le
     // serveur la refuse (droits). Pas de nouvel essai.
     if (refused && row?.updated_at === refused) throw new Error("le serveur a refusé l'enregistrement");
-    if (kind === "profile") state.displayName = row?.display_name || "";
+    if (kind === "profile") rememberName(row?.display_name || "");
     if (kind === "log") repairLog();
     let local = readJson(KEYS[kind]);
     let remote =
@@ -1219,9 +1232,10 @@
     state.user = user || null;
     // Déconnexion (bouton, session expirée, autre onglet) : l'appareil est vidé.
     if (left) wipeLocal({ keepUnsynced: !leaving });
+    if (!user && knownName()) updateMeta((meta) => delete meta.displayName);
     if (user && changed) claimDevice(user.id);
     // Rien du membre précédent ne reste dans l'état affiché.
-    if (!user || changed) Object.assign(state, { displayName: "", error: "", unsynced: [], lastSync: null, completeness: null });
+    if (!user || changed) Object.assign(state, { displayName: user ? knownName() : "", error: "", unsynced: [], lastSync: null, completeness: null });
     // Déconnexion faite depuis un ancien onglet, qui ne connaît pas la copie.
     // Même chose pour les classements.
     if (!user && !readJson(KEYS.meta)?.owner) [KEYS.safe, KEYS.rankings].forEach((key) => localStorage.removeItem(key));
@@ -1316,7 +1330,7 @@
     },
     async updateDisplayName(displayName) {
       await check(client.from("profiles").update({ display_name: displayName }).eq("id", state.user.id));
-      state.displayName = displayName;
+      rememberName(displayName);
       emit();
     },
     syncNow: () => runSync(),
@@ -1416,17 +1430,20 @@
   };
 
   // ---- Bouton de compte dans l'en-tête -------------------------------------
+  const shortName = (name) => (name.length > 16 ? `${name.slice(0, 15)}…` : name);
   function renderHeader() {
     document.querySelectorAll("[data-account-link]").forEach((link) => {
       const label = link.querySelector("[data-account-label]");
       if (!label) return;
       if (state.user) {
         const name = state.displayName || state.user.email.split("@")[0];
-        label.textContent = name.length > 16 ? `${name.slice(0, 15)}…` : name;
+        label.textContent = shortName(name);
         link.dataset.state = state.syncing ? "syncing" : state.error ? "error" : "signed-in";
         link.setAttribute("aria-label", `Mon compte : connecté en tant que ${name}`);
       } else {
-        label.textContent = configured ? "Connexion" : "Mon compte";
+        // Session pas encore lue : le pseudo connu de l'appareil, sans attendre.
+        const name = state.ready ? "" : knownName();
+        label.textContent = name ? shortName(name) : configured ? "Connexion" : "Mon compte";
         link.dataset.state = "signed-out";
         link.removeAttribute("aria-label");
       }
