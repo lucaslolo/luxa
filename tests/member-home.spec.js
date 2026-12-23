@@ -310,6 +310,114 @@ test.describe("Accueil membre : mise en page", () => {
     }
   });
 
+  // Profil de 75 kg, homme : rang Force Elite tenu par le squat et le couché ;
+  // Champion demande 150, 112,5 et 180 kg.
+  const openDetail = async (page) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: {
+        bench: 100,
+        squat: 140,
+        deadlift: 180,
+        fiveKm: "22:30",
+        hyrox: "1:28:00",
+      },
+    });
+    const home = await openHome(page);
+    const panel = (system) =>
+      home.locator(`[data-member-rank="${system}"] .rank-detail`);
+    const toggle = (name) =>
+      home.getByRole("button", { name: `Voir le détail : ${name}` });
+    return { home, panel, toggle };
+  };
+
+  test("détail d'un rang : valeurs et objectif à 100 %, au toucher et au clavier", async ({
+    page,
+  }) => {
+    const { panel, toggle } = await openDetail(page);
+    await expect(panel("strength")).toBeHidden();
+    await toggle("Force").click();
+    await expect(toggle("Force")).toHaveAttribute("aria-expanded", "true");
+    await expect(panel("strength")).toContainText("pour passer Champion");
+    await expect(panel("strength").getByRole("listitem")).toHaveText([
+      /Squat\s*140\skg\s*100\s% : 150\skg$/,
+      /Développé couché\s*100\skg\s*100\s% : 112,5\skg$/,
+      /Soulevé de terre\s*180\skg\s*100\s% : 180\skg ✓$/,
+    ]);
+    await expect(
+      panel("strength").getByRole("img", { name: "Rang Champion" }),
+    ).toHaveCount(1);
+    await toggle("Force").click();
+    await expect(panel("strength")).toBeHidden();
+
+    await toggle("Course").focus();
+    await page.keyboard.press("Enter");
+    await expect(panel("running").getByRole("listitem")).toHaveCount(4);
+    await expect(panel("running")).toContainText(/5 km\s*22:30/);
+    await expect(panel("running")).toContainText(/Marathon\s*À renseigner/);
+    await page.keyboard.press("Escape");
+    await expect(panel("running")).toBeHidden();
+
+    await toggle("HYROX").click();
+    await expect(panel("hyrox").getByRole("listitem")).toHaveCount(9);
+    await expect(panel("hyrox")).toContainText(
+      /Course complète\s*1:28:00\s*100\s% : 1:25:00/,
+    );
+    await expect(panel("hyrox")).toContainText(
+      /Rameur\s*À renseigner\s*100\s% : 5:13/,
+    );
+    await expect(panel("hyrox")).toContainText("estimés");
+  });
+
+  test("détail d'un rang : la souris l'ouvre et le ferme, un clic le garde", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "Pas de souris sur téléphone.");
+    const { home, panel, toggle } = await openDetail(page);
+    const badge = (system) =>
+      home.locator(`[data-member-rank="${system}"] .rank-logo`).first();
+    const title = home.getByRole("heading", {
+      name: "Mes niveaux d'entraînement",
+    });
+    await badge("strength").hover();
+    await expect(panel("strength")).toBeVisible();
+    // La souris descend dans le détail sans le fermer.
+    await panel("strength").getByText("Soulevé de terre").hover();
+    await expect(panel("strength")).toBeVisible();
+    await badge("running").hover();
+    await expect(panel("strength")).toBeHidden();
+    await expect(panel("running")).toBeVisible();
+    await title.hover();
+    await expect(panel("running")).toBeHidden();
+
+    await toggle("HYROX").click();
+    await title.hover();
+    await expect(panel("hyrox")).toBeVisible();
+    await title.click();
+    await expect(panel("hyrox")).toBeHidden();
+  });
+
+  test("détail d'un rang : aucune performance, puis un record enregistré", async ({
+    page,
+  }) => {
+    const home = await openHome(page);
+    const panel = home.locator('[data-member-rank="strength"] .rank-detail');
+    await home.getByRole("button", { name: "Voir le détail : Force" }).click();
+    await expect(panel).toContainText("pour passer Bronze");
+    await expect(panel.getByText("À renseigner")).toHaveCount(3);
+    await page.evaluate(() =>
+      window.luxaFitPerformance.saveRecord("squat", 140),
+    );
+    await expect(panel).toContainText(/Squat\s*140\skg/);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   for (const [label, seed] of [
     ["sans programme", {}],
     [

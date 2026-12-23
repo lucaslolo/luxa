@@ -11,16 +11,18 @@
 // permet pas d'établir reste inconnue : elle n'est jamais estimée. Stations
 // HYROX : meilleur temps d'une station complète, noté dans une séance
 // (js/hyrox-stations.js) ou dans les temps de course du Dashboard.
+//
+// Sur l'accueil, sans « Mes badges », il ne fournit que ses calculs
+// (window.LuxaRankBadges) au détail des rangs (js/rank-detail.js).
 (() => {
   const root = document.querySelector("[data-badges]");
-  if (!root) return;
   const Performance = window.luxaFitPerformance;
   const Log = window.LuxaTrainingLog;
   const Engine = window.LuxaPhysiqueEngine;
   const Stations = window.LuxaHyroxStations;
   const Race = window.luxaHyroxRaceData;
   const Show = window.LuxaRankShow;
-  if (!Performance || !Log || !Engine || !Stations || !Race || !Show) {
+  if (!Performance || !Log || !Stations || !Race || (root && (!Engine || !Show))) {
     throw new Error("Les badges nécessitent js/performance.js, js/training-log.js, js/physique-engine.js, js/hyrox-stations.js, js/hyrox-race-data.js et js/rank-show.js.");
   }
 
@@ -200,6 +202,33 @@
     return candidates.sort((a, b) => a.share - b.share)[0] ?? null;
   }
 
+  // Détail d'un sport : `next`, son rang suivant (null au rang maximal), et une
+  // ligne par performance, avec son propre rang, sa valeur et ce que `next` lui
+  // demande. HYROX : le chrono de la course (part: null), puis les stations.
+  function detail(system) {
+    const goalRank = RANK_KEYS[badgesOf(system).length] ?? null;
+    const isHeavierBetter = system === "strength";
+    const names = Object.entries(PARTS[system].names);
+    const rows = (system === "hyrox" ? [[null, "Course complète"], ...names] : names).map(([part, name]) => {
+      const isStation = system === "hyrox" && part !== null;
+      const key = part ?? "hyrox";
+      const times = isStation ? stationTimes(key).map(({ seconds }) => seconds) : [];
+      const value = isStation ? (times.length ? Math.min(...times) : null) : Performance.getAmount(key);
+      const limits = isStation ? Performance.getStationLimits(key).map((limit) => ({ key: limit.key, value: limit.seconds })) : Performance.getRankLimits(key);
+      const limit = limits.find((rank) => rank.key === goalRank)?.value ?? null;
+      const badges = isStation ? stationBadges(key) : badgesOf(system, [key]);
+      return {
+        part,
+        name,
+        rank: badges.at(-1)?.key ?? null,
+        value: value === null ? null : isHeavierBetter ? `${decimal(value)}\u00a0kg` : clock(value),
+        goal: goalRank ? goalsOf(system, goalRank, part)[0] : null,
+        isReached: value !== null && (limit === null || (isHeavierBetter ? value >= limit : value <= limit)),
+      };
+    });
+    return { next: goalRank, rows };
+  }
+
   // Image et nom du rang d'un badge donné par next().
   function picture({ system, part, rank }) {
     const box = element("div", "week-badge-picture");
@@ -213,7 +242,7 @@
     return box;
   }
 
-  window.LuxaRankBadges = Object.freeze({ next, picture });
+  window.LuxaRankBadges = Object.freeze({ next, picture, detail });
 
   function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -308,6 +337,7 @@
     );
   }
 
+  if (!root) return;
   ["luxafit:trainingchange", "luxafit:performancechange", "luxafit:profilechange", "luxafit:hyroxchange", "storage"].forEach((name) => window.addEventListener(name, render));
   render();
 })();
