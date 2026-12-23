@@ -164,6 +164,8 @@ Ce que disent les études, et leurs limites :
 
 Le nombre exact de fractions, de séries et de minutes par rang, la semaine de simulation à −25 % et l'alternance des stations sont des choix d'entraînement du site, pas des résultats d'études.
 
+**Compléter un ancien programme** : un programme HYROX à 2 séances par jour validé avant cette version peut recevoir les séances qui manquent avec le bouton « Mettre à jour mon programme » (`config.fullDaysFrom`). Le changement commence le lendemain, ou le lendemain du dernier jour déjà validé d'avance. Mêmes footings et même séance « Lacunes » que ci-dessus, mais 5 min de souplesse remplacent le gainage. Les charges, les allures et l'affûtage d'origine ne changent pas. Kilomètres par semaine : les séances ajoutées comptent à partir de la première semaine complétée en entier.
+
 ### Version 3 des plans : sécurité et logique
 
 Les programmes validés depuis cette révision portent `config.engine` = `hyrox-3`, `hybrid-3`, `running-3`, `sbd-2` ou `physique-2`. **Un programme validé avant garde exactement son plan** ; pour profiter des corrections, il faut valider un nouveau programme. Les règles de la version 2 restent valables, sauf :

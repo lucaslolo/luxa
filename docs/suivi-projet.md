@@ -221,6 +221,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
+### S-6 — Compléter les jours à une séance d'un ancien programme
+
+- **Demande** : dans le programme HYROX à 2 séances par jour validé avec l'ancienne version, mettre à jour les prochaines séances, sans toucher aux séances validées ni à celles du jour.
+- **Fait** : le bouton « Mettre à jour mon programme » ajoute les séances manquantes à partir du lendemain. Règles : `README.md`, « Compléter un ancien programme ».
+- **Données** : une date ajoutée dans `config` (`fullDaysFrom`), format du journal inchangé, aucune migration ; empreintes d'origine conservées.
+
 ### S-5 — Choix d'entraînement
 
 - **Demande** : décider des 8 conseils restés ouverts après la vérification des programmes (« Je te laisse décider »).
