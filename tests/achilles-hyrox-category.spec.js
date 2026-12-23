@@ -1,4 +1,10 @@
-import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
+import {
+  test,
+  expect,
+  seedStorage,
+  selectDuration,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 // Douleur « Tendon d'Achille » et catégorie de course HYROX, saisies dans
 // Mes données et utilisées par les programmes.
@@ -142,6 +148,18 @@ test.describe("Catégorie HYROX", () => {
     );
     await page.goto("/hyrox.html?formule=2");
     await expect(page.locator("[data-hybrid-gender]")).toHaveValue("women");
+  });
+
+  test("des premiers temps gardent la catégorie affichée", async ({ page }) => {
+    await seedStorage(page, {
+      [PROFILE]: { ...SAMPLE_PROFILE, sex: "femme" },
+    });
+    await page.goto("/dashboard.html#hyrox-performance");
+    await selectDuration(page, "Temps Roxzone, facultatif", "06:40");
+    await expect
+      .poll(async () => (await read(page, HYROX))?.roxzoneSeconds)
+      .toBe(400);
+    expect((await read(page, HYROX)).profile.gender).toBe("women");
   });
 
   test("seule, elle ne compte pas comme des temps enregistrés", async ({

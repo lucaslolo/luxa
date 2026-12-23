@@ -504,7 +504,34 @@
               </label>
               <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
               <details class="hyrox-splits dashboard-times" data-hyrox-times>
-                <summary>Temps de course et de stations <span>Facultatif</span></summary>
+                <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
+                <div class="hyrox-paste" data-hyrox-paste>
+                  <p class="hyrox-paste-title">Remplir d'un coup avec mes résultats</p>
+                  <ol>
+                    <li>Ouvre <a href="https://results.hyrox.com" target="_blank" rel="noopener noreferrer">results.hyrox.com<span class="visually-hidden"> (nouvel onglet)</span></a>, choisis ta course et cherche ton nom.</li>
+                    <li>Touche ton nom, puis trouve le tableau « Résumé de la course », comme dans l'exemple.</li>
+                    <li>Sélectionne tout ce tableau, copie-le, puis colle-le ici.</li>
+                  </ol>
+                  <img src="assets/hyrox-resume-exemple.webp" width="582" height="790" loading="lazy" decoding="async" alt="Exemple du tableau à copier : une ligne par course et par station, avec son temps et sa place." />
+                  <p class="field-hint" id="hyrox-paste-hint">
+                    Tu as seulement une capture d'écran, du site ou d'une application comme RoxFit ? Ouvre-la dans
+                    tes photos, copie son texte et colle-le ici.
+                  </p>
+                  <label class="performance-field" for="hyrox-paste-text">Texte de mes résultats</label>
+                  <textarea id="hyrox-paste-text" data-hyrox-paste-text rows="4" maxlength="50000" autocomplete="off" spellcheck="false" aria-describedby="hyrox-paste-hint hyrox-paste-privacy"></textarea>
+                  <p class="field-hint" id="hyrox-paste-privacy">Le texte est lu sur ton appareil. Seuls les temps sont gardés, jamais ton nom.</p>
+                  <button class="btn btn-outline" type="button" data-hyrox-paste-read>Lire mes temps</button>
+                  <p class="dashboard-status" data-hyrox-paste-status role="status" aria-live="polite"></p>
+                  <div data-hyrox-paste-preview hidden>
+                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans le texte collé">
+                      <thead><tr><th scope="col">Segment</th><th scope="col">Temps</th></tr></thead>
+                      <tbody data-hyrox-paste-body></tbody>
+                    </table>
+                    <p class="field-hint">Ces temps remplacent tous ceux du tableau plus bas. Une ligne « Non trouvé » y restera vide.</p>
+                    <button class="btn btn-primary" type="button" data-hyrox-paste-apply>Utiliser ces temps</button>
+                    <button class="btn btn-outline" type="button" data-hyrox-paste-cancel>Annuler</button>
+                  </div>
+                </div>
                 <p class="field-hint hyrox-edit-hint">
                   Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
                   connais pas un split; l'analyse indiquera qu'il manque au

@@ -349,7 +349,8 @@
 
   // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
   // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
-  function updateRace(times, roxzoneSeconds = null) {
+  // Le dernier objet donne les valeurs officielles, sinon elles sont calculées.
+  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0 } = {}) {
     const nextData = getCurrentState();
     const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
     nextData.segments.forEach((segment) => {
@@ -357,11 +358,100 @@
     });
     const runs = nextData.segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
     const entered = runs.filter((seconds) => seconds !== null);
-    nextData.runTotalSeconds = entered.length === runs.length ? entered.reduce((sum, seconds) => sum + seconds, 0) : null;
-    nextData.bestRunSeconds = entered.length ? Math.min(...entered) : null;
+    nextData.runTotalSeconds = known(runTotalSeconds) ?? (entered.length === runs.length ? entered.reduce((sum, seconds) => sum + seconds, 0) : null);
+    nextData.bestRunSeconds = known(bestRunSeconds) ?? (entered.length ? Math.min(...entered) : null);
     nextData.roxzoneSeconds = known(roxzoneSeconds);
-    nextData.penaltySeconds = 0;
+    nextData.penaltySeconds = isValidSeconds(penaltySeconds, true) && penaltySeconds <= 3600 ? penaltySeconds : 0;
     commit(nextData);
+  }
+
+  // Noms des lignes d'une page de résultats (site officiel, application, texte
+  // copié d'une capture). « SkiErg In » ou « SkiErg Out » sont des heures de
+  // passage, jamais le temps de la station.
+  const RESULT_NAMES = [
+    ["runTotalSeconds", "run(?:ning)? total|total run(?:ning)?(?: time)?|total course(?: à pied)?"],
+    ["bestRunSeconds", "best run(?:ning)?(?: lap)?|fastest run|meilleur tour(?: de course)?"],
+    ["roxzoneSeconds", "rox ?zone(?: time| total)?"],
+    ["penaltySeconds", "penalt(?:y|ies)(?: time)?|pénalités?"],
+    ["totalSeconds", "(?:overall|finish|total|final) time|temps (?:total|final)"],
+    ["run", "(?:running|run|course) ?([1-8])(?![\\d:.,]| ?k?m\\b)"],
+    ["skiErg", "ski ?-?erg"],
+    ["sledPush", "sled push"],
+    ["sledPull", "sled pull"],
+    ["burpees", "burpees?(?: broad jumps?)?"],
+    ["row", "row(?:ing|erg)?|rameur"],
+    ["farmersCarry", "farmer(?:['’]?s)?(?: carry)?"],
+    ["sandbagLunges", "(?:sandbag )?lunges"],
+    ["wallBalls", "wall ?-?balls?"],
+  ];
+  const RESULT_TOKENS = new RegExp(
+    `${RESULT_NAMES.map(([, names], index) => `(?<n${index}>(?<![\\p{L}\\d])(?:${names})(?![\\p{L}])(?! (?:in|out)(?!\\p{L})))`).join("|")}|(?<time>(?<![\\d:])(?:\\d{1,2}:)?\\d{1,3}:[0-5]\\d(?![\\d:]))`,
+    "giu",
+  );
+  // En-têtes de tableau : ils ne séparent pas un nom de son temps.
+  const RESULT_HEADERS = /^(?:workout results?|points? intermédiaires?|splits?|time|temps|place|rank|rang|[\s|/#])+$/iu;
+
+  // Lit le texte copié d'une page de résultats, sans rien enregistrer. Renvoie
+  // les temps trouvés, en secondes (null pour les autres). Un nom suivi d'un
+  // autre texte avant le premier temps reste sans temps, plutôt qu'un temps faux.
+  function readResults(text) {
+    const found = {};
+    let names = [];
+    let times = [];
+    const settle = () => {
+      // Une colonne de noms puis une colonne de temps : même nombre, même ordre.
+      // Sinon, le temps suit son nom ; un nom sans temps reste vide.
+      if (names.length > 3 && times.length > 1) {
+        if (names.length === times.length) names.forEach((name, index) => (found[name] ??= times[index]));
+      } else if (names.length && times.length) found[names.at(-1)] ??= times[0];
+      names = [];
+      times = [];
+    };
+    String(text).split(/\r?\n/).forEach((raw) => {
+      const line = raw.replace(/\s+/g, " ").trim();
+      // Pénalité donnée avec son motif, « BBJ (15s) », sur la même ligne ou la suivante.
+      const penalty = line.match(/\((\d{1,4}) ?s\)/i);
+      if (penalty && (/^\W*(?:penalt|pénalit)/i.test(line) || names.at(-1) === "penaltySeconds")) {
+        names = [];
+        times = [];
+        found.penaltySeconds ??= Number(penalty[1]);
+        return;
+      }
+      const tokens = [...line.matchAll(RESULT_TOKENS)];
+      if (tokens.every(({ groups }) => groups.time) && /\p{L}{2}/u.test(line) && !RESULT_HEADERS.test(line)) {
+        settle();
+        return;
+      }
+      tokens.forEach((token) => {
+        if (token.groups.time) {
+          if (names.length) times.push(token[0].split(":").reduce((sum, part) => sum * 60 + Number(part), 0));
+          return;
+        }
+        if (times.length) settle();
+        const [key] = RESULT_NAMES[RESULT_NAMES.findIndex((name, index) => token.groups[`n${index}`] !== undefined)];
+        names.push(key === "run" ? `run${token[0].at(-1)}` : key);
+      });
+    });
+    settle();
+
+    const known = (key) => (isValidSeconds(found[key]) ? found[key] : null);
+    const segments = Object.fromEntries(defaultData.segments.map(({ id }) => [id, known(id)]));
+    const values = Object.values(segments);
+    const result = {
+      segments,
+      count: values.filter((seconds) => seconds !== null).length,
+      runTotalSeconds: known("runTotalSeconds"),
+      bestRunSeconds: known("bestRunSeconds"),
+      roxzoneSeconds: known("roxzoneSeconds"),
+      penaltySeconds: found.penaltySeconds <= 3600 ? found.penaltySeconds : 0,
+      totalSeconds: known("totalSeconds"),
+    };
+    // Écart entre le chrono annoncé et la somme des temps lus (null si l'un manque).
+    // La pénalité peut être déjà comprise ou non dans une station.
+    const complete = !values.includes(null) && result.roxzoneSeconds !== null && result.totalSeconds !== null;
+    const gap = complete ? result.totalSeconds - values.reduce((sum, seconds) => sum + seconds, result.roxzoneSeconds) : null;
+    result.gapSeconds = gap === null ? null : Math.min(Math.abs(gap), Math.abs(gap - result.penaltySeconds));
+    return result;
   }
 
   function updateSummary(key, seconds) {
@@ -524,6 +614,7 @@
     updateSegment,
     updateSummary,
     updateRace,
+    readResults,
     updatePenalty,
     updateProfile,
     reload,

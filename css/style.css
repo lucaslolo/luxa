@@ -3337,6 +3337,66 @@ td > .duration-picker .duration-picker-unit {
 }
 
 .dashboard-form-footer p,
+.hyrox-paste {
+  margin: 12px 0 20px;
+  padding: 14px;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.hyrox-paste-title {
+  margin: 0;
+  color: var(--white);
+  font-weight: 700;
+}
+
+.hyrox-paste ol {
+  margin: 10px 0;
+  padding-left: 20px;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.hyrox-paste img {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 12px 0;
+  border: 1px solid #3d4247;
+}
+
+.hyrox-paste a {
+  color: var(--lime);
+  text-decoration: underline;
+}
+
+.hyrox-paste textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #3d4247;
+  background: var(--panel);
+  color: var(--white);
+  font-family: var(--font);
+  resize: vertical;
+}
+
+.hyrox-paste textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.hyrox-paste .performance-field {
+  margin-top: 14px;
+}
+
+.hyrox-paste .btn {
+  margin-top: 10px;
+}
+
 .dashboard-local-note {
   margin: 0;
   color: var(--muted);

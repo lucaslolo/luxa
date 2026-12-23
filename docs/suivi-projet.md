@@ -142,6 +142,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Données** : migration `20261223200000_achilles_limitation.sql` (une valeur acceptée de plus, 7 douleurs au plus), à exécuter **avant** la publication. Aucune donnée modifiée.
 - **Limites** : pas de catégorie Relais, ni Duo Pro mixte. Un programme HYROX à 2 séances par jour déjà validé garde les poids choisis à sa validation ; un programme à 1 séance par jour suit la catégorie actuelle.
 
+### Résultats HYROX collés (version 64)
+
+- **Demande** : remplir les temps HYROX à partir d'un lien, la saisie station par station étant trop longue.
+- **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
+- **Fait** : case à coller, étapes et image d'exemple tirée de sa capture, aperçu avant l'enregistrement. Format des données inchangé, aucune migration.
+- **À vérifier** : un texte copié d'une capture RoxFit, faute d'exemple.
+
 ### K-11 — Classement public (version 60)
 
 - **Demande du propriétaire (23 décembre 2026)** : le pseudonyme n'est plus saisi ; un membre connecté accepte ou refuse d'apparaître ; une personne sans compte peut lire le classement, seulement pour voir qui y est.
