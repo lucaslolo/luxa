@@ -459,6 +459,18 @@
     });
   }
 
+  // Séance validée : son tableau garde ce qui a été noté, comme « Modifier ma
+  // séance ». Les résultats enregistrés ne changent que les séances suivantes.
+  function recordedRows(rows, saved) {
+    if (!saved) return rows;
+    return rows.map((row) => {
+      const item = saved.items.find((entry) => entry.key === row.exercise.id);
+      if (!row.values || !item?.target.sets) return row;
+      const { sets, reps, rir, load } = item.target;
+      return { ...row, values: { sets, reps, rir: rir ?? row.values.rir, ...(load ? { load } : {}) }, note: "" };
+    });
+  }
+
   const dose = ({ sets, reps, load }) => `${sets} × ${reps}${load ? ` à ${formatKg(load)}` : ""}`;
 
   function trackerItems(rows) {
@@ -631,7 +643,7 @@
       const dates = cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex, count: sessions.length }) : [];
       sessions.forEach((session, index) => {
         const block = el("section", `custom-session${session.kind === "recovery" ? " is-recovery" : ""}`);
-        const rows = sessionRows(session, profile, flags, weekIndex);
+        const rows = recordedRows(sessionRows(session, profile, flags, weekIndex), Log.get("physique", cycle.plan, weekIndex, index));
         planned.push({ week: weekIndex, day: index, date: dates[index] ?? null, title: session.name, hard: session.kind !== "recovery", ...(session.focus === "upper" ? { load: "d" } : {}) });
         block.append(el("h5", "", `Jour ${Log.dayNumber(weekIndex, index)} · ${session.name}`));
         if (Tracker && dates[index]) block.append(Tracker.dateLine(dates[index], block));
