@@ -402,6 +402,8 @@
         sent += 1;
         one.onSent?.();
       }
+      // Sans attendre ni rien afficher : la preuve est déjà enregistrée.
+      if (sent) attempt(window.LuxaAccount.proofs.announce);
       submit.disabled = false;
       progress.textContent = "";
       if (failure === null) return; // déconnecté pendant l'envoi

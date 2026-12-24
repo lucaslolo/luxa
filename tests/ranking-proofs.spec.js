@@ -108,6 +108,14 @@ const openForm = (page, sport = "SBD") =>
     .getByRole("button", { name: `Envoyer une preuve : ${sport}` })
     .click();
 
+// Demandes d'e-mail à l'administrateur.
+const alerts = (page) =>
+  page.evaluate(
+    () =>
+      window.__fakeSupabaseCalls.filter(
+        ([kind, name]) => kind === "invoke" && name === "proof-alert",
+      ).length,
+  );
 const videoOf = (page, name) => dialog(page).getByLabel(name);
 
 test("SBD : une vidéo par mouvement, une seule si le membre veut", async ({
@@ -306,8 +314,12 @@ test("envoi coupé : rien n'est perdu, le membre peut recommencer", async ({
   await page.evaluate(() => {
     window.__fakeSupabaseFail = null;
   });
+  // Un envoi raté ne prévient personne, un envoi réussi une seule fois. Ici, la
+  // fonction manque : la preuve est enregistrée quand même.
+  expect(await alerts(page)).toBe(0);
   await send(page).click();
   await expect(done(page)).toHaveText([/En attente/]);
+  expect(await alerts(page)).toBe(1);
 });
 
 const PROOFS = [

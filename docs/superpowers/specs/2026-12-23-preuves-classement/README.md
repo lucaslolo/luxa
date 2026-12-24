@@ -69,10 +69,32 @@ recharger. Test : `test-sports.mjs`. Retour en arrière : `retour-preuves-par-sp
 - Le fichier s'ouvre dans un nouvel onglet : la politique de sécurité du site
   (`_headers`) n'est pas élargie.
 
+## E-mail à l'administrateur (25 décembre 2026)
+
+Demande du propriétaire : « pour les vérifications des records on pourrait les envoyer sur
+mon mail ». Lecture retenue : un e-mail prévient qu'une preuve attend ; la preuve reste
+dans l'espace privé et se juge sur le site.
+
+- Après un envoi, le site appelle la fonction `proof-alert`. Elle vérifie, avec les droits
+  du membre, qu'une preuve à lui attend, puis envoie l'e-mail par [Resend](https://resend.com).
+- L'e-mail ne contient ni nom, ni performance, ni fichier. Au plus un par membre et par heure.
+- Si l'e-mail ne part pas, la preuve est enregistrée quand même et attend sur Classements.
+- Sans nom de domaine, Resend n'écrit qu'à l'adresse du compte Resend
+  ([limite](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)). Offre
+  gratuite : [100 e-mails par jour](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
+
+Installation, avec l'accord du propriétaire, **avant** de publier le site :
+
+1. Par le propriétaire : créer un compte Resend avec l'adresse qui doit recevoir les
+   e-mails, puis une clé limitée à l'envoi (« Sending access »).
+2. Par le propriétaire, dans Supabase > Edge Functions > Secrets : `RESEND_API_KEY`, la
+   clé, et `ALERT_EMAIL`, cette même adresse. Jamais dans le dépôt ni dans un message.
+3. Déployer `supabase/functions/proof-alert/index.js`, « Verify JWT » activé.
+4. Vérifier avec un compte de test. Retirer : supprimer la fonction, les secrets et la clé.
+
 ## Limites
 
-- Personne n'est prévenu par e-mail : l'administrateur ouvre Classements pour voir ce qui
-  attend, et le membre pour lire la décision.
+- Le membre n'est pas prévenu par e-mail : il ouvre Classements pour lire la décision.
 - Une vidéo HEVC d'iPhone peut ne pas se lire dans certains navigateurs d'ordinateur : le
   fichier se télécharge alors.
 - Après effacement du fichier, il ne reste que la décision : une preuve ne se relit pas.

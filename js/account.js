@@ -1423,6 +1423,8 @@
       mine: () => client.rpc("my_proofs"),
       upload: (path, file) => client.storage.from("preuves").upload(path, file, { contentType: file.type }),
       submit: (path, skills, more, details) => client.rpc("submit_proof", { of_path: path, of_skills: skills, of_more: more, of_details: details }),
+      // Fonction Supabase « proof-alert » : un e-mail à l'administrateur.
+      announce: () => client.functions.invoke("proof-alert"),
       cancel: (skill, status) => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("skill", skill).eq("status", status),
       cancelPending: () => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("status", "pending"),
       queue: () => client.rpc("proof_queue"),
