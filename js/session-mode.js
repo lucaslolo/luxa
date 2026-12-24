@@ -333,7 +333,7 @@
       return row;
     }
 
-    function loadField(data) {
+    function loadField(data, onChange) {
       const label = el("label", "performance-field session-mode-load", "Charge utilisée");
       const wrap = el("span", "performance-input-wrap");
       const input = document.createElement("input");
@@ -346,6 +346,7 @@
       input.addEventListener("input", () => {
         data.load = toKg(input.value);
         save();
+        onChange();
       });
       wrap.append(input, el("span", "", "kg"));
       label.append(wrap);
@@ -363,6 +364,13 @@
       nodes.push(title, el("p", "session-mode-dose", [step.dose, step.detail].filter(Boolean).join(" · ")));
       const demo = window.LuxaExerciseDemos.button({ key: step.item?.key, name: step.name });
       if (demo) nodes.push(demo);
+      const drawing = el("div", "session-mode-visual");
+      const draw = () => {
+        const visual = window.LuxaSessionVisuals.visual(step.item, { load: data.load, withPlates: true });
+        drawing.replaceChildren(...(visual ? [visual] : []));
+      };
+      draw();
+      nodes.push(drawing);
       if (restSeconds(step.rest)) {
         const lines = restLines(step, state.step < steps.length - 1);
         const rest = el("p", "session-mode-hint", `Repos : ${step.rest} ${lines.join(", ")} `);
@@ -376,11 +384,13 @@
           const line = el("li", "", `${part.name} · ${part.dose} · ${part.detail}`);
           const demo = window.LuxaExerciseDemos.button({ key: part.item?.key, name: part.name });
           if (demo) line.append(demo);
+          const badge = window.LuxaSessionVisuals.visual(part.item);
+          if (badge) line.append(badge);
           parts.append(line);
         });
         nodes.push(parts);
       }
-      if (step.item?.kind === "strength" && (step.item.logLoad || step.item.target.load)) nodes.push(loadField(data));
+      if (step.item?.kind === "strength" && (step.item.logLoad || step.item.target.load)) nodes.push(loadField(data, draw));
       const sets = el("ol", "session-mode-sets");
       data.sets.forEach((_, index) => sets.append(setRow(step, data, index)));
       nodes.push(sets, navigation());

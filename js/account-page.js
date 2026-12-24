@@ -4,6 +4,7 @@
   if (!account) throw new Error("La page Compte nécessite js/account.js.");
 
   const views = document.querySelectorAll("[data-account-view]");
+  const subnav = document.querySelector("[data-account-tabs]");
   const forms = {};
   document.querySelectorAll("[data-auth-form]").forEach((form) => {
     forms[form.dataset.authForm] = form;
@@ -49,6 +50,7 @@
     views.forEach((view) => {
       view.hidden = view.dataset.accountView !== name;
     });
+    subnav.hidden = name !== "signed-in";
   }
 
   function formatDate(value) {

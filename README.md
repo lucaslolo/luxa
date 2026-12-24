@@ -50,7 +50,7 @@ Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` e
 | `classements.html`                          | podium des membres, puis vitrine                                        | podium des membres et rangs, remplis avec les records du Dashboard ; stations HYROX, seuils        |
 | `membre.html`                               | page publique d'un membre du podium                                     | la même                                                                                            |
 | `historique.html`                           | vitrine                                                                 | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
-| `compte.html`                               | connexion et inscription                                                | identité, synchronisation, effacement des données                                                  |
+| `compte.html`                               | connexion et inscription                                                | onglets Compte (identité, synchronisation), Ma page, Historique et Effacer                         |
 | `installer.html`                            | installer LUXA sur l'écran d'accueil, iPhone et Android                 | de même                                                                                            |
 | `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html`  | de même                                                                                            |
 
@@ -62,11 +62,11 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 
 - **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
 - **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan), `weekly-km.js` (kilomètres par semaine, HYROX).
-- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
+- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-visuals.js` (barre, cadran ou badge de chaque exercice), `session-records.js` (nouveaux records).
 - **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
 - **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
 - **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `account-history.js`, `supabase-config.js`.
-- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `performance-visuals.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
+- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `performance-drawings.js` (barre, cadran, badge), `performance-visuals.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
 
 ## Autres fichiers
 
@@ -541,7 +541,7 @@ Sources et limites (consultées en décembre 2026) :
 
 #### Photos des plats
 
-Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800 × 600. Sans photo, un emplacement neutre s'affiche. Fichiers attendus (38 plats, d'après `LuxaMeals.DISHES`) :
+Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800 × 600. Sans photo, la carte du repas n'affiche pas de cadre. Fichiers attendus (38 plats, d'après `LuxaMeals.DISHES`) :
 
 **Petit-déjeuner**
 

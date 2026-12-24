@@ -408,6 +408,7 @@
     });
     table.append(head, body);
     window.LuxaExerciseDemos.addColumn(table, rows.map((row) => ({ key: row.track?.key, name: row.name })), headings[3]);
+    window.LuxaSessionVisuals.decorate(table, rows.map((row) => row.track));
     wrap.append(table);
     return wrap;
   }

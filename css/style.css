@@ -10723,30 +10723,24 @@ button.rank-logo:active .rank-logo-mark {
 .history-records {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 1px;
+  gap: 14px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
-  background: var(--line);
   list-style: none;
 }
 
 .history-record {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .history-record-name {
-  color: var(--text-soft);
-  font-size: 13px;
+  color: var(--white);
+  font: 700 20px / 1.1 var(--display);
+  text-transform: uppercase;
 }
 
-.history-record-value {
-  color: var(--lime);
-  font: 700 26px / 1 var(--display);
-}
 
 .history-record-meta {
   color: var(--muted);
@@ -11340,18 +11334,8 @@ button.rank-logo:active .rank-logo-mark {
   height: 100%;
   object-fit: cover;
 }
-.meal-photo img[hidden],
-.meal-photo-placeholder[hidden] {
+.meal-photo[hidden] {
   display: none;
-}
-.meal-photo-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0.75rem;
-  text-align: center;
-  overflow-wrap: anywhere;
 }
 .meal-ingredients {
   margin: 0;
@@ -11892,9 +11876,10 @@ button.rank-logo:active .rank-logo-mark {
     margin-top: 18px;
   }
 
-  /* Dashboard : seule la rubrique choisie est affichée (js/main.js). À
+  /* Dashboard, Progression et Compte : seule la rubrique choisie est affichée (js/main.js). À
      l'impression, tout le Dashboard sort, comme avant. */
-  .dashboard-section.is-tab-hidden {
+  .dashboard-section.is-tab-hidden,
+  .account-dashboard > .is-tab-hidden {
     display: none !important;
   }
 }
@@ -15965,4 +15950,355 @@ a.ranking-place-text:hover {
   .link-arrow {
     display: none !important;
   }
+}
+
+/* ----- Mes programmes : badge, couleur et semaine type (js/member-programs.js) ----- */
+.programs-pillars [data-tone] {
+  --tone: var(--gym);
+  border-top: 3px solid var(--tone);
+}
+
+.programs-pillars [data-tone="run"] {
+  --tone: var(--run);
+}
+
+.programs-pillars [data-tone="nutrition"] {
+  --tone: var(--nutrition-accent);
+}
+
+.programs-pillars [data-tone="mindset"] {
+  --tone: var(--mindset-accent);
+}
+
+/* HYROX : course et salle, donc les deux couleurs. */
+.programs-pillars [data-tone="both"] {
+  border-top-color: transparent;
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(to right, var(--run) 50%, var(--gym) 50%) top / 100% 24px no-repeat border-box,
+    linear-gradient(#32373c, #32373c) border-box;
+}
+
+.programs-pillars [data-tone] :is(.eyebrow, .program-card-link) {
+  color: var(--tone);
+}
+
+.programs-rank .rank-logo-name {
+  font-size: 18px;
+}
+
+.programs-rank .rank-unranked .rank-logo-name {
+  color: var(--muted);
+}
+
+.programs-catalog .week-glyph {
+  width: 100%;
+}
+
+.programs-energy,
+.programs-weeks {
+  display: grid;
+  gap: 10px;
+}
+
+/* Trait du milieu : la dépense du jour. */
+.programs-energy-line {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: #2b3035;
+  overflow: hidden;
+}
+
+.programs-energy-line i {
+  display: block;
+  width: var(--energy);
+  height: 100%;
+  background: var(--tone);
+}
+
+.programs-energy-line::after {
+  position: absolute;
+  inset: 0 auto 0 66%;
+  width: 2px;
+  background: var(--white);
+  content: "";
+}
+
+.programs-energy.is-seche {
+  --energy: 48%;
+}
+
+.programs-energy.is-maintien {
+  --energy: 66%;
+}
+
+.programs-energy.is-masse {
+  --energy: 82%;
+}
+
+.programs-energy-text,
+.programs-weeks-text {
+  margin: 0;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.programs-weeks-line {
+  display: flex;
+  gap: 4px;
+}
+
+.programs-weeks-line i {
+  flex: 1;
+  height: 10px;
+  border-radius: 4px;
+  background: #2b3035;
+}
+
+.programs-weeks-line .is-past {
+  background: var(--tone);
+  opacity: 0.5;
+}
+
+.programs-weeks-line .is-current {
+  background: var(--tone);
+}
+
+/* ----- Nutrition : cadran des calories, barre des macros (js/nutrition-program.js) ----- */
+.nutrition-target,
+.nutrition-menu {
+  --protein: var(--gym);
+  --carbs: var(--run);
+  --fat: var(--nutrition-accent);
+}
+
+.nutrition-target-grid {
+  grid-template-columns: minmax(0, 220px) minmax(112px, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 10px clamp(12px, 4vw, 20px);
+  max-width: 620px;
+}
+
+.nutrition-target-grid .is-kcal {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  grid-row: 1 / -1;
+  aspect-ratio: 1;
+  align-self: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--protein) 0 var(--protein-end), var(--carbs) 0 var(--carbs-end), var(--fat) 0);
+  isolation: isolate;
+}
+
+.nutrition-target-grid .is-kcal::before {
+  position: absolute;
+  inset: 16px;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--bg);
+  content: "";
+}
+
+.nutrition-target-grid .is-kcal dd {
+  font-size: clamp(34px, 9vw, 46px);
+}
+
+.nutrition-target-grid :is(.is-protein, .is-carbs, .is-fat) {
+  display: grid;
+  align-content: center;
+  border-left: 4px solid var(--macro);
+}
+
+.nutrition-target-grid .is-protein {
+  --macro: var(--protein);
+}
+
+.nutrition-target-grid .is-carbs {
+  --macro: var(--carbs);
+}
+
+.nutrition-target-grid .is-fat {
+  --macro: var(--fat);
+}
+
+.meal-macro-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(
+    to right,
+    var(--protein) 0 var(--protein-end),
+    var(--carbs) 0 var(--carbs-end),
+    var(--fat) 0
+  );
+}
+
+.ranking-other {
+  margin: 0;
+}
+
+/* Records précédents, repliés sous la carte. */
+.history-record-older {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.history-record-older summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.history-record-older ol {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ----- Progression · Objectif : du départ au but (js/goals-dashboard.js) ----- */
+.goal-dials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+.goal-dial {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+}
+
+.goal-dial .performance-dial-text > span {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.performance-arc-track,
+.performance-arc-fill {
+  fill: none;
+  stroke: #2b3035;
+  stroke-width: 14;
+}
+
+.performance-arc-fill {
+  stroke: var(--lime);
+}
+
+.goal-dial-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.goal-dial-ends > span {
+  display: grid;
+  gap: 2px;
+}
+
+.goal-dial-ends > :last-child {
+  text-align: right;
+}
+
+.goal-dial-ends strong {
+  color: var(--white);
+  font: 700 20px / 1 var(--display);
+}
+
+.goal-dial-left {
+  margin: 0;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ----- Mon compte : une rubrique à la fois ----- */
+.dashboard-subnav[hidden] {
+  display: none;
+}
+
+.account-panel {
+  grid-column: 1 / -1;
+}
+
+.member-page-form input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 18px;
+  border: 1px solid #6a7078;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--white);
+  font: 700 14px var(--font);
+  cursor: pointer;
+}
+
+/* ----- Séance : barre, cadran ou badge de chaque exercice (js/session-visuals.js) ----- */
+.rest-guide.session-visual {
+  display: grid;
+  gap: 6px;
+  width: 150px;
+  max-width: 100%;
+  margin-top: 10px;
+}
+
+.session-visual > * {
+  margin: 0;
+}
+
+.session-visual.is-station {
+  display: flex;
+  align-items: center;
+  width: auto;
+}
+
+.session-visual .performance-medal {
+  width: 52px;
+  height: 52px;
+}
+
+.session-visual-text {
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.session-mode-visual:empty {
+  display: none;
+}
+
+.session-mode-visual .session-visual:not(.is-station) {
+  width: 260px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.session-mode-visual .session-visual .performance-medal {
+  width: 84px;
+  height: 84px;
+}
+
+/* Station sans badge : son dessin reste lisible. */
+.session-visual .performance-medal.is-locked {
+  filter: grayscale(1) brightness(1.1);
+}
+
+.session-mode-parts .session-visual {
+  margin: 0 0 14px;
+}
+
+.session-visual [data-text]::before {
+  content: attr(data-text);
 }

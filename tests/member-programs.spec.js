@@ -1,4 +1,10 @@
-import { test, expect, seedStorage, inDays } from "./fixtures.js";
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
 // Le menu membre (Accueil, Programmes, Progression, Classements,
@@ -199,6 +205,58 @@ test.describe("Mes programmes", () => {
     const mindset = page.getByRole("region", { name: "Mentalité" });
     await expect(mindset.getByText("Bientôt disponible")).toBeVisible();
     await expect(mindset.getByRole("link")).toHaveCount(0);
+  });
+
+  test("cartes : rang du membre par sport, comme dans « Mes données »", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": { bench: 100, squat: 140, deadlift: 170 },
+    });
+    await page.goto("/programmes.html");
+    const choices = page.getByRole("navigation", {
+      name: "Choisir un programme : Entraînement",
+    });
+    await expect(choices.getByRole("link", { name: /^Force/ })).toContainText(
+      /Ton rang Force :\s*Elite/,
+    );
+    for (const name of [/^Musculation/, /^Course à pied/, /^HYROX/])
+      await expect(choices.getByRole("link", { name })).toContainText(
+        "Pas encore de rang",
+      );
+    await expect(
+      page.getByRole("link", { name: /^Prise de masse/ }),
+    ).toContainText("Au-dessus de ta dépense");
+  });
+
+  test("programme daté : la semaine en cours sur le total", async ({
+    page,
+  }) => {
+    const start = inDays(-15);
+    const end = inDays(68);
+    await seedStorage(
+      page,
+      journal({
+        programs: {
+          hybrid: {
+            since: start,
+            settings: {},
+            agenda: {
+              plan: `${start}_${end}`,
+              start,
+              end,
+              counts: Array(12).fill(9),
+              fixed: [],
+            },
+          },
+        },
+      }),
+    );
+    await page.goto("/programmes.html");
+    await expect(page.getByRole("article", { name: "HYROX" })).toContainText(
+      "Semaine 3 sur 12",
+    );
   });
 
   test("un programme d'entraînement et un plan nutrition en même temps", async ({
@@ -514,7 +572,7 @@ test.describe("Historique : progression, records et séances", () => {
     });
   });
 
-  test("records datés, du plus récent au plus ancien, avec la valeur précédente", async ({
+  test("une carte par record, la dernière notée d'abord, avec son dessin et les précédentes", async ({
     page,
   }) => {
     await seedStorage(
@@ -559,10 +617,8 @@ test.describe("Historique : progression, records et séances", () => {
       }),
     );
     await page.goto("/historique.html#records");
-    const items = page
-      .getByRole("region", { name: "Mes records" })
-      .getByRole("listitem");
-    await expect(items).toHaveCount(4);
+    const items = page.locator(".history-records > li");
+    await expect(items).toHaveCount(3);
     await expect(items.nth(0)).toContainText("5 km");
     await expect(items.nth(0)).toContainText("21:30");
     await expect(items.nth(1)).toContainText("Squat");
@@ -570,8 +626,14 @@ test.describe("Historique : progression, records et séances", () => {
     await expect(items.nth(1)).toContainText(
       "Le 15 novembre 2026 · avant : 100 kg · tiré d'une séance",
     );
-    await expect(items.nth(3)).toContainText("HYROX");
-    await expect(items.nth(3)).toContainText("1:25:00");
+    await expect(items.nth(1).locator(".performance-barbell")).toBeVisible();
+    await expect(items.nth(0).locator(".performance-dial")).toBeVisible();
+    const older = items.nth(1).getByText(/^100 kg · Le 1er octobre 2026/);
+    await expect(older).toBeHidden();
+    await items.nth(1).getByText("Mon record précédent").click();
+    await expect(older).toBeVisible();
+    await expect(items.nth(2)).toContainText("HYROX");
+    await expect(items.nth(2)).toContainText("1:25:00");
   });
 
   test("programme terminé : ses séances, dans l'ordre, avec leur verdict", async ({

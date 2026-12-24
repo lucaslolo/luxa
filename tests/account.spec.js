@@ -125,7 +125,7 @@ test.describe("Compte : supprimer son compte", () => {
 
   const remove = async (page) => {
     page.on("dialog", (dialog) => dialog.accept());
-    await page.goto("/compte.html");
+    await page.goto("/compte.html#effacer");
     await page.getByRole("button", { name: "Supprimer mon compte" }).click();
   };
 
@@ -264,6 +264,30 @@ test.describe("Compte : membre connecté", () => {
     await expect(history(page)).toContainText("Aucune performance");
   });
 
+  test("une rubrique à la fois, et les onglets seulement une fois connecté", async ({
+    page,
+  }) => {
+    const tabs = page.getByRole("navigation", {
+      name: "Rubriques de mon compte",
+    });
+    const open = (name) =>
+      tabs.getByRole("link", { name, exact: true }).click();
+    const sync = page.locator("[data-sync-title]");
+    const danger = page.locator(".account-danger");
+    await expect(sync).toBeVisible();
+    await expect(danger).toBeHidden();
+    await expect(history(page)).toBeHidden();
+    await open("Historique");
+    await expect(history(page)).toBeVisible();
+    await expect(sync).toBeHidden();
+    await open("Ma page");
+    await expect(page.locator("#ma-page")).toBeVisible();
+    await open("Effacer");
+    await expect(danger).toBeVisible();
+    await page.evaluate(() => window.LuxaAccount.signOut());
+    await expect(tabs).toBeHidden();
+  });
+
   test("l'historique affiche aussi le semi-marathon et le marathon", async ({
     page,
   }) => {
@@ -272,6 +296,7 @@ test.describe("Compte : membre connecté", () => {
     ]);
     await expect(history(page)).toContainText("Marathon3:30:05");
     await expect(history(page)).toContainText("Semi-marathon1:35:23");
+    await page.getByRole("link", { name: "Historique", exact: true }).click();
     // À 320 px, tout se lit sans défiler sur le côté.
     await page.setViewportSize({ width: 320, height: 640 });
     await expect(
@@ -347,6 +372,7 @@ test.describe("Compte : membre connecté", () => {
       message = dialog.message();
       return dialog.dismiss();
     });
+    await page.getByRole("link", { name: "Effacer", exact: true }).click();
     await page
       .getByRole("button", { name: "Effacer mes données en ligne" })
       .click();
@@ -390,6 +416,7 @@ test.describe("Compte : membre connecté", () => {
     }));
   const erase = async (page) => {
     page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("link", { name: "Effacer", exact: true }).click();
     await page
       .getByRole("button", { name: "Effacer mes données en ligne" })
       .click();

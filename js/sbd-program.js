@@ -557,6 +557,7 @@
       });
       table.append(head, body);
       window.LuxaExerciseDemos.addColumn(table, rows, headings[3]);
+      window.LuxaSessionVisuals.decorate(table, rows.map((row) => ({ key: row.key, kind: row.kind || "strength", target: row.target })));
       tableWrap.append(table);
       return tableWrap;
     }

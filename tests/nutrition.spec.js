@@ -1219,7 +1219,7 @@ test.describe("menu du jour", () => {
     expect(milk).toEqual([]);
   });
 
-  test("photo introuvable : un emplacement neutre porte le nom du plat", async ({
+  test("photo introuvable : pas de cadre vide, le nom du plat suffit", async ({
     page,
   }) => {
     test.info().annotations.push({ type: "expected-404" });
@@ -1231,11 +1231,8 @@ test.describe("menu du jour", () => {
     await page.goto("/nutrition.html");
     await validateProgram(page);
     const first = menu(page).locator("article").first();
-    const name = await first.locator("h4").textContent();
-    const placeholder = first.locator(".meal-photo-placeholder");
-    await expect(placeholder).toBeVisible();
-    await expect(placeholder).toContainText(name);
-    await expect(first.locator("img")).toBeHidden();
+    await expect(first.locator("h4")).toHaveText(/\p{L}/u);
+    await expect(first.locator(".meal-photo")).toBeHidden();
   });
 
   test.describe("mise en page", () => {

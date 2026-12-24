@@ -209,6 +209,15 @@
     },
   });
 
+  // Part des calories de chaque macro (4 kcal par g de protéines ou de glucides,
+  // 9 par g de lipides), pour le cadran du jour et la barre de chaque repas.
+  function paintMacros(node, { protein, carbs, fat }) {
+    const total = protein * 4 + carbs * 4 + fat * 9;
+    if (!total) return;
+    node.style.setProperty("--protein-end", `${((protein * 400) / total).toFixed(1)}%`);
+    node.style.setProperty("--carbs-end", `${(((protein + carbs) * 400) / total).toFixed(1)}%`);
+  }
+
   // ---- Cible du jour ---------------------------------------------------------
   function renderTarget() {
     targetEl.replaceChildren();
@@ -223,12 +232,13 @@
     const title = el("h3", "nutrition-target-title", "Ma cible du jour");
     const grid = el("dl", "coach-stat-grid nutrition-target-grid");
     [
-      ["kcal", String(result.kcal)],
-      ["Protéines", `${result.protein} g`],
-      ["Glucides", `${result.carbs} g`],
-      ["Lipides", `${result.fat} g`],
-    ].forEach(([label, value]) => {
-      const tile = el("div", "coach-stat");
+      ["kcal", String(result.kcal), "is-kcal"],
+      ["Protéines", `${result.protein} g`, "is-protein"],
+      ["Glucides", `${result.carbs} g`, "is-carbs"],
+      ["Lipides", `${result.fat} g`, "is-fat"],
+    ].forEach(([label, value, className]) => {
+      const tile = el("div", `coach-stat ${className}`);
+      if (className === "is-kcal") paintMacros(tile, result);
       tile.append(el("dt", "", label), el("dd", "", value));
       grid.append(tile);
     });
@@ -282,17 +292,15 @@
 
   function buildPhoto(dish) {
     const figure = el("figure", "meal-photo");
-    const placeholder = el("div", "meal-photo-placeholder", dish.name);
-    placeholder.hidden = true;
+    // Pas de cadre vide tant que la photo du plat n'existe pas.
+    figure.hidden = true;
     const img = document.createElement("img");
     img.alt = dish.name;
-    img.loading = "lazy";
-    img.addEventListener("error", () => {
-      img.hidden = true;
-      placeholder.hidden = false;
+    img.addEventListener("load", () => {
+      figure.hidden = false;
     });
     img.src = `assets/plats/${dish.id}.webp`;
-    figure.append(img, placeholder);
+    figure.append(img);
     return figure;
   }
 
@@ -310,13 +318,17 @@
     article.append(buildPhoto(dish), el("h4", "meal-card-dish", dish.name));
     const list = el("ul", "meal-ingredients");
     scaled.ingredients.forEach((item) => list.append(el("li", "", ingredientLine(item))));
+    const bar = el("span", "meal-macro-bar");
+    bar.setAttribute("aria-hidden", "true");
+    paintMacros(bar, scaled);
     article.append(
       list,
+      bar,
       el("p", "meal-macros", `P ${scaled.protein} g · G ${scaled.carbs} g · L ${scaled.fat} g`),
       el("p", "meal-kcal", `${scaled.kcal} kcal`),
     );
     const next = Meals.nextDish(entry.meal.key, dish.id, prefs);
-    const button = el("button", "btn btn-secondary meal-swap", "Changer ce plat");
+    const button = el("button", "btn btn-outline meal-swap", "Changer ce plat");
     button.type = "button";
     button.dataset.swap = entry.meal.key;
     button.disabled = !next;

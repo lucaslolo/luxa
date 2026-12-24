@@ -22,7 +22,10 @@
   // Programmes dont l'objectif daté est effacé avec eux (mes programmes seulement).
   const Goals = window.LuxaGoals;
   const GOAL_PROGRAMS = ["sbd", "running", "hyrox", "hybrid"];
-  if (pillarsBody && !Goals) throw new Error("Mes programmes nécessite js/training-goals.js.");
+  // Badges du membre, sur les cartes des programmes et des records.
+  const Performance = window.luxaFitPerformance;
+  const Engine = window.LuxaPhysiqueEngine;
+  if (pillarsBody && (!Goals || !Performance || !Engine)) throw new Error("Mes programmes nécessite js/training-goals.js, js/performance.js et js/physique-engine.js.");
   // Confirmation d'abandon ouverte : la fin d'une synchronisation ne la referme pas.
   let confirming = false;
 
@@ -42,18 +45,35 @@
     hybrid: "Formule 2 séances par jour : course le matin, salle le soir",
   };
 
+  // Couleur de la carte, sport de son badge et semaine type (les mêmes que dans
+  // training.html) : g salle, r course, b les deux, - repos.
+  const LOOKS = {
+    physique: { sport: "physique", tone: "gym", week: "gg-gg--" },
+    sbd: { sport: "strength", tone: "gym", week: "g-g-g--" },
+    running: { sport: "running", tone: "run", week: "r-r-rr-" },
+    hyrox: { sport: "hyrox", tone: "both", week: "bbbbbb-" },
+    hybrid: { sport: "hyrox", tone: "both", week: "bbbbbb-" },
+    nutrition: { tone: "nutrition" },
+    mentalite: { tone: "mindset" },
+  };
+  const SPORT_NAMES = { physique: "Musculation", strength: "Force", running: "Course", hyrox: "HYROX" };
+  const SPORT_KEYS = { strength: ["bench", "squat", "deadlift"], running: ["fiveKm", "tenKm", "halfMarathon", "marathon"], hyrox: ["hyrox"] };
+  const WEEK_MARKS = { g: "is-gym", r: "is-run", b: "is-both" };
+  // Calories du plan face à la dépense du jour.
+  const ENERGY = { seche: "Sous ta dépense", maintien: "Égal à ta dépense", masse: "Au-dessus de ta dépense" };
+
   // Catégories proposées quand le pilier n'a pas de programme en cours.
   const CATALOG = {
     entrainement: [
-      { name: "Musculation", text: "Hypertrophie et force : des séances construites pour toi.", page: "physique.html" },
-      { name: "Force (SBD)", text: "Squat, développé couché, soulevé de terre, jusqu'à ta date.", page: "force.html" },
-      { name: "Course à pied", text: "Du 5 km au marathon, à partir de tes chronos.", page: "course.html" },
-      { name: "HYROX", text: "Course, force et stations, à 1 ou 2 séances par jour.", page: "hyrox.html" },
+      { program: "physique", name: "Musculation", text: "Hypertrophie et force : des séances construites pour toi.", page: "physique.html" },
+      { program: "sbd", name: "Force (SBD)", text: "Squat, développé couché, soulevé de terre, jusqu'à ta date.", page: "force.html" },
+      { program: "running", name: "Course à pied", text: "Du 5 km au marathon, à partir de tes chronos.", page: "course.html" },
+      { program: "hyrox", name: "HYROX", text: "Course, force et stations, à 1 ou 2 séances par jour.", page: "hyrox.html" },
     ],
     nutrition: [
-      { name: "Sèche", text: "Perdre du gras en gardant ta force.", page: "nutrition.html" },
-      { name: "Maintien calorique", text: "Manger ce que tu dépenses, avec un menu adapté.", page: "nutrition.html" },
-      { name: "Prise de masse", text: "Prendre du muscle avec un surplus maîtrisé.", page: "nutrition.html" },
+      { energy: "seche", name: "Sèche", text: "Perdre du gras en gardant ta force.", page: "nutrition.html" },
+      { energy: "maintien", name: "Maintien calorique", text: "Manger ce que tu dépenses, avec un menu adapté.", page: "nutrition.html" },
+      { energy: "masse", name: "Prise de masse", text: "Prendre du muscle avec un surplus maîtrisé.", page: "nutrition.html" },
     ],
   };
   const PILLARS = [
@@ -92,6 +112,55 @@
     if (program === "nutrition") return NUTRITION_MODES[active.settings?.mode] || "";
     if (program === "hybrid") return active.settings?.perDay === 1 ? FORMULAS.hyrox : FORMULAS.hybrid;
     return FORMULAS[program] || "";
+  }
+
+  // Rang actuel du membre dans un sport, comme dans « Mes badges » ; null sans rang.
+  function rankOf(sport) {
+    if (sport === "physique") {
+      const { provisional, rank } = Engine.generalRank(Log.assessments());
+      return provisional ? null : rank;
+    }
+    const amounts = Object.fromEntries(SPORT_KEYS[sport].map((key) => [key, Performance.getAmount(key)]));
+    return Performance.getObtainedRanks(amounts)[sport].at(-1)?.key ?? null;
+  }
+  function rankBadge(program) {
+    const { sport } = LOOKS[program];
+    const rank = rankOf(sport);
+    const box = el("span", "programs-rank");
+    box.dataset.rankSystem = sport;
+    const badge = el("span", `rank-logo rank-${rank ?? "unranked"}`);
+    const mark = el("span", "rank-logo-mark");
+    mark.setAttribute("aria-hidden", "true");
+    badge.append(mark, el("span", "visually-hidden", `Ton rang ${SPORT_NAMES[sport]} :`), el("span", "rank-logo-name", rank ? Performance.getRankName(rank) : "Pas encore de rang"));
+    box.append(badge);
+    return box;
+  }
+  function weekGlyph(program) {
+    const glyph = el("span", "week-glyph");
+    glyph.setAttribute("aria-hidden", "true");
+    [...LOOKS[program].week].forEach((day) => glyph.append(el("i", WEEK_MARKS[day] ?? "")));
+    return glyph;
+  }
+  function energyGauge(mode) {
+    const gauge = el("span", `programs-energy is-${mode}`);
+    const line = el("span", "programs-energy-line");
+    line.setAttribute("aria-hidden", "true");
+    line.append(el("i"));
+    gauge.append(line, el("span", "programs-energy-text", ENERGY[mode]));
+    return gauge;
+  }
+  // Semaine en cours d'un plan daté ; null sans date de fin ou sans calendrier.
+  function planWeeks(agenda) {
+    if (!agenda?.end || !agenda.counts.length) return null;
+    const today = localDay(new Date().toISOString());
+    const total = agenda.counts.length;
+    const current = Math.min(total, Math.max(1, Math.floor(Log.daysFrom(agenda.start, today) / 7) + 1));
+    const box = el("div", "programs-weeks");
+    const line = el("span", "programs-weeks-line");
+    line.setAttribute("aria-hidden", "true");
+    for (let week = 1; week <= total; week += 1) line.append(el("i", week < current ? "is-past" : week === current ? "is-current" : ""));
+    box.append(el("p", "programs-weeks-text", `Semaine ${current} sur ${total}`), line);
+    return box;
   }
 
   // Confirmation de l'abandon, comme sur la page du programme
@@ -143,6 +212,7 @@
     const { name, page } = PROGRAMS[program];
     const card = el("article", "dashboard-form coach-card member-program programs-active");
     card.dataset.activeProgram = program;
+    card.dataset.tone = LOOKS[program].tone;
     const heading = el("h3", "", name);
     heading.id = `programs-active-${program}`;
     card.setAttribute("aria-labelledby", heading.id);
@@ -150,6 +220,10 @@
     const line = detail(program, active);
     if (line) card.append(el("p", "programs-active-detail", line));
     card.append(el("p", "programs-active-since", `Depuis le ${formatDate(active.since)}`));
+    if (LOOKS[program].sport) card.append(rankBadge(program));
+    if (ENERGY[active.settings?.mode] && program === "nutrition") card.append(energyGauge(active.settings.mode));
+    const weeks = planWeeks(active.agenda);
+    if (weeks) card.append(weeks);
     const actions = el("div", "coach-actions");
     const go = el("a", "btn btn-primary", "Voir mon programme ");
     go.href = `${page}#programme`;
@@ -166,12 +240,14 @@
   function catalog(pillar) {
     const grid = el("nav", "program-grid programs-catalog");
     grid.setAttribute("aria-label", `Choisir un programme : ${pillar.title}`);
-    CATALOG[pillar.key].forEach(({ name, text, page }) => {
+    CATALOG[pillar.key].forEach(({ program, energy, name, text, page }) => {
       const card = el("a", "program-card");
+      card.dataset.tone = LOOKS[program ?? "nutrition"].tone;
       card.href = `${page}#programme`;
       const go = el("span", "program-card-link", "Commencer ");
       go.append(arrow("→"));
-      card.append(el("h3", "", name), el("p", "", text), go);
+      card.append(el("h3", "", name));
+      card.append(...(program ? [rankBadge(program), weekGlyph(program)] : [energyGauge(energy)]), el("p", "", text), go);
       grid.append(card);
     });
     return grid;
@@ -245,25 +321,69 @@
     return [charts || el("p", "member-home-empty", "Aucune courbe pour l'instant : valide des séances pour voir ta progression.")];
   }
 
-  // Records, du plus récent au plus ancien ; un record effacé (valeur nulle)
-  // n'est pas affiché.
+  // Une carte par record, illustrée comme dans Mes données (badge, barre chargée ou
+  // cadran d'allure) : le dernier noté d'abord, les précédents repliés dessous. Un
+  // record effacé (valeur nulle) n'est pas affiché. Une performance sans registre
+  // (notée avant lui) a sa carte, sans date.
+  const HYROX_BADGE = "badge-hyrox-coureur";
+  function recordCard(key, entries) {
+    const Drawings = window.LuxaPerformanceDrawings;
+    const [name, unit] = RECORDS[key];
+    const [last, ...older] = entries;
+    const card = el("li", "history-record performance-mark");
+    card.dataset.record = key;
+    card.append(el("span", "history-record-name", name));
+    const head = el("span", "performance-mark-head");
+    const text = el("span", "performance-mark-text");
+    text.append(el("strong", "history-record-value performance-mark-value", formatRecord(unit, last.value)));
+    head.append(text);
+    card.append(head);
+    if (key !== "runTest") {
+      const position = Drawings.place(key, last.value);
+      text.append(el("span", `performance-rank${position.rank ? ` rank-${position.rank}` : ""}`, position.rank ? Performance.getRankName(position.rank) : "Avant Bronze"));
+      head.prepend(Drawings.medal(key === "hyrox" ? HYROX_BADGE : `${unit === "kg" ? "mouvement" : "distance"}-${key}`, position.rank));
+      if (unit === "kg") card.append(Drawings.barbell(last.value));
+      if (Drawings.DISTANCES[key]) {
+        const dial = el("span", "performance-dial-wrap");
+        const center = el("span", "performance-dial-text");
+        center.append(el("strong", "", duration(last.value / Drawings.DISTANCES[key])), el("span", "", "min/km"));
+        dial.append(Drawings.dial(position), center);
+        card.append(dial);
+      } else card.append(Drawings.ladder(position));
+      card.append(el("span", "performance-mark-goal", position.next ? `${Performance.getRankName(position.next.key)} : ${Drawings.show(key, position.next.value)}` : "Rang maximal atteint"));
+    }
+    card.append(el("span", "history-record-meta", recordMeta(unit, last)));
+    if (older.length) {
+      const details = el("details", "history-record-older");
+      const list = el("ol");
+      older.forEach((entry) => list.append(el("li", "", `${formatRecord(unit, entry.value)} · ${recordMeta(unit, entry)}`)));
+      details.append(el("summary", "", older.length > 1 ? `Mes ${older.length} records précédents` : "Mon record précédent"), list);
+      card.append(details);
+    }
+    return card;
+  }
+  function recordMeta(unit, entry) {
+    if (!entry.on) return "Date inconnue";
+    const meta = [`Le ${formatDate(entry.on)}`];
+    if (entry.previous) meta.push(`avant : ${formatRecord(unit, entry.previous)}`);
+    if (entry.source === "seance") meta.push("tiré d'une séance");
+    return meta.join(" · ");
+  }
   function recordList() {
-    const entries = Log.records()
-      .filter((entry) => entry.value !== null && RECORDS[entry.key])
-      .reverse();
-    if (!entries.length) return el("p", "member-home-empty", "Aucun record enregistré pour l'instant.");
-    const list = el("ol", "history-records");
-    entries.forEach((entry) => {
-      const [name, unit] = RECORDS[entry.key];
-      const item = el("li", "history-record");
-      item.dataset.record = entry.key;
-      item.append(el("span", "history-record-name", name), el("strong", "history-record-value", formatRecord(unit, entry.value)));
-      const meta = [`Le ${formatDate(entry.on)}`];
-      if (entry.previous) meta.push(`avant : ${formatRecord(unit, entry.previous)}`);
-      if (entry.source === "seance") meta.push("tiré d'une séance");
-      item.append(el("span", "history-record-meta", meta.join(" · ")));
-      list.append(item);
+    const all = Log.records();
+    const byKey = new Map();
+    [...all].reverse().forEach((entry) => {
+      if (entry.value === null || !RECORDS[entry.key]) return;
+      byKey.set(entry.key, [...(byKey.get(entry.key) ?? []), entry]);
     });
+    if (Performance.hasPerformance())
+      Object.keys(RECORDS).forEach((key) => {
+        const value = key === "runTest" ? null : Performance.getAmount(key);
+        if (value && !all.some((entry) => entry.key === key)) byKey.set(key, [{ value, on: null }]);
+      });
+    if (!byKey.size) return el("p", "member-home-empty", "Aucun record enregistré pour l'instant.");
+    const list = el("ol", "history-records");
+    byKey.forEach((entries, key) => list.append(recordCard(key, entries)));
     return list;
   }
 
