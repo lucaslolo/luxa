@@ -90,6 +90,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 113     | Progression : l'onglet Objectif montre seulement le programme en cours                                           |      | 24/12/2026 |
 | 115     | Course et HYROX : footings réglés sur le cardio des courses Garmin, séances rapides inchangées                   |      | 24/12/2026 |
 | 116     | Progression : temps de la course HYROX à côté des temps d'entraînement, par station                              |      | 24/12/2026 |
+| 117     | Programmes : séances repliées, affichées en choisissant leur jour                                                |      | 24/12/2026 |
 | 120     | Mes programmes : badge, couleur et semaine type ; Nutrition : cadran des calories                                |      | 24/12/2026 |
 | 121     | Progression : records et objectif dessinés ; Mon compte en onglets                                               |      | 24/12/2026 |
 
