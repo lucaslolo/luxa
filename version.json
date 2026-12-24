@@ -1,6 +1,10 @@
 {
-  "version": 122,
+  "version": 126,
   "news": [
+    {
+      "version": 126,
+      "text": "HYROX : tous les exercices de tes séances ont leur vidéo, sauf la course. Appuie sur « Voir la vidéo »."
+    },
     {
       "version": 122,
       "text": "Tes séances se voient en un coup d'œil : la barre avec ses disques, l'allure sur un cadran et ton badge de chaque station HYROX."

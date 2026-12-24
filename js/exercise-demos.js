@@ -93,11 +93,296 @@
       "assets/videos/souleve-de-terre.mp4",
     ),
   });
+  // Autres exercices des séances HYROX (sauf la course), remplacements compris.
+  // `names` : noms exacts affichés dans les séances.
+  const OTHERS = Object.freeze({
+    bulgarian: Object.freeze({
+      names: Object.freeze(["Fentes bulgares", "Fente bulgare"]),
+      ...demo(
+        "Fentes bulgares",
+        ["Pied arrière posé sur un banc, pied avant assez loin devant.", "Descends à la verticale, jusqu'à avoir la cuisse avant presque à l'horizontale.", "Pousse dans tout le pied avant pour remonter."],
+        "Pousser avec la jambe arrière ou laisser le genou avant rentrer vers l'intérieur.",
+        "Commence par ta jambe la plus faible et fais le même nombre de répétitions de l'autre côté.",
+        "assets/videos/fentes-bulgares.mp4",
+      ),
+    }),
+    stepUps: Object.freeze({
+      names: Object.freeze(["Step-ups lestés"]),
+      ...demo(
+        "Step-ups lestés",
+        ["Un haltère dans chaque main, un pied entier sur la caisse.", "Pousse dans le pied posé en haut pour monter, buste droit.", "Tends la hanche en haut, puis redescends en contrôlant."],
+        "Se donner de l'élan avec le pied resté au sol.",
+        "Choisis une caisse qui place ta cuisse à l'horizontale au départ, pas plus haut.",
+        "assets/videos/step-ups.mp4",
+      ),
+    }),
+    pushUps: Object.freeze({
+      names: Object.freeze(["Pompes", "Pompes lestées ou strictes"]),
+      ...demo(
+        "Pompes",
+        ["Mains un peu plus larges que les épaules, corps droit de la tête aux talons.", "Descends la poitrine près du sol, coudes à environ 45 degrés du corps.", "Pousse le sol jusqu'à tendre les bras, sans bouger le bassin."],
+        "Laisser le bassin tomber ou ne faire que la moitié du mouvement.",
+        "Serre les fessiers et le ventre. Si ta ligne casse, finis la série mains surélevées.",
+        "assets/videos/pompes.mp4",
+      ),
+    }),
+    plank: Object.freeze({
+      names: Object.freeze(["Gainage", "Planche"]),
+      ...demo(
+        "Gainage",
+        ["Avant-bras au sol, coudes sous les épaules.", "Corps droit : ventre et fessiers serrés.", "Tiens la position en respirant normalement."],
+        "Creuser le bas du dos ou monter les fesses.",
+        "Arrête la série dès que ta position se dégrade : 30 secondes propres valent mieux que 60 mal tenues.",
+        "assets/videos/gainage.mp4",
+      ),
+    }),
+    pogo: Object.freeze({
+      names: Object.freeze(["Sauts pogo"]),
+      ...demo(
+        "Sauts pogo",
+        ["Debout, pieds sous les hanches, genoux presque tendus.", "Rebondis sur l'avant des pieds, avec les chevilles.", "Touche le sol le moins longtemps possible, puis repars."],
+        "Plier beaucoup les genoux : ce ne sont plus les chevilles qui travaillent.",
+        "Cherche des petits rebonds rapides, pas la hauteur. Arrête si un tendon fait mal.",
+        "assets/videos/sauts-pogo.mp4",
+      ),
+    }),
+    pullUps: Object.freeze({
+      names: Object.freeze(["Tractions"]),
+      ...demo(
+        "Tractions",
+        ["Mains un peu plus larges que les épaules, bras tendus.", "Baisse d'abord les épaules, puis tire les coudes vers le bas.", "Passe le menton au-dessus de la barre et redescends en contrôlant."],
+        "Se balancer pour monter ou ne pas retendre les bras en bas.",
+        "Si tu ne finis pas la série, prends un élastique plutôt que de raccourcir le mouvement.",
+        "assets/videos/tractions.mp4",
+      ),
+    }),
+    standingCalf: Object.freeze({
+      names: Object.freeze(["Mollets debout, jambe tendue"]),
+      ...demo(
+        "Mollets debout, jambe tendue",
+        ["Avant du pied sur une marche, une main au mur pour l'équilibre.", "Monte sur la pointe en 3 secondes, genou tendu.", "Redescends en 3 secondes, sans élan."],
+        "Rebondir en bas : le tendon travaille moins et prend un choc.",
+        "Garde l'appui sur le gros orteil. Si le tendon d'Achille est sensible, ne descends pas plus bas que la marche.",
+        "assets/videos/mollets-debout.mp4",
+      ),
+    }),
+    seatedCalf: Object.freeze({
+      names: Object.freeze(["Mollets assis, genou plié"]),
+      ...demo(
+        "Mollets assis, genou plié",
+        ["Assis, avant du pied sur une cale, la charge posée sur le genou.", "Monte le talon en 3 secondes.", "Redescends en 3 secondes, sans élan."],
+        "Mettre trop lourd et ne monter le talon qu'à moitié.",
+        "Genou plié, c'est le soléaire qui travaille : le muscle qui te porte pendant toute la course.",
+        "assets/videos/mollets-assis.mp4",
+      ),
+    }),
+    wallSit: Object.freeze({
+      names: Object.freeze(["Chaise contre un mur", "Chaise contre le mur (isométrie)"]),
+      ...demo(
+        "Chaise contre un mur",
+        ["Dos à plat contre le mur, pieds à la largeur des hanches.", "Descends jusqu'à avoir les cuisses presque à l'horizontale.", "Tiens la position, le poids réparti dans tout le pied."],
+        "Appuyer les mains sur les cuisses pour tenir plus longtemps.",
+        "Si les genoux tirent, remonte de quelques centimètres.",
+        "assets/videos/chaise-mur.mp4",
+      ),
+    }),
+    singleBridge: Object.freeze({
+      names: Object.freeze(["Pont sur une jambe, maintenu", "Pont fessier sur une jambe"]),
+      ...demo(
+        "Pont sur une jambe",
+        ["Sur le dos, un pied au sol, l'autre jambe tendue.", "Pousse dans le talon et monte le bassin.", "Tiens en haut, le bassin bien à plat."],
+        "Laisser le bassin descendre du côté de la jambe tendue.",
+        "Éloigne un peu le pied du bassin pour sentir davantage l'arrière de la cuisse.",
+        "assets/videos/pont-une-jambe.mp4",
+      ),
+    }),
+    ankle: Object.freeze({
+      names: Object.freeze(["Cheville, genou vers le mur"]),
+      ...demo(
+        "Cheville, genou vers le mur",
+        ["Un genou au sol, le pied avant à quelques centimètres du mur.", "Avance le genou vers le mur, dans l'axe du pied.", "Reviens et recommence, sans décoller le talon."],
+        "Laisser le talon se lever pour toucher le mur.",
+        "Quand ton genou touche facilement, recule le pied d'un centimètre.",
+        "assets/videos/cheville-mur.mp4",
+      ),
+    }),
+    hipFlexor: Object.freeze({
+      names: Object.freeze(["Fente basse, fléchisseurs de hanche"]),
+      ...demo(
+        "Fente basse, fléchisseurs de hanche",
+        ["Un genou au sol, l'autre pied loin devant.", "Serre le fessier de la jambe arrière, buste droit.", "Avance le bassin jusqu'à sentir l'avant de la hanche, puis tiens."],
+        "Cambrer le bas du dos au lieu d'avancer le bassin.",
+        "Respire lentement et gagne un peu d'amplitude à chaque expiration.",
+        "assets/videos/fente-basse.mp4",
+      ),
+    }),
+    legSwing: Object.freeze({
+      names: Object.freeze(["Balancements de jambe"]),
+      ...demo(
+        "Balancements de jambe",
+        ["Debout, une main sur un appui.", "Balance la jambe d'avant en arrière, sans forcer.", "Augmente l'amplitude petit à petit."],
+        "Lancer la jambe de toutes ses forces ou arrondir le dos.",
+        "Garde le buste immobile : seule la hanche bouge.",
+        "assets/videos/balancements-jambe.mp4",
+      ),
+    }),
+    rotation: Object.freeze({
+      names: Object.freeze(["Fente avec rotation du buste"]),
+      ...demo(
+        "Fente avec rotation du buste",
+        ["Grande fente avant, les deux mains au sol à l'intérieur du pied.", "Ouvre le buste et monte une main vers le plafond en expirant.", "Suis la main du regard, puis reviens."],
+        "Tourner seulement le bras, sans ouvrir le buste.",
+        "Pose le genou arrière au sol si tu perds l'équilibre.",
+        "assets/videos/fente-rotation.mp4",
+      ),
+    }),
+    plainBurpees: Object.freeze({
+      names: Object.freeze(["Burpees"]),
+      ...demo(
+        "Burpees",
+        ["Mains au sol, puis poitrine au sol.", "Ramène les pieds près des mains et relève-toi.", "Saute sur place, bras au-dessus de la tête."],
+        "Partir trop vite et devoir s'arrêter au bout de 10 répétitions.",
+        "Garde un rythme que tu peux tenir. Si ta séance indique « sans saut », recule un pied après l'autre et finis debout.",
+        "assets/videos/burpees.mp4",
+      ),
+    }),
+    mobility: Object.freeze({
+      names: Object.freeze(["Mobilité"]),
+      ...demo(
+        "Mobilité",
+        ["Chevilles : genou vers le mur, talon au sol.", "Hanches : fente basse tenue, puis balancements de jambe.", "Haut du dos : fente avec rotation du buste."],
+        "Forcer ou donner des à-coups pour aller plus loin.",
+        "Enchaîne les quatre mouvements de la vidéo, une minute par côté, et recommence.",
+        "assets/videos/mobilite.mp4",
+      ),
+    }),
+    standards: Object.freeze({
+      names: Object.freeze(["Normes"]),
+      ...demo(
+        "Normes",
+        ["Burpee : poitrine au sol, puis saut les deux pieds ensemble.", "Wall ball : hanches plus basses que les genoux en bas.", "Le ballon touche la cible à chaque répétition."],
+        "Raccourcir le mouvement avec la fatigue : la répétition ne compte pas.",
+        "Filme-toi de profil et compte seulement les répétitions valables.",
+        "assets/videos/normes.mp4",
+      ),
+    }),
+    gobletSquat: Object.freeze({
+      names: Object.freeze(["Goblet squat"]),
+      ...demo(
+        "Goblet squat",
+        ["L'haltère à la verticale contre la poitrine, coudes vers le bas.", "Descends entre tes hanches, buste droit.", "Pousse dans tout le pied pour remonter."],
+        "Laisser l'haltère s'éloigner de la poitrine et tirer le buste vers l'avant.",
+        "En bas, tes coudes passent à l'intérieur des genoux : c'est un bon repère de profondeur.",
+        "assets/videos/goblet-squat.mp4",
+      ),
+    }),
+    legPress: Object.freeze({
+      names: Object.freeze(["Presse à cuisses (amplitude contrôlée)"]),
+      ...demo(
+        "Presse à cuisses",
+        ["Dos et bassin bien calés, pieds à la largeur des hanches.", "Descends la charge en contrôlant, genoux dans l'axe des pieds.", "Pousse sans bloquer les genoux en haut."],
+        "Descendre trop bas : le bassin se décolle et le bas du dos s'arrondit.",
+        "Arrête la descente juste avant que ton bassin bouge.",
+        "assets/videos/presse-cuisses.mp4",
+      ),
+    }),
+    bodyweightSquat: Object.freeze({
+      names: Object.freeze(["Squat au poids du corps"]),
+      ...demo(
+        "Squat au poids du corps",
+        ["Pieds à la largeur des épaules, bras devant toi.", "Descends entre tes hanches, talons au sol.", "Remonte en poussant dans tout le pied."],
+        "Décoller les talons ou laisser les genoux rentrer.",
+        "Trop facile ? Descends en 3 secondes et marque une pause en bas.",
+        "assets/videos/squat-poids-du-corps.mp4",
+      ),
+    }),
+    chairStand: Object.freeze({
+      names: Object.freeze(["Assis-debout depuis une chaise"]),
+      ...demo(
+        "Assis-debout depuis une chaise",
+        ["Assis au bord de la chaise, pieds sous les genoux.", "Penche le buste vers l'avant et lève-toi.", "Rassieds-toi lentement, sans te laisser tomber."],
+        "Se laisser tomber sur la chaise à la descente.",
+        "Cale la chaise contre un mur pour qu'elle ne glisse pas.",
+        "assets/videos/assis-debout.mp4",
+      ),
+    }),
+    romanianDeadlift: Object.freeze({
+      names: Object.freeze(["Soulevé de terre roumain"]),
+      ...demo(
+        "Soulevé de terre roumain",
+        ["Debout, un haltère dans chaque main, genoux à peine pliés.", "Recule les hanches, dos plat, les haltères près des jambes.", "Remonte en poussant les hanches vers l'avant."],
+        "Plier les genoux comme pour un squat ou arrondir le dos.",
+        "Arrête la descente quand l'arrière des cuisses tire.",
+        "assets/videos/souleve-de-terre-roumain.mp4",
+      ),
+    }),
+    bandDeadlift: Object.freeze({
+      names: Object.freeze(["Soulevé de terre roumain à l'élastique"]),
+      ...demo(
+        "Soulevé de terre roumain à l'élastique",
+        ["Debout sur l'élastique, une extrémité dans chaque main.", "Recule les hanches, dos plat, genoux à peine pliés.", "Remonte en serrant les fessiers."],
+        "Tirer avec les bras au lieu de pousser les hanches.",
+        "Pour plus de résistance, écarte les pieds sur l'élastique.",
+        "assets/videos/souleve-de-terre-elastique.mp4",
+      ),
+    }),
+    hipThrust: Object.freeze({
+      names: Object.freeze(["Hip thrust"]),
+      ...demo(
+        "Hip thrust",
+        ["Haut du dos sur un banc, charge sur les hanches.", "Pousse dans les talons et monte le bassin.", "Serre les fessiers en haut, puis redescends en contrôlant."],
+        "Cambrer le dos en haut au lieu de serrer les fessiers.",
+        "En haut, tes tibias doivent être à la verticale. Sinon, déplace tes pieds.",
+        "assets/videos/hip-thrust.mp4",
+      ),
+    }),
+    gluteBridge: Object.freeze({
+      names: Object.freeze(["Pont fessier"]),
+      ...demo(
+        "Pont fessier",
+        ["Sur le dos, pieds à plat, genoux pliés.", "Pousse dans les talons et monte le bassin.", "Serre les fessiers une seconde en haut, puis redescends."],
+        "Pousser avec le bas du dos au lieu des fessiers.",
+        "Trop facile ? Tiens 3 secondes en haut à chaque répétition.",
+        "assets/videos/pont-fessier.mp4",
+      ),
+    }),
+    dumbbellBench: Object.freeze({
+      names: Object.freeze(["Développé couché haltères (prise neutre)"]),
+      ...demo(
+        "Développé couché haltères",
+        ["Sur le dos, un haltère dans chaque main, paumes face à face.", "Descends les haltères de chaque côté de la poitrine.", "Pousse vers le haut, omoplates serrées."],
+        "Descendre trop vite ou décoller les fesses du banc.",
+        "Garde les coudes près du corps : les épaules forcent moins.",
+        "assets/videos/developpe-halteres.mp4",
+      ),
+    }),
+    inclinePushUps: Object.freeze({
+      names: Object.freeze(["Pompes inclinées (mains sur un plan surélevé)"]),
+      ...demo(
+        "Pompes inclinées",
+        ["Mains sur un support stable, corps droit.", "Descends la poitrine vers le bord du support.", "Pousse jusqu'à tendre les bras."],
+        "Laisser le bassin tomber vers le support.",
+        "Plus le support est haut, plus c'est facile. Baisse-le quand tu progresses.",
+        "assets/videos/pompes-inclinees.mp4",
+      ),
+    }),
+    bandPress: Object.freeze({
+      names: Object.freeze(["Développé à l'élastique"]),
+      ...demo(
+        "Développé à l'élastique",
+        ["L'élastique fixé derrière toi à hauteur de poitrine, un pied devant.", "Pousse les mains vers l'avant jusqu'à tendre les bras.", "Reviens lentement, sans te laisser tirer en arrière."],
+        "Cambrer le dos ou relâcher d'un coup au retour.",
+        "Avance d'un pas pour rendre l'exercice plus dur.",
+        "assets/videos/developpe-elastique.mp4",
+      ),
+    }),
+  });
+
   // Clé d'un exercice dans le journal ou la bibliothèque. Une variante
-  // (`squat-variante`) est un autre mouvement : elle n'a pas de fiche.
+  // (`squat-variante`) est un autre mouvement : elle est reconnue à son nom.
   const LIFT_KEYS = { squat: "squat", "back-squat": "squat", bench: "bench", deadlift: "deadlift" };
 
-  const find = ({ key, name }) => LIFTS[LIFT_KEYS[key]] ?? Object.values(STATIONS).find((station) => name.startsWith(station.name)) ?? null;
+  const find = ({ key, name }) => LIFTS[LIFT_KEYS[key]] ?? Object.values(STATIONS).find((station) => name.startsWith(station.name)) ?? Object.values(OTHERS).find((other) => other.names.includes(name)) ?? null;
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -186,5 +471,5 @@
     });
   }
 
-  window.LuxaExerciseDemos = Object.freeze({ STATIONS, LIFTS, button, addColumn });
+  window.LuxaExerciseDemos = Object.freeze({ STATIONS, LIFTS, OTHERS, button, addColumn });
 })();
