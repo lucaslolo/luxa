@@ -1229,8 +1229,6 @@
         const name = textElement("td", "", rowData.name);
         name.dataset.label = headings[0];
         if (rowData.note) name.append(textElement("small", "program-adapt-note", rowData.note));
-        const demo = window.LuxaExerciseDemos.button({ key: rowData.track?.key, name: rowData.name });
-        if (demo) name.append(demo);
         row.append(name);
         [rowData.dose, rowData.intensity, rowData.rest].forEach((text, index) => {
           const cell = textElement("td", "", text);
@@ -1241,6 +1239,7 @@
         body.append(row);
       });
       table.append(head, body);
+      window.LuxaExerciseDemos.addColumn(table, rows.map((row) => ({ key: row.track?.key, name: row.name })), headings[3]);
       wrap.append(table);
       return wrap;
     }

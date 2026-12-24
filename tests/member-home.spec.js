@@ -341,7 +341,7 @@ test.describe("Accueil membre", () => {
     await expect(goal).toContainText("Aucun objectif daté");
     await expect(
       goal.getByRole("link", { name: "Fixer un objectif" }),
-    ).toHaveAttribute("href", "historique.html#ameliorer");
+    ).toHaveAttribute("href", "programmes.html");
     await expect(home.locator("[data-member-ranks]")).toContainText(
       "Renseigne tes trois 1RM pour être classé.",
     );

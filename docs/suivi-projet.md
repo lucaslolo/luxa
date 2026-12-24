@@ -86,6 +86,8 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 108     | HYROX : points faibles qui évoluent avec les séances, sans alerte rouge                                          |      | 24/12/2026 |
 | 109     | Progression : courbes selon le programme en cours, départ et prévision                                           |      | 24/12/2026 |
 | 110     | Séances : « Comment faire » pour le SBD et les 8 stations HYROX, prêt pour les vidéos                            |      | 24/12/2026 |
+| 112     | Séances : 11 vidéos 3D provisoires du mouvement, muscles en rouge                                                |      | 24/12/2026 |
+| 113     | Progression : l'onglet Objectif montre seulement le programme en cours                                           |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 

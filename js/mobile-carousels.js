@@ -6,7 +6,6 @@
     "program-weeks": "Semaines du programme",
     "program-days": "Séances de la semaine",
     "program-infos": "Repères du programme",
-    "coach-goals": "Mes objectifs",
     "progress-charts": "Mes courbes",
   };
 

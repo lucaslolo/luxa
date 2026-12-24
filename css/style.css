@@ -6469,6 +6469,24 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 14px;
 }
 
+/* Téléphone : sous les chiffres de l'exercice, sur toute la largeur. */
+@media (max-width: 760px) {
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:not(:empty) {
+    display: block;
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .exercise-demo-cell .rest-guide {
+    margin-top: 0;
+  }
+
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell::before,
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:empty {
+    display: none;
+  }
+}
+
 /* Explication d'un exercice (js/exercise-demos.js) : bouton, puis fenêtre. */
 .exercise-demo-open {
   display: block;
@@ -6548,15 +6566,14 @@ td > .duration-picker .duration-picker-unit {
   padding-left: 20px;
 }
 
-/* Vidéos filmées debout, au téléphone. */
+/* Vidéos carrées, sur fond blanc. */
 .exercise-demo-video {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: 56dvh;
-  margin: 0 auto;
-  aspect-ratio: 9 / 16;
-  background: #000;
+  width: min(100%, 48dvh);
+  margin: 0 auto 16px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #fff;
 }
 
 .exercise-demo .btn {
@@ -8054,6 +8071,23 @@ html:has(.session-mode[open]) {
   gap: 14px;
 }
 
+.coach-card[hidden],
+.coach-empty[hidden] {
+  display: none;
+}
+
+.coach-empty {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  max-width: 620px;
+  margin-top: 24px;
+}
+
+.coach-empty p {
+  margin: 0;
+}
+
 .coach-card h3 {
   margin: 0;
   color: var(--white);
@@ -8239,8 +8273,7 @@ html:has(.session-mode[open]) {
   /* position: relative : les éléments masqués en position absolue (en-têtes
      de tableau) restent contenus dans la piste au lieu d'élargir la page. */
   .custom-session-list[data-mobile-carousel],
-  .program-info-strip[data-mobile-carousel],
-  .coach-grid[data-mobile-carousel] {
+  .program-info-strip[data-mobile-carousel] {
     position: relative;
   }
 
@@ -8285,21 +8318,9 @@ html:has(.session-mode[open]) {
     margin: 0;
   }
 
-  /* Dashboard : objectifs en carrousel, statistiques en bandeau compact. */
-  .coach-grid[data-mobile-carousel] {
-    display: flex;
-    align-items: flex-start;
-    margin-top: 0;
-  }
-
-  .coach-grid[data-mobile-carousel] > .coach-card {
-    flex-basis: 90%;
-    width: 90%;
+  /* Progression : objectif, statistiques en bandeau compact. */
+  .coach-grid > .coach-card {
     padding: 20px 18px;
-  }
-
-  .coach-section .mobile-carousel-controls:has(.is-chips) {
-    margin-top: 20px;
   }
 
   .coach-stat-grid {

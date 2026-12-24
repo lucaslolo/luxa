@@ -11,7 +11,10 @@ test.use({ supabaseMode: "member" });
 
 const PROGRAMS = {
   hyrox: { page: "hyrox.html", settings: { target: "chad" } },
-  hybrid: { page: "hyrox.html", settings: {} },
+  hybrid: {
+    page: "hyrox.html?formule=2",
+    settings: { rank: "or", rhythm: "performance", sessions: 6 },
+  },
   sbd: { page: "force.html", settings: { level: "expert" } },
   physique: { page: "physique.html", settings: { duration: 60, days: 4 } },
 };
@@ -28,7 +31,17 @@ async function openProgram(page, program) {
       tenKm: "47:00",
       hyrox: "1:15:00",
     },
+    "luxa-fit-goals-v1": {
+      hybrid: {
+        hyroxTime: 4400,
+        distance: 10,
+        runTime: 2760,
+        start: since,
+        date: inDays(70),
+      },
+    },
     "luxa-fit-training-log-v1": {
+      format: 3,
       sessions: [],
       starts: { [program]: since },
       programs: { [program]: { since, settings: PROGRAMS[program].settings } },
@@ -45,10 +58,17 @@ const offered = (page) =>
     .evaluateAll((nodes) => [
       ...new Set(
         nodes.map((node) =>
-          node.getAttribute("aria-label").replace("Comment faire : ", ""),
+          node.getAttribute("aria-label").replace("Voir la vidéo : ", ""),
         ),
       ),
     ]);
+
+const openSquat = (page) =>
+  page
+    .getByRole("button", { name: "Voir la vidéo : Squat" })
+    .locator("visible=true")
+    .first()
+    .click();
 
 const LIFTS = ["Squat", "Développé couché", "Soulevé de terre"];
 const STATIONS = [
@@ -86,6 +106,43 @@ test("Musculation : le squat barre a sa fiche", async ({ page }) => {
   expect(await offered(page)).toContain("Squat");
 });
 
+// Demande du propriétaire (24 décembre 2026) : le bouton est à droite du repos.
+for (const [program, rest] of [
+  ["hyrox", "Récupération"],
+  ["hybrid", "Récupération"],
+  ["sbd", "Repos"],
+  ["physique", "Repos"],
+])
+  test(`${program} : le bouton est dans la colonne à droite de « ${rest} »`, async ({
+    page,
+  }) => {
+    await openProgram(page, program);
+    const tables = await page
+      .locator(".sbd-week-card table:has(.exercise-demo-open)")
+      .evaluateAll((nodes) =>
+        nodes.map((table) => {
+          const headings = [...table.tHead.rows[0].cells].map(
+            (cell) => cell.textContent,
+          );
+          return {
+            before: headings[headings.indexOf("Vidéo") - 1],
+            aligned: [...table.tBodies[0].rows].every(
+              (row) => row.cells.length === headings.length,
+            ),
+            columns: [...table.querySelectorAll(".exercise-demo-open")].map(
+              (open) => headings[open.closest("td").cellIndex],
+            ),
+          };
+        }),
+      );
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      expect(table.before).toBe(rest);
+      expect(table.aligned).toBe(true);
+      expect(new Set(table.columns)).toEqual(new Set(["Vidéo"]));
+    }
+  });
+
 test("une variante choisie à la place du mouvement n'a pas sa fiche", async ({
   page,
 }) => {
@@ -107,7 +164,7 @@ test("la fenêtre s'ouvre depuis le tableau, au clavier, et rend le focus", asyn
   const open = page
     .locator(".sbd-week-card:not([hidden]) .custom-session")
     .first()
-    .getByRole("button", { name: /^Comment faire/ })
+    .getByRole("button", { name: /^Voir la vidéo/ })
     .first();
   await open.focus();
   await page.keyboard.press("Enter");
@@ -115,7 +172,6 @@ test("la fenêtre s'ouvre depuis le tableau, au clavier, et rend le focus", asyn
   await expect(dialog).toBeVisible();
   for (const name of ["Le bon geste", "L'erreur fréquente", "Le conseil"])
     await expect(dialog.getByRole("heading", { name })).toBeVisible();
-  await expect(dialog.locator("video")).toHaveCount(0);
   expect(
     await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
   ).toBe(true);
@@ -134,7 +190,7 @@ test("mode séance : la fiche s'ouvre par-dessus sans quitter la séance", async
     .first()
     .click();
   const mode = page.locator(".session-mode");
-  await mode.getByRole("button", { name: /^Comment faire/ }).click();
+  await mode.getByRole("button", { name: /^Voir la vidéo/ }).click();
   await page
     .locator(".exercise-demo")
     .getByRole("button", { name: "Fermer" })
@@ -144,29 +200,64 @@ test("mode séance : la fiche s'ouvre par-dessus sans quitter la séance", async
   await expect(mode).toContainText("Exercice 1 sur");
 });
 
-test("avec une vidéo, le bouton l'annonce et la fenêtre la montre", async ({
+// La vidéo est lue depuis la mémoire : Safari n'accepte pas une adresse que
+// Cloudflare ne sait pas envoyer par morceaux.
+test("la vidéo du squat est chargée puis lue en boucle, sans son", async ({
   page,
 }) => {
+  await openProgram(page, "sbd");
+  await openSquat(page);
+  const video = page.locator(".exercise-demo video");
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  await expect(video).toHaveJSProperty("muted", true);
+  await expect(video).toHaveJSProperty("loop", true);
+  await expect(video).toHaveJSProperty("playsInline", true);
+});
+
+test("animations réduites : la vidéo attend que le membre la lance", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openProgram(page, "sbd");
+  await openSquat(page);
+  const video = page.locator(".exercise-demo video");
+  await expect(video).toHaveAttribute("src", /^blob:/);
+  await expect(video).toHaveJSProperty("paused", true);
+});
+
+test("vidéo introuvable : le texte reste seul", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { fetch } = window;
+    window.fetch = (address, ...rest) =>
+      String(address).startsWith("assets/videos/")
+        ? Promise.reject(new TypeError("hors ligne"))
+        : fetch(address, ...rest);
+  });
+  await openProgram(page, "sbd");
+  await openSquat(page);
+  const dialog = page.locator(".exercise-demo");
+  await expect(dialog.locator("video")).toHaveCount(0);
+  await expect(
+    dialog.getByRole("heading", { name: "Le bon geste" }),
+  ).toBeVisible();
+});
+
+test("sans vidéo, le bouton annonce « Comment faire »", async ({ page }) => {
   await page.route("**/js/exercise-demos.js", async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(
-      "video = null)",
-      'video = "assets/videos/essai.mp4")',
+      '"assets/videos/squat.mp4"',
+      "null",
     );
     await route.fulfill({ response, body });
   });
-  await page.route("**/assets/videos/essai.mp4", (route) =>
-    route.fulfill({ contentType: "video/mp4", body: "" }),
-  );
   await openProgram(page, "sbd");
   await page
-    .locator(".sbd-week-card:not([hidden]) .custom-session")
-    .first()
-    .getByRole("button", { name: /^Voir la vidéo/ })
+    .getByRole("button", { name: "Comment faire : Squat" })
+    .locator("visible=true")
     .first()
     .click();
-  const video = page.locator(".exercise-demo video");
-  await expect(video).toBeVisible();
-  await expect(video).toHaveAttribute("src", "assets/videos/essai.mp4");
-  await expect(video).toHaveJSProperty("playsInline", true);
+  await expect(page.locator(".exercise-demo")).toBeVisible();
+  await expect(page.locator(".exercise-demo video")).toHaveCount(0);
 });

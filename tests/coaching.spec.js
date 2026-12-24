@@ -24,7 +24,20 @@ const readStorage = (page, key) =>
 // Le Dashboard et les programmes sont réservés aux membres connectés.
 test.use({ supabaseMode: "member" });
 
-test.describe("Progression : mes objectifs", () => {
+// Objectif déjà enregistré, sans programme en cours : sa carte reste affichée
+// dans Progression et se modifie.
+const SAVED = {
+  sbd: { squat: 141 },
+  hyrox: { time: 4900 },
+  hybrid: { hyroxTime: 4900, distance: 10, runTime: 2760 },
+};
+const savedGoal = (kind) => ({
+  [GOALS_KEY]: {
+    [kind]: { ...SAVED[kind], start: inDays(0), date: inDays(70) },
+  },
+});
+
+test.describe("Progression : mon objectif", () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
@@ -35,8 +48,9 @@ test.describe("Progression : mes objectifs", () => {
   test("un objectif SBD réaliste est enregistré, analysé et repris par la page Force", async ({
     page,
   }) => {
+    await seedStorage(page, savedGoal("sbd"));
     await page.goto("/historique.html");
-    await page.getByRole("link", { name: "Objectifs" }).click();
+    await page.getByRole("link", { name: "Objectif", exact: true }).click();
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("142.5");
     await card.getByLabel("Date visée").fill(inDays(84));
@@ -75,6 +89,7 @@ test.describe("Progression : mes objectifs", () => {
   test("un objectif irréaliste est signalé avec une explication", async ({
     page,
   }) => {
+    await seedStorage(page, savedGoal("sbd"));
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
     await card.getByLabel("Squat visé").fill("300");
@@ -89,6 +104,7 @@ test.describe("Progression : mes objectifs", () => {
   });
 
   test("refuse une date trop proche", async ({ page }) => {
+    await seedStorage(page, savedGoal("hyrox"));
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="hyrox"]');
     await selectDuration(card, "Temps visé", "1:20:00");
@@ -98,12 +114,15 @@ test.describe("Progression : mes objectifs", () => {
       "data-state",
       "error",
     );
-    expect(await readStorage(page, GOALS_KEY)).toBeNull();
+    expect((await readStorage(page, GOALS_KEY)).hyrox).toEqual(
+      savedGoal("hyrox")[GOALS_KEY].hyrox,
+    );
   });
 
   test("Progression : objectif Hybride enregistré avec verdict", async ({
     page,
   }) => {
+    await seedStorage(page, savedGoal("hybrid"));
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="hybrid"]');
     await selectDuration(card, "Temps HYROX visé", "1:20:00");
@@ -149,6 +168,69 @@ test.describe("Progression : mes objectifs", () => {
     await expect(
       card.getByRole("link", { name: "page HYROX · 2 séances par jour" }),
     ).toHaveAttribute("href", "hyrox.html?formule=2#programme");
+    await expect(card).toContainText("n'a pas d'objectif daté");
+  });
+
+  test("seul l'objectif du programme en cours est affiché, les autres restent enregistrés", async ({
+    page,
+  }) => {
+    const dates = { start: inDays(0), date: inDays(70) };
+    const goals = {
+      sbd: { squat: 142.5, ...dates },
+      running: { distance: 10, time: 2700, ...dates },
+    };
+    await seedStorage(page, {
+      [GOALS_KEY]: goals,
+      [LOG_KEY]: {
+        sessions: [],
+        starts: {},
+        programs: {
+          sbd: { since: inDays(0), settings: { level: "expert" } },
+        },
+      },
+    });
+    await page.goto("/historique.html#ameliorer");
+    const cards = page.locator("#ameliorer").getByRole("article");
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAccessibleName("Objectif SBD");
+    await expect(cards.locator(".goal-badge")).toBeVisible();
+    expect((await readStorage(page, GOALS_KEY)).running).toEqual(goals.running);
+
+    // Musculation : pas d'objectif daté, seulement le suivi du programme.
+    await page.evaluate(() => {
+      window.LuxaTrainingLog.abandon("sbd");
+      window.LuxaTrainingLog.activate("physique", {});
+    });
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toHaveAccessibleName("Programme Musculation");
+  });
+
+  test("sans programme ni objectif : une seule phrase et le lien vers les programmes", async ({
+    page,
+  }) => {
+    await page.goto("/historique.html#ameliorer");
+    const section = page.locator("#ameliorer");
+    await expect(section).toContainText(
+      "Aucun programme d'entraînement en cours",
+    );
+    await expect(section.getByRole("article")).toHaveCount(0);
+    await expect(
+      section.getByRole("link", { name: "Choisir mon programme" }),
+    ).toHaveAttribute("href", "programmes.html");
+  });
+
+  test("sans programme, un objectif enregistré peut être retiré", async ({
+    page,
+  }) => {
+    await seedStorage(page, savedGoal("sbd"));
+    await page.goto("/historique.html#ameliorer");
+    const section = page.locator("#ameliorer");
+    await section.getByRole("button", { name: "Retirer" }).click();
+    await expect(section.getByRole("article")).toHaveCount(0);
+    await expect(
+      section.getByRole("heading", { name: "Mon objectif" }),
+    ).toBeFocused();
+    expect((await readStorage(page, GOALS_KEY)).sbd).toBeNull();
   });
 });
 

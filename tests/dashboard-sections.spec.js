@@ -201,7 +201,7 @@ test.describe("Progression : rubriques", () => {
       Courbes: "courbes",
       Semaine: "semaine",
       Records: "records",
-      Objectifs: "ameliorer",
+      Objectif: "ameliorer",
       Badges: "badges",
       Programmes: "programmes-passes",
     };
