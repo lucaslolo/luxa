@@ -61,6 +61,7 @@
   function restLines(step, next, stations = 0) {
     const { rest, item } = step;
     if (item?.kind === "rounds") {
+      if (item.key.endsWith("-circuit")) return ["Un tour = 1 km de course, puis toute la liste, dans l'ordre et sans pause. Le repos se prend à la fin du tour."];
       const again = setCount(step) > stations ? " Liste finie : reprends au début." : "";
       return stations ? [`Un tour = 1 km de course, puis une station de la liste, dans l'ordre.${again}`] : [];
     }

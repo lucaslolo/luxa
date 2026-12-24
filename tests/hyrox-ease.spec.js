@@ -41,6 +41,7 @@ async function open(
   {
     updated = true,
     tendons,
+    mix,
     extra,
     settings = {},
     engine = true,
@@ -53,6 +54,7 @@ async function open(
     ...(engine ? { engine: `${program}-2` } : {}),
     ...(updated ? { contentFrom: start } : {}),
     ...(tendons ? { tendonsFrom: start } : {}),
+    ...(mix ? { mixFrom: start } : {}),
   };
   await seedStorage(page, {
     "luxa-fit-profile-v1": SAMPLE_PROFILE,
@@ -215,6 +217,7 @@ test("programme déjà validé : inchangé, puis mis à jour à la demande", asy
     contentFrom: inDays(0),
     tendonsFrom: inDays(0),
     fullDaysFrom: inDays(1),
+    mixFrom: inDays(1),
   });
   expect(since).toBe(inDays(-7));
 });
@@ -232,7 +235,7 @@ const updateBox = (page) =>
 test("mercredi : rappel tendons et souplesse, deux séances par semaine", async ({
   page,
 }) => {
-  await open(page, "hybrid", {}, { tendons: true });
+  await open(page, "hybrid", {}, { tendons: true, mix: true });
   await expect(updateBox(page)).toHaveCount(0);
   // Mercredi puis samedi ; deux séries en semaine allégée.
   expect((await rows(page, 1, CALF)).map(([dose]) => dose)).toEqual([
@@ -298,6 +301,7 @@ test("programme déjà mis à jour : les stations ne sont plus proposées", asyn
     contentFrom: inDays(-7),
     tendonsFrom: inDays(0),
     fullDaysFrom: inDays(1),
+    mixFrom: inDays(1),
   });
 });
 
@@ -318,7 +322,7 @@ const counts = (days) => days.map((day) => day.length);
 test("ancien calcul : les jours à venir reçoivent leur seconde séance, pas aujourd'hui", async ({
   page,
 }) => {
-  await open(page, "hybrid", {}, { tendons: true, engine: false });
+  await open(page, "hybrid", {}, { tendons: true, mix: true, engine: false });
   const past = await daysOf(page, 0);
   const before = await daysOf(page, 1);
   expect(counts(before)).toEqual([2, 2, 1, 1, 1, 2]);
@@ -376,10 +380,168 @@ for (const [name, options] of [
   ["rang Chad, déjà complet", { engine: false, settings: { rank: "chad" } }],
 ]) {
   test(`pas de seconde séance à proposer : ${name}`, async ({ page }) => {
-    await open(page, "hybrid", {}, { tendons: true, ...options });
+    await open(page, "hybrid", {}, { tendons: true, mix: true, ...options });
     await expect(updateBox(page)).toHaveCount(0);
   });
 }
+
+// Course rapide variée et tours sous fatigue (`config.mixFrom`).
+const pressUpdate = async (page) => {
+  await updateBox(page).locator("summary").click();
+  await updateBox(page)
+    .getByRole("button", { name: "Mettre à jour mon programme" })
+    .click();
+  await expect(updateBox(page)).toHaveCount(0);
+};
+const titles = (page, index) =>
+  week(page, index).locator("h6").allTextContents();
+const CIRCUIT = "Tours sous fatigue";
+
+test("2 séances par jour : 4 × 4 min, fractions et tours, dès demain", async ({
+  page,
+}) => {
+  await open(page, "hybrid", {}, { tendons: true });
+  const before = [await daysOf(page, 0), await daysOf(page, 1)];
+  expect(before[1][4].at(-1).title).toBe("Soir · Tours hybrides");
+  await expect(updateBox(page)).toContainText("Dès demain");
+  await pressUpdate(page);
+
+  // Rien ne change jusqu'à aujourd'hui, premier jour de la semaine 2 ; ensuite,
+  // seuls les tours de cette semaine changent.
+  expect(await daysOf(page, 0)).toEqual(before[0]);
+  const after = await daysOf(page, 1);
+  expect(after.slice(0, 4)).toEqual(before[1].slice(0, 4));
+  expect(after[4].at(-1).title).toBe(`Soir · ${CIRCUIT}`);
+  expect(after[5]).toEqual(before[1][5]);
+  const [[rounds, rest]] = await rows(page, 1, CIRCUIT);
+  expect([rounds, rest]).toEqual(["2 tours", "2 à 3 min"]);
+  const evening = after[4].at(-1).text;
+  const order = [
+    "20 répétitions",
+    "Sandbag Lunges25 m",
+    "Sled Push12,5 m",
+    "Farmers Carry50 m",
+    "Wall Balls25 répétitions",
+  ].map((text) => evening.indexOf(text));
+  expect(order.every((at, i) => at > (order[i - 1] ?? -1))).toBe(true);
+
+  // Semaines de charge suivantes : 4 × 4 min et fractions, tour à tour.
+  expect(await rows(page, 2, "Efforts de 4 min")).toHaveLength(1);
+  const count = await page.locator(".sbd-week-card").count();
+  const all = [];
+  for (let i = 2; i < count; i += 1) {
+    const names = await titles(page, i);
+    // Au moins un footing facile par semaine.
+    expect(names.some((name) => /Footing|Sortie longue/.test(name))).toBe(true);
+    all.push(...names);
+  }
+  expect(all.some((name) => /Fractionné (800|1000) m/.test(name))).toBe(true);
+  // Semaine allégée : pas de tours sous fatigue.
+  expect(await rows(page, 3, CIRCUIT)).toHaveLength(0);
+});
+
+test("1 séance par jour : contenu varié dès la semaine prochaine", async ({
+  page,
+}) => {
+  await open(page, "hyrox", {});
+  const text = (index) => week(page, index).locator("table").allTextContents();
+  const before = [await text(0), await text(1)];
+  await expect(updateBox(page)).toContainText("Dès la semaine prochaine");
+  await pressUpdate(page);
+  expect([await text(0), await text(1)]).toEqual(before);
+  expect((await rows(page, 2, "Efforts de 4 min"))[0][0]).toBe("4 × 4 min");
+  expect((await rows(page, 2, CIRCUIT))[0][0]).toBe("2 tours");
+});
+
+for (const [rank, rounds] of [
+  ["argent", []],
+  ["elite", ["2 tours", "3 tours"]],
+  ["champion", ["4 tours", "5 tours"]],
+]) {
+  for (const program of ["hybrid", "hyrox"])
+    test(`tours sous fatigue, ${program}, rang ${rank}`, async ({ page }) => {
+      await open(
+        page,
+        program,
+        {},
+        { tendons: true, mix: true, settings: { rank } },
+      );
+      const count = await page.locator(".sbd-week-card").count();
+      const found = [];
+      for (let i = 0; i < count; i += 1)
+        found.push(...(await rows(page, i, CIRCUIT)).map(([dose]) => dose));
+      expect([...new Set(found)]).toEqual(rounds);
+    });
+}
+
+test("tours sous fatigue : pas « En douceur »", async ({ page }) => {
+  await open(
+    page,
+    "hybrid",
+    {},
+    { tendons: true, settings: { rhythm: "douceur" } },
+  );
+  await expect(updateBox(page)).toHaveCount(0);
+});
+
+test("tours sous fatigue : tours manqués, la suite est plafonnée", async ({
+  page,
+}) => {
+  await open(
+    page,
+    "hybrid",
+    {},
+    { tendons: true, mix: true, settings: { rank: "champion" } },
+  );
+  await page.evaluate(() =>
+    window.LuxaTrainingLog.record({
+      program: "hybrid",
+      plan: "tours",
+      week: 0,
+      day: 9,
+      title: "Essai",
+      items: [
+        {
+          key: "hybrid-circuit",
+          label: "Tours sous fatigue · 4 tours",
+          kind: "rounds",
+          done: false,
+          target: { rounds: 4 },
+          actual: { rounds: 2 },
+        },
+      ],
+    }),
+  );
+  await page.reload();
+  expect((await rows(page, 2, CIRCUIT))[0][0]).toBe("3 tours");
+});
+
+test("temps d'un quart de station : ramené à la station complète", async ({
+  page,
+}) => {
+  await open(page, "hybrid", {});
+  const value = await page.evaluate(() => {
+    window.LuxaTrainingLog.record({
+      program: "hybrid",
+      plan: "temps",
+      week: 0,
+      day: 9,
+      title: "Essai",
+      items: [
+        {
+          key: "station-sledPush",
+          label: "Sled Push · quart de station (12,5 m) · prévu 0:50",
+          kind: "time",
+          done: true,
+          target: { seconds: 50 },
+          actual: { seconds: 45 },
+        },
+      ],
+    });
+    return window.LuxaHyroxStations.points("sledPush")[0].value;
+  });
+  expect(value).toBe(180);
+});
 
 test("progression : une distance allongée est ramenée à la station complète", async ({
   page,

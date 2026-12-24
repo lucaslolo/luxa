@@ -415,7 +415,7 @@ test.describe("Programme hybride : page", () => {
     const monday = days.first();
     await expect(monday.locator(".hybrid-day-tag")).toHaveText("Jour dur");
     await expect(monday.locator("h6")).toHaveText([
-      "Matin · VMA",
+      "Matin · 4 min vite, 3 min de trot",
       "Soir · Force jambes",
     ]);
     await expect(monday.getByText("Intense", { exact: true })).toHaveCount(2);
@@ -429,7 +429,7 @@ test.describe("Programme hybride : page", () => {
     const friday = days.nth(4);
     await expect(friday.locator("h6")).toHaveText([
       "Matin · Footing d'activation",
-      "Soir · Tours hybrides",
+      "Soir · Tours sous fatigue",
     ]);
     await expect(friday.getByText(/allure HYROX/)).toHaveCount(0);
   });
@@ -1021,13 +1021,15 @@ test.describe("Programme hybride : corrections", () => {
       .nth(1)
       .textContent();
     expect(Number.parseInt(longRun, 10)).toBeLessThan(100);
+    // Kilomètres rapides, quelle que soit la longueur des fractions.
     const vma = await week2
-      .locator("tr", { hasText: "Fractions 1000 m" })
+      .locator("tr", { hasText: "Fractions" })
       .first()
       .locator("td")
       .nth(1)
       .textContent();
-    expect(Number.parseInt(vma, 10)).toBeLessThan(8);
+    const [count, meters] = vma.match(/\d+/g).map(Number);
+    expect((count * meters) / 1000).toBeLessThan(8);
   });
 
   test("profil prudent : traîneaux au poids de course, sans surcharge", async ({

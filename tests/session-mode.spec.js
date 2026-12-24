@@ -447,21 +447,27 @@ test.describe("Mode séance", () => {
     });
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { rank: "chad" });
-    // Séance qui contient des tours « 1 km + station ».
+    // Séance qui contient des tours : 1 km, puis cinq exercices.
     const slot = page
       .locator(".sbd-week-card:not([hidden]) section")
-      .filter({ hasText: "Tours hybrides" })
+      .filter({ hasText: "Tours sous fatigue" })
       .last();
     await slot.locator(".session-tracker-launch").evaluate((b) => b.click());
     const dialog = dialogOf(page);
-    const title = dialog.getByRole("heading", { name: "Tours hybrides" });
+    const title = dialog.getByRole("heading", { name: "Tours sous fatigue" });
     for (let index = 0; index < 8 && !(await title.count()); index += 1)
       await dialog.getByRole("button", { name: "Exercice suivant" }).click();
     await expect(title).toBeVisible();
     await expect(
       dialog.getByRole("button", { name: "Valider : tour 1", exact: true }),
     ).toBeVisible();
-    await expect(dialog.getByRole("listitem").first()).toBeVisible();
+    await expect(dialog.getByRole("listitem")).toContainText([
+      "Burpees",
+      "Sandbag Lunges",
+      "Sled Push",
+      "Farmers Carry",
+      "Wall Balls",
+    ]);
   });
 
   test("Course : une sortie se valide sans mode séance", async ({ page }) => {

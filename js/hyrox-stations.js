@@ -20,7 +20,7 @@
   const KEYS = Object.freeze(Object.keys(STATIONS));
   const PROGRAMS = ["hyrox", "hybrid"];
   // Séances courues à l'allure de la course.
-  const RACE_PACE = [["hyrox", "hyrox-run-race"]];
+  const RACE_PACE = [["hyrox", "hyrox-run-race"], ["hybrid", "hybrid-race-pace"]];
 
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -44,6 +44,7 @@
     // Station trop facile : distance allongée (drill et LONGER, plus bas).
     if (/trois quarts/.test(item.label)) return { seconds: (seconds * 4) / 3, exact: false };
     if (/demi-station/.test(item.label)) return { seconds: seconds * 2, exact: false };
+    if (/quart de station/.test(item.label)) return { seconds: seconds * 4, exact: false };
     if (/ · \d+ × /.test(item.label)) return { seconds: (seconds * 4) / 0.95, exact: false };
     return { seconds: seconds * 2, exact: false };
   }
@@ -250,7 +251,7 @@
   // charge), comme « Modifier ma séance ». Les temps enregistrés ne changent que
   // les séances suivantes. `baseRest` : récupération d'un travail ciblé, avant
   // tout raccourcissement.
-  const PRESCRIBED = / · (?:trois quarts \()?([^·]+?)\)?(?: \(demi-station\))?(?: en | à | · prévu )([^·]+)$/;
+  const PRESCRIBED = / · (?:trois quarts \(|quart de station \()?([^·]+?)\)?(?: \(demi-station\))?(?: en | à | · prévu )([^·]+)$/;
   function recorded({ program, plan, week, day }, rows) {
     const saved = Log.get(program, plan, week, day);
     if (!saved) return rows;
@@ -273,19 +274,70 @@
   // Stations rendues plus exigeantes, pour le résumé du programme.
   const easyStations = (program) => KEYS.filter((key) => Log.stationEase(program, `station-${key}`)).map((key) => STATIONS[key]);
 
+  // ---- Course rapide et tours sous fatigue (`config.mixFrom`) -------------------
+  // Semaines de charge, tour à tour : 4 × 4 min, puis des fractions qui
+  // s'allongent (`step` : avancée du plan, 0 à 1). `km` : kilomètres rapides
+  // prévus à l'origine, `pace` : allure en secondes par kilomètre.
+  function fastRun({ buildIndex, step, km, pace, prudent = false }) {
+    if (buildIndex % 2 === 0) {
+      const reps = Math.max(3, Math.min(prudent ? 3 : 4, Math.round(km)));
+      return { title: "4 min vite, 3 min de trot", name: "Efforts de 4 min", unit: "4 min", reps, min: 3, km: 240 / pace, minutes: 7, rest: "3 min de trot", advice: "Vite mais pas en sprint : la dernière répétition doit être aussi rapide que la première." };
+    }
+    const meters = step < 0.34 ? 400 : step < 0.67 ? 800 : 1000;
+    const rest = { 400: 1.5, 800: 1.5, 1000: 2 }[meters];
+    const reps = Math.max(3, Math.round((km * 1000 * (meters === 400 ? 0.8 : 1)) / meters));
+    return { title: `Fractionné ${meters} m`, name: `Fractions ${meters} m`, unit: `${meters} m`, reps, min: Math.min(3, reps), km: meters / 1000, minutes: (pace * meters) / 60000 + rest, rest: rest === 2 ? "2 min" : "90 s", advice: meters === 400 ? "Dans l'échauffement : 4 × 200 m de plus en plus vite." : "" };
+  }
+
+  // Tours sous fatigue : 1 km, puis cinq exercices sans pause ; repos seulement
+  // à la fin du tour.
+  const CIRCUIT = ["sandbagLunges", "sledPush", "farmersCarry", "wallBalls"];
+  const circuitKey = (program) => `${program}-circuit`;
+  // Séance déjà validée : son nombre de tours reste celui qui a été noté. Un
+  // objectif manqué plafonne les suivantes (LuxaTrainingLog.roundsCap).
+  function circuitRounds({ program, plan, week, rounds, adapted }) {
+    const noted = Log.itemHistory(program, circuitKey(program), plan).find((item) => item.week === week)?.target.rounds;
+    if (noted) return noted;
+    const cap = adapted ? Log.roundsCap(program, circuitKey(program)) : null;
+    return cap === null ? rounds : Math.max(1, Math.min(rounds, cap + 1));
+  }
+  // `station(clé)` : { distance, weight, seconds, factor, note } du quart de station.
+  function circuitRows({ program, rounds, run, prudent, station }) {
+    const count = `${rounds} tour${rounds > 1 ? "s" : ""}`;
+    return [
+      { name: "Tours sous fatigue", dose: count, intensity: `${run}, puis les 5 exercices`, rest: "2 à 3 min", track: { key: circuitKey(program), label: `Tours sous fatigue · ${count}`, kind: "rounds", target: { rounds } } },
+      { name: "Burpees", dose: "20 répétitions", intensity: prudent ? "Sans saut, un pied après l'autre" : "Rythme régulier", rest: "—" },
+      ...CIRCUIT.map((key) => {
+        const { distance, weight, seconds, factor, note } = station(key);
+        return {
+          name: STATIONS[key],
+          dose: distance,
+          intensity: `${weight} · en ${clock(seconds)}`,
+          rest: "—",
+          note,
+          track: { key: `station-${key}`, label: `${STATIONS[key]} · quart de station (${distance}) · prévu ${clock(seconds)}`, kind: "time", optional: true, target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) } },
+        };
+      }),
+    ];
+  }
+
   // Programme validé avant ce contenu : le membre choisit de le recevoir.
   // null s'il l'a déjà. `saturday`, `wednesday` : séances que la mise à jour
   // changerait dans ce programme. `fullDays` : null, ou une fonction qui renvoie
   // la date à partir de laquelle les jours reçoivent leur seconde séance.
-  function updateBox(program, active, { saturday = false, wednesday = false, fullDays = null, onUpdate }) {
+  // `mix` : null, ou { from (fonction), when, circuit } pour la course rapide et
+  // les tours sous fatigue.
+  function updateBox(program, active, { saturday = false, wednesday = false, fullDays = null, mix = null, onUpdate }) {
     const stations = !active?.config?.contentFrom;
     const thisWeek = stations || wednesday;
-    if (!active || (!thisWeek && !fullDays)) return null;
+    if (!active || (!thisWeek && !fullDays && !mix)) return null;
+    const later = fullDays ? "demain" : mix?.when;
     const changes = [
       stations && "Une station trop facile d'après tes temps devient plus exigeante : moins de récupération ou plus de distance.",
       saturday && "La séance « Mobilité » devient « Tendons et mobilité », pensée pour les coureurs.",
       wednesday && "La séance « Chaîne postérieure » se termine par environ 15 min pour le tendon d'Achille et la souplesse.",
       fullDays && "Dès demain, les jours qui n'ont qu'une séance en reçoivent une deuxième : course le matin, salle le soir. Le jour de la sortie longue ne change pas.",
+      mix && `Dès ${mix.when}, ta séance de course rapide alterne : 4 × 4 min une semaine, fractionné (400 m, 800 m puis 1 km) l'autre.${mix.circuit ? " Les tours hybrides deviennent plus durs : 1 km, puis burpees, fentes, sled push, farmers carry et wall balls sans pause, avec 2 à 3 min de repos après chaque tour." : ""}`,
     ].filter(Boolean);
     const box = el("section", "adapted-banner");
     box.setAttribute("aria-labelledby", "hyrox-update-title");
@@ -294,8 +346,8 @@
     const button = el("button", "btn btn-primary", "Mettre à jour mon programme");
     button.type = "button";
     button.addEventListener("click", () => {
-      if (!Log.refreshContent(program, fullDays ? { fullDaysFrom: fullDays() } : {})) return;
-      onUpdate(`Programme mis à jour à partir de ${thisWeek ? "cette semaine" : "demain"}.`);
+      if (!Log.refreshContent(program, { ...(fullDays ? { fullDaysFrom: fullDays() } : {}), ...(mix ? { mixFrom: mix.from() } : {}) })) return;
+      onUpdate(`Programme mis à jour à partir de ${thisWeek ? "cette semaine" : later}.`);
       // L'encadré a disparu : le focus passe à la prochaine séance.
       document.querySelector("[data-program-today] button")?.focus();
     });
@@ -308,5 +360,5 @@
     return box;
   }
 
-  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, recorded, easyStations, updateBox });
+  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, recorded, easyStations, fastRun, circuitRounds, circuitRows, updateBox });
 })();

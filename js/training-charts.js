@@ -40,7 +40,7 @@
   const RUNS = [
     { key: "interval", title: "Allure VMA et intervalles", items: [["running", "run-quality"], ["hybrid", "hybrid-vma"]] },
     { key: "threshold", title: "Allure seuil", items: [["running", "run-tempo"], ["hybrid", "hybrid-threshold"]] },
-    { key: "hyrox", title: "Intervalles HYROX", items: [["hyrox", "hyrox-run-interval"]] },
+    { key: "hyrox", title: "Intervalles HYROX", items: [["hyrox", "hyrox-run-interval"], ["hybrid", "hybrid-race-pace"]] },
   ];
 
   // Une valeur par jour (la meilleure), de la plus ancienne à la plus récente.

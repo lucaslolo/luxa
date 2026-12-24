@@ -1,6 +1,10 @@
 {
-  "version": 97,
+  "version": 100,
   "news": [
+    {
+      "version": 100,
+      "text": "HYROX : 4 × 4 min, fractionné varié et tours sous fatigue. Programme en cours : appuie sur « Mettre à jour mon programme »."
+    },
     {
       "version": 97,
       "text": "Le 25 décembre et le 1er janvier sont des jours de congé : les séances prévues sont annulées et ne comptent pas comme manquées."

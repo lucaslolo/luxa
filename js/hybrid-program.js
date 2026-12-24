@@ -117,15 +117,16 @@
   //   alternate : VMA et seuil une semaine sur deux, au lieu des deux
   //   tuesdayRun / fridayRun / gapSession / mobility : séances ajoutées
   //   lift : [séries, répétitions, % max] du squat et du soulevé de terre
+  //   circuit : tours sous fatigue du jour 5 (`config.mixFrom`)
   // Un programme validé sans rang (avant cette règle) garde le volume Chad.
   const RANK_KEYS = ["bronze", "argent", "or", "elite", "champion", "chad"];
   const RANK_VOLUME = {
     bronze: { alternate: true, tuesdayRun: false, fridayRun: false, gapSession: false, mobility: false, vma: [3, 5], threshold: [2, 3], tuesday: [30, 40], thursday: [25, 35], rounds: [2, 4], long: [40, 60], stations: [2, 3], simulation: 4, lift: [3, 5, 75], heavySled: false, fastFinish: false },
     argent: { alternate: true, tuesdayRun: true, fridayRun: false, gapSession: false, mobility: false, vma: [4, 5], threshold: [2, 3], tuesday: [30, 40], thursday: [30, 40], rounds: [3, 5], long: [50, 70], stations: [2, 3], simulation: 6, lift: [3, 5, 77.5], heavySled: false, fastFinish: false },
-    or: { alternate: true, tuesdayRun: true, fridayRun: false, gapSession: false, mobility: true, vma: [4, 6], threshold: [2, 4], tuesday: [35, 50], thursday: [35, 45], rounds: [4, 6], long: [60, 85], stations: [2, 4], simulation: 6, lift: [4, 4, 80], heavySled: true, fastFinish: false },
-    elite: { alternate: false, tuesdayRun: true, fridayRun: false, gapSession: true, mobility: true, vma: [4, 6], threshold: [2, 4], tuesday: [40, 55], thursday: [35, 45], rounds: [4, 6], long: [65, 90], stations: [3, 4], simulation: 8, lift: [4, 4, 82.5], heavySled: true, fastFinish: true },
-    champion: { alternate: false, tuesdayRun: true, fridayRun: true, gapSession: true, mobility: true, vma: [5, 7], threshold: [3, 4], tuesday: [45, 60], thursday: [40, 50], rounds: [5, 7], long: [70, 95], stations: [3, 5], simulation: 8, lift: [4, 4, 85], heavySled: true, fastFinish: true },
-    chad: { alternate: false, tuesdayRun: true, fridayRun: true, gapSession: true, mobility: true, vma: [5, 8], threshold: [3, 5], tuesday: [45, 65], thursday: [40, 55], rounds: [5, 8], long: [70, 100], stations: [3, 5], simulation: 8, lift: [4, 4, 85], heavySled: true, fastFinish: true },
+    or: { circuit: [2, 3], alternate: true, tuesdayRun: true, fridayRun: false, gapSession: false, mobility: true, vma: [4, 6], threshold: [2, 4], tuesday: [35, 50], thursday: [35, 45], rounds: [4, 6], long: [60, 85], stations: [2, 4], simulation: 6, lift: [4, 4, 80], heavySled: true, fastFinish: false },
+    elite: { circuit: [2, 3], alternate: false, tuesdayRun: true, fridayRun: false, gapSession: true, mobility: true, vma: [4, 6], threshold: [2, 4], tuesday: [40, 55], thursday: [35, 45], rounds: [4, 6], long: [65, 90], stations: [3, 4], simulation: 8, lift: [4, 4, 82.5], heavySled: true, fastFinish: true },
+    champion: { circuit: [4, 5], alternate: false, tuesdayRun: true, fridayRun: true, gapSession: true, mobility: true, vma: [5, 7], threshold: [3, 4], tuesday: [45, 60], thursday: [40, 50], rounds: [5, 7], long: [70, 95], stations: [3, 5], simulation: 8, lift: [4, 4, 85], heavySled: true, fastFinish: true },
+    chad: { circuit: [4, 5], alternate: false, tuesdayRun: true, fridayRun: true, gapSession: true, mobility: true, vma: [5, 8], threshold: [3, 5], tuesday: [45, 65], thursday: [40, 55], rounds: [5, 8], long: [70, 100], stations: [3, 5], simulation: 8, lift: [4, 4, 85], heavySled: true, fastFinish: true },
   };
   // Calcul 2 (programmes validés depuis la révision fondée sur les études,
   // README « Sources ») : course chaque matin et salle chaque soir à tous les
@@ -1001,6 +1002,26 @@
       return Log.addDaysISO([Goals.today(), ...validated].sort().at(-1), 1);
     }
 
+    // Course rapide variée et tours sous fatigue, à partir de `config.mixFrom`
+    // (README, « Course rapide et tours sous fatigue »). Jamais en douceur ni avec
+    // un problème cardiaque ; la semaine de la course garde son contenu.
+    const canMix = !easy && !calm;
+    const mixFrom = canMix ? (active.config?.mixFrom ?? null) : null;
+    const isMixed = (date) => Boolean(mixFrom && date && date >= mixFrom);
+    // Tours de la dernière semaine de charge annulés par un jour de congé : la
+    // semaine allégée qui suit en reçoit deux, à la place de ses tours hybrides.
+    const lostCircuit = (weekIndex) => weekIndex >= 0 && weekKind(templates[weekIndex]) === "build" && Rhythm.isOff(datesFor(weekIndex)[typesFor(weekIndex).indexOf(4)]);
+    const hasCircuit = (weekIndex) => {
+      const kind = weekKind(templates[weekIndex]);
+      return Boolean(volumeLevelFor(weekIndex).circuit) && (kind === "build" || (kind === "deload" && lostCircuit(weekIndex - 1)));
+    };
+    // Semaines à venir que la mise à jour changerait.
+    const mixWeeks = () => (canMix && !mixFrom ? templates.flatMap((_, index) => {
+      const kind = weekKind(templates[index]);
+      const changes = (type) => (type === 0 && !["deload", "taper"].includes(kind)) || (type === 4 && hasCircuit(index));
+      return index >= schedule.current && datesFor(index).some((date, day) => date > Goals.today() && changes(typesFor(index)[day])) ? [index] : [];
+    }) : []);
+
     // Kilomètres par semaine (js/weekly-km.js) : null si le membre ne les a pas
     // indiqués, le plan garde alors son contenu.
     const prudentKm = athlete.conservative || athlete.lowImpact || athlete.cardio;
@@ -1100,6 +1121,18 @@
       const notedRounds = Log.itemHistory("hybrid", "hybrid-rounds", schedule.plan).find((item) => item.week === weekIndex)?.target.rounds;
       if (notedRounds) base.rounds = Math.min(base.rounds, notedRounds);
       else if (adapted(weekIndex) && roundsCap !== null && kind === "build") base.rounds = Math.max(1, Math.min(base.rounds, roundsCap + 1));
+      // Course rapide du jour 1 : contenu varié, ou null pour garder l'origine.
+      const mixes = (type) => isMixed(dates[types.indexOf(type)]);
+      const racePace = kind === "simulation" || pretaper;
+      const fast = !mixes(0) || mondayEasy || kind === "taper"
+        ? null
+        : racePace
+          ? { title: "Fractionné 1 km", name: "Fractions 1 km", unit: "1 km", reps: base.vma, min: Math.min(2, base.vma), km: 1, minutes: p.hyrox / 60 + 1.5, rest: "90 s", advice: "L'allure de ta course : régulière, sans accélérer sur la fin." }
+          : Stations.fastRun({ buildIndex, step, km: base.vma, pace: p.interval, prudent: athlete.conservative || eased });
+      // Tours sous fatigue du jour 5.
+      const circuit = mixes(4) && hasCircuit(weekIndex)
+        ? Stations.circuitRounds({ program: "hybrid", plan: schedule.plan, week: weekIndex, rounds: kind === "deload" ? 2 : volume(range(...volumeLevel.circuit)), adapted: adapted(weekIndex) })
+        : 0;
       const kmWeek = kmPlan?.week(weekIndex, runParts()) ?? null;
       const minutesOf = (id) => kmWeek?.minutes[id] ?? base[id];
       const repsOf = (id) => kmWeek?.reps[id] ?? base[id];
@@ -1111,11 +1144,13 @@
         // Semaine complétée en cours de route : les séances ajoutées restent hors
         // du calcul, pour ne pas changer les jours déjà passés.
         const level = dates.every(isFull) ? filledLevel : volumeLevel;
+        // De même pour la course rapide et les tours sous fatigue.
+        const mixed = dates.every(isMixed);
         const twice = !onePerDay;
         const least = light || pretaper ? 10 : 20;
         const longestEasy = onePerDay ? 75 : 60;
-        const thresholds = (kept(0) && !mondayEasy && thresholdWeek ? 1 : 0) + (kept(2) && twice && !volumeLevel.alternate && !calm ? 1 : 0);
-        const vma = kept(0) && !mondayEasy && !thresholdWeek;
+        const thresholds = (kept(0) && !mondayEasy && thresholdWeek && !fast ? 1 : 0) + (kept(2) && twice && !volumeLevel.alternate && !calm ? 1 : 0);
+        const vma = kept(0) && !mondayEasy && (fast || !thresholdWeek);
         const footings = [
           kept(0) && mondayEasy && "monday",
           kept(1) && twice && level.tuesdayRun && "tuesday",
@@ -1123,15 +1158,15 @@
           kept(3) && "thursday",
         ].filter(Boolean);
         const fastSessions = thresholds + (vma ? 1 : 0);
-        const fastMinutes = vma ? base.vma * (p.interval / 60 + 2) : base.threshold * (p.threshold / 30 + 2);
+        const fastMinutes = fast ? fast.reps * fast.minutes : vma ? base.vma * (p.interval / 60 + 2) : base.threshold * (p.threshold / 30 + 2);
         return {
           easy: easyPace,
           fixed: 25 * fastSessions + (kept(4) && (kind === "taper" || (twice && level.fridayRun)) ? activation : 0),
-          laps: kept(4) && kind === "simulation" ? volumeLevel.simulation : 0,
+          laps: kept(4) && kind === "simulation" ? volumeLevel.simulation : mixed ? circuit : 0,
           quality: [
-            ...(vma ? [{ id: "vma", reps: base.vma, min: Math.min(2, base.vma), km: 1 }] : []),
+            ...(vma ? [fast ? { id: "vma", reps: fast.reps, min: fast.min, km: fast.km } : { id: "vma", reps: base.vma, min: Math.min(2, base.vma), km: 1 }] : []),
             ...(thresholds ? [{ id: "threshold", reps: base.threshold, min: 1, km: 2 * thresholds }] : []),
-            ...(kept(4) && !["simulation", "taper"].includes(kind) ? [{ id: "rounds", reps: base.rounds, min: 1, km: 1 }] : []),
+            ...(kept(4) && !["simulation", "taper"].includes(kind) && !(mixed && circuit) ? [{ id: "rounds", reps: base.rounds, min: 1, km: 1 }] : []),
           ],
           footings: [
             ...footings.map((id) => ({ id, minutes: base[id], min: least, max: longestEasy })),
@@ -1157,10 +1192,26 @@
       // Sauts courts avant le squat : jamais avec un profil prudent ou à faible
       // impact, ni en douceur.
       const jumps = kind === "build" && volumeLevel.jumps && !athlete.conservative && !athlete.lowImpact && !(revised && athlete.painful) && !easy;
+      function fastSession() {
+        const reps = kmWeek?.reps.vma ?? fast.reps;
+        const speedPace = racePace ? p.hyrox : p.interval;
+        const jog = fast.unit === "4 min" ? 3 * reps : 0;
+        return {
+          title: fast.title,
+          load: hard,
+          km: reps * fast.km + easyKm(15 + cooldown + jog),
+          intro: `Échauffement 15 min facile, retour au calme ${cooldown} min. ${fast.advice}`.trim(),
+          rows: [
+            { name: fast.name, dose: `${reps} × ${fast.unit}`, intensity: `allure ${racePace ? "HYROX" : "VMA"} ${pace(speedPace)}`, rest: fast.rest, track: runTrack(racePace ? "hybrid-race-pace" : "hybrid-vma", `${fast.name} · ${reps} × ${fast.unit}`, speedPace, "Vitesse moyenne sur les parties rapides", weekIndex) },
+          ],
+        };
+      }
       const monday = [
         mondayEasy
           ? footing("hybrid-recovery-easy", minutesOf("monday"), kind === "deload" && recovery ? 0 : 6)
-          : thresholdWeek
+          : fast
+            ? fastSession()
+            : thresholdWeek
             ? thresholdSession
             : {
               title: kind === "taper" ? "VMA · rappel d'allure" : "VMA",
@@ -1265,6 +1316,23 @@
               { name: "Simulation", dose: `${laps} × (1 km + station)`, intensity: `${laps < 8 ? "" : `objectif ${clock(weekHyrox)} · `}course ${calm ? easyLabel(p) : `à ${pace(p.hyrox)}`}`, rest: calm ? "Marche si besoin" : "Sans pause", track: { key: "hybrid-simulation", label: `Simulation · ${laps} tours`, kind: "rounds", target: { rounds: laps } } },
               ...STATION_KEYS.slice(0, laps).map((key) => roundStation(key, true, weekIndex)),
             ],
+          };
+        } else if (circuit) {
+          evening = {
+            title: "Tours sous fatigue",
+            load: hard,
+            km: circuit,
+            intro: "Échauffement 10 min. Sors de la course et enchaîne les cinq exercices sans pause. Repose-toi 2 à 3 min seulement à la fin du tour.",
+            rows: Stations.circuitRows({
+              program: "hybrid",
+              rounds: circuit,
+              run: `1 km à ${pace(p.hyrox)}`,
+              prudent: athlete.conservative || athlete.lowImpact || athlete.painful,
+              station: (key) => {
+                const factor = stationFactor(key, weekIndex);
+                return { distance: STATIONS[key].quarter, weight: weights[key], seconds: (splitsFor(weekIndex)[key] / 4) * factor, factor, note: stationNote(factor, "") };
+              },
+            }),
           };
         } else {
           const rounds = repsOf("rounds");
@@ -1399,6 +1467,8 @@
       const percent = Math.round((adjustment.factor - 1) * 100);
       if (adjustment.samples && percent) adaptNotes.push(`${LIFT_LABELS[key].toLowerCase()} ${percent > 0 ? "+" : "−"}${Math.abs(percent)} %`);
     });
+    const circuitCap = mixFrom ? Log.roundsCap("hybrid", "hybrid-circuit") : null;
+    if (circuitCap !== null) adaptNotes.push(`tours sous fatigue plafonnés à ${circuitCap + 1}`);
     if (roundsCap !== null) adaptNotes.push(`tours hybrides plafonnés à ${roundsCap + 1}`);
     const harder = !newContent(schedule.current) || easy || athlete.conservative ? [] : Stations.easyStations("hybrid");
     if (harder.length) adaptNotes.push(`stations trop faciles rendues plus exigeantes : ${harder.join(", ")}`);
@@ -1420,7 +1490,9 @@
         }),
       );
     }
+    const toMix = mixWeeks();
     const update = Stations.updateBox("hybrid", active, {
+      mix: toMix.length ? { from: nextFullDay, when: "demain", circuit: toMix.some(hasCircuit) } : null,
       saturday: templates.some((_, index) => index >= schedule.current && weekSessions(index).days.flat().some((session) => session.title === "Mobilité")),
       wednesday: !active.config?.tendonsFrom && templates.some((_, index) => index >= schedule.current && canRecall(index)),
       fullDays: canFillDays() ? nextFullDay : null,
@@ -1745,7 +1817,7 @@
           return;
         }
         if (wantsKm && weeklyKm !== Log.weeklyKm()?.km) Log.addWeeklyKm(weeklyKm);
-        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), ...(wantsKm ? { weeklyKm, kmGoals: [`${Goals.today()}:${kmGoal.km}`] } : {}) });
+        Log.activate("hybrid", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), tendonsFrom: Goals.today(), mixFrom: Goals.today(), ...(wantsKm ? { weeklyKm, kmGoals: [`${Goals.today()}:${kmGoal.km}`] } : {}) });
       } finally {
         validating = false;
       }
