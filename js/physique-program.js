@@ -523,8 +523,6 @@
       name.append(document.createTextNode(exercise.name));
       if (priority) name.append(el("span", "priority-badge", "Priorité"));
       if (note) name.append(el("small", "program-adapt-note", note));
-      const demo = window.LuxaExerciseDemos.button({ key: exercise.id, name: exercise.name });
-      if (demo) name.append(demo);
       cells.push(name);
 
       if (values) {
@@ -551,6 +549,7 @@
     });
 
     table.append(head, body);
+    window.LuxaExerciseDemos.addColumn(table, rows.map(({ exercise }) => ({ key: exercise.id, name: exercise.name })), headings[2]);
     wrap.append(table);
     return wrap;
   }

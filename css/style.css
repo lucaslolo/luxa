@@ -6469,6 +6469,24 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 14px;
 }
 
+/* Téléphone : sous les chiffres de l'exercice, sur toute la largeur. */
+@media (max-width: 760px) {
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:not(:empty) {
+    display: block;
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .exercise-demo-cell .rest-guide {
+    margin-top: 0;
+  }
+
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell::before,
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:empty {
+    display: none;
+  }
+}
+
 /* Explication d'un exercice (js/exercise-demos.js) : bouton, puis fenêtre. */
 .exercise-demo-open {
   display: block;
@@ -6548,15 +6566,14 @@ td > .duration-picker .duration-picker-unit {
   padding-left: 20px;
 }
 
-/* Vidéos filmées debout, au téléphone. */
+/* Vidéos carrées, sur fond blanc. */
 .exercise-demo-video {
   display: block;
-  width: auto;
-  max-width: 100%;
-  height: 56dvh;
-  margin: 0 auto;
-  aspect-ratio: 9 / 16;
-  background: #000;
+  width: min(100%, 48dvh);
+  margin: 0 auto 16px;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #fff;
 }
 
 .exercise-demo .btn {

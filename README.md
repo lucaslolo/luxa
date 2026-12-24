@@ -589,10 +589,11 @@ Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800
 
 ### Fiches et vidéos des exercices (js/exercise-demos.js)
 
-« Comment faire », sous le nom d'un exercice dans le tableau d'une séance et dans le mode séance, ouvre sa fiche : le bon geste en trois points, l'erreur fréquente et un conseil. Onze fiches : les 8 stations HYROX (règles du règlement HYROX Singles), le squat, le développé couché et le soulevé de terre. Une variante proposée à la place d'un mouvement n'a pas de fiche.
+« Voir la vidéo », dans la colonne juste à droite du repos (sous l'exercice dans le mode séance et sur téléphone), ouvre sa fiche : le bon geste en trois points, l'erreur fréquente et un conseil. Onze fiches : les 8 stations HYROX (règles du règlement HYROX Singles), le squat, le développé couché et le soulevé de terre. Une variante proposée à la place d'un mouvement n'a pas de fiche.
 
-- **Ajouter une vidéo** : déposer le fichier dans `assets/videos/` (MP4 vertical, court, compressé) et renseigner `video` dans la fiche. Le bouton devient « Voir la vidéo » et le texte reste sous la vidéo. Sans vidéo (`null`), la fiche ne montre que le texte.
-- **À régler avant la première vidéo** : Cloudflare ne répond pas aux demandes partielles (`Range`) sur les fichiers du site (vérifié le 24 décembre 2026 : réponse 200 au lieu de 206), ce dont Safari a besoin pour lire une vidéo sur iPhone.
+- **Vidéos actuelles, provisoires** : 11 animations 3D sans son, en boucle, muscles qui travaillent en rouge. Elles sont faites pour LUXA FIT avec un corps MakeHuman (CC0, libre de droits), en attendant les vidéos du propriétaire.
+- **Remplacer une vidéo** : déposer un MP4 court et compressé dans `assets/videos/` sous un **nouveau nom** (l'ancien reste une semaine en cache), puis changer `video` dans la fiche. Le cadre est carré. Sans vidéo (`null`), le bouton est « Comment faire » et la fiche ne montre que le texte. Une vidéo avec du son demande de retirer `muted`.
+- **Lecture** : Cloudflare ne répond pas aux demandes partielles (`Range`) sur les fichiers du site (vérifié le 24 décembre 2026 : réponse 200 au lieu de 206), ce dont Safari a besoin. La vidéo est donc chargée en entier à l'ouverture de la fiche, puis lue depuis la mémoire (`media-src 'self' blob:` dans `_headers`). Elle doit rester légère. Avec « réduire les animations », elle attend un appui. Si elle ne se charge pas, le texte reste seul.
 
 ### Mentalité (js/mindset-data.js)
 

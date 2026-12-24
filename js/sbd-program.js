@@ -546,8 +546,6 @@
         name.dataset.label = headings[0];
         if (rowData.priority) name.append(createTextElement("span", "priority-badge", "Priorité"));
         if (rowData.note) name.append(createTextElement("small", "program-adapt-note", rowData.note));
-        const demo = window.LuxaExerciseDemos.button(rowData);
-        if (demo) name.append(demo);
         row.append(name);
         createCell(row, "td", rowData.dose, "", headings[1]);
         createCell(row, "td", rowData.load, "", headings[2]);
@@ -558,6 +556,7 @@
         body.append(row);
       });
       table.append(head, body);
+      window.LuxaExerciseDemos.addColumn(table, rows, headings[3]);
       tableWrap.append(table);
       return tableWrap;
     }
