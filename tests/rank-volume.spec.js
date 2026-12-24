@@ -102,7 +102,7 @@ test("Hybride : le rang le plus bas entre Course et HYROX est retenu", async ({
   );
 });
 
-test("Hybride Bronze : VMA et seuil alternent, footing le matin du jour 3, séance Lacunes", async ({
+test("Hybride Bronze : 4 min et fractions alternent, footing le matin du jour 3, séance Lacunes", async ({
   page,
 }) => {
   await seed(page, BRONZE);
@@ -110,10 +110,10 @@ test("Hybride Bronze : VMA et seuil alternent, footing le matin du jour 3, séan
   await validateHybrid(page, { hyroxTime: "2:05:00", runTime: "1:08:00" });
   expect(await savedRank(page, "hybrid")).toBe("bronze");
   const weeks = page.locator(".sbd-week-card");
-  await expect(weeks.nth(0)).toContainText("3 × 1000 m");
-  await expect(weeks.nth(0)).not.toContainText("Répétitions 2 km");
-  await expect(weeks.nth(1)).toContainText("Répétitions 2 km");
-  await expect(weeks.nth(1)).not.toContainText("Fractions 1000 m");
+  await expect(weeks.nth(0)).toContainText("3 × 4 min");
+  await expect(weeks.nth(0)).not.toContainText("Fractions");
+  await expect(weeks.nth(1)).toContainText("Fractions 400 m");
+  await expect(weeks.nth(1)).not.toContainText("Efforts de 4 min");
   await expect(weeks.nth(0)).toContainText(
     "Technique d'abord, puis le temps visé : Wall Balls et Sled Push",
   );
@@ -268,8 +268,11 @@ test("HYROX : un Bronze qui vise Chad garde un volume de Bronze", async ({
   );
   // Le rang dose les séances ; leur nombre reste celui du questionnaire.
   await byRank(page, "hyrox", async () => {
-    const interval = await firstWeek(page)
-      .locator("tr", { hasText: "Intervalles" })
+    // Semaine 2 : fractions. La semaine 1 (4 × 4 min) est la même pour tous.
+    const interval = await page
+      .locator(".sbd-week-card")
+      .nth(1)
+      .locator("tr", { hasText: "Fractions" })
       .textContent();
     return Number(interval.match(/(\d+) × /)[1]);
   });
