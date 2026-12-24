@@ -1,6 +1,10 @@
 {
-  "version": 111,
+  "version": 112,
   "news": [
+    {
+      "version": 112,
+      "text": "Dans tes séances, « Voir la vidéo » montre le mouvement du SBD et des 8 stations HYROX, avec les muscles qui travaillent en rouge."
+    },
     {
       "version": 111,
       "text": "Nouvelle entrée sur le site : les lettres du logo frappent une à une, puis l'écran se coupe en deux et s'ouvre."
