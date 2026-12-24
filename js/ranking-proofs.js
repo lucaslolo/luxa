@@ -22,7 +22,8 @@
     strength: {
       name: "SBD",
       skills: EVENTS.strength,
-      proof: "une vidéo du mouvement entier, avec les disques visibles.",
+      isSplit: true,
+      proof: "une vidéo par mouvement, en entier, avec les disques visibles. Tu peux n'en envoyer qu'une.",
     },
     running: {
       name: "Course à pied",
@@ -260,23 +261,50 @@
     return { node, input };
   }
 
-  // Fichiers d'une musculation, d'un SBD ou d'une course à pied. read() : ce qui est
+  // Une vidéo par mouvement ; un champ vide n'est pas envoyé. read() : un envoi par vidéo.
+  function videoFields(sport, skills) {
+    const pickers = skills.map((skill) => ({ skill, ...field(`${nameOf(skill)} : ${markOf(skill, mine.marks[skill])}`, { type: "file", accept: Object.keys(VIDEOS).join() }) }));
+    return {
+      nodes: [
+        ...pickers.map(({ node }) => node),
+        el("p", "ranking-help", `Il faut ${sport.proof} 50 Mo au plus par vidéo.`),
+        el("p", "ranking-help", "Seul LUXA FIT regarde tes vidéos. Elles sont effacées dès que la décision est prise."),
+      ],
+      read() {
+        const filled = pickers.filter(({ input }) => input.files.length);
+        if (!filled.length) return { failure: "Choisis au moins une vidéo.", input: pickers.find(({ input }) => !input.disabled).input };
+        return {
+          sends: filled.map(({ skill, input }) => ({
+            skills: [skill],
+            files: [...input.files],
+            // Déjà partie si la suivante échoue : elle ne repart pas.
+            onSent() {
+              input.value = "";
+              input.disabled = true;
+            },
+          })),
+        };
+      },
+    };
+  }
+
+  // Photos de Musculation ou de course à pied, ou lien Strava. read() : ce qui est
   // envoyé, ou { failure, input } s'il manque quelque chose.
   function fileFields(sport) {
     const { photos, hasLink } = sport;
     const link = hasLink ? field("Lien de ta sortie Strava", { type: "url", inputMode: "url", placeholder: "https://www.strava.com/activities/…" }) : null;
-    const picker = field(photos ? `${hasLink ? "Ou photos" : "Photos"} (${photos} au plus)` : "Vidéo", {
+    const picker = field(`${hasLink ? "Ou photos" : "Photos"} (${photos} au plus)`, {
       type: "file",
-      accept: photos ? "image/*" : Object.keys(VIDEOS).join(),
-      multiple: Boolean(photos),
+      accept: "image/*",
+      multiple: true,
     });
     return {
       nodes: [
         ...(link ? [link.node] : []),
         picker.node,
-        el("p", "ranking-help", `Il faut ${sport.proof}${photos ? "" : " 50 Mo au plus."}`),
+        el("p", "ranking-help", `Il faut ${sport.proof}`),
         ...(link ? [el("p", "ranking-help", "Ta sortie Strava doit être visible par tous, sinon elle ne pourra pas être vérifiée.")] : []),
-        el("p", "ranking-help", `Seul LUXA FIT regarde ${photos ? "tes photos" : "ta vidéo"}${link ? " et ton lien" : ""}. Tout est effacé dès que la décision est prise.`),
+        el("p", "ranking-help", `Seul LUXA FIT regarde tes photos${link ? " et ton lien" : ""}. Tout est effacé dès que la décision est prise.`),
       ],
       read() {
         const files = [...picker.input.files];
@@ -284,8 +312,8 @@
         const address = link?.input.value.trim().replace(/\/?([?#].*)?$/, "") ?? "";
         if (address && files.length) return { failure: "Envoie le lien Strava ou des photos, pas les deux.", input: link.input };
         if (address) return STRAVA.test(address) ? { details: { link: address } } : { failure: "Colle le lien d'une sortie Strava, comme https://www.strava.com/activities/123456.", input: link.input };
-        if (!files.length) return { failure: hasLink ? "Colle un lien Strava ou choisis une photo." : photos ? "Choisis au moins une photo." : "Choisis une vidéo.", input: link?.input ?? picker.input };
-        if (files.length > (photos ?? 1)) return { failure: `${photos} photos au plus.`, input: picker.input };
+        if (!files.length) return { failure: hasLink ? "Colle un lien Strava ou choisis une photo." : "Choisis au moins une photo.", input: link?.input ?? picker.input };
+        if (files.length > photos) return { failure: `${photos} photos au plus.`, input: picker.input };
         return { files };
       },
     };
@@ -338,13 +366,15 @@
       return input;
     });
     choice.append(pills);
-    const fields = sport.isOfficial ? raceFields() : fileFields(sport);
+    const fields = sport.isOfficial ? raceFields() : sport.isSplit ? videoFields(sport, skills) : fileFields(sport);
     const line = Form.errorLine();
     const progress = el("p", "ranking-text");
     progress.setAttribute("role", "status");
     const submit = el("button", "btn btn-primary", "Envoyer");
     submit.type = "submit";
-    form.append(choice, ...fields.nodes);
+    // Une vidéo par mouvement : le champ rempli dit déjà lequel.
+    if (!sport.isSplit) form.append(choice);
+    form.append(...fields.nodes);
     if (sport.name === "Musculation") form.append(el("p", "ranking-help", "Une fois validé, ton rang Musculation est visible par tous dans le classement, jamais tes photos ni tes notes."));
     form.append(line, progress, submit);
     form.addEventListener("submit", async (event) => {
@@ -352,7 +382,7 @@
       if (submit.disabled) return;
       line.textContent = "";
       const chosen = inputs.filter((input) => input.checked).map((input) => input.value);
-      if (!chosen.length) {
+      if (!sport.isSplit && !chosen.length) {
         line.textContent = "Choisis au moins une performance.";
         return inputs[0]?.focus();
       }
@@ -363,12 +393,21 @@
       }
       submit.disabled = true;
       progress.textContent = "Envoi en cours : garde cette page ouverte.";
-      const failure = await send(sport, chosen, proof);
+      const sends = proof.sends ?? [{ ...proof, skills: chosen }];
+      let failure = "";
+      let sent = 0;
+      for (const one of sends) {
+        failure = await send(sport, one.skills, one);
+        if (failure !== "") break;
+        sent += 1;
+        one.onSent?.();
+      }
       submit.disabled = false;
       progress.textContent = "";
       if (failure === null) return; // déconnecté pendant l'envoi
       if (failure) {
-        line.textContent = failure;
+        line.textContent = sends.length > 1 ? `${nameOf(sends[sent].skills[0])} : ${failure}` : failure;
+        if (sent) load();
         return;
       }
       memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée.";

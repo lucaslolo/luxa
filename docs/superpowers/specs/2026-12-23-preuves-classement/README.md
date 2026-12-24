@@ -11,12 +11,12 @@ Demande du propriétaire : « musculation des photos de la personne, sbd vidéo,
 strava, ou photo de sa montre, ou photo de sa compétition, et hyrox uniquement le temps
 officiel, il faut indiquer l'endroit, la catégorie et nom et prénom, et la date ».
 
-| Sport         | Preuve                                                                      |
-| ------------- | --------------------------------------------------------------------------- |
-| Musculation   | 1 à 4 photos de la personne                                                 |
-| SBD           | 1 vidéo                                                                     |
-| Course à pied | un lien Strava, ou 1 à 4 photos (montre, compétition, capture Strava)       |
-| HYROX         | aucun fichier : prénom, nom, lieu, date ; la catégorie vient de Mes données |
+| Sport         | Preuve                                                                              |
+| ------------- | ----------------------------------------------------------------------------------- |
+| Musculation   | 1 à 4 photos de la personne                                                         |
+| SBD           | 1 vidéo par mouvement (squat, bench, deadlift) ; le membre peut n'en envoyer qu'une |
+| Course à pied | un lien Strava, ou 1 à 4 photos (montre, compétition, capture Strava)               |
+| HYROX         | aucun fichier : prénom, nom, lieu, date ; la catégorie vient de Mes données         |
 
 - Un envoi ne concerne qu'un sport. `submit_proof` refuse tout autre type de fichier ou de lien.
 - La Musculation entre au classement par son rang (`member_board`, colonne `level`, de 1 à 7),

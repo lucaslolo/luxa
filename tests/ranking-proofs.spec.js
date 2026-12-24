@@ -108,44 +108,30 @@ const openForm = (page, sport = "SBD") =>
     .getByRole("button", { name: `Envoyer une preuve : ${sport}` })
     .click();
 
-test("un membre envoie une vidéo pour deux performances, puis annule un envoi", async ({
+const videoOf = (page, name) => dialog(page).getByLabel(name);
+
+test("SBD : une vidéo par mouvement, une seule si le membre veut", async ({
   page,
 }) => {
   await openProofs(page);
   await expect(mine(page)).toContainText(
-    "SBDÀ prouver : Squat (150 kg), Bench (100 kg).Il faut une vidéo",
+    "SBDÀ prouver : Squat (150 kg), Bench (100 kg).Il faut une vidéo par mouvement",
   );
   await expect(toValidate(page)).toBeHidden();
   await openForm(page);
   await send(page).click();
   await expect(dialog(page).getByRole("alert")).toHaveText(
-    "Choisis au moins une performance.",
+    "Choisis au moins une vidéo.",
   );
-  await dialog(page).getByRole("checkbox", { name: "Squat : 150 kg" }).check();
-  await dialog(page).getByRole("checkbox", { name: "Bench : 100 kg" }).check();
-  await send(page).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText(
-    "Choisis une vidéo.",
-  );
-  await dialog(page).locator('input[type="file"]').setInputFiles(video());
+  await videoOf(page, "Bench : 100 kg").setInputFiles(video());
   await send(page).click();
   await expect(dialog(page)).toHaveCount(0);
   await expect(mine(page).getByRole("status")).toContainText("Preuve envoyée.");
-  await expect(done(page)).toHaveText([
-    /Squat : 150 kg\s*En attente/,
-    /Bench : 100 kg\s*En attente/,
-  ]);
-  await expect(mine(page)).toContainText("À prouver : 5 km (20:00).");
+  await expect(done(page)).toHaveText([/Bench : 100 kg\s*En attente/]);
+  await expect(mine(page)).toContainText("À prouver : Squat (150 kg).");
   const [file, ...others] = await files(page);
   expect(others).toEqual([]);
   expect(file.name).toMatch(/^member-1\/[0-9a-f-]{36}\.mp4$/);
-
-  await mine(page)
-    .getByRole("button", { name: "Annuler l'envoi : Squat" })
-    .click();
-  await expect(done(page)).toHaveCount(1);
-  // La même vidéo prouve encore le bench.
-  expect(await files(page)).toHaveLength(1);
   await mine(page)
     .getByRole("button", { name: "Annuler l'envoi : Bench" })
     .click();
@@ -153,11 +139,31 @@ test("un membre envoie une vidéo pour deux performances, puis annule un envoi",
   await expect.poll(() => files(page)).toEqual([]);
 });
 
+test("SBD : deux vidéos d'un coup ; la deuxième échoue, la première reste", async ({
+  page,
+}) => {
+  await openProofs(page);
+  await openForm(page);
+  await videoOf(page, "Squat : 150 kg").setInputFiles(video());
+  await videoOf(page, "Bench : 100 kg").setInputFiles(
+    video(10, "a.avi", "video/x-msvideo"),
+  );
+  await send(page).click();
+  await expect(dialog(page).getByRole("alert")).toHaveText(
+    "Bench : Il faut une vidéo MP4, MOV ou WebM.",
+  );
+  await expect(videoOf(page, "Squat : 150 kg")).toBeDisabled();
+  await videoOf(page, "Bench : 100 kg").setInputFiles(video());
+  await send(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(done(page)).toHaveText([/Squat/, /Bench/]);
+  // Chaque mouvement a sa vidéo.
+  expect(await files(page)).toHaveLength(2);
+});
+
 test("SBD : seulement une vidéo, de 50 Mo au plus", async ({ page }) => {
   await openProofs(page, { marks: { squat: 150 } });
   await openForm(page);
-  // Une seule performance à prouver : déjà choisie.
-  await expect(dialog(page).getByRole("checkbox")).toBeChecked();
   const picker = dialog(page).locator('input[type="file"]');
   const alert = dialog(page).getByRole("alert");
   // Un Buffer de plus de 50 Mo dépasse la limite de Playwright : fichier créé ici.
@@ -515,8 +521,7 @@ test("hors du classement, rien à prouver ; quitter le classement efface l'atten
   await expect(dialog(page)).toContainText("tes photos, tes vidéos");
   await dialog(page).getByRole("button", { name: "J'accepte" }).click();
   await openForm(page);
-  await dialog(page).getByRole("checkbox", { name: "Squat : 150 kg" }).check();
-  await dialog(page).locator('input[type="file"]').setInputFiles(video());
+  await videoOf(page, "Squat : 150 kg").setInputFiles(video());
   await send(page).click();
   await expect(done(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Ne plus apparaître" }).click();
