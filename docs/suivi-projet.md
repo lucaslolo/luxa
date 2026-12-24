@@ -94,6 +94,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 120     | Mes programmes : badge, couleur et semaine type ; Nutrition : cadran des calories                                |      | 24/12/2026 |
 | 121     | Progression : records et objectif dessinés ; Mon compte en onglets                                               |      | 24/12/2026 |
 | 122     | Séances : barre chargée, cadran d'allure, badge de station                                                       |      | 24/12/2026 |
+| 126     | HYROX : une vidéo pour chaque exercice des séances, sauf la course                                               |      | 24/12/2026 |
 | 127     | Page d'un membre : photos de son physique, photo de profil à cadrer                                              | #160 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
@@ -174,6 +175,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### Zoom sur téléphone (version 125)
+
+- **Demande** (24 décembre 2026) : que la page s'adapte à l'écran quand on zoome ou dézoome sur le téléphone.
+- **Cause** : à partir de 175 % de zoom du navigateur, le menu du bas, l'en-tête et plusieurs cartes étaient plus larges que l'écran, sur toutes les pages. Aucun débordement à 100 % ni en dézoomant à 50 %.
+- **Correction** : bloc `@media (max-width: 280px)` en fin de `css/style.css`. Le zoom avec deux doigts reste permis et garde son comportement normal (il agrandit l'image, sans refaire la mise en page).
 
 ### D-15 — Séances dessinées (version 122)
 

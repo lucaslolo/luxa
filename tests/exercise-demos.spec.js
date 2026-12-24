@@ -13,7 +13,14 @@ const PROGRAMS = {
   hyrox: { page: "hyrox.html", settings: { target: "chad" } },
   hybrid: {
     page: "hyrox.html?formule=2",
-    settings: { rank: "or", rhythm: "performance", sessions: 6 },
+    settings: { rank: "chad", rhythm: "performance", sessions: 6 },
+    // Toutes les séances, avec les tendons, la mobilité et les tours sous fatigue.
+    config: {
+      engine: "hybrid-3",
+      contentFrom: inDays(0),
+      tendonsFrom: inDays(0),
+      mixFrom: inDays(0),
+    },
   },
   sbd: { page: "force.html", settings: { level: "expert" } },
   physique: { page: "physique.html", settings: { duration: 60, days: 4 } },
@@ -44,7 +51,13 @@ async function openProgram(page, program) {
       format: 3,
       sessions: [],
       starts: { [program]: since },
-      programs: { [program]: { since, settings: PROGRAMS[program].settings } },
+      programs: {
+        [program]: {
+          since,
+          settings: PROGRAMS[program].settings,
+          ...(PROGRAMS[program].config && { config: PROGRAMS[program].config }),
+        },
+      },
     },
   });
   await page.goto(`/${PROGRAMS[program].page}`);
@@ -143,18 +156,35 @@ for (const [program, rest] of [
     }
   });
 
-test("une variante choisie à la place du mouvement n'a pas sa fiche", async ({
-  page,
-}) => {
+// Demande du propriétaire (24 décembre 2026) : une vidéo pour tous les
+// exercices des séances HYROX, sauf la course.
+const RUNNING =
+  /^(Footing|Sortie longue|Fractions|Intervalles|Répétitions|Efforts de 4 min|Tours|Simulation|Transitions|Course)/;
+for (const program of ["hyrox", "hybrid"])
+  test(`${program} : seule la course n'a pas de vidéo`, async ({ page }) => {
+    await openProgram(page, program);
+    const names = await page
+      .locator(".sbd-week-card tbody tr:not(:has(.exercise-demo-open))")
+      .evaluateAll((rows) => [
+        ...new Set(rows.map((row) => row.cells[0].firstChild.textContent)),
+      ]);
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.filter((name) => !RUNNING.test(name))).toEqual([]);
+  });
+
+test("un remplacement a la fiche de son propre mouvement", async ({ page }) => {
   await openProgram(page, "sbd");
-  expect(
-    await page.evaluate(() =>
-      window.LuxaExerciseDemos.button({
-        key: "squat-variante",
-        name: "Presse à cuisses",
-      }),
-    ),
-  ).toBeNull();
+  const label = (name) =>
+    page.evaluate(
+      (value) =>
+        window.LuxaExerciseDemos.button({
+          key: "squat-variante",
+          name: value,
+        })?.getAttribute("aria-label") ?? null,
+      name,
+    );
+  expect(await label("Goblet squat")).toBe("Voir la vidéo : Goblet squat");
+  expect(await label("Squat inconnu")).toBeNull();
 });
 
 test("la fenêtre s'ouvre depuis le tableau, au clavier, et rend le focus", async ({

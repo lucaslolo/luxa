@@ -5570,7 +5570,7 @@ td > .duration-picker .duration-picker-unit {
 
 .account-shortcuts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 12px;
 }
 
@@ -6470,7 +6470,7 @@ td > .duration-picker .duration-picker-unit {
 
 .session-tracker-actual {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 10px;
 }
 
@@ -8043,7 +8043,7 @@ html:has(.session-mode[open]) {
 /* Dashboard : centre de pilotage. */
 .coach-stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -9353,7 +9353,7 @@ body[class] .text-panel h2 em {
 
 .assessment-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
   gap: 10px;
 }
 
@@ -10357,7 +10357,7 @@ button.rank-logo:active .rank-logo-mark {
   }
 
   .rank-detail-list {
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
   }
 }
 
@@ -11468,7 +11468,7 @@ button.rank-logo:active .rank-logo-mark {
 
 .rhythm-options {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 10px;
 }
 
@@ -16497,4 +16497,151 @@ a.ranking-place-text:hover {
 
 .session-visual [data-text]::before {
   content: attr(data-text);
+}
+
+/* ----- Zoom du navigateur sur téléphone -----
+   À 150 % et plus, la page n'a plus que 130 à 280 px de large : elle se
+   resserre au lieu de dépasser de l'écran. */
+@media (max-width: 280px) {
+  body {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  /* Un tableau garde des colonnes larges d'un mot. */
+  table {
+    overflow-wrap: break-word;
+  }
+
+  .header {
+    gap: 8px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .header .brand {
+    flex-shrink: 1;
+  }
+
+  .header .brand img {
+    width: 100%;
+    max-width: 64px;
+  }
+
+  .header-account,
+  .header-cta {
+    flex-shrink: 1;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  /* Barre du bas : les icônes seules, leur nom reste lu par les lecteurs d'écran. */
+  .nav :is(.nav > a, .nav-group > a) {
+    gap: 0;
+    min-width: 24px;
+    font-size: 0;
+  }
+
+  :is(html.is-member, html[data-account="member"]) .footer-nav > div {
+    flex-wrap: wrap;
+  }
+
+  .program-week-picker {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .program-week-picker > * {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .program-week-picker .program-week-arrow {
+    grid-row: 3;
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .program-week-picker .program-week-arrow:last-child {
+    grid-column: 2;
+  }
+
+  .week-strip-day {
+    grid-template-columns: minmax(0, 1fr) 12px;
+  }
+
+  .week-strip-sessions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .rank-logo {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .ranking-summary {
+    flex-wrap: wrap;
+  }
+
+  /* Épreuve sur sa ligne, puis la performance et le rang. */
+  .ranking-events li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ranking-events:not(.is-pairs) li > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  /* Séance : le nom de la case au-dessus de sa valeur. */
+  .sbd-program-results .sbd-program-table td:nth-child(n):not(:first-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sbd-program-table .rest-guide {
+    grid-column: 1;
+  }
+
+  .account-menu {
+    max-width: calc(100vw - 24px);
+  }
+
+  .week-board td {
+    padding: 8px 4px;
+  }
+
+  .week-board td strong {
+    font-size: 15px;
+  }
+
+  /* Séance en plein écran : une série tient sur trois lignes. */
+  .session-mode-head {
+    flex-wrap: wrap;
+  }
+
+  .session-mode-set {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session-mode-set > * {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  .session-mode-counter {
+    flex-wrap: wrap;
+  }
+
+  .rank-detail-row,
+  .member-home .rank-detail-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pillar-row {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .pillar-go {
+    display: none;
+  }
 }
