@@ -51,106 +51,108 @@ test.describe("Responsive", () => {
     });
   }
 
-  test.describe("menu visiteur", () => {
-    test.use({ supabaseMode: "fake" });
-    test("menu mobile visiteur : s'ouvre, se ferme avec Échap et rend le focus", async ({
-      page,
-      isMobile,
-    }) => {
-      test.skip(!isMobile, "Menu burger réservé aux écrans étroits.");
-      await page.goto("/index.html");
-      const toggle = page.locator(".menu-toggle");
-      // Menu fermé = masqué : on le cible par sa classe, pas par son rôle.
-      const nav = page.locator(".nav");
-
-      await expect(toggle).toBeVisible();
-      await expect(nav).toBeHidden();
-      await expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await toggle.click();
-      await expect(nav).toHaveClass(/open/);
-      await expect(nav).toBeVisible();
-      await expect(toggle).toHaveAccessibleName("Fermer le menu");
-      await expect(toggle).toHaveAttribute("aria-expanded", "true");
-      await expect(nav.getByRole("link", { name: /Mentalité$/ })).toBeVisible();
-
-      await page.keyboard.press("Escape");
-      await expect(nav).not.toHaveClass(/open/);
-      await expect(nav).toBeHidden();
-      await expect(toggle).toBeFocused();
-      await expect(toggle).toHaveAccessibleName("Ouvrir le menu");
-    });
-  });
-
-  test("menu du membre : une barre fixe en bas, entière à 320 px", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "Barre réservée aux écrans étroits.");
-    for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 640 });
-      await page.goto("/dashboard.html");
-      await expect(page.locator('html[data-account="member"]')).toBeAttached();
-      await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator(".menu-toggle")).toBeHidden();
-      const nav = page.locator(".nav");
-      for (const place of ["haut", "bas"]) {
-        if (place === "bas")
-          // Tout en bas, une fois le contenu entier affiché. « instant » : le
-          // défilement doux du site serait encore en cours pendant la mesure.
-          await expect(async () => {
-            await page.evaluate(() =>
-              window.scrollTo({
-                top: document.documentElement.scrollHeight,
-                behavior: "instant",
-              }),
-            );
-            const gap = () =>
-              page.evaluate(
-                () =>
-                  document.documentElement.scrollHeight -
-                  window.innerHeight -
-                  window.scrollY,
-              );
-            expect(await gap()).toBeLessThanOrEqual(1);
-            await page.waitForTimeout(200);
-            expect(await gap()).toBeLessThanOrEqual(1);
-          }).toPass({ timeout: 10_000 });
-        for (const name of [
-          "Accueil",
-          "Programmes",
-          "Progression",
-          "Classements",
-          "Mes données",
-        ])
-          await expect(nav.getByRole("link", { name })).toBeInViewport({
-            ratio: 1,
+  // Sur téléphone, le même menu en bas pour le visiteur et le membre.
+  for (const { universe, mode, account, path, names } of [
+    {
+      universe: "menu du visiteur",
+      mode: "fake",
+      account: "visitor",
+      path: "/index.html",
+      names: [
+        "Accueil",
+        "Entraînement",
+        "Nutrition",
+        "Mentalité",
+        "Classements",
+      ],
+    },
+    {
+      universe: "menu du membre",
+      mode: "member",
+      account: "member",
+      path: "/dashboard.html",
+      names: [
+        "Accueil",
+        "Programmes",
+        "Progression",
+        "Classements",
+        "Mes données",
+      ],
+    },
+  ]) {
+    test.describe(universe, () => {
+      test.use({ supabaseMode: mode });
+      test(`${universe} : une barre fixe en bas, entière à 320 px`, async ({
+        page,
+        isMobile,
+      }) => {
+        test.skip(!isMobile, "Barre réservée aux écrans étroits.");
+        for (const width of [320, 390]) {
+          await page.setViewportSize({ width, height: 640 });
+          await page.goto(path);
+          await expect(
+            page.locator(`html[data-account="${account}"]`),
+          ).toBeAttached();
+          await page.evaluate(() => document.fonts.ready);
+          const nav = page.locator(".nav");
+          for (const place of ["haut", "bas"]) {
+            if (place === "bas")
+              // Tout en bas, une fois le contenu entier affiché. « instant » : le
+              // défilement doux du site serait encore en cours pendant la mesure.
+              await expect(async () => {
+                await page.evaluate(() =>
+                  window.scrollTo({
+                    top: document.documentElement.scrollHeight,
+                    behavior: "instant",
+                  }),
+                );
+                const gap = () =>
+                  page.evaluate(
+                    () =>
+                      document.documentElement.scrollHeight -
+                      window.innerHeight -
+                      window.scrollY,
+                  );
+                expect(await gap()).toBeLessThanOrEqual(1);
+                await page.waitForTimeout(200);
+                expect(await gap()).toBeLessThanOrEqual(1);
+              }).toPass({ timeout: 10_000 });
+            for (const name of names)
+              await expect(nav.getByRole("link", { name })).toBeInViewport({
+                ratio: 1,
+              });
+          }
+          // Textes entiers, sans se toucher, et rien de caché sous la barre.
+          const layout = await page.evaluate(() => {
+            const bar = document.querySelector(".nav").getBoundingClientRect();
+            const texts = [
+              ...document.querySelectorAll(".nav > a, .nav-group > a"),
+            ]
+              .filter((link) => link.offsetWidth)
+              .map((link) => {
+                const range = document.createRange();
+                range.selectNodeContents(link);
+                return range.getBoundingClientRect();
+              });
+            return {
+              bottom: Math.round(bar.bottom - window.innerHeight),
+              apart: texts.every(
+                (text, index) =>
+                  text.left >= 9 &&
+                  text.right <=
+                    (texts[index + 1]?.left ?? window.innerWidth - 7) - 2,
+              ),
+              footer:
+                document.querySelector(".footer").getBoundingClientRect()
+                  .bottom <=
+                bar.top + 1,
+            };
           });
-      }
-      // Textes entiers, sans se toucher, et rien de caché sous la barre.
-      const layout = await page.evaluate(() => {
-        const bar = document.querySelector(".nav").getBoundingClientRect();
-        const texts = [...document.querySelectorAll(".nav > a")]
-          .filter((link) => link.offsetWidth)
-          .map((link) => {
-            const range = document.createRange();
-            range.selectNodeContents(link);
-            return range.getBoundingClientRect();
-          });
-        return {
-          bottom: Math.round(bar.bottom - window.innerHeight),
-          apart: texts.every(
-            (text, index) =>
-              text.left >= 0 &&
-              text.right <= (texts[index + 1]?.left ?? window.innerWidth) - 2,
-          ),
-          footer:
-            document.querySelector(".footer").getBoundingClientRect().bottom <=
-            bar.top + 1,
-        };
+          expect(layout).toEqual({ bottom: 0, apart: true, footer: true });
+        }
       });
-      expect(layout).toEqual({ bottom: 0, apart: true, footer: true });
-    }
-  });
+    });
+  }
 
   // Membre : « Mes données » est le dernier lien du menu.
   test("l'accueil : le lien Mes données tient dans l'en-tête", async ({
@@ -204,9 +206,6 @@ test.describe("Responsive", () => {
               ),
             ).toBeAttached();
             await page.evaluate(() => document.fonts.ready);
-            await expect(
-              page.getByRole("button", { name: "Ouvrir le menu" }),
-            ).toBeHidden();
             const layout = await page.evaluate(() => {
               const header = document.querySelector(".header");
               const nav = header.querySelector(".nav");
@@ -239,15 +238,12 @@ test.describe("Responsive", () => {
     });
   }
 
-  test("desktop : la navigation est visible sans menu burger", async ({
+  test("desktop : la navigation est visible dans l'en-tête", async ({
     page,
     isMobile,
   }) => {
     test.skip(isMobile, "Vérification desktop uniquement.");
     await page.goto("/index.html");
-    await expect(
-      page.getByRole("button", { name: "Ouvrir le menu" }),
-    ).toBeHidden();
     await expect(
       page
         .getByRole("navigation", { name: "Navigation principale" })

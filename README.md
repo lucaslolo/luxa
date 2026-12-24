@@ -51,6 +51,7 @@ Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` e
 | `membre.html`                               | page publique d'un membre du podium                                     | la même                                                                                            |
 | `historique.html`                           | vitrine                                                                 | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
 | `compte.html`                               | connexion et inscription                                                | identité, synchronisation, effacement des données                                                  |
+| `installer.html`                            | installer LUXA sur l'écran d'accueil, iPhone et Android                 | de même                                                                                            |
 | `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html`  | de même                                                                                            |
 
 L'en-tête est commun à toutes les pages. Pour un membre, toucher son nom ouvre « Mon compte » et « Se déconnecter ».
