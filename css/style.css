@@ -173,36 +173,50 @@ h3 {
 .loader {
   position: fixed;
   inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  transition: visibility 0s 1s;
+}
+
+/* main.js double l'écran en deux moitiés superposées, coupées en diagonale :
+   elles jouent la même animation, puis s'écartent et découvrent la page. */
+.loader:not(.is-playing),
+.loader-half {
   background: radial-gradient(
     ellipse at 50% 48%,
     #18191c 0%,
     #090a0a 48%,
     #060607 100%
   );
-  z-index: 1000;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.8s cubic-bezier(0.7, 0, 0.2, 1),
-    visibility 0.8s;
-  overflow: hidden;
 }
 
-.loader:before {
-  content: "";
+.loader-half {
   position: absolute;
-  width: min(86vw, 1050px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    #c9ff0010 0%,
-    #c9ff0005 34%,
-    transparent 68%
+  inset: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 0 70%);
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.2, 1) 0.2s;
+}
+
+.loader-half + .loader-half {
+  /* 1 px de recouvrement : aucune ligne visible avant la coupe. */
+  clip-path: polygon(
+    0 calc(70% - 1px),
+    100% calc(30% - 1px),
+    100% 100%,
+    0 100%
   );
-  filter: blur(16px);
-  animation: loader-breathe 3.2s ease-in-out infinite;
+}
+
+/* Le trait de lumière qui coupe l'écran. */
+.loader-cut {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--lime), #fff 50%, var(--lime));
+  clip-path: polygon(0 70%, 0 70%, 0 70%, 0 70%);
 }
 
 .loader-mark {
@@ -210,25 +224,97 @@ h3 {
   width: min(78vw, 820px);
   display: grid;
   place-items: center;
-  animation: mark-enter 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .loader-mark:after {
   content: "";
   position: absolute;
   inset: 9% 8%;
-  background: #c9ff00;
-  opacity: 0.12;
+  border-radius: 50%;
+  background: var(--lime);
+  opacity: 0;
   filter: blur(55px);
   z-index: -1;
 }
 
+/* Reflet qui traverse le chrome, découpé par le logo. */
+.loader-mark:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+      110deg,
+      transparent 42%,
+      #fffc 50%,
+      transparent 58%
+    )
+    120% 0 / 300% 100% no-repeat;
+  -webkit-mask: url("../assets/luxa-logo-chrome.webp") center / 100% 100%;
+  mask: url("../assets/luxa-logo-chrome.webp") center / 100% 100%;
+}
+
 .loader-mark img {
+  --logo-tint: hue-rotate(0deg);
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 0 10px #c9ff0040) drop-shadow(0 0 35px #c9ff0028);
-  animation: logo-glow 3s ease-in-out infinite;
+  opacity: 0;
+  filter: var(--logo-tint);
+}
+
+/* Les quatre lettres : la même image, découpée le long des vides du logo. */
+.loader-mark .loader-letter {
+  position: absolute;
+  inset: 0;
+}
+
+.loader-letter:nth-of-type(2) {
+  --letter-delay: 0ms;
+  transform-origin: 18% 60%;
+  clip-path: polygon(
+    0% 0%, 29.69% 0%, 29.69% 24.52%, 24.48% 34.03%, 24.38% 58.75%,
+    28.33% 65.78%, 30% 71.67%, 37.5% 88.02%, 37.5% 89.35%, 38.54% 91.83%,
+    38.65% 100%, 0% 100%
+  );
+}
+
+.loader-letter:nth-of-type(3) {
+  --letter-delay: 85ms;
+  transform-origin: 38% 60%;
+  clip-path: polygon(
+    29.69% 0%, 29.69% 24.52%, 24.48% 34.03%, 24.38% 58.75%, 28.33% 65.78%,
+    30% 71.67%, 37.5% 88.02%, 37.5% 89.35%, 38.54% 91.83%, 38.65% 100%,
+    39.38% 100%, 39.38% 93.54%, 40.31% 88.97%, 42.19% 84.6%, 42.5% 82.13%,
+    46.56% 73%, 46.67% 71.67%, 48.96% 69.2%, 49.17% 68.06%, 48.65% 67.11%,
+    51.15% 62.55%, 51.25% 41.63%, 48.12% 38.02%, 48.12% 36.31%, 45.31% 32.7%,
+    45.31% 0%
+  );
+}
+
+.loader-letter:nth-of-type(4) {
+  --letter-delay: 170ms;
+  transform-origin: 61% 60%;
+  clip-path: polygon(
+    45.31% 0%, 45.31% 32.7%, 48.12% 36.31%, 48.12% 38.02%, 51.25% 41.63%,
+    51.15% 62.55%, 48.65% 67.11%, 49.17% 68.06%, 48.96% 69.2%, 46.67% 71.67%,
+    46.56% 73%, 42.5% 82.13%, 42.19% 84.6%, 40.31% 88.97%, 39.38% 93.54%,
+    39.38% 100%, 79.48% 100%, 79.17% 93.35%, 78.65% 92.59%, 77.4% 85.17%,
+    75.52% 79.28%, 75.52% 74.14%, 73.12% 73.19%, 70% 67.3%, 69.38% 63.69%,
+    68.44% 61.6%, 70.42% 57.79%, 70.42% 43.54%, 73.54% 37.83%, 78.02% 33.84%,
+    76.98% 31.75%, 76.98% 0%
+  );
+}
+
+.loader-letter:nth-of-type(5) {
+  --letter-delay: 255ms;
+  transform-origin: 85% 60%;
+  clip-path: polygon(
+    76.98% 0%, 76.98% 31.75%, 78.02% 33.84%, 73.54% 37.83%, 70.42% 43.54%,
+    70.42% 57.79%, 68.44% 61.6%, 69.38% 63.69%, 70% 67.3%, 73.12% 73.19%,
+    75.52% 74.14%, 75.52% 79.28%, 77.4% 85.17%, 78.65% 92.59%, 79.17% 93.35%,
+    79.48% 100%, 100% 100%, 100% 0%
+  );
 }
 
 .loader-caption {
@@ -238,7 +324,7 @@ h3 {
   font: 600 clamp(12px, 1.6vw, 17px) / 1 var(--font);
   letter-spacing: clamp(5px, 1.1vw, 13px);
   text-indent: clamp(5px, 1.1vw, 13px);
-  opacity: 0.85;
+  opacity: 0;
 }
 
 .loader-track {
@@ -264,12 +350,72 @@ h3 {
   font-size: 12px;
   letter-spacing: 3px;
   color: var(--muted);
+  opacity: 0;
 }
 
+/* Lecture : les lettres frappent une à une, le reflet passe, le texte monte. */
+.is-playing .loader-letter {
+  animation: letter-strike 0.5s cubic-bezier(0.16, 1, 0.3, 1)
+    var(--letter-delay) both;
+}
+
+.is-playing .loader-mark > img:first-of-type {
+  animation: loader-show 1ms 0.76s both;
+}
+
+.is-playing .loader-mark:after {
+  animation: loader-impact 0.9s ease-out 0.12s both;
+}
+
+.is-playing .loader-mark:before {
+  animation: loader-sheen 0.7s ease-in-out 0.6s both;
+}
+
+.is-playing .loader-caption {
+  animation: loader-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
+}
+
+.is-playing .loader-status {
+  animation: loader-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both;
+}
+
+.is-playing .loader-track span {
+  width: 100%;
+  background: linear-gradient(90deg, transparent, var(--lime), transparent);
+  animation: loader-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+}
+
+/* Sortie : le trait coupe l'écran, les moitiés s'écartent, la page arrive. */
 .loader.done {
-  opacity: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+.done .loader-cut {
+  animation: loader-cut 0.55s cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+.done .loader-half {
+  transform: translate3d(-6%, -72%, 0);
+}
+
+.done .loader-half + .loader-half {
+  transform: translate3d(6%, 72%, 0);
+}
+
+.loader.done ~ main .hero-content > *,
+.loader.done ~ main .detail-page-hero > * {
+  animation: page-enter 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+}
+
+.loader.done ~ main .hero-content > :nth-child(2),
+.loader.done ~ main .detail-page-hero > :nth-child(2) {
+  animation-delay: 0.38s;
+}
+
+.loader.done ~ main .hero-content > :nth-child(n + 3),
+.loader.done ~ main .detail-page-hero > :nth-child(n + 3) {
+  animation-delay: 0.46s;
 }
 
 /* Améliorations globales : accessibilité, navigation, chargement */
@@ -2207,23 +2353,8 @@ body.theme-nutrition .brand img {
   filter: hue-rotate(325deg) saturate(1.2);
 }
 
-body.theme-nutrition .loader:before {
-  background: radial-gradient(
-    circle,
-    #f2b84b10 0%,
-    #f2b84b05 34%,
-    transparent 68%
-  );
-}
-
-body.theme-nutrition .loader-mark:after {
-  background: var(--nutrition-accent);
-}
-
 body.theme-nutrition .loader-mark img {
-  filter: hue-rotate(325deg) saturate(1.2) drop-shadow(0 0 10px #f2b84b40)
-    drop-shadow(0 0 35px #f2b84b28);
-  animation-name: nutrition-logo-glow;
+  --logo-tint: hue-rotate(325deg) saturate(1.2);
 }
 
 body.theme-nutrition .loader-track {
@@ -2302,23 +2433,8 @@ body.theme-mindset .brand img {
   filter: hue-rotate(180deg) saturate(1.2);
 }
 
-body.theme-mindset .loader:before {
-  background: radial-gradient(
-    circle,
-    #b59cff10 0%,
-    #b59cff05 34%,
-    transparent 68%
-  );
-}
-
-body.theme-mindset .loader-mark:after {
-  background: var(--mindset-accent);
-}
-
 body.theme-mindset .loader-mark img {
-  filter: hue-rotate(180deg) saturate(1.2) drop-shadow(0 0 10px #b59cff40)
-    drop-shadow(0 0 35px #b59cff28);
-  animation-name: mindset-logo-glow;
+  --logo-tint: hue-rotate(180deg) saturate(1.2);
 }
 
 body.theme-mindset .loader-track {
@@ -5903,19 +6019,26 @@ td > .duration-picker .duration-picker-unit {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loader-mark,
-  .loader-mark img,
-  .loader:before,
-  .loader-track span {
-    animation: none;
+  /* Le logo entier, sans animation, puis la page tout de suite. */
+  .loader *,
+  .loader *::before,
+  .loader *::after,
+  .loader.done ~ main .hero-content > *,
+  .loader.done ~ main .detail-page-hero > * {
+    animation: none !important;
   }
 
-  body.theme-nutrition .loader-mark img {
-    animation: none;
+  .loader.done {
+    display: none;
   }
 
-  body.theme-mindset .loader-mark img {
-    animation: none;
+  .loader :is(.loader-mark > img:first-of-type, .loader-caption, .loader-status) {
+    opacity: 1;
+  }
+
+  .loader-mark::before,
+  .loader-letter {
+    display: none;
   }
 
   html {
@@ -5955,63 +6078,97 @@ td > .duration-picker .duration-picker-unit {
   }
 }
 
-@keyframes mark-enter {
+@keyframes letter-strike {
   from {
     opacity: 0;
-    transform: translateY(22px) scale(0.94);
-    filter: blur(8px);
+    transform: translateY(-14%) scale(1.9);
+    filter: var(--logo-tint) brightness(3);
+  }
+
+  45% {
+    opacity: 1;
   }
 
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: none;
+    filter: var(--logo-tint) brightness(1);
   }
 }
 
-@keyframes logo-glow {
-  0%, 100% {
-    filter: drop-shadow(0 0 8px #c9ff0030) drop-shadow(0 0 26px #c9ff001b);
-  }
-
-  50% {
-    filter: drop-shadow(0 0 16px #c9ff0060) drop-shadow(0 0 48px #c9ff0038);
-  }
-}
-
-@keyframes loader-breathe {
-  0%, 100% {
-    transform: scale(0.88);
-    opacity: 0.65;
-  }
-
-  50% {
-    transform: scale(1.08);
+@keyframes loader-show {
+  to {
     opacity: 1;
   }
 }
 
-@keyframes nutrition-logo-glow {
-  0%, 100% {
-    filter: hue-rotate(325deg) saturate(1.2) drop-shadow(0 0 8px #f2b84b30)
-      drop-shadow(0 0 26px #f2b84b1b);
+@keyframes loader-impact {
+  40% {
+    opacity: 0.4;
   }
 
-  50% {
-    filter: hue-rotate(325deg) saturate(1.2) drop-shadow(0 0 16px #f2b84b60)
-      drop-shadow(0 0 48px #f2b84b38);
+  to {
+    opacity: 0.16;
   }
 }
 
-@keyframes mindset-logo-glow {
-  0%, 100% {
-    filter: hue-rotate(180deg) saturate(1.2) drop-shadow(0 0 8px #b59cff30)
-      drop-shadow(0 0 26px #b59cff1b);
+@keyframes loader-sheen {
+  from {
+    background-position: 120% 0;
   }
 
-  50% {
-    filter: hue-rotate(180deg) saturate(1.2) drop-shadow(0 0 16px #b59cff60)
-      drop-shadow(0 0 48px #b59cff38);
+  to {
+    background-position: -20% 0;
+  }
+}
+
+@keyframes loader-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 0.85;
+    transform: none;
+  }
+}
+
+@keyframes loader-line {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes loader-cut {
+  from {
+    clip-path: polygon(0 70%, 0 70%, 0 70%, 0 70%);
+  }
+
+  45% {
+    opacity: 1;
+    clip-path: polygon(
+      0 calc(70% - 2px),
+      100% calc(30% - 2px),
+      100% calc(30% + 2px),
+      0 calc(70% + 2px)
+    );
+  }
+
+  to {
+    opacity: 0;
+    clip-path: polygon(0 70%, 100% 30%, 100% 30%, 0 70%);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
   }
 }
 

@@ -151,4 +151,33 @@ test.describe("Écran d'intro", () => {
     await page.reload();
     await expect(page.locator("html")).toHaveClass(/intro-seen/);
   });
+
+  test("l'intro s'ouvre sur la page, et un toucher la passe", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    const loader = page.locator("#loader");
+    await expect(loader).toHaveClass(/is-playing/);
+    // Un logo entier et ses quatre lettres, dans chaque moitié de l'écran.
+    await expect(loader.locator(".loader-half")).toHaveCount(2);
+    await expect(loader.locator(".loader-letter")).toHaveCount(8);
+    await loader.dispatchEvent("click");
+    await expect(loader).toHaveClass(/done/, { timeout: 500 });
+    await expect(loader).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  });
+
+  test("mouvement réduit : aucune animation, la page s'affiche", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/index.html");
+    const loader = page.locator("#loader");
+    await expect(loader).toBeHidden({ timeout: 5_000 });
+    expect(
+      await loader.evaluate(
+        (element) => element.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+  });
 });

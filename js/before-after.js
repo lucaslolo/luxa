@@ -61,7 +61,7 @@
       if (!entry.isIntersecting) return;
       observer.disconnect();
       // L'intro du site couvre la page à la première visite.
-      const intro = document.documentElement.classList.contains("intro-seen") ? 0 : 1200;
+      const intro = document.documentElement.classList.contains("intro-seen") ? 0 : 1600;
       timer = window.setTimeout(() => show(NOW), HOLD + intro);
     },
     { threshold: 0.5 },
