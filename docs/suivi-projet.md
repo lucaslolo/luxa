@@ -175,6 +175,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Zoom sur téléphone (version 125)
+
+- **Demande** (24 décembre 2026) : que la page s'adapte à l'écran quand on zoome ou dézoome sur le téléphone.
+- **Cause** : à partir de 175 % de zoom du navigateur, le menu du bas, l'en-tête et plusieurs cartes étaient plus larges que l'écran, sur toutes les pages. Aucun débordement à 100 % ni en dézoomant à 50 %.
+- **Correction** : bloc `@media (max-width: 280px)` en fin de `css/style.css`. Le zoom avec deux doigts reste permis et garde son comportement normal (il agrandit l'image, sans refaire la mise en page).
+
 ### D-15 — Séances dessinées (version 122)
 
 - Chaque exercice a son dessin dans le tableau de la séance et dans le mode séance : barre chargée (squat, développé couché, soulevé de terre), cadran de vitesse (4 à 20 km/h) avec l'allure visée, badge du membre pour une station HYROX.
