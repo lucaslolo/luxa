@@ -135,7 +135,7 @@ test("sans la migration, une performance incomplète reste sur l'appareil et est
     .toEqual(["performances"]);
 });
 
-test("l'historique du compte affiche « — » pour une valeur absente", async ({
+test("l'historique du compte ne montre pas une valeur absente", async ({
   page,
 }) => {
   await page.goto("/compte.html");
@@ -157,11 +157,8 @@ test("l'historique du compte affiche « — » pour une valeur absente", async (
     });
     return window.LuxaAccount.syncNow();
   });
-  const row = page.locator(".account-history-table tbody tr");
-  await expect(row.locator("td").nth(1)).toHaveText("—");
-  await expect(row.locator("td").nth(2)).toHaveText("90 kg");
-  await expect(row.locator("td").nth(4)).toHaveText("32:00");
-  await expect(row.locator("td").nth(6)).toHaveText("—");
+  const values = page.locator("[data-history] .perf-values li");
+  await expect(values).toHaveText(["Squat90 kg", "5 km32:00"]);
 });
 
 test("HYROX : sans chrono HYROX, il est estimé d'après le 10 km, sans rang", async ({

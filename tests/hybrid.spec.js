@@ -518,9 +518,10 @@ test.describe("Programme hybride : page", () => {
       for (let f = 0; f < (await fields.count()); f += 1) {
         await fields.nth(f).fill("5");
       }
-      // Temps réalisé : listes minutes / secondes.
+      // Temps réalisé : listes minutes / secondes de la première série, qui
+      // donne la moyenne.
       const lists = item.getByRole("combobox");
-      if ((await lists.count()) === 2) {
+      if (await lists.count()) {
         await lists.nth(0).selectOption("1");
         await lists.nth(1).selectOption("5");
       }
