@@ -3,6 +3,7 @@ import {
   expect,
   seedStorage,
   inDays,
+  PAGES,
   SAMPLE_PROFILE,
 } from "./fixtures.js";
 
@@ -197,5 +198,57 @@ for (const mode of ["fake", "member"]) {
       await page.goto("/mentalite.html");
       expect(await visibleArrows(page)).not.toEqual([]);
     });
+  });
+}
+
+// Zoom du navigateur : un téléphone de 390 px n'a plus que 260 px à 150 %,
+// 195 px à 200 %. Un seul élément trop large laisse un vide sur le côté.
+for (const mode of ["fake", "member"]) {
+  test.describe(`zoom du téléphone, ${mode === "member" ? "membre" : "visiteur"}`, () => {
+    test.use({ supabaseMode: mode });
+
+    for (const { path } of PAGES) {
+      test(`${path} tient dans l'écran`, async ({ page }) => {
+        if (mode === "member")
+          await seedStorage(page, {
+            "luxa-fit-profile-v1": SAMPLE_PROFILE,
+            "luxa-fit-performance-v1": {
+              bench: 100,
+              squat: 140,
+              deadlift: 170,
+              fiveKm: "22:30",
+              tenKm: "47:00",
+              hyrox: "1:15:00",
+            },
+            "luxa-fit-training-log-v1": {
+              sessions: [],
+              starts: { physique: inDays(0) },
+              programs: {
+                physique: {
+                  since: inDays(0),
+                  settings: { duration: 60, days: 4 },
+                },
+              },
+            },
+          });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [780, 260, 195]) {
+          await page.setViewportSize({ width, height: 2 * width });
+          await expect
+            .poll(
+              () =>
+                page.evaluate(
+                  () =>
+                    document.documentElement.scrollWidth -
+                    document.documentElement.clientWidth,
+                ),
+              { message: `${width} px` },
+            )
+            .toBeLessThanOrEqual(0);
+        }
+      });
+    }
   });
 }
