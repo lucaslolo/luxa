@@ -1,6 +1,10 @@
 {
-  "version": 109,
+  "version": 110,
   "news": [
+    {
+      "version": 110,
+      "text": "Dans tes séances, appuie sur « Comment faire » : le bon geste, l'erreur à éviter et un conseil pour le SBD et les 8 stations HYROX."
+    },
     {
       "version": 109,
       "text": "Tes courbes suivent ton programme : départ, prévision et objectif, avec seulement ce qui compte pour ta discipline."
