@@ -254,11 +254,15 @@
             <p class="account-sync-text" data-member-page-state></p>
             <form class="member-page-form" data-member-page-form>
               <div class="member-page-photo">
-                <canvas class="member-photo" width="400" height="400" role="img" aria-label="Aperçu de ta photo" data-member-photo hidden></canvas>
+                <canvas class="member-photo" width="400" height="400" role="img" aria-label="Aperçu de ta photo" aria-describedby="cadrage" data-member-photo hidden></canvas>
                 <label class="performance-field"
                   >Photo de profil (facultatif)
                   <input name="photo" type="file" accept="image/*" />
                 </label>
+                <p class="account-sync-text member-photo-frame" id="cadrage" data-member-photo-frame hidden>
+                  Fais glisser la photo dans le rond, avec le doigt ou la souris. Zoome en écartant deux doigts ou avec la molette.
+                  <span class="visually-hidden">Au clavier : flèches pour déplacer, plus et moins pour zoomer.</span>
+                </p>
                 <button class="btn btn-outline" type="button" data-member-photo-remove hidden>Retirer la photo</button>
               </div>
               <label class="performance-field"
@@ -275,6 +279,17 @@
               <button class="btn btn-primary" type="submit">Enregistrer ma page</button>
             </form>
             <p class="dashboard-status" data-member-page-saved role="status" aria-live="polite"></p>
+            <section class="member-page-album" aria-labelledby="mes-photos" data-page-photos hidden>
+              <h4 id="mes-photos">Photos de mon physique</h4>
+              <p class="account-sync-text" id="cadrage-pose">
+                Trois photos au plus, en tenue de sport&nbsp;: de face, de dos et de côté. Tiens-toi comme la silhouette, en
+                entier dans le cadre. Fais glisser la photo et zoome pour t'aligner dessus.
+                <span class="visually-hidden">Au clavier : flèches pour déplacer, plus et moins pour zoomer.</span>
+              </p>
+              <p class="account-sync-text">Tout le monde peut voir ces photos, même sans compte. Personne d'autre ne doit y apparaître.</p>
+              <ul class="member-poses" role="list" data-page-photos-list></ul>
+              <p class="dashboard-status" data-page-photos-status role="status" aria-live="polite"></p>
+            </section>
           </article>
 
           <article class="dashboard-form account-card account-card-wide" id="performances">

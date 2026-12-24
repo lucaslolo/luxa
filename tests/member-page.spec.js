@@ -288,6 +288,87 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
   expect((await saved(page)).photo).toBeNull();
 });
 
+test("Ma page : la photo se déplace et se zoome dans le rond", async ({
+  page,
+}) => {
+  await page.goto("/compte.html#ma-page");
+  const mine = card(page);
+  const help = mine.getByText("Fais glisser la photo dans le rond");
+  const round = mine.getByRole("img", { name: "Aperçu de ta photo" });
+  // Le carré de la photo visible dans le rond, tel qu'il est dessiné.
+  await page.evaluate(() => {
+    const { drawImage } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.drawImage = function (...args) {
+      if (this.canvas.matches("[data-member-photo]"))
+        window.__shown = { x: args[1], y: args[2], side: args[3] };
+      return drawImage.apply(this, args);
+    };
+  });
+  const shown = () => page.evaluate(() => window.__shown);
+  await expect(help).toBeHidden();
+  await mine.getByLabel(/Photo de profil/).setInputFiles(PHOTO);
+  await expect(help).toBeVisible();
+  await expect(mine.getByRole("slider")).toHaveCount(0);
+  const { side: full } = await shown();
+
+  // Molette vers le haut : zoom, sans faire défiler la page.
+  const turn = (deltaY) =>
+    round.evaluate((canvas, deltaY) => {
+      const event = new WheelEvent("wheel", { deltaY, cancelable: true });
+      canvas.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, deltaY);
+  for (let n = 0; n < 4; n += 1) expect(await turn(-100)).toBe(true);
+  const zoomed = await shown();
+  expect(zoomed.side).toBeLessThan(full / 2);
+
+  // Vers la droite et le bas : on voit ce qui était à gauche et en haut.
+  await round.scrollIntoViewIfNeeded();
+  const box = await round.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.up();
+  const moved = await shown();
+  expect(moved.x).toBeLessThan(zoomed.x);
+  expect(moved.y).toBeLessThan(zoomed.y);
+  // Bouton relâché : la photo ne suit plus.
+  await page.mouse.move(x - 40, y - 40);
+  expect(await shown()).toEqual(moved);
+
+  // Deux doigts qui s'écartent d'une fois et demie.
+  await round.evaluate((canvas) => {
+    canvas.setPointerCapture = () => {};
+    const send = (type, pointerId, clientX) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, { pointerId, clientX, clientY: 0 }),
+      );
+    send("pointerdown", 11, 0);
+    send("pointerdown", 12, 100);
+    send("pointermove", 12, 150);
+    send("pointerup", 11, 0);
+    send("pointerup", 12, 150);
+  });
+  expect((await shown()).side).toBeCloseTo(moved.side / 1.5, 1);
+
+  // Au clavier.
+  const pinched = await shown();
+  await round.press("ArrowRight");
+  expect((await shown()).x).toBeLessThan(pinched.x);
+  await round.press("-");
+  expect((await shown()).side).toBeGreaterThan(pinched.side);
+  // Jamais plus petit que le rond.
+  for (let n = 0; n < 20; n += 1) await turn(100);
+  expect((await shown()).side).toBeCloseTo(full, 1);
+  expect(await overflow(page)).toEqual([0]);
+
+  await mine.getByRole("button", { name: "Enregistrer ma page" }).click();
+  await expect(mine.getByText("Ta page est enregistrée.")).toBeVisible();
+  await expect(help).toBeHidden();
+  expect((await saved(page)).photo.length).toBeGreaterThan(1000);
+});
+
 test("Ma page : photo affichée sur la page publique", async ({ page }) => {
   await page.goto("/compte.html#ma-page");
   await card(page)

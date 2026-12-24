@@ -68,7 +68,7 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  * de la fonction SQL member_board, absente sinon ; `window.__fakeMemberPage` à celle
  * de member_page. Preuves : `window.__fakeProofs = { my_proofs: (args) => données }`
  * répond de même à ces fonctions SQL ; les fichiers envoyés sont dans la table
- * `storage.objects`.
+ * `storage.objects`, et `window.__fakeFile = (nom) => Blob` répond à une lecture.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -535,6 +535,10 @@ function installFakeSupabase({ member = false } = {}) {
       persist();
       return { data: [], error: null };
     },
+    async download(path) {
+      const data = await window.__fakeFile?.(path);
+      return data ? { data, error: null } : error("Object not found");
+    },
     async createSignedUrls(paths) {
       const data = paths.map((path) => ({
         path,
@@ -565,6 +569,7 @@ function installFakeSupabase({ member = false } = {}) {
             ...RANKING_TABLES,
             "podium_members",
             "member_pages",
+            "page_photos",
             "ranking_proofs",
           ],
       delete_my_account: window.__fakeSupabaseDeleteAccount

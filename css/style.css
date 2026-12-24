@@ -15867,6 +15867,33 @@ a.ranking-place-text:hover {
   width: 120px;
 }
 
+/* Cadrage : le rond grandit, et le doigt déplace la photo au lieu de la page. */
+.member-page-form .member-photo.is-framing {
+  width: min(240px, 100%);
+  border-color: var(--lime);
+  cursor: grab;
+  touch-action: none;
+}
+
+.member-page-form .member-photo.is-framing:active {
+  cursor: grabbing;
+}
+
+.member-page-form .member-photo.is-framing:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
+.member-photo-frame {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+}
+
+.member-photo-frame[hidden] {
+  display: none;
+}
+
 .member-page-form input[type="file"] {
   max-width: 100%;
   color: var(--white);
@@ -15888,6 +15915,175 @@ a.ranking-place-text:hover {
 .member-page-form input:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 2px;
+}
+
+/* Photos de son physique : sur la page, puis dans « Ma page ». */
+.member-page-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-page-photos li {
+  display: grid;
+  gap: 8px;
+}
+
+.member-photo-tile {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+  color: var(--text-soft);
+  font: inherit;
+}
+
+.member-photo-tile:enabled {
+  cursor: zoom-in;
+}
+
+.member-photo-tile canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.member-photo-tile:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.member-photo-dialog {
+  max-width: min(94vw, 1200px);
+  max-height: 94vh;
+  padding: 12px;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.member-photo-dialog::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.member-photo-dialog canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94vh - 100px);
+  margin: 0 auto 12px;
+}
+
+.member-page-album {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid #3d4247;
+}
+
+.member-page-album[hidden] {
+  display: none;
+}
+
+.member-page-album h4 {
+  margin: 0;
+  font: 700 26px / 1.1 var(--display);
+}
+
+.member-page-album .account-sync-text {
+  margin: 0;
+}
+
+.member-poses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 24px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-pose {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  max-width: 340px;
+}
+
+.member-pose h5 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.member-pose h5:focus {
+  outline: none;
+}
+
+.member-pose .btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.member-pose [hidden] {
+  display: none;
+}
+
+.member-pose label > span {
+  color: inherit;
+}
+
+.member-pose label:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.member-pose-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.member-pose-frame :is(canvas, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.member-pose-frame img {
+  pointer-events: none;
+}
+
+.member-pose-frame.is-framing img {
+  opacity: 0.4;
+}
+
+.member-pose-frame.is-framing {
+  border-color: var(--lime);
+}
+
+.member-pose-frame canvas.is-framing {
+  cursor: grab;
+  touch-action: none;
+}
+
+.member-pose-frame canvas.is-framing:active {
+  cursor: grabbing;
+}
+
+.member-pose-frame canvas:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
 }
 
 .member-page-choices {

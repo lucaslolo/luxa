@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 126;
+  const APP_VERSION = 127;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1041,6 +1041,7 @@
   // « Effacer mes données en ligne ». Fonction absente : les classements ne sont
   // pas installés, à condition que leurs tables manquent aussi.
   async function eraseRankings() {
+    await erasePagePhotos();
     const { error } = await client.rpc("erase_my_rankings");
     if (!error) return eraseProofFiles();
     if (error.code === "PGRST202") {
@@ -1048,6 +1049,15 @@
       if (table.error && isMissingTable(table.error)) return;
     }
     throw error;
+  }
+
+  // Photos de sa page, avant leurs lignes : elles seules disent à qui est un fichier.
+  // Table absente (migration pas installée) : rien à effacer.
+  async function erasePagePhotos() {
+    const { data, error } = await client.from("page_photos").select("path").eq("user_id", state.user.id);
+    if (error && isMissingTable(error)) return;
+    if (error) throw error;
+    if (data.length) await check(client.storage.from("pages").remove(data.map(({ path }) => path)));
   }
 
   // Photos et vidéos de preuve du membre : la base ne peut pas effacer un fichier,
@@ -1437,6 +1447,23 @@
       address: () => client.from("podium_members").select("page_id").eq("user_id", state.user.id).maybeSingle(),
       save: (page) => client.from("member_pages").upsert({ user_id: state.user.id, ...page }),
     }),
+    // Photos de cette page : mêmes réponses.
+    pagePhotos: Object.freeze({
+      mine: () => client.from("page_photos").select("path, pose").eq("user_id", state.user.id).order("added_at", { ascending: false }),
+      // Réserve une place et renvoie le nom du fichier à envoyer.
+      add: (pose) => client.rpc("add_page_photo", { of_pose: pose }),
+      upload: (path, file) => client.storage.from("pages").upload(path, file, { contentType: "image/jpeg" }),
+      // Le fichier d'abord : sans sa ligne, plus personne ne pourrait l'effacer.
+      async remove(path) {
+        const { error } = await client.storage.from("pages").remove([path]);
+        return error ? { data: null, error } : client.from("page_photos").delete().eq("user_id", state.user.id).eq("path", path);
+      },
+      // Lue sans compte, comme la page.
+      async read(path) {
+        const supabase = await getClient();
+        return supabase.storage.from("pages").download(path);
+      },
+    }),
     async fetchHistory(limit = 10) {
       if (!state.user) return [];
       return check(
@@ -1504,6 +1531,7 @@
       pending.clear();
       await queue;
       const id = state.user.id;
+      await erasePagePhotos();
       const files = await client.storage.from("preuves").list(id).catch(() => ({}));
       const { error } = await client.rpc("delete_my_account");
       if (error) throw Object.assign(error, { unavailable: error.code === "PGRST202" });

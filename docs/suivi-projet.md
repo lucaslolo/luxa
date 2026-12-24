@@ -95,6 +95,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 121     | Progression : records et objectif dessinés ; Mon compte en onglets                                               |      | 24/12/2026 |
 | 122     | Séances : barre chargée, cadran d'allure, badge de station                                                       |      | 24/12/2026 |
 | 126     | HYROX : une vidéo pour chaque exercice des séances, sauf la course                                               |      | 24/12/2026 |
+| 127     | Page d'un membre : photos de son physique, photo de profil à cadrer                                              | #160 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -256,6 +257,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
 - **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
+
+### K-14 — Photos de son physique sur la page d'un membre (version 127)
+
+- **Demande du propriétaire (24 décembre 2026)** : mettre des photos de soi sur sa page. Précisée le même jour : seulement des photos de son physique, aucune vidéo ; trois au plus, de face, de dos et de côté, avec une silhouette qui montre la pose ; une vidéo de preuve reste effacée dès la décision, et plus rien ne s'envoie quand la place manque.
+- **Fait** : section « Photos » de la page, gérée dans « Ma page » (Mon compte). À la demande du propriétaire, la photo de profil se déplace et se zoome dans le rond avant l'enregistrement.
+- **Données** : migrations `20261224213000_page_photos.sql` et `20261224223000_page_photo_poses.sql`, installées et vérifiées le 24 décembre 2026. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-24-photos-page/README.md`.
+- **Limite connue** : pas de signalement ; l'administrateur retire une photo depuis Storage.
 
 ### K-13 — Preuves demandées selon le sport (version 106)
 

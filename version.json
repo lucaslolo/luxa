@@ -1,6 +1,10 @@
 {
-  "version": 126,
+  "version": 127,
   "news": [
+    {
+      "version": 127,
+      "text": "Dans Mon compte, « Ma page » : ajoute tes photos de face, de dos et de côté, et cadre ta photo de profil dans le rond."
+    },
     {
       "version": 126,
       "text": "HYROX : tous les exercices de tes séances ont leur vidéo, sauf la course. Appuie sur « Voir la vidéo »."
