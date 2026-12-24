@@ -80,7 +80,8 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 101     | Icône de l'application : le mot LUXA au lieu du L                                                                |      | 24/12/2026 |
 | 102     | HYROX : 4 × 4 min, fractionné varié et tours sous fatigue                                                        | #137 | 24/12/2026 |
 | 103     | Accueil membre : Musculation dans « Mes niveaux d'entraînement »                                                 | #138 | 24/12/2026 |
-| 105     | « Mes données » : SBD, course et HYROX illustrés ; test de 12 minutes retiré                                     | #139 | 24/12/2026 |
+| 104     | « Classements » en jaune seulement sur sa page                                                                   |      | 24/12/2026 |
+| 105     | « Mes données » : SBD, course et HYROX illustrés ; test de 12 minutes retiré                                     | #141 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
