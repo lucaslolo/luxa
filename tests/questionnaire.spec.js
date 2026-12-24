@@ -357,7 +357,7 @@ test.describe("Ouverture depuis la page Compte", () => {
   }) => {
     await page.goto("/compte.html");
     await expect(
-      page.getByRole("link", { name: "Renseigner ↗" }).first(),
+      page.getByRole("link", { name: /^Renseigner/ }).first(),
     ).toHaveAttribute("href", "dashboard.html?questionnaire");
     await expect(page).toHaveURL(/compte/);
   });

@@ -32,42 +32,11 @@ if (document.documentElement.classList.contains("intro-seen")) {
 }
 
 const header = document.querySelector(".header");
-const menu = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".nav");
-if (nav && !nav.id) nav.id = "navigation-principale";
-menu?.setAttribute("aria-controls", nav?.id || "");
-
-const setMenu = (open) => {
-  if (!nav || !menu) return;
-  nav.classList.toggle("open", open);
-  menu.setAttribute("aria-expanded", String(open));
-  menu.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
-  menu.textContent = open ? "✕" : "☰";
-};
-menu?.addEventListener("click", () => {
-  setMenu(!nav.classList.contains("open"));
-});
-nav?.querySelectorAll("a").forEach((link) => {
-  link.addEventListener("click", () => setMenu(false));
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && nav?.classList.contains("open")) {
-    setMenu(false);
-    menu?.focus();
-  }
-});
-document.addEventListener("click", (event) => {
-  if (
-    nav?.classList.contains("open") &&
-    header &&
-    !header.contains(event.target)
-  )
-    setMenu(false);
-});
 
 // « Entraînement » : liste déroulante des programmes. Elle s'ouvre au survol de
-// la souris, ou avec son bouton (clavier, écran tactile). Dans le menu mobile,
-// les programmes sont toujours visibles.
+// la souris, ou avec son bouton (clavier, écran tactile). Sur téléphone,
+// la barre du bas mène à la page Entraînement, sans la liste.
 const navGroup = document.querySelector(".nav-group");
 const navGroupToggle = navGroup?.querySelector(".nav-group-toggle");
 if (navGroup && navGroupToggle) {

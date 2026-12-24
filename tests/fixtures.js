@@ -785,6 +785,7 @@ export const PAGES = [
     path: "/confidentialite.html",
     title: /Confidentialité et mentions légales/,
   },
+  { path: "/installer.html", title: /Installer LUXA sur ton téléphone/ },
 ];
 
 /** Profil valide, au format de luxa-fit-profile-v1. */
