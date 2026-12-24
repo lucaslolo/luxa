@@ -11,7 +11,10 @@ test.use({ supabaseMode: "member" });
 
 const PROGRAMS = {
   hyrox: { page: "hyrox.html", settings: { target: "chad" } },
-  hybrid: { page: "hyrox.html", settings: {} },
+  hybrid: {
+    page: "hyrox.html?formule=2",
+    settings: { rank: "or", rhythm: "performance", sessions: 6 },
+  },
   sbd: { page: "force.html", settings: { level: "expert" } },
   physique: { page: "physique.html", settings: { duration: 60, days: 4 } },
 };
@@ -28,7 +31,17 @@ async function openProgram(page, program) {
       tenKm: "47:00",
       hyrox: "1:15:00",
     },
+    "luxa-fit-goals-v1": {
+      hybrid: {
+        hyroxTime: 4400,
+        distance: 10,
+        runTime: 2760,
+        start: since,
+        date: inDays(70),
+      },
+    },
     "luxa-fit-training-log-v1": {
+      format: 3,
       sessions: [],
       starts: { [program]: since },
       programs: { [program]: { since, settings: PROGRAMS[program].settings } },
@@ -92,6 +105,43 @@ test("Musculation : le squat barre a sa fiche", async ({ page }) => {
   await openProgram(page, "physique");
   expect(await offered(page)).toContain("Squat");
 });
+
+// Demande du propriétaire (24 décembre 2026) : le bouton est à droite du repos.
+for (const [program, rest] of [
+  ["hyrox", "Récupération"],
+  ["hybrid", "Récupération"],
+  ["sbd", "Repos"],
+  ["physique", "Repos"],
+])
+  test(`${program} : le bouton est dans la colonne à droite de « ${rest} »`, async ({
+    page,
+  }) => {
+    await openProgram(page, program);
+    const tables = await page
+      .locator(".sbd-week-card table:has(.exercise-demo-open)")
+      .evaluateAll((nodes) =>
+        nodes.map((table) => {
+          const headings = [...table.tHead.rows[0].cells].map(
+            (cell) => cell.textContent,
+          );
+          return {
+            before: headings[headings.indexOf("Vidéo") - 1],
+            aligned: [...table.tBodies[0].rows].every(
+              (row) => row.cells.length === headings.length,
+            ),
+            columns: [...table.querySelectorAll(".exercise-demo-open")].map(
+              (open) => headings[open.closest("td").cellIndex],
+            ),
+          };
+        }),
+      );
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      expect(table.before).toBe(rest);
+      expect(table.aligned).toBe(true);
+      expect(new Set(table.columns)).toEqual(new Set(["Vidéo"]));
+    }
+  });
 
 test("une variante choisie à la place du mouvement n'a pas sa fiche", async ({
   page,

@@ -167,5 +167,24 @@
     return node;
   }
 
-  window.LuxaExerciseDemos = Object.freeze({ STATIONS, LIFTS, button });
+  // Colonne « Vidéo » d'un tableau de séance, juste à droite de la colonne du
+  // repos (`after` : son titre). `items` : { key, name } de chaque ligne. Sans
+  // aucune fiche dans la séance, le tableau reste tel quel. La classe
+  // rest-guide-cell exclut la colonne des empreintes des plans.
+  function addColumn(table, items, after) {
+    const buttons = items.map(button);
+    if (!buttons.some(Boolean)) return;
+    const headings = [...table.tHead.rows[0].cells];
+    const index = headings.findIndex((cell) => cell.textContent === after);
+    const heading = el("th", "rest-guide-cell", "Vidéo");
+    heading.scope = "col";
+    headings[index].after(heading);
+    [...table.tBodies[0].rows].forEach((row, rowIndex) => {
+      const cell = el("td", "rest-guide-cell exercise-demo-cell");
+      if (buttons[rowIndex]) cell.append(buttons[rowIndex]);
+      row.cells[index].after(cell);
+    });
+  }
+
+  window.LuxaExerciseDemos = Object.freeze({ STATIONS, LIFTS, button, addColumn });
 })();
