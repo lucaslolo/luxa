@@ -586,8 +586,11 @@
     const file = image ?? FILES[system];
     try {
       const chain = to === "ultime" && !reducedMotion.matches ? await Promise.all(RANKS.slice(0, 6).map((rank) => loadImage(file, rank))) : [];
+      // Réseau lent : deux secondes au plus pour le son, sinon l'animation est muette.
+      const soundReady = Promise.race([window.LuxaRankSound?.load(to), new Promise((resolve) => window.setTimeout(resolve, 2000))]);
       const after = await loadImage(file, to);
       const before = from ? await loadImage(file, from) : tinted(after, "#1b1d21", "multiply");
+      await soundReady;
       await show({ label, from, to, images: { before, after, chain } });
     } catch (error) {
       // Une image manque : le passage de rang est déjà enregistré et annoncé.
