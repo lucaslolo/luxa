@@ -41,24 +41,36 @@ async function openPage(page, photos) {
 }
 
 // « Ma page » d'un membre classé, avec une base de test qui suit add_page_photo.
-async function openAccount(page, { isIn = true, failure = null } = {}) {
+async function openAccount(page, { isIn = true } = {}) {
   await page.addInitScript(
-    ({ id, isIn, failure }) => {
+    ({ id, isIn }) => {
       const tables = window.__fakeSupabaseTables;
       tables.podium_members = isIn
         ? [{ user_id: "member-1", page_id: id }]
         : [];
       tables.page_photos ||= [];
-      if (failure) window.__fakeSupabaseFail = failure;
       window.__fakeProofs = {
-        add_page_photo: () => {
-          const path = `photo-${tables.page_photos.length + 1}.jpg`;
-          tables.page_photos.push({ user_id: "member-1", path });
+        add_page_photo: ({ of_pose: pose }) => {
+          window.__added = (window.__added ?? 0) + 1;
+          const path = `${pose}-${window.__added}.jpg`;
+          tables.page_photos.push({
+            user_id: "member-1",
+            path,
+            pose,
+            added_at: new Date(
+              2026,
+              11,
+              24,
+              12,
+              0,
+              window.__added,
+            ).toISOString(),
+          });
           return path;
         },
       };
     },
-    { id: ID, isIn, failure },
+    { id: ID, isIn },
   );
   await page.goto("/compte.html#ma-page");
 }
@@ -67,68 +79,116 @@ const files = (page) =>
   page.evaluate(() => window.__fakeSupabaseTables["storage.objects"] || []);
 const rows = (page) =>
   page.evaluate(() => window.__fakeSupabaseTables.page_photos);
-async function add(page, file = PHOTO) {
-  await album(page).getByLabel("Nouvelle photo").setInputFiles(file);
-  await album(page).getByRole("button", { name: "Ajouter à ma page" }).click();
+const slot = (page, name) =>
+  album(page)
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name }) });
+const pick = (page, name, file = PHOTO) =>
+  slot(page, name).locator('input[type="file"]').setInputFiles(file);
+const save = (page, name) =>
+  slot(page, name).getByRole("button", { name: /^Enregistrer/ });
+async function add(page, name) {
+  await pick(page, name);
+  await save(page, name).click();
 }
 
 test("page d'un membre : photos, agrandies au clic", async ({ page }) => {
-  await openPage(page, ["a.jpg", "perdue.jpg"]);
-  const photo = page.getByRole("button", { name: "Agrandir : Photo 1 de Max" });
+  await openPage(page, { cote: "perdue.jpg", face: "a.jpg" });
+  const photo = page.getByRole("button", { name: "Agrandir : Max, de face" });
   await photo.click();
-  const dialog = page.getByRole("dialog", { name: "Photo 1 de Max" });
+  const dialog = page.getByRole("dialog", { name: "Max, de face" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Fermer" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(photo).toBeFocused();
   await expect(page.getByText("Photo indisponible")).toBeVisible();
+  await expect(page.locator(".member-page-photos > li")).toHaveText([
+    "De face",
+    /De côté$/,
+  ]);
   expect(await overflow(page)).toEqual([0]);
 });
 
 test("page d'un membre : sans photo, pas de section", async ({ page }) => {
-  await openPage(page, []);
+  await openPage(page, {});
   await expect(page.getByRole("heading", { name: "Ses badges" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ses photos" })).toHaveCount(
     0,
   );
 });
 
-test("Ma page : ajouter une photo, puis la retirer", async ({ page }) => {
+test("Ma page : trois cadres, la silhouette, puis la photo", async ({
+  page,
+}) => {
   await openAccount(page);
   const mine = album(page);
-  await add(page);
-  await expect(mine.getByRole("status")).toHaveText("Photo ajoutée à ta page.");
-  await expect(mine.getByRole("listitem")).toHaveCount(1);
+  const status = mine.getByRole("status");
+  await expect(mine.getByRole("heading", { level: 5 })).toHaveText([
+    "De face",
+    "De dos",
+    "De côté",
+  ]);
+  const face = slot(page, "De face");
+  const guide = face.locator("img");
+  const photo = face.getByRole("img", { name: "Ma photo de face" });
+  await expect(guide).toBeVisible();
+  expect(await guide.evaluate((img) => img.decode().then(() => true))).toBe(
+    true,
+  );
+  await expect(photo).toBeHidden();
+
+  // Pendant le cadrage, la silhouette reste par-dessus la photo.
+  await pick(page, "De face");
+  await expect(photo).toBeVisible();
+  await expect(guide).toBeVisible();
+  expect(await files(page)).toEqual([]);
+  await face.getByRole("button", { name: /^Annuler/ }).click();
+  await expect(photo).toBeHidden();
+
+  await add(page, "De face");
+  await expect(status).toHaveText("Photo de face ajoutée à ta page.");
+  await expect(guide).toBeHidden();
+  await add(page, "De dos");
+  await expect(status).toHaveText("Photo de dos ajoutée à ta page.");
   expect(await files(page)).toMatchObject([
-    { name: "photo-1.jpg", type: "image/jpeg" },
+    { name: "face-1.jpg", type: "image/jpeg" },
+    { name: "dos-2.jpg", type: "image/jpeg" },
   ]);
   expect(await overflow(page)).toEqual([0]);
-  await mine.getByRole("button", { name: "Retirer la photo 1" }).click();
-  await expect(mine.getByRole("status")).toHaveText("Photo retirée.");
-  await expect(mine.getByRole("listitem")).toHaveCount(0);
-  expect(await files(page)).toEqual([]);
-  expect(await rows(page)).toEqual([]);
+
+  // Changer : la nouvelle prend la place de l'ancienne.
+  await add(page, "De face");
+  await expect
+    .poll(async () => (await files(page)).map(({ name }) => name))
+    .toEqual(["dos-2.jpg", "face-3.jpg"]);
+  await face.getByRole("button", { name: /^Retirer/ }).click();
+  await expect(status).toHaveText("Photo de face retirée.");
+  await expect(guide).toBeVisible();
+  expect((await rows(page)).map(({ path }) => path)).toEqual(["dos-2.jpg"]);
 });
 
-test("Ma page : vidéo refusée et panne, rien ne reste", async ({ page }) => {
-  await openAccount(page, { failure: { upload: "panne" } });
+test("Ma page : vidéo refusée et panne, la photo d'avant reste", async ({
+  page,
+}) => {
+  await openAccount(page);
   const status = album(page).getByRole("status");
-  await add(page, {
+  await add(page, "De côté");
+  await expect(status).toContainText("ajoutée");
+  await pick(page, "De côté", {
     name: "squat.mp4",
     mimeType: "video/mp4",
     buffer: Buffer.alloc(100),
   });
   await expect(status).toContainText("Choisis une photo JPEG ou PNG");
-  await add(page);
+  await page.evaluate(() => {
+    window.__fakeSupabaseFail = { upload: "panne" };
+  });
+  await add(page, "De côté");
   await expect(status).toContainText("n'a pas pu être envoyée");
-  expect(await rows(page)).toEqual([]);
-  expect(await files(page)).toEqual([]);
-});
-
-test("Ma page : 12 photos au plus", async ({ page }) => {
-  await openAccount(page, { failure: { add_page_photo: "luxa-photo-count" } });
-  await add(page);
-  await expect(album(page).getByRole("status")).toContainText("déjà 12 photos");
+  // Le cadrage n'est pas perdu : il peut réessayer.
+  await expect(save(page, "De côté")).toBeEnabled();
+  expect((await rows(page)).map(({ path }) => path)).toEqual(["cote-1.jpg"]);
+  expect(await files(page)).toHaveLength(1);
 });
 
 test("Ma page : hors du classement, rien à ajouter", async ({ page }) => {
@@ -141,15 +201,15 @@ test("effacer ses données : les photos partent avant leurs lignes", async ({
   page,
 }) => {
   await openAccount(page);
-  await add(page);
-  await expect(album(page).getByRole("listitem")).toHaveCount(1);
+  await add(page, "De dos");
+  await expect(album(page).getByRole("status")).toContainText("ajoutée");
   await page.evaluate(() => window.LuxaAccount.deleteRemoteData());
   expect(await files(page)).toEqual([]);
   expect(await rows(page)).toEqual([]);
   const calls = await page.evaluate(() =>
     window.__fakeSupabaseCalls.map((call) => call.slice(0, 2).join(" ")),
   );
-  const removed = calls.indexOf("remove photo-1.jpg");
+  const removed = calls.indexOf("remove dos-1.jpg");
   expect(removed).toBeGreaterThan(-1);
   expect(removed).toBeLessThan(calls.indexOf("rpc erase_my_rankings"));
 });
@@ -159,14 +219,16 @@ test.describe("Accessibilité (axe-core)", () => {
   test.use({ bypassCSP: true });
 
   test("page d'un membre", async ({ page }) => {
-    await openPage(page, ["a.jpg"]);
+    await openPage(page, { face: "a.jpg" });
     await expect(page.locator(".member-photo-tile")).toBeEnabled();
     await axe(page);
   });
   test("Ma page", async ({ page }) => {
     await openAccount(page);
-    await add(page);
-    await expect(album(page).getByRole("listitem")).toHaveCount(1);
+    await add(page, "De dos");
+    await expect(album(page).getByRole("status")).toContainText("ajoutée");
+    await pick(page, "De face");
+    await expect(save(page, "De face")).toBeVisible();
     await axe(page);
   });
 });

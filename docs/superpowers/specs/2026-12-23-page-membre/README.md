@@ -32,7 +32,7 @@ renvoie ce rang seul, jamais les notes ni leur moyenne. Moins de 18 ans, accord 
   n'est ouverte à personne. Les places ne changent pas (`test-base.mjs` compare 162
   classements avant et après).
 - Photo : carré de 400 px en JPEG, 120 000 caractères au plus en base64, dans la table.
-  Le membre la déplace et la zoome dans le rond (doigt, souris ou réglages) avant d'enregistrer.
+  Le membre la déplace et la zoome dans le rond (doigts, souris, molette ou clavier) avant d'enregistrer.
   Le navigateur la redessine avant l'envoi, ce qui retire le lieu de la prise de vue. Elle
   s'affiche dans un `<canvas>` : la politique de sécurité du site n'est pas élargie.
 

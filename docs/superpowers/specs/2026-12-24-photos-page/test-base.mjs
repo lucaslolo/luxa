@@ -1,4 +1,4 @@
-// Teste 20261224213000_page_photos.sql sur un PostgreSQL 17 en mémoire (PGlite).
+// Teste 20261224213000_page_photos.sql et 20261224223000_page_photo_poses.sql sur un PostgreSQL 17 en mémoire (PGlite).
 // Jamais de réseau, jamais la base réelle. Même usage que
 // ../2026-12-23-preuves-classement/test-base.mjs.
 import assert from "node:assert/strict";
@@ -85,17 +85,18 @@ for (const [user, name] of [
     ]);
 }
 await run(PHOTOS);
+await run("20261224223000_page_photo_poses.sql");
 
-const add = async (user) =>
-  (await as(user, "select public.add_page_photo() as path"))[0].path;
+const add = async (user, pose = "face") =>
+  (await as(user, "select public.add_page_photo($1) as path", [pose]))[0].path;
 const upload = (user, path, size = 1000) =>
   as(
     user,
     "insert into storage.objects (bucket_id, name, metadata) values ('pages', $1, $2)",
     [path, JSON.stringify({ size })],
   );
-const send = async (user) => {
-  const path = await add(user);
+const send = async (user, pose) => {
+  const path = await add(user, pose);
   await upload(user, path);
   return path;
 };
@@ -108,7 +109,10 @@ const pageOf = async (user) =>
   ).rows[0].page_id;
 const page = async (of) =>
   (await visitor("select public.member_page($1) as page", [of]))[0]?.page;
-const seen = async (of) => (await page(of))?.photos ?? null;
+const seen = async (of) => {
+  const shown = await page(of);
+  return shown ? Object.values(shown.photos) : null;
+};
 const files = (rows) => rows.map(({ name }) => name).sort();
 const FILES = "select name from storage.objects where bucket_id = 'pages'";
 const anaPage = await pageOf(ana);
@@ -144,13 +148,13 @@ await check("chacun ne touche qu'à ses photos", async () => {
   }
   for (const sql of [
     "select * from public.page_photos",
-    "select public.add_page_photo()",
+    "select public.add_page_photo('face')",
   ])
     await assert.rejects(visitor(sql), refused("42501"));
   await assert.rejects(
     as(
       ana,
-      `insert into public.page_photos (path, user_id) values ('x.jpg', '${ana}')`,
+      `insert into public.page_photos (path, user_id, pose) values ('x.jpg', '${ana}', 'dos')`,
     ),
     refused("42501"),
   );
@@ -161,14 +165,29 @@ await check("chacun ne touche qu'à ses photos", async () => {
 await check("hors du classement, rien ne s'ajoute", () =>
   assert.rejects(add(tom), refused("P0001", /luxa-photo-member/)),
 );
-await check("limites : 12 photos, puis la place commune", async () => {
-  for (let n = 1; n < 12; n += 1) await add(ana);
-  await assert.rejects(add(ana), refused("P0001", /luxa-photo-count/));
-  // Les envois qui n'ont pas abouti libèrent leur place après une heure.
+await check("limites : une photo par pose, puis la place commune", async () => {
+  await assert.rejects(add(ana, "assis"), refused("23514"));
+  const back = await send(ana, "dos");
+  const side = await send(ana, "cote");
+  assert.deepEqual((await page(anaPage)).photos, {
+    face: selfie,
+    dos: back,
+    cote: side,
+  });
+  // Un remplacement : l'ancienne reste montrée jusqu'à l'arrivée de la nouvelle.
+  const next = await add(ana, "dos");
+  assert.equal((await page(anaPage)).photos.dos, back);
+  await assert.rejects(add(ana, "dos"), refused("P0001", /luxa-photo-count/));
+  await upload(ana, next);
+  assert.equal((await page(anaPage)).photos.dos, next);
+  await as(ana, "delete from storage.objects where name = $1", [back]);
+  await as(ana, "delete from public.page_photos where path = $1", [back]);
+  // Un envoi qui n'a pas abouti libère sa place après une heure.
+  await add(ana, "dos");
   await db.exec(
     "update public.page_photos set added_at = now() - interval '2 hours'",
   );
-  await send(ana);
+  await add(ana, "dos");
   await upload(max, await add(max), 300000000);
   await assert.rejects(add(max), refused("P0001", /luxa-photo-full/));
   const canSend = async () =>

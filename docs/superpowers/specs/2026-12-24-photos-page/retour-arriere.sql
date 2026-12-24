@@ -1,4 +1,5 @@
--- Retire les photos des pages (20261224213000_page_photos.sql). À lancer seulement
+-- Retire les photos des pages (20261224213000_page_photos.sql et
+-- 20261224223000_page_photo_poses.sql). À lancer seulement
 -- après avoir remis en ligne une version du site d'avant ce changement.
 -- ATTENTION : vider d'abord l'espace « pages » depuis Storage (Supabase refuse d'effacer un
 -- espace qui contient des fichiers). Les photos des membres sont perdues.
@@ -76,7 +77,7 @@ drop policy "Pages : lecture par leur propriétaire" on storage.objects;
 drop policy "Pages : lecture de ce qu'une page montre" on storage.objects;
 drop policy "Pages : effacement par leur propriétaire" on storage.objects;
 drop function public.is_page_photo_shown(text);
-drop function public.add_page_photo();
+drop function public.add_page_photo(text);
 drop table public.page_photos;
 delete from storage.buckets where id = 'pages';
 

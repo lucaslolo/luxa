@@ -15879,31 +15879,19 @@ a.ranking-place-text:hover {
   cursor: grabbing;
 }
 
+.member-page-form .member-photo.is-framing:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
 .member-photo-frame {
-  display: grid;
   flex: 1 1 220px;
-  gap: 8px;
   min-width: 0;
+  margin: 0;
 }
 
 .member-photo-frame[hidden] {
   display: none;
-}
-
-.member-photo-frame p {
-  margin: 0;
-}
-
-.member-photo-frame label {
-  display: grid;
-  color: var(--text-soft);
-}
-
-.member-photo-frame input {
-  width: 100%;
-  min-height: 36px;
-  margin: 0;
-  accent-color: var(--lime);
 }
 
 .member-page-form input[type="file"] {
@@ -15939,15 +15927,16 @@ a.ranking-place-text:hover {
   list-style: none;
 }
 
-.member-page-photos:empty {
-  display: none;
+.member-page-photos li {
+  display: grid;
+  gap: 8px;
 }
 
 .member-photo-tile {
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
   padding: 0;
   overflow: hidden;
   border: 1px solid #3d4247;
@@ -16000,8 +15989,7 @@ a.ranking-place-text:hover {
   border-top: 1px solid #3d4247;
 }
 
-.member-page-album[hidden],
-.member-page-album form[hidden] {
+.member-page-album[hidden] {
   display: none;
 }
 
@@ -16014,26 +16002,85 @@ a.ranking-place-text:hover {
   margin: 0;
 }
 
-.member-page-album .member-page-photos {
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-}
-
-.member-page-album li {
+.member-poses {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 24px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-pose {
+  display: grid;
+  gap: 10px;
   align-content: start;
+  max-width: 340px;
 }
 
-.member-page-album li canvas {
+.member-pose h5 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.member-pose h5:focus {
+  outline: none;
+}
+
+.member-pose .btn {
   width: 100%;
-  aspect-ratio: 4 / 5;
-  background: #0e0f10;
-  object-fit: cover;
+  min-width: 0;
 }
 
-.member-page-album li .btn {
-  min-width: 0;
-  padding-inline: 8px;
+.member-pose [hidden] {
+  display: none;
+}
+
+.member-pose label > span {
+  color: inherit;
+}
+
+.member-pose label:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.member-pose-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  border: 1px solid #3d4247;
+  background: #0e0f10;
+}
+
+.member-pose-frame :is(canvas, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.member-pose-frame img {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.member-pose-frame.is-framing {
+  border-color: var(--lime);
+}
+
+.member-pose-frame canvas.is-framing {
+  cursor: grab;
+  touch-action: none;
+}
+
+.member-pose-frame canvas.is-framing:active {
+  cursor: grabbing;
+}
+
+.member-pose-frame canvas:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: -3px;
 }
 
 .member-page-choices {

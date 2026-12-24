@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 126;
+  const APP_VERSION = 127;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1449,9 +1449,9 @@
     }),
     // Photos de cette page : mêmes réponses.
     pagePhotos: Object.freeze({
-      mine: () => client.from("page_photos").select("path").eq("user_id", state.user.id).order("added_at", { ascending: false }),
+      mine: () => client.from("page_photos").select("path, pose").eq("user_id", state.user.id).order("added_at", { ascending: false }),
       // Réserve une place et renvoie le nom du fichier à envoyer.
-      add: () => client.rpc("add_page_photo"),
+      add: (pose) => client.rpc("add_page_photo", { of_pose: pose }),
       upload: (path, file) => client.storage.from("pages").upload(path, file, { contentType: "image/jpeg" }),
       // Le fichier d'abord : sans sa ligne, plus personne ne pourrait l'effacer.
       async remove(path) {
