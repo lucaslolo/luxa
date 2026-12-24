@@ -288,6 +288,65 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
   expect((await saved(page)).photo).toBeNull();
 });
 
+test("Ma page : la photo se déplace et se zoome dans le rond", async ({
+  page,
+}) => {
+  await page.goto("/compte.html#ma-page");
+  const mine = card(page);
+  await expect(mine.getByLabel("Zoom")).toBeHidden();
+  await mine.getByLabel(/Photo de profil/).setInputFiles(PHOTO);
+  const zoom = mine.getByLabel("Zoom");
+  const [across, down] = [
+    mine.getByLabel("Gauche, droite"),
+    mine.getByLabel("Haut, bas"),
+  ];
+  await expect(zoom).toBeVisible();
+  const round = mine.getByRole("img", { name: "Aperçu de ta photo" });
+  const look = () => round.evaluate((canvas) => canvas.toDataURL());
+  const first = await look();
+  await zoom.fill("2");
+  expect(await look()).not.toBe(first);
+
+  // Vers la droite et le bas : on voit ce qui était à gauche et en haut.
+  const before = [await across.inputValue(), await down.inputValue()].map(
+    Number,
+  );
+  await round.scrollIntoViewIfNeeded();
+  const box = await round.boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 20, y + 20);
+  await page.mouse.up();
+  expect(Number(await across.inputValue())).toBeLessThan(before[0]);
+  expect(Number(await down.inputValue())).toBeLessThan(before[1]);
+  // Bouton relâché : la photo ne suit plus.
+  const dropped = await look();
+  await page.mouse.move(x - 40, y - 40);
+  expect(await look()).toBe(dropped);
+
+  // Deux doigts qui s'écartent.
+  await round.evaluate((canvas) => {
+    canvas.setPointerCapture = () => {};
+    const send = (type, pointerId, clientX) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, { pointerId, clientX, clientY: 0 }),
+      );
+    send("pointerdown", 11, 0);
+    send("pointerdown", 12, 100);
+    send("pointermove", 12, 150);
+    send("pointerup", 11, 0);
+    send("pointerup", 12, 150);
+  });
+  await expect(zoom).toHaveValue("3");
+  expect(await overflow(page)).toEqual([0]);
+
+  await mine.getByRole("button", { name: "Enregistrer ma page" }).click();
+  await expect(mine.getByText("Ta page est enregistrée.")).toBeVisible();
+  await expect(zoom).toBeHidden();
+  expect((await saved(page)).photo.length).toBeGreaterThan(1000);
+});
+
 test("Ma page : photo affichée sur la page publique", async ({ page }) => {
   await page.goto("/compte.html#ma-page");
   await card(page)

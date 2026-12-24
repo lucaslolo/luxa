@@ -227,12 +227,24 @@
   }
 
   // ---- Envoi -------------------------------------------------------------------
+  // Une photo est redessinée : plus légère, et sans le lieu de la prise de vue.
+  async function readPhoto(file) {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+    const canvas = el("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const photo = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!photo) throw new Error("Photo illisible.");
+    return { file: photo, extension: "jpg" };
+  }
   async function prepare(file, sport) {
     const extension = file.name.split(".").at(-1).toLowerCase();
     const type = file.type || EXTENSIONS[extension] || "";
     if (sport.photos) {
       try {
-        return { file: await window.LuxaPageMedia.readPhoto(file, PHOTO_SIDE), extension: "jpg" };
+        return await readPhoto(file);
       } catch (error) {
         console.warn("Photo refusée.", error);
         throw new Error(`« ${file.name} » ne peut pas être lu. Choisis une photo JPEG ou PNG.`, { cause: error });
@@ -256,7 +268,7 @@
       nodes: [
         ...pickers.map(({ node }) => node),
         el("p", "ranking-help", `Il faut ${sport.proof} 50 Mo au plus par vidéo.`),
-        el("p", "ranking-help", "Seul LUXA FIT regarde cet envoi. Il est effacé dès que la décision est prise."),
+        el("p", "ranking-help", "Seul LUXA FIT regarde tes vidéos. Elles sont effacées dès que la décision est prise."),
       ],
       read() {
         const filled = pickers.filter(({ input }) => input.files.length);
@@ -363,15 +375,7 @@
     // Une vidéo par mouvement : le champ rempli dit déjà lequel.
     if (!sport.isSplit) form.append(choice);
     form.append(...fields.nodes);
-    if (sport.name === "Musculation") form.append(el("p", "ranking-help", "Une fois validé, ton rang Musculation est visible par tous dans le classement, jamais tes notes."));
-    // Une copie pour sa page : la preuve, elle, reste privée et sera effacée.
-    const keep = el("input");
-    keep.type = "checkbox";
-    if (!sport.isOfficial) {
-      const label = el("label", "ranking-proof-keep");
-      label.append(keep, el("span", "", `Montrer aussi ${sport.isSplit ? "ces vidéos" : "ces photos"} sur ma page, une fois la performance validée. Tout le monde peut l'ouvrir, même sans compte.`));
-      form.append(label);
-    }
+    if (sport.name === "Musculation") form.append(el("p", "ranking-help", "Une fois validé, ton rang Musculation est visible par tous dans le classement, jamais tes photos ni tes notes."));
     form.append(line, progress, submit);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -390,25 +394,13 @@
       submit.disabled = true;
       progress.textContent = "Envoi en cours : garde cette page ouverte.";
       const sends = proof.sends ?? [{ ...proof, skills: chosen }];
-      const id = owner;
       let failure = "";
-      let missed = "";
       let sent = 0;
       for (const one of sends) {
         failure = await send(sport, one.skills, one);
         if (failure !== "") break;
         sent += 1;
         one.onSent?.();
-        if (!keep.checked) continue;
-        for (const file of one.files ?? []) {
-          if (owner !== id) return;
-          try {
-            await window.LuxaPageMedia.send(file, one.skills[0]);
-          } catch (error) {
-            console.warn("Non ajouté à la page.", error);
-            missed = ` Mais tout n'a pas pu être ajouté à ta page. ${error.message}`;
-          }
-        }
       }
       submit.disabled = false;
       progress.textContent = "";
@@ -418,7 +410,7 @@
         if (sent) load();
         return;
       }
-      memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée." + missed;
+      memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée.";
       frame.close();
       // Un envoi refusé vient peut-être d'être remplacé, avec son fichier.
       await clean();

@@ -1,7 +1,7 @@
--- Retire les photos et vidéos des pages (20261224213000_page_media.sql). À lancer seulement
+-- Retire les photos des pages (20261224213000_page_photos.sql). À lancer seulement
 -- après avoir remis en ligne une version du site d'avant ce changement.
 -- ATTENTION : vider d'abord l'espace « pages » depuis Storage (Supabase refuse d'effacer un
--- espace qui contient des fichiers). Les photos et vidéos des membres sont perdues.
+-- espace qui contient des fichiers). Les photos des membres sont perdues.
 begin;
 set local lock_timeout = '5s';
 
@@ -71,15 +71,13 @@ begin
 end;
 $$;
 
-drop policy "Pages : envoi d'un fichier réservé" on storage.objects;
+drop policy "Pages : envoi d'une photo réservée" on storage.objects;
 drop policy "Pages : lecture par leur propriétaire" on storage.objects;
 drop policy "Pages : lecture de ce qu'une page montre" on storage.objects;
 drop policy "Pages : effacement par leur propriétaire" on storage.objects;
-drop function public.is_page_file_shown(text);
-drop function public.add_page_media(text, text);
-drop function public.my_page_media();
-drop function public.shown_page_media();
-drop table public.page_media;
+drop function public.is_page_photo_shown(text);
+drop function public.add_page_photo();
+drop table public.page_photos;
 delete from storage.buckets where id = 'pages';
 
 commit;

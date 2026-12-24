@@ -1041,7 +1041,7 @@
   // « Effacer mes données en ligne ». Fonction absente : les classements ne sont
   // pas installés, à condition que leurs tables manquent aussi.
   async function eraseRankings() {
-    await erasePageFiles();
+    await erasePagePhotos();
     const { error } = await client.rpc("erase_my_rankings");
     if (!error) return eraseProofFiles();
     if (error.code === "PGRST202") {
@@ -1051,10 +1051,10 @@
     throw error;
   }
 
-  // Photos et vidéos de sa page, avant leurs lignes : elles seules disent à qui est un
-  // fichier. Table absente (migration pas installée) : rien à effacer.
-  async function erasePageFiles() {
-    const { data, error } = await client.from("page_media").select("path").eq("user_id", state.user.id);
+  // Photos de sa page, avant leurs lignes : elles seules disent à qui est un fichier.
+  // Table absente (migration pas installée) : rien à effacer.
+  async function erasePagePhotos() {
+    const { data, error } = await client.from("page_photos").select("path").eq("user_id", state.user.id);
     if (error && isMissingTable(error)) return;
     if (error) throw error;
     if (data.length) await check(client.storage.from("pages").remove(data.map(({ path }) => path)));
@@ -1447,18 +1447,18 @@
       address: () => client.from("podium_members").select("page_id").eq("user_id", state.user.id).maybeSingle(),
       save: (page) => client.from("member_pages").upsert({ user_id: state.user.id, ...page }),
     }),
-    // Photos et vidéos de cette page (js/page-media.js) : mêmes réponses.
-    pageMedia: Object.freeze({
-      mine: () => client.rpc("my_page_media"),
+    // Photos de cette page : mêmes réponses.
+    pagePhotos: Object.freeze({
+      mine: () => client.from("page_photos").select("path").eq("user_id", state.user.id).order("added_at", { ascending: false }),
       // Réserve une place et renvoie le nom du fichier à envoyer.
-      add: (extension, skill) => client.rpc("add_page_media", { of_extension: extension, of_skill: skill }),
-      upload: (path, file) => client.storage.from("pages").upload(path, file, { contentType: file.type }),
+      add: () => client.rpc("add_page_photo"),
+      upload: (path, file) => client.storage.from("pages").upload(path, file, { contentType: "image/jpeg" }),
       // Le fichier d'abord : sans sa ligne, plus personne ne pourrait l'effacer.
       async remove(path) {
         const { error } = await client.storage.from("pages").remove([path]);
-        return error ? { data: null, error } : client.from("page_media").delete().eq("user_id", state.user.id).eq("path", path);
+        return error ? { data: null, error } : client.from("page_photos").delete().eq("user_id", state.user.id).eq("path", path);
       },
-      // Lu sans compte, comme la page.
+      // Lue sans compte, comme la page.
       async read(path) {
         const supabase = await getClient();
         return supabase.storage.from("pages").download(path);
@@ -1531,7 +1531,7 @@
       pending.clear();
       await queue;
       const id = state.user.id;
-      await erasePageFiles();
+      await erasePagePhotos();
       const files = await client.storage.from("preuves").list(id).catch(() => ({}));
       const { error } = await client.rpc("delete_my_account");
       if (error) throw Object.assign(error, { unavailable: error.code === "PGRST202" });

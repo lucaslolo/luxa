@@ -14146,22 +14146,6 @@ html:not(.is-questionnaire) [data-questionnaire],
   min-width: 0;
 }
 
-.ranking-proof-keep {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--text-soft);
-  line-height: 1.5;
-}
-
-.ranking-proof-keep input {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--lime);
-}
-
 .ranking-proof-form :is(input:not([type="checkbox"]), textarea) {
   width: 100%;
   min-width: 0;
@@ -15883,6 +15867,45 @@ a.ranking-place-text:hover {
   width: 120px;
 }
 
+/* Cadrage : le rond grandit, et le doigt déplace la photo au lieu de la page. */
+.member-page-form .member-photo.is-framing {
+  width: min(240px, 100%);
+  border-color: var(--lime);
+  cursor: grab;
+  touch-action: none;
+}
+
+.member-page-form .member-photo.is-framing:active {
+  cursor: grabbing;
+}
+
+.member-photo-frame {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.member-photo-frame[hidden] {
+  display: none;
+}
+
+.member-photo-frame p {
+  margin: 0;
+}
+
+.member-photo-frame label {
+  display: grid;
+  color: var(--text-soft);
+}
+
+.member-photo-frame input {
+  width: 100%;
+  min-height: 36px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+
 .member-page-form input[type="file"] {
   max-width: 100%;
   color: var(--white);
@@ -15906,25 +15929,21 @@ a.ranking-place-text:hover {
   outline-offset: 2px;
 }
 
-/* Photos et vidéos : sur la page, puis dans « Ma page ». */
-.member-page-media {
+/* Photos de son physique : sur la page, puis dans « Ma page ». */
+.member-page-photos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
-  gap: 24px 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.member-page-media li {
-  display: grid;
-  gap: 8px;
-  align-content: start;
-  justify-items: start;
-  min-width: 0;
+.member-page-photos:empty {
+  display: none;
 }
 
-.member-media-tile {
+.member-photo-tile {
   display: grid;
   place-items: center;
   width: 100%;
@@ -15937,56 +15956,23 @@ a.ranking-place-text:hover {
   font: inherit;
 }
 
-button.member-media-tile:enabled {
+.member-photo-tile:enabled {
   cursor: zoom-in;
 }
 
-.member-media-tile canvas,
-.member-media-tile video {
+.member-photo-tile canvas {
   width: 100%;
   height: 100%;
   min-height: 0;
   object-fit: cover;
 }
 
-.member-media-tile video {
-  object-fit: contain;
-}
-
-.member-media-play {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  padding: 16px;
-  border: 0;
-  background: none;
-  color: var(--white);
-  font: inherit;
-  cursor: pointer;
-}
-
-.member-media-tile:focus-visible,
-.member-media-play:focus-visible {
+.member-photo-tile:focus-visible {
   outline: 2px solid var(--lime);
-  outline-offset: -4px;
+  outline-offset: 2px;
 }
 
-.member-media-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 1px solid var(--lime);
-  border-radius: 50%;
-  color: var(--lime);
-  font-size: 22px;
-}
-
-.member-media-dialog {
+.member-photo-dialog {
   max-width: min(94vw, 1200px);
   max-height: 94vh;
   padding: 12px;
@@ -15994,18 +15980,18 @@ button.member-media-tile:enabled {
   background: #0e0f10;
 }
 
-.member-media-dialog::backdrop {
+.member-photo-dialog::backdrop {
   background: rgb(0 0 0 / 80%);
 }
 
-.member-media-dialog canvas {
+.member-photo-dialog canvas {
   display: block;
   max-width: 100%;
   max-height: calc(94vh - 100px);
   margin: 0 auto 12px;
 }
 
-.member-page-gallery {
+.member-page-album {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -16014,64 +16000,40 @@ button.member-media-tile:enabled {
   border-top: 1px solid #3d4247;
 }
 
-.member-page-gallery[hidden],
-.member-page-gallery form[hidden] {
+.member-page-album[hidden],
+.member-page-album form[hidden] {
   display: none;
 }
 
-.member-page-gallery h4 {
+.member-page-album h4 {
   margin: 0;
-  font: 700 26px / 1 var(--display);
+  font: 700 26px / 1.1 var(--display);
 }
 
-.member-page-gallery .account-sync-text {
+.member-page-album .account-sync-text {
   margin: 0;
 }
 
-.member-page-gallery select {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1px solid #3d4247;
-  background: #0e0f10;
-  color: var(--white);
-  font-size: 16px;
+.member-page-album .member-page-photos {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
 }
 
-.member-page-gallery select:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 2px;
-}
-
-.member-page-media-list {
+.member-page-album li {
   display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 8px;
+  align-content: start;
 }
 
-.member-page-media-list:empty {
-  display: none;
-}
-
-.member-page-media-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.member-page-media-list canvas {
-  flex: 0 0 auto;
-  width: 64px;
-  height: 64px;
+.member-page-album li canvas {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #0e0f10;
   object-fit: cover;
 }
 
-.member-page-media-list p {
-  flex: 1 1 160px;
+.member-page-album li .btn {
   min-width: 0;
+  padding-inline: 8px;
 }
 
 .member-page-choices {

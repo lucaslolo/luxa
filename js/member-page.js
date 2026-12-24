@@ -27,20 +27,21 @@
   // images « data: », et le nouvel enregistrement retire le lieu de la prise de vue.
   const SIDE = 400;
   const MAX_LENGTH = 120000; // même limite que la table member_pages
-  function drawSquare(canvas, bitmap) {
-    const side = Math.min(bitmap.width, bitmap.height);
+  // Photo en hauteur : le visage est plutôt en haut.
+  const CENTERED = { zoom: 1, x: 0.5, y: 1 / 3 };
+  // x et y : place du carré dans la photo, de 0 (gauche, haut) à 1 (droite, bas).
+  function drawSquare(canvas, bitmap, { zoom, x, y } = CENTERED) {
+    const side = Math.min(bitmap.width, bitmap.height) / zoom;
     const context = canvas.getContext("2d");
     context.fillStyle = "#171a1d";
     context.fillRect(0, 0, SIDE, SIDE);
-    // Photo en hauteur : le visage est plutôt en haut.
-    context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 3, side, side, 0, 0, SIDE, SIDE);
+    context.drawImage(bitmap, (bitmap.width - side) * x, (bitmap.height - side) * y, side, side, 0, 0, SIDE, SIDE);
   }
   async function drawPhoto(canvas, photo) {
     const bytes = Uint8Array.from(atob(photo), (letter) => letter.charCodeAt(0));
     drawSquare(canvas, await createImageBitmap(new Blob([bytes], { type: "image/jpeg" })));
   }
-  async function readPhoto(canvas, file) {
-    drawSquare(canvas, await createImageBitmap(file));
+  function encodePhoto(canvas) {
     for (const quality of [0.85, 0.7, 0.5, 0.3]) {
       const photo = canvas.toDataURL("image/jpeg", quality).split(",")[1];
       if (photo.length <= MAX_LENGTH) return photo;
@@ -144,25 +145,19 @@
   // Sans le poids, le rang d'une charge est inconnu : ni badge, ni cadenas.
   const isRankHidden = (page, system) => system === "strength" && !page.weight_kg && Object.keys(SPORTS.strength.marks).some((key) => page.marks[key]);
 
-  // ---- Photos et vidéos ------------------------------------------------------------
-  const LEVELS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
-  const SKILLS = { musculation: "Rang Musculation", ...Object.assign({}, ...Object.values(SPORTS).map((sport) => sport.marks)) };
-  function markOf(skill, amount) {
-    if (skill === "musculation") return window.luxaFitPerformance?.getRankName(LEVELS[amount - 1]) ?? "";
-    return Object.hasOwn(SPORTS.strength.marks, skill) ? `${number(amount)}\u00a0kg` : clock(amount);
-  }
-  const titleOf = ({ skill, amount }) => (skill ? [SKILLS[skill], markOf(skill, amount)].filter(Boolean).join("\u00a0: ") : "");
-  async function readMedia(path) {
-    const { data, error } = await attempt(() => account.pageMedia.read(path));
-    if (error) throw error;
-    return data;
-  }
+  // ---- Photos de son physique --------------------------------------------------------
+  const PHOTO_SIDE = 1600;
   // Dessinée dans un <canvas>, comme la photo de profil.
-  async function paintMedia(canvas, path) {
-    const bitmap = await createImageBitmap(await readMedia(path));
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  function drawWhole(canvas, bitmap, side = Infinity) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  }
+  async function paintPhoto(canvas, path) {
+    const { data, error } = await attempt(() => account.pagePhotos.read(path));
+    if (error) throw error;
+    drawWhole(canvas, await createImageBitmap(data));
   }
   // Lue seulement quand elle arrive à l'écran.
   function whenSeen(node, call) {
@@ -177,12 +172,10 @@
     observer.observe(node);
   }
   function enlarge(source, name) {
-    const dialog = el("dialog", "member-media-dialog");
+    const dialog = el("dialog", "member-photo-dialog");
     dialog.setAttribute("aria-label", name);
     const canvas = el("canvas");
-    canvas.width = source.width;
-    canvas.height = source.height;
-    canvas.getContext("2d").drawImage(source, 0, 0);
+    drawWhole(canvas, source);
     const close = el("button", "btn btn-outline", "Fermer");
     close.type = "button";
     close.addEventListener("click", () => dialog.close());
@@ -192,78 +185,35 @@
     document.body.append(dialog);
     dialog.showModal();
   }
-  function photoTile({ path }, name) {
-    const tile = el("button", "member-media-tile");
-    tile.type = "button";
-    tile.disabled = true;
-    tile.setAttribute("aria-label", `Agrandir : ${name}`);
-    const canvas = el("canvas");
-    tile.append(canvas);
-    tile.addEventListener("click", () => enlarge(canvas, name));
-    whenSeen(tile, () =>
-      paintMedia(canvas, path).then(
-        () => (tile.disabled = false),
-        (error) => {
-          console.warn("Photo non lue.", error);
-          tile.replaceChildren(el("span", "", "Photo indisponible"));
-        },
-      ),
-    );
-    return tile;
-  }
-  // Une vidéo n'est chargée que si on la demande : elle peut peser 20 Mo.
-  function videoTile({ path, size }, name) {
-    const tile = el("div", "member-media-tile");
-    const play = el("button", "member-media-play");
-    play.type = "button";
-    const label = el("span", "", "Lire la vidéo");
-    const icon = el("span", "member-media-icon", "▶\ufe0e");
-    icon.setAttribute("aria-hidden", "true");
-    const weight = el("small", "", size ? `${number(Math.max(0.1, size / 1024 / 1024))}\u00a0Mo` : "");
-    const status = el("span", "visually-hidden");
-    status.setAttribute("role", "status");
-    play.append(icon, label, el("span", "visually-hidden", ` : ${name}`), weight);
-    tile.append(play, status);
-    play.addEventListener("click", async () => {
-      play.disabled = true;
-      status.textContent = label.textContent = "Chargement…";
-      const fail = (error) => {
-        console.warn("Vidéo non lue.", error);
-        tile.replaceChildren(play, status);
-        play.disabled = false;
-        status.textContent = label.textContent = "Cette vidéo ne peut pas être lue ici. Réessayer";
-      };
-      try {
-        const video = el("video");
-        video.src = URL.createObjectURL(await readMedia(path));
-        video.controls = video.playsInline = true;
-        video.setAttribute("aria-label", name);
-        video.addEventListener("error", () => fail(video.error), { once: true });
-        status.textContent = "";
-        tile.replaceChildren(video, status);
-        video.focus();
-        video.play().catch(() => {}); // le bouton de lecture reste affiché
-      } catch (error) {
-        fail(error);
-      }
-    });
-    return tile;
-  }
   function gallery(page) {
-    const list = el("ul", "member-page-media");
+    const list = el("ul", "member-page-photos");
     list.setAttribute("role", "list");
     list.append(
-      ...page.media.map((media, index) => {
-        const isVideo = media.kind === "video";
-        const title = titleOf(media);
-        const name = title || `${isVideo ? "vidéo" : "photo"} ${index + 1} de ${page.pseudonym}`;
+      ...page.photos.map((path, index) => {
+        const name = `Photo ${index + 1} de ${page.pseudonym}`;
+        const tile = el("button", "member-photo-tile");
+        tile.type = "button";
+        tile.disabled = true;
+        tile.setAttribute("aria-label", `Agrandir : ${name}`);
+        const canvas = el("canvas");
+        tile.append(canvas);
+        tile.addEventListener("click", () => enlarge(canvas, name));
+        whenSeen(tile, () =>
+          paintPhoto(canvas, path).then(
+            () => (tile.disabled = false),
+            (error) => {
+              console.warn("Photo non lue.", error);
+              tile.setAttribute("aria-label", `${name} : indisponible`);
+              tile.replaceChildren(el("span", "", "Photo indisponible"));
+            },
+          ),
+        );
         const item = el("li");
-        item.append(isVideo ? videoTile(media, name) : photoTile(media, name));
-        if (title) item.append(el("strong", "", title), el("span", "ranking-tag", "Performance validée"));
+        item.append(tile);
         return item;
       }),
     );
-    return section(page.is_me ? "Mes photos et vidéos" : "Ses photos et vidéos", list);
+    return section(page.is_me ? "Mes photos" : "Ses photos", list);
   }
 
   function badges(page, ranks) {
@@ -355,7 +305,7 @@
     content.append(
       identity(page),
       ...(page.bio ? [section("Bio", el("p", "member-page-bio", page.bio))] : []),
-      ...(page.media?.length ? [gallery(page)] : []),
+      ...(page.photos?.length ? [gallery(page)] : []),
       badges(page, ranks),
       marks(page, ranks),
     );
@@ -379,6 +329,7 @@
     }
     function setPhoto(value) {
       photo = value;
+      setFrame(null);
       canvas.hidden = remove.hidden = !value;
     }
     function link(text, href) {
@@ -391,86 +342,87 @@
       else state.replaceChildren("Personne ne voit ta page pour l'instant. Elle s'ouvrira depuis ton nom, pour tout le monde, si tu acceptes d'apparaître dans le ", link("classement", "classements.html"), " (à partir de 18 ans).");
     }
 
-    // ---- Photos et vidéos de la page
-    const album = card.querySelector("[data-page-media]");
-    const albumList = album.querySelector("[data-page-media-list]");
-    const albumForm = album.querySelector("[data-page-media-form]");
-    const albumStatus = album.querySelector("[data-page-media-status]");
-    const { file: picker, skill: choice } = albumForm.elements;
+    // ---- Photos de son physique
+    const album = card.querySelector("[data-page-photos]");
+    const albumList = album.querySelector("[data-page-photos-list]");
+    const albumForm = album.querySelector("[data-page-photos-form]");
+    const albumStatus = album.querySelector("[data-page-photos-status]");
     function tellAlbum(message, type = "info") {
       albumStatus.textContent = message;
       albumStatus.dataset.state = type;
     }
-    function mediaRow(media) {
-      const { path, kind, skill, is_shown: isShown } = media;
+    function photoRow({ path }, index) {
       const item = el("li");
-      const what = kind === "video" ? "Vidéo" : "Photo";
-      const name = [what, skill ? titleOf(media) : ""].filter(Boolean).join(", ");
-      if (kind === "photo") {
-        const canvas = el("canvas");
-        canvas.setAttribute("aria-hidden", "true");
-        whenSeen(canvas, () => paintMedia(canvas, path).catch((error) => console.warn("Photo non lue.", error)));
-        item.append(canvas);
-      } else {
-        const icon = el("span", "member-media-icon", "▶\ufe0e");
-        icon.setAttribute("aria-hidden", "true");
-        item.append(icon);
-      }
-      const text = el("p", "account-sync-text");
-      text.append(el("strong", "", name), el("br"), isShown ? "Visible sur ta page" : "Cachée tant que cette performance n'est pas validée");
+      const canvas = el("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", `Photo ${index + 1}`);
+      whenSeen(canvas, () => paintPhoto(canvas, path).catch((error) => console.warn("Photo non lue.", error)));
       const drop = el("button", "btn btn-outline", "Retirer");
       drop.type = "button";
-      drop.setAttribute("aria-label", `Retirer : ${name}`);
+      drop.setAttribute("aria-label", `Retirer la photo ${index + 1}`);
       drop.addEventListener("click", async () => {
         const id = owner;
         drop.disabled = true;
-        const { error } = await attempt(() => account.pageMedia.remove(path));
+        const { error } = await attempt(() => account.pagePhotos.remove(path));
         if (owner !== id) return;
         if (error) {
           drop.disabled = false;
           return tellAlbum("Rien n'a changé. Vérifie ta connexion, puis réessaie.", "error");
         }
-        tellAlbum(`${what} retirée.`, "success");
+        tellAlbum("Photo retirée.", "success");
         await loadAlbum();
         album.querySelector("h4").focus({ preventScroll: true });
       });
-      item.append(text, drop);
+      item.append(canvas, drop);
       return item;
     }
-    async function loadAlbum() {
+    // Hors du classement, sa page n'existe pas : il peut seulement retirer.
+    async function loadAlbum(isPublic = !albumForm.hidden) {
       const id = owner;
-      const { data, error } = await attempt(account.pageMedia.mine);
+      const { data, error } = await attempt(account.pagePhotos.mine);
       if (owner !== id) return;
-      // Hors du classement, sa page n'existe pas : il peut seulement retirer.
-      album.hidden = Boolean(error) || (!data.marks && !data.media.length);
-      if (album.hidden) return;
-      albumForm.hidden = !data.marks;
-      const kept = choice.value;
-      choice.replaceChildren(new Option("Moi", ""), ...Object.keys(SKILLS).filter((skill) => data.marks?.[skill]).map((skill) => new Option(titleOf({ skill, amount: data.marks[skill] }), skill)));
-      choice.value = kept;
-      if (choice.selectedIndex < 0) choice.value = "";
-      albumList.replaceChildren(...data.media.map(mediaRow));
+      albumForm.hidden = !isPublic;
+      album.hidden = Boolean(error) || (!isPublic && !data.length);
+      if (!album.hidden) albumList.replaceChildren(...data.map(photoRow));
+    }
+    function reasonOf({ message = "" }) {
+      if (/luxa-photo-count/.test(message)) return "Ta page a déjà 12 photos : retires-en une d'abord.";
+      if (/luxa-photo-full/.test(message)) return "Il n'y a plus de place pour l'instant. Réessaie plus tard.";
+      if (/luxa-photo-member/.test(message)) return "Il faut apparaître dans le classement pour ajouter une photo.";
+      return "La photo n'a pas pu être envoyée. Vérifie ta connexion, puis réessaie.";
+    }
+    // Redessinée : plus légère, et sans le lieu de la prise de vue.
+    async function sendPhoto(file) {
+      let photo = null;
+      try {
+        const canvas = el("canvas");
+        drawWhole(canvas, await createImageBitmap(file), PHOTO_SIDE);
+        photo = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      } catch (error) {
+        console.warn("Photo refusée.", error);
+      }
+      if (!photo) return "Cette image ne peut pas être lue. Choisis une photo JPEG ou PNG.";
+      const { data: path, error } = await attempt(account.pagePhotos.add);
+      if (error) return reasonOf(error);
+      const sent = await attempt(() => account.pagePhotos.upload(path, photo));
+      if (!sent.error) return "";
+      await attempt(() => account.pagePhotos.remove(path)); // rend la place réservée
+      return reasonOf(sent.error);
     }
     albumForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const [file] = picker.files;
+      const [file] = albumForm.elements.file.files;
       const id = owner;
       const button = albumForm.querySelector('button[type="submit"]');
       if (!file || button.disabled) return;
       button.disabled = true;
       tellAlbum("Envoi en cours : garde cette page ouverte.");
-      let failure = "";
-      try {
-        await window.LuxaPageMedia.send(file, choice.value || null);
-      } catch (error) {
-        failure = error.message;
-      }
+      const failure = await sendPhoto(file);
       button.disabled = false;
       if (owner !== id) return;
       if (failure) return tellAlbum(failure, "error");
-      const isWaiting = Boolean(choice.value);
       albumForm.reset();
-      tellAlbum(isWaiting ? "Ajoutée. Elle apparaît sur ta page dès que cette performance est validée." : "Ajoutée à ta page.", "success");
+      tellAlbum("Photo ajoutée à ta page.", "success");
       await loadAlbum();
     });
 
@@ -503,26 +455,87 @@
       if (photo) drawPhoto(canvas, photo).catch((error) => console.warn("Photo illisible.", error));
       showState(address.data?.page_id);
       card.hidden = false;
-      await loadAlbum();
+      await loadAlbum(Boolean(address.data?.page_id));
       if (owner !== id) return;
       // La carte n'existait pas à l'ouverture de la page.
       if (window.location.hash === `#${card.id}`) window.LuxaScroll.to(card);
     }
+
+    // ---- Cadrage : la photo se déplace et se zoome dans le rond, au doigt, à la souris ou
+    // avec les réglages. Elle n'est réduite qu'à l'enregistrement.
+    const frame = card.querySelector("[data-member-photo-frame]");
+    const sliders = Object.fromEntries(["zoom", "x", "y"].map((name) => [name, frame.querySelector(`[data-frame="${name}"]`)]));
+    const limit = (value, min, max) => Math.min(max, Math.max(min, value));
+    let framed = null; // { bitmap, zoom, x, y }, tant que la photo choisie n'est pas enregistrée
+    function setFrame(next) {
+      framed = next;
+      frame.hidden = !framed;
+      canvas.classList.toggle("is-framing", Boolean(framed));
+      if (!framed) return;
+      framed.zoom = limit(framed.zoom, 1, Number(sliders.zoom.max));
+      framed.x = limit(framed.x, 0, 1);
+      framed.y = limit(framed.y, 0, 1);
+      Object.entries(sliders).forEach(([name, slider]) => {
+        slider.value = framed[name];
+      });
+      drawSquare(canvas, framed.bitmap, framed);
+    }
+    // Zoom autour du centre du rond : ce qu'on regarde ne s'échappe pas.
+    function zoomTo(value) {
+      const zoom = limit(value, 1, Number(sliders.zoom.max));
+      const { bitmap, zoom: before } = framed;
+      const small = Math.min(bitmap.width, bitmap.height);
+      const place = (size, at) => {
+        const center = (size - small / before) * at + small / before / 2;
+        const room = size - small / zoom;
+        return room > 0 ? (center - small / zoom / 2) / room : at;
+      };
+      setFrame({ bitmap, zoom, x: place(bitmap.width, framed.x), y: place(bitmap.height, framed.y) });
+    }
+    Object.entries(sliders).forEach(([name, slider]) =>
+      slider.addEventListener("input", () => {
+        const value = Number(slider.value);
+        if (name === "zoom") zoomTo(value);
+        else setFrame({ ...framed, [name]: value });
+      }),
+    );
+    const fingers = new Map();
+    const spread = () => {
+      const [one, two] = [...fingers.values()];
+      return Math.hypot(one.x - two.x, one.y - two.y);
+    };
+    canvas.addEventListener("pointerdown", (event) => {
+      if (!framed || fingers.size === 2) return;
+      canvas.setPointerCapture(event.pointerId);
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      const last = fingers.get(event.pointerId);
+      if (!framed || !last) return;
+      const before = fingers.size === 2 ? spread() : 0;
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (before) return zoomTo((framed.zoom * spread()) / before);
+      const { bitmap } = framed;
+      const side = Math.min(bitmap.width, bitmap.height) / framed.zoom;
+      const scale = side / canvas.clientWidth; // pixels de la photo par pixel d'écran
+      const move = (size, at, by) => (size > side ? at - (by * scale) / (size - side) : at);
+      setFrame({ ...framed, x: move(bitmap.width, framed.x, event.clientX - last.x), y: move(bitmap.height, framed.y, event.clientY - last.y) });
+    });
+    ["pointerup", "pointercancel"].forEach((type) => canvas.addEventListener(type, (event) => fingers.delete(event.pointerId)));
 
     input.addEventListener("change", async () => {
       const [file] = input.files;
       if (!file) return;
       const id = owner;
       tell("Préparation de la photo…");
-      // Sur un canevas à part : une image illisible laisse la photo précédente.
-      const draft = el("canvas");
-      draft.width = draft.height = SIDE;
       try {
-        const next = await readPhoto(draft, file);
+        // Une image illisible laisse la photo précédente.
+        const bitmap = await createImageBitmap(file);
         if (owner !== id) return;
-        canvas.getContext("2d").drawImage(draft, 0, 0);
-        setPhoto(next);
-        tell("Photo prête : enregistre ta page pour la garder.");
+        setPhoto(null);
+        canvas.hidden = remove.hidden = false;
+        setFrame({ bitmap, ...CENTERED });
+        tell("Photo prête : cadre-la dans le rond, puis enregistre ta page.");
       } catch (error) {
         console.warn("Photo refusée.", error);
         tell("Cette image ne peut pas être lue. Choisis une photo JPEG ou PNG.", "error");
@@ -540,12 +553,18 @@
       const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
       tell("Enregistrement…");
-      const page = { photo, bio: bio.value.trim() || null, ...Object.fromEntries(CHOICES.map((name) => [name, form.elements[name].checked])) };
+      const kept = framed;
+      const next = kept ? encodePhoto(canvas) : photo;
+      const page = { photo: next, bio: bio.value.trim() || null, ...Object.fromEntries(CHOICES.map((name) => [name, form.elements[name].checked])) };
       const { error } = await attempt(() => account.memberPage.save(page));
       button.disabled = false;
       if (owner !== id) return;
       if (error) tell("Rien n'a été enregistré. Vérifie ta connexion, puis réessaie.", "error");
-      else tell("Ta page est enregistrée.", "success");
+      else {
+        // Recadrée ou retirée pendant l'envoi : ce dernier choix reste à enregistrer.
+        if (kept && framed === kept) setPhoto(next);
+        tell("Ta page est enregistrée.", "success");
+      }
     });
 
     window.addEventListener("luxafit:accountchange", (event) => {
