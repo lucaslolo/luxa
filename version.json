@@ -1,6 +1,10 @@
 {
-  "version": 111,
+  "version": 115,
   "news": [
+    {
+      "version": 115,
+      "text": "Course et HYROX : avec ta montre Garmin, tes footings suivent ton cardio. Tes séances rapides ne changent pas."
+    },
     {
       "version": 111,
       "text": "Nouvelle entrée sur le site : les lettres du logo frappent une à une, puis l'écran se coupe en deux et s'ouvre."

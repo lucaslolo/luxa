@@ -50,6 +50,7 @@
   //   quality : [{ id, reps, min, km }] répétitions rapides (km par répétition)
   //   footings : [{ id, minutes, min, max }]
   //   tail : minutes faciles qu'une séance rapide peut encore recevoir
+  //   usual : allure facile des chronos, quand `easy` suit le cardio (`week`)
   // Renvoie { reps, minutes, tail, km }.
   function fit({ easy, fixed = 0, laps = 0, quality = [], footings = [], tail = 0 }, target) {
     const toKm = (minutes) => (minutes * 60) / easy;
@@ -114,6 +115,16 @@
       if (done.has(index)) return done.get(index);
       if (index > from && !done.has(index - 1)) build(index - 1);
       const before = done.get(index - 1) ?? { held: startKm, base: null, long: null };
+      // Footings réglés sur le cardio : les répétitions rapides restent celles
+      // du programme tiré des chronos, seuls les footings changent.
+      const chrono = share(index, before.chrono ?? before, { ...parts, easy: parts.usual ?? parts.easy });
+      const quality = parts.quality.map((item) => ({ ...item, reps: chrono.reps[item.id], min: chrono.reps[item.id] }));
+      const state = parts.usual ? { ...share(index, before, { ...parts, quality }), chrono } : chrono;
+      done.set(index, state);
+      return state;
+    }
+    // Répartition d'une semaine, d'après l'état de la précédente.
+    function share(index, before, parts) {
       const { kind, light } = weeks[index];
       const isLoad = kind === "build";
       const load = isLoad ? loadTarget(index, before.base) : null;
@@ -124,7 +135,7 @@
       const result = fit({ ...parts, footings, tail: race ? 0 : parts.tail }, target);
       const longest = parts.footings.find((item) => item.long);
       const full = isLoad && !light;
-      const state = {
+      return {
         ...result,
         held: full ? result.km : before.held,
         // Semaine allégée à la demande : la suivante reprend où il en était.
@@ -136,8 +147,6 @@
         // Durées maximales atteintes : la semaine ne peut pas contenir plus.
         full: full && result.km < target - 0.5,
       };
-      done.set(index, state);
-      return state;
     }
     // Résumé pour l'en-tête ; `kms` : kilomètres réels de chaque semaine.
     function summary(kms) {

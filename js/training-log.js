@@ -49,6 +49,7 @@
     vma: { label: "VMA · vitesse maximale aérobie", units: { "km/h": [5, 30] } },
     lactate: { label: "Seuil lactique", units: THRESHOLD_UNITS },
     tempo: { label: "Allure tempo", units: { "min/km": [120, 1200] } },
+    easy: { label: "Allure des footings", units: { "min/km": [120, 1200] } },
     fcmax: { label: "Fréquence cardiaque maximale", units: { bpm: [100, 240] } },
     fcrepos: { label: "Fréquence cardiaque au repos", units: { bpm: [25, 120] } },
   });

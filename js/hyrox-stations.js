@@ -257,6 +257,12 @@
     if (!saved) return rows;
     return rows.map((row) => {
       const item = row.track && saved.items.find((entry) => entry.key === row.track.key);
+      // Footing ou sortie longue : durée et allure prévues ce jour-là.
+      const minutes = item?.key.endsWith("-easy") && item.target.speed ? item.label.match(/ · (\d+ min)$/)?.[1] : null;
+      if (minutes) {
+        if (item.label === row.track.label && Math.abs(item.target.speed - row.track.target.speed) < 0.01) return row;
+        return { ...row, dose: minutes, intensity: `facile ${clock(3600 / item.target.speed)}/km`, note: "", track: { ...row.track, label: item.label, target: item.target } };
+      }
       const was = item?.label.match(PRESCRIBED);
       const now = row.track?.label.match(PRESCRIBED);
       if (!was || !now || item.label === row.track.label) return row;

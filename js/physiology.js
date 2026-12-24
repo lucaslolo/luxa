@@ -43,6 +43,7 @@
     sv2: "Au-dessus, tu ne tiens plus longtemps. En bpm, il règle tes séances au seuil. À remplir après un test en laboratoire.",
     vma: "Ta vitesse à fond sur environ 6 minutes. Gardée pour suivre tes progrès : elle ne change pas tes séances.",
     lactate: "Très proche de SV2, souvent donné par la montre. Gardé pour suivre tes progrès : il ne change pas tes séances.",
+    easy: "L'allure de tes footings et de ta sortie longue dans les programmes Course et HYROX. Avec tes courses Garmin, elle se règle toute seule ; une valeur que tu ajoutes toi-même la remplace.",
     tempo: "L'allure que tu tiens environ une heure. Gardée pour suivre tes progrès : elle ne change pas tes séances.",
   };
 
