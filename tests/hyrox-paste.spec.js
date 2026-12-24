@@ -1,5 +1,12 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, durationOf, selectDuration } from "./fixtures.js";
+import {
+  test,
+  expect,
+  durationOf,
+  openHyroxSite,
+  selectDuration,
+} from "./fixtures.js";
 
 // Résultats HYROX collés au Dashboard. Exemple inventé.
 test.use({ supabaseMode: "member" });
@@ -16,7 +23,8 @@ async function openPaste(page) {
   // Ce lien ouvre la rubrique et le bloc replié.
   await page.goto("/dashboard.html#hyrox-performance");
   const times = page.locator("[data-hyrox-times]");
-  await expect(times.getByLabel("Texte de mes résultats")).toBeVisible();
+  await expect(times.locator("[data-hyrox-paste]")).toBeVisible();
+  await openHyroxSite(times);
   return times;
 }
 
@@ -29,7 +37,7 @@ test("les temps collés sont montrés, puis enregistrés sur accord", async ({
   await times.getByRole("button", { name: "Lire mes temps" }).click();
   await expect(times.getByText("4 temps trouvés sur 16.")).toBeVisible();
   const preview = times.getByRole("table", {
-    name: "Temps trouvés dans le texte collé",
+    name: "Temps trouvés dans tes résultats",
   });
   await expect(
     preview.getByRole("row", { name: /1000m SkiErg/ }),
@@ -102,12 +110,12 @@ test("la pénalité a sa case, et le chrono est comparé aux temps", async ({
   const penalty = field.getByRole("spinbutton", { name: /^Pénalité/ });
   await expect(check).toContainText("on vérifie que leur total");
   // Visible sans ouvrir le bloc des temps.
-  await times.locator("summary").click();
+  await times.locator("> summary").click();
   await penalty.fill("15");
   await expect(
     field.getByText("Pénalité enregistrée automatiquement."),
   ).toBeVisible();
-  await times.locator("summary").click();
+  await times.locator("> summary").click();
 
   await times.getByLabel("Texte de mes résultats").fill(TABLE);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
@@ -152,6 +160,121 @@ test("la course se choisit parmi celles déjà commencées", async ({ page }) =>
   await expect(times.getByText(/Vérifie que « Ta course »/)).toBeVisible();
   await page.reload();
   await expect(race).toHaveValue("2026-09-17-maastricht");
+});
+
+// Vraie capture de l'application, donnée par le propriétaire du site.
+const CAPTURE = "tests/images/roxfit.png";
+const CAPTURE_TIMES = [
+  204, 260, 364, 275, 311, 368, 323, 491, 312, 278, 310, 130, 309, 296, 344,
+  486,
+];
+// Partie d'une capture, à une autre taille et en JPEG.
+async function cutCapture(page, from, to, width) {
+  const source = (await readFile(CAPTURE)).toString("base64");
+  const image = await page.evaluate(
+    async ([data, start, end, size]) => {
+      const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes]));
+      const scale = size / bitmap.width;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = Math.round((end - start) * bitmap.height * scale);
+      const context = canvas.getContext("2d");
+      context.imageSmoothingQuality = "high";
+      context.drawImage(
+        bitmap,
+        0,
+        -start * bitmap.height * scale,
+        size,
+        bitmap.height * scale,
+      );
+      return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
+    },
+    [source, from, to, width],
+  );
+  return {
+    name: `partie-${from}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(image, "base64"),
+  };
+}
+
+test.describe("capture ROXFIT, sur téléphone", () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  const openCapture = async (page) => {
+    await page.goto("/dashboard.html#hyrox-performance");
+    const times = page.locator("[data-hyrox-times]");
+    await expect(times.getByLabel("Ma capture ROXFIT")).toBeVisible();
+    await expect(times.getByLabel("Texte de mes résultats")).toBeHidden();
+    return times;
+  };
+  const saved = (page) =>
+    page.evaluate(() => {
+      const race = window.luxaHyroxRaceData.getSnapshot();
+      return [race.segments.map(({ seconds }) => seconds), race.roxzoneSeconds];
+    });
+
+  test("les temps de la capture remplissent les cases", async ({ page }) => {
+    const times = await openCapture(page);
+    await times.getByLabel("Ma capture ROXFIT").setInputFiles(CAPTURE);
+    await expect(times.getByText("16 temps trouvés sur 16.")).toBeVisible();
+    await expect(times.getByText(/Attention : leur somme/)).toBeHidden();
+    const { violations } = await new AxeBuilder({ page })
+      .include("[data-hyrox-paste]")
+      .options({ preload: false })
+      .analyze();
+    expect(violations).toEqual([]);
+    // Première course : rien à quoi l'ajouter.
+    await expect(
+      times.getByRole("button", { name: "Ajouter comme nouvelle course" }),
+    ).toBeHidden();
+    await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+    await expect(times.getByText(/Tes temps sont enregistrés/)).toBeVisible();
+    expect(await saved(page)).toEqual([CAPTURE_TIMES, 505]);
+    await expect(page.locator('input[name="hyrox"]')).toHaveValue("1:32:36");
+  });
+
+  test("deux captures d'un petit écran sont réunies", async ({ page }) => {
+    const times = await openCapture(page);
+    await times
+      .getByLabel("Ma capture ROXFIT")
+      .setInputFiles([
+        await cutCapture(page, 0, 0.55, 1080),
+        await cutCapture(page, 0.45, 1, 1080),
+      ]);
+    await expect(times.getByText("16 temps trouvés sur 16.")).toBeVisible();
+    await times.getByRole("button", { name: "Utiliser ces temps" }).click();
+    expect(await saved(page)).toEqual([CAPTURE_TIMES, 505]);
+  });
+
+  test("une autre image, ou un fichier abîmé, ne change rien", async ({
+    page,
+  }) => {
+    const times = await openCapture(page);
+    const input = times.getByLabel("Ma capture ROXFIT");
+    await input.setInputFiles("assets/hyrox-resume-exemple.webp");
+    await expect(times.getByText(/Aucun temps trouvé/)).toBeVisible();
+    await input.setInputFiles({
+      name: "photo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("rien"),
+    });
+    await expect(times.getByText(/ne peut pas être lue/)).toBeVisible();
+    await expect(
+      times.getByRole("button", { name: "Utiliser ces temps" }),
+    ).toBeHidden();
+  });
+});
+
+test("sur ordinateur, seul le collage du site HYROX est proposé", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const times = await openPaste(page);
+  await expect(times.getByLabel("Texte de mes résultats")).toBeVisible();
+  await expect(times.getByLabel("Ma capture ROXFIT")).toBeHidden();
+  await expect(times.getByText(/^Sans ROXFIT/)).toBeHidden();
 });
 
 test("la case est accessible", async ({ page }) => {
@@ -214,6 +337,7 @@ test("la même case sert dans le questionnaire d'inscription", async ({
   }
   // « Oui » ouvre la zone des temps.
   await page.getByRole("radio", { name: /^Oui/ }).check();
+  await openHyroxSite(times);
   await times.getByLabel("Texte de mes résultats").fill(RESULTS);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
   await times.getByRole("button", { name: "Utiliser ces temps" }).click();

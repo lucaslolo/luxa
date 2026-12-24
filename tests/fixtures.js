@@ -821,6 +821,12 @@ export async function seedStorage(page, entries) {
   }, entries);
 }
 
+/** Résultats HYROX à coller : bloc replié sur téléphone (dashboard.html). */
+export async function openHyroxSite(times) {
+  const summary = times.locator("[data-hyrox-paste-site] > summary");
+  if (await summary.isVisible()) await summary.click();
+}
+
 /**
  * Choisit une durée dans les listes heures / minutes / secondes
  * (js/duration-picker.js), comme sur téléphone. « name » est le libellé du

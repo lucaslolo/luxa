@@ -3487,6 +3487,57 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 14px;
 }
 
+/* Capture ROXFIT : sur téléphone seulement, où se trouve l'application. */
+.hyrox-capture {
+  display: none;
+}
+
+.hyrox-paste .hyrox-capture img {
+  max-width: 200px;
+}
+
+.hyrox-capture input[type="file"] {
+  max-width: 100%;
+  margin: 8px 0;
+  color: var(--text-soft);
+  font-family: var(--font);
+}
+
+.hyrox-capture input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin: 0 12px 0 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--lime);
+  color: #0b0c0d;
+  font: 700 14px var(--font);
+  cursor: pointer;
+}
+
+/* .btn impose son affichage : sans ceci, un bouton caché resterait visible. */
+.hyrox-paste [hidden] {
+  display: none;
+}
+
+.hyrox-paste-site > summary {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .hyrox-capture {
+    display: block;
+  }
+
+  .hyrox-paste-site > summary {
+    display: list-item;
+    margin-top: 14px;
+    padding: 12px 0;
+    color: var(--text-soft);
+    cursor: pointer;
+  }
+}
+
 .hyrox-paste .btn {
   margin-top: 10px;
 }

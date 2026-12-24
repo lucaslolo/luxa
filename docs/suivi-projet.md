@@ -150,6 +150,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Capture ROXFIT pour les temps HYROX (version 91)
+
+- **Demande du propriétaire (24 décembre 2026)** : sur téléphone, remplacer le copier-coller du site HYROX par ROXFIT et son bouton « Partager les résultats ».
+- **Constat** : la page du lien partagé ne montre que le chrono total. La capture d'écran contient tous les temps : c'est elle qui est lue. Règles : `README.md`, « Capture ROXFIT (téléphone) ».
+- **Corrigé au passage** : « Ajouter comme nouvelle course » s'affichait dans cette case même sans course enregistrée.
+- **Données** : format inchangé, aucune migration.
+
 ### Historique des courses HYROX (version 87)
 
 - **Demande du propriétaire (23 décembre 2026)** : garder toutes les courses, n'afficher que les badges de celle au meilleur temps, et les remplacer tous quand une course plus rapide arrive, même si une station baisse.
@@ -232,7 +239,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : remplir les temps HYROX à partir d'un lien, la saisie station par station étant trop longue.
 - **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
 - **Fait** : case à coller, étapes et image d'exemple tirée de sa capture, aperçu avant l'enregistrement. Format des données inchangé, aucune migration.
-- **À vérifier** : un texte copié d'une capture RoxFit, faute d'exemple.
+- **Depuis** : les captures ROXFIT sont lues directement (version 91).
 
 ### K-12 — Performances validées sur preuve (version 84)
 

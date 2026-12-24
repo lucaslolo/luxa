@@ -1,6 +1,6 @@
 // Historique des courses HYROX (js/hyrox-races.js) : toutes sont gardées, les
 // badges viennent de la plus rapide de la catégorie.
-import { expect, test } from "./fixtures.js";
+import { expect, openHyroxSite, test } from "./fixtures.js";
 
 test.use({ supabaseMode: "member" });
 
@@ -45,6 +45,7 @@ const races = (page) =>
   );
 const paste = async (page, text, button) => {
   const times = page.locator("[data-hyrox-times]");
+  await openHyroxSite(times);
   await times.getByLabel("Texte de mes résultats").fill(text);
   await times.getByRole("button", { name: "Lire mes temps" }).click();
   await times.getByRole("button", { name: button }).click();
