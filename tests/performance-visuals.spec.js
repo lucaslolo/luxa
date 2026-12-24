@@ -130,6 +130,44 @@ test("HYROX : frise de la course et badges des stations", async ({ page }) => {
   await expect(summary(page, "hyrox")).toContainText("Chrono : 1:18:00");
 });
 
+test.describe("alignement des stations", () => {
+  test.use({ realFonts: true });
+
+  test("HYROX : temps, rang et objectif alignés dans chaque rangée de badges", async ({
+    page,
+  }) => {
+    await open(page, { hyrox: "1:18:00" });
+    await page.evaluate(() => {
+      const race = window.luxaHyroxRaceData;
+      const times = race
+        .getSnapshot()
+        .segments.map(({ id, kind }) => [id, kind === "run" ? 300 : 240]);
+      race.updateRace(Object.fromEntries(times), 360, {});
+    });
+    const cards = page
+      .getByRole("list", { name: "Mes badges de station" })
+      .getByRole("listitem");
+    await expect(cards).toHaveCount(9);
+    await page.evaluate(() => document.fonts.ready);
+    const tops = await cards.evaluateAll((all) =>
+      all.map((card) =>
+        [
+          card,
+          ...card.querySelectorAll(
+            "strong, .performance-station-value, .performance-rank, .performance-mark-goal",
+          ),
+        ].map((node) => Math.round(node.getBoundingClientRect().top)),
+      ),
+    );
+    // Les cartes d'une même rangée ont le même haut : tout le reste aussi.
+    const rows = Map.groupBy(tops, ([top]) => top);
+    expect(rows.size).toBeLessThan(9);
+    for (const row of rows.values()) {
+      for (const card of row) expect(card).toEqual(row[0]);
+    }
+  });
+});
+
 test("questionnaire d'inscription : les champs seuls", async ({ page }) => {
   await page.goto("/dashboard.html?questionnaire");
   await expect(page.locator("html")).toHaveClass(/is-questionnaire/);

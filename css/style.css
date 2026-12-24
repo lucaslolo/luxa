@@ -9656,8 +9656,12 @@ body[class] .text-panel h2 em {
   list-style: none;
 }
 
+/* Badge, nom, temps, rang et objectif : cinq lignes communes à toute la rangée,
+   pour rester alignés quand un nom prend deux lignes. */
 .performance-stations li {
   display: grid;
+  grid-row: span 5;
+  grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: start;
