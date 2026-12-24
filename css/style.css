@@ -5257,6 +5257,72 @@ td > .duration-picker .duration-picker-unit {
   color: #0d0f11;
 }
 
+/* ----- Installer l'application ----- */
+.install-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  counter-reset: install;
+  list-style: none;
+}
+
+.install-steps li {
+  position: relative;
+  padding: 16px 18px 16px 62px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  counter-increment: install;
+}
+
+.install-steps li::before {
+  content: counter(install);
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: #0d0f11;
+  font: 700 18px / 30px var(--display);
+  text-align: center;
+}
+
+.install-steps strong {
+  color: var(--white);
+}
+
+.install-icon {
+  width: 22px;
+  height: 22px;
+  margin: 0 2px;
+  fill: none;
+  stroke: var(--lime);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vertical-align: -5px;
+}
+
+.install-dots {
+  stroke-width: 4;
+}
+
+.install-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Dans l'application déjà installée, plus rien à proposer. */
+@media (display-mode: standalone) {
+  [data-install-link] {
+    display: none;
+  }
+}
+
 .account-benefits {
   display: grid;
   gap: 16px;
