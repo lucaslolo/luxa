@@ -105,7 +105,7 @@ test("Hybride : un temps de station bien plus rapide change les séances suivant
   const item = slot
     .locator(".session-tracker-item")
     .filter({ hasText: "Wall Balls" });
-  await selectDuration(item, "Temps moyen par série", "0:30");
+  await selectDuration(item, "Série 1", "0:30");
   await slot.getByRole("button", { name: "Enregistrer la séance" }).click();
   await expect(slot.getByText("Modifier ma séance")).toBeVisible();
 
@@ -185,9 +185,11 @@ test("mode séance : les stations restent des détails du tour", async ({
   ).toHaveCount(1);
 });
 
-test("un temps par série : moyenne calculée, relue, ou notée seule", async ({
+test("un temps par série : la moyenne est calculée, jamais saisie", async ({
   page,
 }) => {
+  // Sans défilement animé : le clic qui suit une erreur tomberait à côté.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openProgram(page, "hybrid");
   const slot = week(page, 0)
     .locator(".hybrid-moment")
@@ -196,7 +198,7 @@ test("un temps par série : moyenne calculée, relue, ou notée seule", async ({
   const item = slot
     .locator(".session-tracker-item")
     .filter({ hasText: "Wall Balls" });
-  const mean = "Temps moyen par série";
+  const mean = item.locator(".session-tracker-mean");
   const save = () =>
     slot.getByRole("button", { name: "Enregistrer la séance" }).click();
   const saved = () =>
@@ -216,11 +218,25 @@ test("un temps par série : moyenne calculée, relue, ou notée seule", async ({
   expect(count).toBeGreaterThan(1);
   const sets = item.getByRole("group", { name: "Temps de chaque série" });
   await expect(sets.getByRole("combobox")).toHaveCount(2 * count);
+  await expect(mean).toHaveText(
+    "Temps moyen par série : calculé avec tes séries",
+  );
+  // Aucune case pour la moyenne : seulement les séries.
+  await expect(item.getByRole("combobox")).toHaveCount(2 * count);
+
+  // Pas atteint : au moins une série est demandée.
+  await item.getByRole("radio", { name: "Pas atteint", exact: true }).check();
+  await save();
+  await expect(slot.getByRole("status")).toContainText("au moins une série");
+  await item
+    .getByRole("radio", { name: "Objectif atteint", exact: true })
+    .check();
+
   await selectDuration(sets, "Série 1", "1:00");
-  expect(await durationOf(item, mean)).toBe("1:00");
+  await expect(mean).toHaveText("Temps moyen par série : 1:00");
   await selectDuration(sets, "Série 2", "1:21");
   // Seules les séries remplies comptent : (60 + 81) / 2, arrondi.
-  expect(await durationOf(item, mean)).toBe("1:11");
+  await expect(mean).toHaveText("Temps moyen par série : 1:11");
   await save();
   await expect(slot.getByText("Modifier ma séance")).toBeVisible();
   const times = [60, 81, ...Array(count - 2).fill(0)];
@@ -229,20 +245,30 @@ test("un temps par série : moyenne calculée, relue, ou notée seule", async ({
     setSeconds: times,
   });
 
-  // Relu après un rechargement ; une moyenne notée à la main remplace tout.
+  // Relu après un rechargement.
   await page.reload();
   await slot.getByText("Modifier ma séance").click();
   expect(await durationOf(sets, "Série 2")).toBe("1:21");
-  expect(await durationOf(item, mean)).toBe("1:11");
-  await selectDuration(item, mean, "0:50");
-  expect(await durationOf(sets, "Série 1")).toBe("0:00");
+  await expect(mean).toHaveText("Temps moyen par série : 1:11");
+
+  // Ancienne séance, avec une moyenne seule : lisible, gardée, complétable.
+  await page.evaluate((key) => {
+    const log = JSON.parse(localStorage.getItem(key));
+    const entry = log.sessions[0].items.find(
+      ({ key: id }) => id === "station-wallBalls",
+    );
+    delete entry.setSeconds;
+    entry.actual.seconds = 50;
+    localStorage.setItem(key, JSON.stringify(log));
+  }, LOG);
+  await page.reload();
+  await slot.getByText("Modifier ma séance").click();
+  await expect(mean).toHaveText(
+    "Temps moyen par série : 0:50 (noté sans le détail des séries)",
+  );
   await save();
   await expect.poll(async () => (await saved()).actual.seconds).toBe(50);
-  expect(await saved()).not.toHaveProperty("setSeconds");
-
-  // Ancienne séance, avec une moyenne seule : lisible et complétable.
   await slot.getByText("Modifier ma séance").click();
-  expect(await durationOf(item, mean)).toBe("0:50");
   await selectDuration(sets, "Série 1", "0:55");
   await save();
   await expect.poll(async () => (await saved()).actual.seconds).toBe(55);

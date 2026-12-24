@@ -93,29 +93,31 @@
   // Nombre de séries d'une station, lu dans son libellé (« 3 × 25 m en 1:17 »).
   const setsOf = (item) => Math.min(20, Number(item.label.match(/ · (\d+) × /)?.[1]) || 1);
 
-  // Un temps par série, facultatif. La moyenne se calcule avec les séries
-  // remplies ; noter une moyenne à la main remplace les séries.
+  // Un temps par série, facultatif. La moyenne n'est jamais saisie : elle se
+  // calcule avec les séries remplies. Une ancienne séance notée avec une moyenne
+  // seule la garde tant qu'aucune série n'est remplie.
   function buildSetTimes(count, mean, known) {
     const box = el("fieldset", "session-tracker-sets");
     const grid = el("div", "session-tracker-measures-grid");
+    const result = el("p", "session-tracker-mean");
+    result.setAttribute("aria-live", "polite");
+    const noted = known.length ? "" : mean.value;
+    let detailed = known.length > 0;
+    const show = () => {
+      result.textContent = `Temps moyen par série : ${!mean.value ? "calculé avec tes séries" : !detailed ? `${mean.value} (noté sans le détail des séries)` : mean.value}`;
+    };
     const inputs = Array.from({ length: count }, (_, index) => textInput("set-seconds", "Ex. 1:05", known[index] ? clock(known[index]) : ""));
     inputs.forEach((input, index) => {
       grid.append(field(`Série ${index + 1}`, input));
       input.addEventListener("change", () => {
         const times = inputs.map((entry) => parseClock(entry.value)).filter(Boolean);
-        mean.value = times.length ? clock(times.reduce((sum, time) => sum + time, 0) / times.length) : "";
+        detailed = times.length > 0;
+        mean.value = detailed ? clock(times.reduce((sum, time) => sum + time, 0) / times.length) : noted;
+        show();
       });
     });
-    mean.addEventListener("change", () => {
-      inputs.forEach((input) => {
-        input.value = "";
-      });
-    });
-    box.append(
-      el("legend", "", "Temps de chaque série"),
-      el("p", "field-hint", "La moyenne se calcule toute seule. Pas tout chronométré ? Remplis seulement la moyenne."),
-      grid,
-    );
+    show();
+    box.append(el("legend", "", "Temps de chaque série"), el("p", "field-hint", "Laisse à zéro une série que tu n'as pas chronométrée."), grid, result, mean);
     return box;
   }
 
@@ -188,10 +190,14 @@
     } else if (item.kind === "rounds") {
       fields.push(field("Tours réalisés", numberInput("rounds", { min: 0, max: 50, step: 1, value: actual.rounds ?? "" }), "tours"));
     } else if (item.kind === "time") {
-      const mean = textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : "");
       const count = setsOf(item);
-      if (count > 1) fields.push(buildSetTimes(count, mean, previous?.setSeconds ?? []));
-      fields.push(field(item.timeLabel || "Temps réalisé (par répétition)", mean));
+      if (count > 1) {
+        const mean = el("input");
+        Object.assign(mean, { type: "hidden", name: "seconds", value: actual.seconds ? clock(actual.seconds) : "" });
+        fields.push(buildSetTimes(count, mean, previous?.setSeconds ?? []));
+      } else {
+        fields.push(field("Temps réalisé", textInput("seconds", "Ex. 1:05", actual.seconds ? clock(actual.seconds) : "")));
+      }
     }
     return fields;
   }
@@ -564,7 +570,7 @@
   // Crée le bloc de validation d'une séance.
   //   config.program, config.plan, config.week, config.day : identité de la séance
   //   config.title : nom affiché dans le journal
-  //   config.items : [{ key, label, kind, target, speedLabel?, timeLabel?, logLoad? }]
+  //   config.items : [{ key, label, kind, target, speedLabel?, logLoad? }]
   //     logLoad : la charge est demandée même si l'objectif est atteint (Physique)
   //     optional : temps d'une station d'un tour, enregistré seulement s'il est rempli
   //   config.steps, config.intro (facultatifs) : déroulé du mode séance
@@ -598,7 +604,6 @@
             kind: entry.kind,
             target: entry.target,
             speedLabel: current?.speedLabel,
-            timeLabel: current?.timeLabel,
             logLoad: current ? current.logLoad : entry.done && entry.actual.load > 0,
             recorded: entry,
           };
@@ -914,9 +919,10 @@
           if (item.kind === "time") {
             const seconds = parseClock(value("seconds"));
             if (!seconds && !entry.done) {
-              status.textContent = `${item.label} : indique ton temps au format min:s (ex. 1:05).`;
+              const times = actual.querySelector('[name="set-seconds"]');
+              status.textContent = `${item.label} : ${times ? "indique le temps d'au moins une série" : "indique ton temps au format min:s (ex. 1:05)"}.`;
               status.dataset.state = "error";
-              actual.querySelector('[name="seconds"]')?.focus();
+              (times ?? actual.querySelector('[name="seconds"]'))?.focus();
               return;
             }
             if (seconds) entry.actual.seconds = seconds;

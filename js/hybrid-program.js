@@ -928,7 +928,6 @@
           label: `${station.name} · ${drill.sets} × ${drill.distance}${drill.mark} en ${clock(seconds)}`,
           kind: "time",
           target: { seconds: Math.round(seconds), ...Log.appliedTarget(factor) },
-          timeLabel: "Temps moyen par série",
         },
       };
     }
