@@ -1,6 +1,10 @@
 {
-  "version": 97,
+  "version": 98,
   "news": [
+    {
+      "version": 98,
+      "text": "« Classements » est toujours en jaune dans le menu, pour le retrouver plus vite."
+    },
     {
       "version": 97,
       "text": "Le 25 décembre et le 1er janvier sont des jours de congé : les séances prévues sont annulées et ne comptent pas comme manquées."

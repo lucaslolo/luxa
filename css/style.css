@@ -2353,6 +2353,11 @@ body:is(.theme-nutrition, .theme-mindset) .header .brand img {
   filter: none;
 }
 
+/* « Classements » reste jaune, même fermé, dans l'en-tête et dans la barre du téléphone. */
+.header .nav a[href$="classements.html"] {
+  color: var(--lime);
+}
+
 /* Cases du visiteur : fond et contour à la couleur du pilier, comme Mentalité. */
 body.theme-training .lesson-card {
   --panel: #14190b;
