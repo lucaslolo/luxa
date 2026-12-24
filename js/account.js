@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 93;
+  const APP_VERSION = 95;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1156,6 +1156,8 @@
   // avant un envoi et toutes les 30 minutes si la page est visible. Une version
   // plus récente affiche un bandeau ; rien n'est rechargé sans le membre.
   // Fichier absent ou hors ligne : rien ne change, aucune donnée n'est touchée.
+  // Le même fichier porte les nouveautés (news : une phrase par version) : le
+  // bandeau montre celles des versions que cet onglet n'a pas encore.
   const VERSION_CHECK_DELAY = 5 * 60 * 1000;
   let versionCheckedAt = 0;
   async function checkVersion(force = false) {
@@ -1165,8 +1167,8 @@
     try {
       const response = await fetch("/version.json", { cache: "no-store" });
       if (!response.ok) return;
-      const { version } = await response.json();
-      if (Number.isInteger(version) && version > APP_VERSION) markOutdated();
+      const { version, news } = await response.json();
+      if (Number.isInteger(version) && version > APP_VERSION) markOutdated(newsSince(news));
     } catch {
       // Réseau coupé ou réponse illisible : nouvel essai plus tard.
     }
@@ -1181,18 +1183,54 @@
     if (document.visibilityState === "visible") checkVersion();
   }, 30 * 60 * 1000);
 
-  function markOutdated() {
+  // Une liste absente ou mal écrite n'empêche jamais le bandeau.
+  function newsSince(news) {
+    if (!Array.isArray(news)) return [];
+    return news.filter((item) => item?.version > APP_VERSION && typeof item.text === "string").map((item) => item.text);
+  }
+
+  function markOutdated(news = []) {
     if (state.outdated) return;
     state.outdated = true;
     emit();
-    showUpdateBanner();
+    showUpdateBanner(news);
+  }
+
+  // Nouveautés du bandeau : les 3 plus récentes, les autres repliées.
+  const NEWS_SHOWN = 3;
+  function newsBlock(news) {
+    const list = (items) => {
+      const ul = document.createElement("ul");
+      ul.append(
+        ...items.map((text) => {
+          const li = document.createElement("li");
+          li.textContent = text;
+          return li;
+        }),
+      );
+      return ul;
+    };
+    const block = document.createElement("div");
+    block.className = "update-banner-news";
+    const title = document.createElement("p");
+    title.textContent = "Ce qui est nouveau :";
+    block.append(title, list(news.slice(0, NEWS_SHOWN)));
+    const rest = news.slice(NEWS_SHOWN);
+    if (rest.length) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = rest.length > 1 ? `Voir les ${rest.length} autres nouveautés` : "Voir l'autre nouveauté";
+      details.append(summary, list(rest));
+      block.append(details);
+    }
+    return block;
   }
 
   // Bandeau « Une nouvelle version… ». Avant d'actualiser, il envoie ce qui
   // attend ; s'il reste des données absentes du compte ou une séance en cours,
   // il le dit et demande un second clic. Les données de l'appareil (localStorage)
   // et la séance en cours (sessionStorage) survivent à l'actualisation.
-  function showUpdateBanner() {
+  function showUpdateBanner(news) {
     if (document.querySelector("[data-update-banner]")) return;
     const banner = document.createElement("div");
     banner.className = "update-banner";
@@ -1237,7 +1275,7 @@
       }
       location.reload();
     });
-    banner.append(text, note, button);
+    banner.append(text, ...(news.length ? [newsBlock(news)] : []), note, button);
     document.body.append(banner);
   }
 

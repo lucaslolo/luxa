@@ -1,1 +1,9 @@
-{ "version": 93 }
+{
+  "version": 95,
+  "news": [
+    {
+      "version": 95,
+      "text": "Quand le site est mis à jour, tu vois ici ce qui a été ajouté."
+    }
+  ]
+}
