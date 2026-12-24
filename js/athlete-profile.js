@@ -265,7 +265,7 @@
     const link = document.createElement("a");
     link.className = "text-link";
     link.href = "dashboard.html#profil";
-    link.innerHTML = 'Modifier mon profil <span aria-hidden="true">↗︎</span>';
+    link.innerHTML = 'Modifier mon profil <span class="link-arrow" aria-hidden="true">↗︎</span>';
     heading.append(title, link);
     container.append(heading);
 
@@ -434,7 +434,11 @@
         ].forEach(([href, label]) => {
           const link = document.createElement("a");
           link.href = href;
-          link.textContent = `${label} ↗︎`;
+          const arrow = document.createElement("span");
+          arrow.className = "link-arrow";
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.textContent = "↗︎";
+          link.append(`${label} `, arrow);
           links.append(link);
         });
         summary.append(links);

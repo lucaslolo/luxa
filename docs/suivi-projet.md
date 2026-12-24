@@ -151,6 +151,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-12 — Plus de flèches bleues sur téléphone (version 94)
+
+- **Demande** (24 décembre 2026) : supprimer les flèches bleues sur la version mobile.
+- **Fait** : toutes les flèches ↗ et ↘ des liens et des boutons portent la classe `link-arrow`, cachée jusqu'à 760 px. Elles restent sur ordinateur.
+
 ### D-11 — Menu en bas du téléphone pour tous (version 90)
 
 - **Demande** (24 décembre 2026) : le menu en bas de l'écran aussi sans être connecté, avec les logos et Classements ; « Accueil » et « Mes données » étaient en partie cachés sur l'iPhone.

@@ -106,7 +106,7 @@
         if (!done && step.href) {
           const link = el("a", "text-link program-checklist-link", `${step.action || "Compléter"} `);
           link.href = step.href;
-          const arrow = el("span", "", "↗︎");
+          const arrow = el("span", "link-arrow", "↗︎");
           arrow.setAttribute("aria-hidden", "true");
           link.append(arrow);
           item.append(link);
