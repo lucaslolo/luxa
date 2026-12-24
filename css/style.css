@@ -8836,7 +8836,7 @@ body[class] .text-panel h2 em {
 
 .member-rank-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin: 0;
   padding: 0;
@@ -8863,19 +8863,13 @@ body[class] .text-panel h2 em {
   text-transform: uppercase;
 }
 
-/* Mes données : en tête des performances, quatre niveaux avec Musculation. */
+/* Mes données : en tête des performances. */
 .dashboard-section .member-ranks {
   grid-template-columns: minmax(0, 1fr);
   margin-bottom: 48px;
 }
 
-@media (min-width: 761px) {
-  .dashboard-section .member-rank-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-/* Trois colonnes : le badge passe sous le sport. */
+/* Quatre colonnes : le badge passe sous le sport. */
 @media (min-width: 761px) {
   .member-rank-head {
     flex-direction: column;
@@ -9776,6 +9770,13 @@ button.rank-logo:active .rank-logo-mark {
   align-items: start;
 }
 
+/* Tablette : les quatre rangs ont besoin de toute la largeur. */
+@media (max-width: 1100px) {
+  .member-home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .member-program-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
@@ -9827,7 +9828,7 @@ button.rank-logo:active .rank-logo-mark {
 }
 
 /* Détail d'un rang (js/rank-detail.js) : au passage de la souris, au toucher ou
-   au clavier. Sur grand écran, un panneau par-dessus la page, sous les trois
+   au clavier. Sur grand écran, un panneau par-dessus la page, sous les
    rangs ; sur téléphone, il s'ouvre sous le rang touché. */
 .member-home .member-rank {
   cursor: pointer;
@@ -15028,20 +15029,25 @@ html:has(:is(.welcome, .tour)[open]) {
   grid-column: 1 / -1;
 }
 
-/* Chaque partie d'un rang prend sa place dans la grille : le détail s'ouvre
-   ainsi sur toute la largeur, sous les trois badges. */
+/* Deux rangs par ligne. Chaque partie d'un rang prend sa place dans la grille :
+   le détail s'ouvre ainsi sur toute la largeur, sous sa ligne de badges. */
 @media (max-width: 760px) {
   .member-home .member-home-body {
     gap: 22px;
   }
 
   .member-home .member-rank-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px 12px;
   }
 
   .member-home .member-rank {
+    --rank-row: 0;
     display: contents;
+  }
+
+  .member-home .member-rank:nth-child(n + 3) {
+    --rank-row: 6;
   }
 
   .member-home .member-rank > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
@@ -15049,34 +15055,36 @@ html:has(:is(.welcome, .tour)[open]) {
     text-align: center;
   }
 
-  .member-home .member-rank:nth-child(2) > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
+  .member-home .member-rank:nth-child(even) > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
     grid-column: 2;
   }
 
-  .member-home .member-rank:nth-child(3) > :is(.member-rank-head, .progress-track, .member-rank-meta, .rank-detail-toggle) {
-    grid-column: 3;
-  }
-
   .member-home .member-rank > .member-rank-head {
-    grid-row: 1;
+    grid-row: calc(var(--rank-row) + 1);
     justify-content: flex-start;
   }
 
   .member-home .member-rank > .progress-track {
-    grid-row: 2;
+    grid-row: calc(var(--rank-row) + 2);
   }
 
   .member-home .member-rank > .member-rank-meta {
-    grid-row: 3;
+    grid-row: calc(var(--rank-row) + 3);
   }
 
   .member-home .member-rank > .rank-detail-toggle {
-    grid-row: 4;
+    grid-row: calc(var(--rank-row) + 4);
     padding: 0;
   }
 
   .member-home .member-rank > .rank-detail {
+    grid-row: calc(var(--rank-row) + 5);
     grid-column: 1 / -1;
+  }
+
+  /* Les deux détails d'une ligne peuvent être ouverts ensemble. */
+  .member-home .member-rank:nth-child(even) > .rank-detail {
+    grid-row: calc(var(--rank-row) + 6);
   }
 
   .member-home .member-rank-head .rank-logo:not(.rank-unranked) .rank-logo-mark {

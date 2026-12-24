@@ -297,12 +297,68 @@ test.describe("Accueil membre", () => {
     await expect(
       dashboard.locator('[data-member-rank="strength"]').getByRole("img"),
     ).toHaveAccessibleName("Rang Force : Argent");
-    expect(onHome).toHaveLength(3);
-    // Mes données ajoute Musculation en premier.
-    expect(await rankNames(dashboard)).toEqual([
-      "Rang Musculation : En progression",
-      ...onHome,
-    ]);
+    expect(onHome).toHaveLength(4);
+    expect(onHome[0]).toBe("Rang Musculation : En progression");
+    expect(await rankNames(dashboard)).toEqual(onHome);
+  });
+
+  test("niveau Musculation : rang, avancement et détail d'après les notes", async ({
+    page,
+  }) => {
+    const home = await openHome(page);
+    const level = home.locator('[data-member-rank="physique"]');
+    await expect(level).toContainText("Note tes six grands muscles");
+    await page.evaluate(() =>
+      window.LuxaTrainingLog.addAssessment({
+        on: "2026-01-05",
+        overall: 5.5,
+        muscles: {
+          chest: 6,
+          back: 6,
+          shoulders: 6,
+          quads: 5,
+          hamstrings: 5,
+          glutes: 5,
+        },
+      }),
+    );
+    await expect(level.getByRole("img").first()).toHaveAccessibleName(
+      "Rang Musculation : Or",
+    );
+    await expect(level).toContainText("92 % vers Elite");
+    await home
+      .getByRole("button", { name: "Voir le détail : Musculation" })
+      .click();
+    await expect(
+      level.locator(".rank-detail").getByRole("listitem"),
+    ).toHaveText(/Moyenne de tes notes\s*5,5\s\/\s10\s*Elite : Moyenne 6\/10/);
+  });
+
+  test("téléphone : deux rangs par ligne, et deux détails ouverts l'un sous l'autre", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const home = await openHome(page);
+    const boxes = async (selector) =>
+      Promise.all(
+        ["physique", "strength", "running", "hyrox"].map((system) =>
+          home
+            .locator(`[data-member-rank="${system}"] ${selector}`)
+            .boundingBox(),
+        ),
+      );
+    for (const name of ["Musculation", "Force", "Course", "HYROX"])
+      await home
+        .getByRole("button", { name: `Voir le détail : ${name}` })
+        .click();
+    const heads = await boxes(".member-rank-head");
+    expect(heads[1].y).toBe(heads[0].y);
+    expect(heads[1].x).toBeGreaterThan(heads[0].x);
+    expect(heads[3].y).toBe(heads[2].y);
+    const details = await boxes(".rank-detail");
+    expect(details[1].y).toBeGreaterThan(details[0].y + details[0].height);
+    expect(heads[2].y).toBeGreaterThan(details[1].y + details[1].height);
+    expect(details[3].y).toBeGreaterThan(details[2].y + details[2].height);
   });
 
   test("mise à jour", async ({ page }) => {
@@ -329,7 +385,10 @@ test.describe("Accueil membre : mise en page", () => {
 
   // Demandes du propriétaire : les rangs au centre (22/12/2026), sans leur nom
   // sous le badge (23/12/2026).
-  test("les rangs sont au centre de leur colonne", async ({ page }) => {
+  test("les rangs sont au centre de leur colonne", async ({
+    page,
+    isMobile,
+  }) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       [PERFORMANCE_KEY]: { ...PERFORMANCE, hyrox: "" },
@@ -340,7 +399,7 @@ test.describe("Accueil membre : mise en page", () => {
       return box.x + box.width / 2;
     };
     const rows = home.locator("[data-member-rank]");
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(4);
     const tops = new Set();
     for (const row of await rows.all()) {
       const center = await middle(row.locator(".member-rank-meta"));
@@ -352,8 +411,8 @@ test.describe("Accueil membre : mise en page", () => {
       await expect(row.locator(".rank-logo-name")).toBeHidden();
       await expect(row.getByRole("img")).toHaveAccessibleName(/^Rang /);
     }
-    // Côte à côte, sur téléphone aussi.
-    expect(tops.size).toBe(1);
+    // Côte à côte ; sur téléphone, deux par ligne.
+    expect(tops.size).toBe(isMobile ? 2 : 1);
   });
 
   // Profil de 75 kg, homme : squat et couché Elite, soulevé de terre Champion.

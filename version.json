@@ -1,6 +1,10 @@
 {
-  "version": 102,
+  "version": 103,
   "news": [
+    {
+      "version": 103,
+      "text": "Ton accueil montre aussi ton niveau en Musculation, avec Force, Course et HYROX."
+    },
     {
       "version": 102,
       "text": "HYROX : 4 × 4 min, fractionné varié et tours sous fatigue. Programme en cours : appuie sur « Mettre à jour mon programme »."
