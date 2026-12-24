@@ -709,6 +709,9 @@
       });
     }
     const speed = Log.speedAdjustment("hybrid", undefined, [...Goals.runBaseKeys([goal.distance], savedRecords()), "hyrox"]);
+    // Allure des footings tirée du cardio du membre, à partir de la semaine en
+    // cours.
+    const heartPace = (weekIndex, { easyFast, easySlow }) => (adapted(weekIndex) ? window.LuxaHeartRate.easyPace((easyFast + easySlow) / 2) : null);
     function pacesFor(weekIndex) {
       const targets = targetsFor(weekIndex);
       const value = targets.vdot;
@@ -716,13 +719,16 @@
       const factor = adapted(weekIndex) ? speed.factor : 1;
       // Allure HYROX : la moitié du temps de la semaine sur 8 km, jamais plus rapide que le seuil.
       const hyrox = Math.max(daniels.threshold, (targets.hyroxTime * 0.5) / 8);
+      const byHeart = heartPace(weekIndex, daniels);
       return {
         interval: daniels.interval / factor,
         threshold: daniels.threshold / factor,
         hyrox: hyrox / factor,
         tenKm: Science.predict(value, 10000) / 10 / factor,
-        easyFast: daniels.easyFast / factor,
-        easySlow: daniels.easySlow / factor,
+        easyFast: byHeart ? byHeart - 10 : daniels.easyFast / factor,
+        easySlow: byHeart ? byHeart + 10 : daniels.easySlow / factor,
+        byHeart: Boolean(byHeart),
+        usualEasy: (daniels.easyFast + daniels.easySlow) / 2 / factor,
       };
     }
     const easyLabel = (p) => `facile ${clock(p.easyFast)}–${pace(p.easySlow)}`;
@@ -730,7 +736,7 @@
       key,
       label,
       kind: "run",
-      target: { speed: 3600 / secondsPerKm, ...(adapted(weekIndex) ? Log.appliedTarget(speed.factor) : {}) },
+      target: { speed: 3600 / secondsPerKm, ...(adapted(weekIndex) && !(key.endsWith("-easy") && pacesFor(weekIndex).byHeart) ? Log.appliedTarget(speed.factor) : {}) },
       speedLabel,
     });
 
@@ -982,7 +988,7 @@
       const hard = light ? "modere" : "intense";
       const easyPace = (p.easyFast + p.easySlow) / 2;
       const easyKm = (minutes) => (minutes * 60) / easyPace;
-      const kmNote = (minutes) => (kmWeek ? `≈ ${WeeklyKm.formatKm(easyKm(minutes))}` : "");
+      const kmNote = (minutes) => [kmWeek && `≈ ${WeeklyKm.formatKm(easyKm(minutes))}`, p.byHeart && "Allure réglée sur ton cardio."].filter(Boolean).join(" · ");
       const footing = (key, minutes, accelerations) => ({
         title: "Footing facile",
         load: "facile",
@@ -1058,6 +1064,7 @@
         const fastMinutes = fast ? fast.reps * fast.minutes : vma ? base.vma * (p.interval / 60 + 2) : base.threshold * (p.threshold / 30 + 2);
         return {
           easy: easyPace,
+          usual: p.byHeart ? p.usualEasy : null,
           fixed: 25 * fastSessions + (kept(4) && (kind === "taper" || (twice && level.fridayRun)) ? activation : 0),
           laps: kept(4) && kind === "simulation" ? volumeLevel.simulation : mixed ? circuit : 0,
           quality: [

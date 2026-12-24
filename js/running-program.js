@@ -827,7 +827,8 @@
 
   // speedFactor : vitesse réelle / vitesse prévue sur les dernières séances
   // validées (1,03 = 3 % plus rapide). Il ajuste toutes les allures.
-  function getWorkoutPaces(times, distance, goalPace, weekIndex, speedFactor = 1) {
+  // byHeart : footings réglés sur le cardio du membre, s'il est connu.
+  function getWorkoutPaces(times, distance, goalPace, weekIndex, speedFactor = 1, byHeart = false) {
     const science = window.LuxaTrainingScience;
     const info = distanceInfo(distance);
     const currentPace = currentTimeFor(times, distance).seconds / info.km;
@@ -837,13 +838,15 @@
     const adjust = (pace) => pace / speedFactor;
     // Allure de course du moment : jamais plus rapide que l'objectif.
     const racePace = Math.max(goalPace, science.predict(current + gain, info.meters) / info.km);
+    const heartPace = byHeart ? window.LuxaHeartRate.easyPace((paces.easyFast + paces.easySlow) / 2) : null;
     return {
       currentPace,
       racePace: adjust(racePace),
-      easyPace: adjust(paces.easyFast),
-      longPace: adjust((paces.easyFast + paces.easySlow) / 2),
+      easyPace: heartPace ?? adjust(paces.easyFast),
+      longPace: heartPace ?? adjust((paces.easyFast + paces.easySlow) / 2),
       intervalPace: adjust(paces.interval),
-      recoveryPace: adjust(paces.easySlow),
+      recoveryPace: Math.max(heartPace ?? 0, adjust(paces.easySlow)),
+      heartPace,
       tempoPace: adjust(paces.threshold),
     };
   }
@@ -945,7 +948,7 @@
     // Temps visé le jour du test : l'objectif, ou la projection s'il est trop
     // ambitieux. Les allures d'entraînement, elles, suivent toujours l'objectif.
     const testSeconds = assessment?.planTarget ?? settings.goalTimeSeconds;
-    const pacesFor = (index) => getWorkoutPaces(times, settings.distance, goalPace, index, index >= cycle.current ? speed.factor : 1);
+    const pacesFor = (index) => getWorkoutPaces(times, settings.distance, goalPace, index, index >= cycle.current ? speed.factor : 1, index >= cycle.current);
     const weeks = getWeeklyVolumes(
       settings.weeklyKm,
       settings.distanceKm,
@@ -1002,6 +1005,8 @@
     } else if (isLong(settings.distance)) {
       insight += ` En fin de préparation, la sortie longue se termine à allure course (jusqu'à ${formatKm(Math.max(...weeks.map((week) => week.longKm)))} au total)${settings.distance === 42 ? " et les deux dernières semaines servent d'affûtage" : ""}.`;
     }
+    const { heartPace } = pacesFor(cycle.current);
+    if (heartPace) insight += ` Tes footings et tes sorties longues suivent ton cardio, pas tes chronos : environ ${formatPace(heartPace)}/km.`;
     if (fasterByPercent > 8) {
       insight += ` Ton objectif demande une amélioration de vitesse d'environ ${Math.round(
         fasterByPercent,
@@ -1124,7 +1129,7 @@
                 speed: 3600 / workout.keyPace,
                 distance: Math.round(workout.distanceKm * 100) / 100,
                 ...(workout.role === "test" ? { race: settings.distanceKm } : {}),
-                ...(week.index >= cycle.current && workout.role !== "test" ? Log.appliedTarget(speed.factor) : {}),
+                ...(week.index >= cycle.current && workout.role !== "test" && !(context.heartPace && workout.role.endsWith("easy")) ? Log.appliedTarget(speed.factor) : {}),
               },
               speedLabel: SPEED_LABELS[workout.role] || "Vitesse moyenne réalisée",
             },

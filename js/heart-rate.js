@@ -70,6 +70,63 @@
       : `Cardio : ${rangeText(range)} sur la partie au seuil, après 3 à 5 minutes d'effort. L'allure reste ton repère principal.`;
   }
 
+  // ---- Allure des footings ---------------------------------------------------------
+  // Secondes par km : la valeur ajoutée par le membre, sinon celle tirée de ses
+  // courses Garmin (« Allure des footings » dans les mesures du journal), sinon
+  // null : le programme garde alors l'allure tirée des chronos (`usual`). Jamais
+  // plus rapide que celle-ci, ni 30 % plus lente.
+  function easyPace(usual) {
+    if (heartIssue()) return null;
+    const entries = Log.vitals("easy");
+    const known = entries.findLast((entry) => entry.source !== "montre") ?? entries.at(-1);
+    return known ? Math.min(Math.max(known.value, usual), usual * 1.3) : null;
+  }
+
+  // Allure qui garde le cœur au milieu de la plage facile, d'après les courses
+  // des 6 dernières semaines : la vitesse suit les battements au-dessus du repos
+  // (même règle que js/run-analysis.js). Médiane des 8 dernières courses de
+  // 20 minutes et plus, sans les jours de séance rapide ; null sous 3 courses.
+  const RECENT_DAYS = 42;
+  function paceFrom(runs, now = new Date()) {
+    const range = ranges().easy;
+    const rest = measured("fcrepos");
+    if (!range || !rest) return null;
+    const goal = range.low ? (range.low + range.high) / 2 : range.high - 5;
+    const fastDays = new Set(
+      Log.list()
+        .filter(({ items }) => items.some((item) => ["fast", "threshold"].includes(kindOf(item))))
+        .map(({ date }) => new Date(date).toDateString()),
+    );
+    const speeds = runs
+      .filter(({ start, seconds, hr }) => {
+        const date = new Date(start);
+        return seconds >= 1200 && hr > rest + 30 && now - date < RECENT_DAYS * 86400000 && !fastDays.has(date.toDateString());
+      })
+      .sort((a, b) => b.start.localeCompare(a.start))
+      .slice(0, 8)
+      .map(({ meters, seconds, hr }) => ((meters / seconds) * (goal - rest)) / (hr - rest))
+      .sort((a, b) => a - b);
+    if (speeds.length < 3) return null;
+    const middle = Math.floor(speeds.length / 2);
+    return Math.round(1000 / (speeds.length % 2 ? speeds[middle] : (speeds[middle - 1] + speeds[middle]) / 2));
+  }
+
+  // Avec un programme Course ou HYROX, l'allure est relue à chaque visite. Un écart de
+  // moins de 5 s/km ne change rien.
+  async function readWatch() {
+    if (heartIssue() || !PROGRAMS.some((program) => Log.activeProgram(program))) return;
+    // Erreur de Garmin : la page « Progression » l'explique, l'allure reste.
+    const runs = await window.LuxaGarminRuns?.list().catch(() => null);
+    const pace = runs && paceFrom(runs);
+    const known = Log.vitals("easy").findLast((entry) => entry.source === "montre")?.value;
+    if (!pace || Math.abs(pace - (known ?? 0)) < 5) return;
+    try {
+      Log.addVital({ kind: "easy", value: pace, unit: "min/km", on: today(), source: "montre" });
+    } catch (error) {
+      console.warn("Allure des footings non enregistrée.", error);
+    }
+  }
+
   // Course lue dans le fichier de la montre : { calm, text }. `calm` dit si la
   // moyenne ne dépasse pas la plage du membre ; null si elle n'est pas comparée.
   function review(run, isEasy) {
@@ -237,5 +294,10 @@
     });
   });
 
-  window.LuxaHeartRate = Object.freeze({ isOn, ranges, advice, review });
+  if (document.querySelector("[data-heart-rate]")) {
+    window.addEventListener("luxafit:accountchange", readWatch);
+    readWatch();
+  }
+
+  window.LuxaHeartRate = Object.freeze({ isOn, ranges, advice, review, easyPace });
 })();
