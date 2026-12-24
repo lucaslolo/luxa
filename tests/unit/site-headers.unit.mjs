@@ -78,6 +78,8 @@ test("aucun gestionnaire d'événement dans le HTML : la politique le bloquerait
 
 test("les replis sont fermés : cadres, base, formulaires et objets", () => {
   assert.deepEqual(policy["default-src"], ["'self'"]);
+  // Vidéos du site, lues depuis la mémoire (js/exercise-demos.js).
+  assert.deepEqual(policy["media-src"], ["'self'", "blob:"]);
   assert.deepEqual(policy["object-src"], ["'none'"]);
   assert.deepEqual(policy["base-uri"], ["'none'"]);
   assert.deepEqual(policy["form-action"], ["'self'"]);

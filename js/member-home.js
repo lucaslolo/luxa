@@ -106,10 +106,14 @@
     return "";
   }
 
+  // Programme d'entraînement en cours : seul son objectif compte, comme dans
+  // Progression. L'objectif d'une autre discipline reste enregistré.
   function nearestGoal() {
     const all = Goals.loadAll();
+    const training = PROGRAMS.filter(({ key }) => !["nutrition", "mentalite"].includes(key) && Log.activeProgram(key));
     let best = null;
     Object.keys(GOAL_NAMES).forEach((kind) => {
+      if (training.length && !training.some((program) => program.goal === kind)) return;
       const goal = all[kind];
       const days = upcoming(goal);
       if (days === null) return;
@@ -139,8 +143,8 @@
     if (!nearest) {
       goalBody.replaceChildren(
         el("p", "member-home-empty", "Aucun objectif daté"),
-        el("p", "field-hint", "Fixe une barre, un chrono ou une course à une date : ton programme s'organise jusque-là."),
-        link("text-link", "Fixer un objectif", "historique.html#ameliorer"),
+        el("p", "field-hint", "Une barre, un chrono ou une course à une date : tu le fixes en créant ton programme, qui s'organise jusque-là."),
+        link("text-link", "Fixer un objectif", "programmes.html"),
       );
       return;
     }
