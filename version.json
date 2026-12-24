@@ -1,6 +1,10 @@
 {
-  "version": 105,
+  "version": 106,
   "news": [
+    {
+      "version": 106,
+      "text": "Classement : chaque sport a sa preuve (photos, vidéo, Strava ou temps officiel HYROX), et la Musculation y entre."
+    },
     {
       "version": 105,
       "text": "Dans Mes données, SBD, course à pied et HYROX montrent tes badges, ta barre chargée, tes allures et tes stations."

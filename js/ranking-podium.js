@@ -11,8 +11,9 @@
   const { EVENTS } = window.LuxaRankingReference;
   const { el, button, DISCIPLINES, EVENT_NAMES } = View;
 
-  // Compétences classées, dans l'ordre du site. Pas encore de musculation.
+  // Compétences classées, dans l'ordre du site.
   const SKILLS = {
+    musculation: { musculation: "Rang Musculation" },
     strength: { total: "Total SBD", ...named(EVENTS.strength) },
     running: named(EVENTS.running),
     hyrox: { hyrox: "Chrono HYROX", ...named(EVENTS.hyrox) },
@@ -23,6 +24,9 @@
   const groupOf = (skill) => Object.keys(SKILLS).find((key) => Object.hasOwn(SKILLS[key], skill));
   const nameOf = (skill) => SKILLS[groupOf(skill)][skill];
   const GROUPS = { "": "Tous", femme: "Femmes", homme: "Hommes" };
+  // Rang Musculation donné par la base, de 1 à 7 : jamais les notes dont il vient.
+  const LEVELS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
+  const levelName = (level) => window.luxaFitPerformance.getRankName(LEVELS[level - 1]);
   const STEPS = 3; // les marches ; les suivants sont en liste
 
   const START = { skill: "total", category: null, division: null };
@@ -103,7 +107,7 @@
     const select = keyed(el("select"), "skill");
     Object.entries(SKILLS).forEach(([discipline, skills]) => {
       const group = el("optgroup");
-      group.label = DISCIPLINES[discipline];
+      group.label = DISCIPLINES[discipline] ?? "Musculation";
       group.append(...Object.entries(skills).map(([skill, name]) => new Option(name, skill)));
       select.append(group);
     });
@@ -122,6 +126,7 @@
 
   // ---- Classement --------------------------------------------------------------
   const RULES = {
+    musculation: "Rang de tes dernières notes musculaires, validé sur photos.",
     total: "Squat, bench et deadlift additionnés : il faut les trois.",
     strength: "Charge la plus lourde, sans tenir compte de l'âge ni du poids.",
     running: "Meilleur temps, sans tenir compte de l'âge.",
@@ -138,7 +143,7 @@
     name.append(text);
     if (row.is_me) name.append(" ", el("span", "ranking-tag", "Toi"));
     item.append(el("span", "ranking-place-number", row.place), name);
-    item.append(el("span", "ranking-event-mark", View.formatMark(row)));
+    item.append(el("span", "ranking-event-mark", row.level ? levelName(row.level) : View.formatMark(row)));
     return item;
   }
   function drawBoard() {
@@ -187,6 +192,7 @@
   function absentText() {
     const { sex } = window.LuxaAthleteProfile.load().profile;
     if (category() && category() !== sex) return "";
+    if (board.skill === "musculation") return "Pour y entrer, note tes six grands muscles dans « Mes données », puis envoie tes photos et attends leur validation. Le podium commence à 18 ans.";
     const missing = missingRecord();
     if (missing) return `Pour y entrer, ajoute ${missing} dans « Mes données ».`;
     return `Tu n'y es pas encore : envoie une preuve de ${skillsToProve()} et attends sa validation. Le podium commence à 18 ans.`;
@@ -335,17 +341,17 @@
       name,
       facts("Tout le monde verra, même sans compte", [
         "ton nom et tes places ;",
-        "tes performances validées : force, course, chrono HYROX et stations ;",
+        "tes performances validées : rang Musculation, force, course, chrono HYROX et stations ;",
         "ta catégorie et ta division HYROX ;",
         "ta page, avec ces performances, tes badges et ce que tu y ajoutes dans « Mon compte ».",
       ]),
       facts("Personne ne verra", [
-        "tes photos et vidéos de preuve : seul LUXA FIT les regarde, puis elles sont effacées ;",
+        "tes photos, tes vidéos et le nom donné pour un temps HYROX : seul LUXA FIT les regarde, puis ils sont effacés ;",
         "ton âge, ta taille et ton poids, sauf si tu choisis de les montrer sur ta page ;",
         "ton adresse e-mail ;",
         "les dates de tes records, et rien d'autre de « Mes données ».",
       ]),
-      el("p", "ranking-help", "Ensuite, envoie une vidéo ou une photo de chaque performance : elle entre dans le classement une fois validée. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
+      el("p", "ranking-help", "Ensuite, envoie une preuve de chaque performance : elle entre dans le classement une fois validée. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
       line,
       answers,
     );
@@ -391,6 +397,7 @@
   });
 
   window.LuxaRankingPodium = Object.freeze({
+    levelName,
     // Section du podium, tenue à jour.
     section() {
       const id = window.LuxaAccount.getState().user?.id ?? null;

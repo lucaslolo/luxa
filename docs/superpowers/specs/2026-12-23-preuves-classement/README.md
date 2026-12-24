@@ -5,6 +5,31 @@ que tshoney, qui est l'admin, valide les performances de la personne. La personn
 envoyer les preuves photo ou vidéo, de préférence vidéo », puis « une section uniquement
 pour tshoney avec validation des performances ».
 
+## Preuves demandées selon le sport (24 décembre 2026)
+
+Demande du propriétaire : « musculation des photos de la personne, sbd vidéo, course à pied
+strava, ou photo de sa montre, ou photo de sa compétition, et hyrox uniquement le temps
+officiel, il faut indiquer l'endroit, la catégorie et nom et prénom, et la date ».
+
+| Sport         | Preuve                                                                              |
+| ------------- | ----------------------------------------------------------------------------------- |
+| Musculation   | 1 à 4 photos de la personne                                                         |
+| SBD           | 1 vidéo par mouvement (squat, bench, deadlift) ; le membre peut n'en envoyer qu'une |
+| Course à pied | un lien Strava, ou 1 à 4 photos (montre, compétition, capture Strava)               |
+| HYROX         | aucun fichier : prénom, nom, lieu, date ; la catégorie vient de Mes données         |
+
+- Un envoi ne concerne qu'un sport. `submit_proof` refuse tout autre type de fichier ou de lien.
+- La Musculation entre au classement par son rang (`member_board`, colonne `level`, de 1 à 7),
+  jamais par les notes ni leur moyenne. Celui de l'administrateur n'y est que s'il a choisi de
+  le montrer sur sa page (`show_muscle_rank`).
+- HYROX : l'administrateur cherche le nom dans les résultats officiels (`results.hyrox.com`).
+- Le nom, le lieu, la date et le lien sont effacés de la base dès la décision.
+- Il faut un record à prouver, donc 18 ans, pour déposer un fichier. 12 fichiers par membre.
+
+Migration : `20261224140000_proofs_by_sport.sql`, installée et vérifiée en production le 24 décembre 2026. Une page
+déjà ouverte peut encore envoyer une vidéo de SBD ou une photo de course ; le reste demande de
+recharger. Test : `test-sports.mjs`. Retour en arrière : `retour-preuves-par-sport.sql`.
+
 ## Parcours
 
 1. Le membre accepte d'apparaître (comme avant), puis ouvre « Mes preuves » dans
@@ -36,7 +61,7 @@ pour tshoney avec validation des performances ».
 - `podium_records()` ne donne que ce qui est validé ; elle alimente `member_board` et
   `member_page`. L'ancien contenu s'appelle `declared_records()`. Aucune n'est ouverte.
 - **Fichiers** : espace privé `preuves` de Supabase Storage. Offre gratuite : 50 Mo par
-  fichier et 1 Go en tout. D'où 8 fichiers par membre, 900 Mo en tout, et l'effacement dès
+  fichier et 1 Go en tout. D'où 12 fichiers par membre, 900 Mo en tout, et l'effacement dès
   la décision. Storage refuse l'effacement par SQL : le site le fait avec la liste de
   `unused_proofs()`, et la page de l'administrateur rattrape les oublis.
 - Une photo est réenregistrée en JPEG par le navigateur, sans le lieu de la prise de vue.

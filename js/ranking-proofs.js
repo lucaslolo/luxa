@@ -1,6 +1,6 @@
-// Preuves du classement (classements.html, avec js/ranking-podium.js). Un membre envoie
-// une photo ou une vidéo de ses performances ; elles n'entrent dans le classement qu'une
-// fois validées dans « Performances à valider », section réservée à l'administrateur.
+// Preuves du classement (classements.html, avec js/ranking-podium.js). Chaque sport demande
+// la sienne : photos, vidéo, lien Strava, ou de quoi retrouver un temps officiel HYROX. Les
+// performances n'entrent dans le classement qu'une fois validées dans « Performances à valider », section réservée à l'administrateur.
 // Le site ne fait qu'afficher : c'est la base qui lit les records, vérifie qui est
 // administrateur et ne classe que ce qui est validé. Rien n'est gardé sur l'appareil.
 // Règles, droits et limites : docs/superpowers/specs/2026-12-23-preuves-classement/README.md.
@@ -11,11 +11,42 @@
   const { EVENTS } = window.LuxaRankingReference;
   const { el, button } = View;
 
-  const SKILLS = [...EVENTS.strength, ...EVENTS.running, "hyrox", ...EVENTS.hyrox];
-  const isLoad = (skill) => EVENTS.strength.includes(skill);
-  const isRace = (skill) => skill === "hyrox" || EVENTS.hyrox.includes(skill);
-  const nameOf = (skill) => (skill === "hyrox" ? "Chrono HYROX" : View.EVENT_NAMES[skill]);
-  const markOf = (skill, amount) => (isLoad(skill) ? View.formatKg(Number(amount)) : View.formatTime(Math.round(amount)));
+  // Ce que chaque sport demande ; la base applique les mêmes règles (submit_proof).
+  const SPORTS = {
+    musculation: {
+      name: "Musculation",
+      skills: ["musculation"],
+      photos: 4,
+      proof: "des photos récentes de toi, en tenue de sport : de face, de dos et de profil.",
+    },
+    strength: {
+      name: "SBD",
+      skills: EVENTS.strength,
+      isSplit: true,
+      proof: "une vidéo par mouvement, en entier, avec les disques visibles. Tu peux n'en envoyer qu'une.",
+    },
+    running: {
+      name: "Course à pied",
+      skills: EVENTS.running,
+      photos: 4,
+      hasLink: true,
+      proof: "le lien de ta sortie Strava, ou une photo de ta montre (Garmin ou autre) ou de ton résultat en compétition.",
+    },
+    hyrox: {
+      name: "HYROX",
+      skills: ["hyrox", ...EVENTS.hyrox],
+      isOfficial: true,
+      proof: "ton temps officiel seulement, avec ton nom, la catégorie, le lieu et la date de ta course.",
+    },
+  };
+  const SKILLS = Object.values(SPORTS).flatMap(({ skills }) => skills);
+  const isHigher = (skill) => skill === "musculation" || EVENTS.strength.includes(skill);
+  const isRace = (skill) => SPORTS.hyrox.skills.includes(skill);
+  const nameOf = (skill) => ({ hyrox: "Chrono HYROX", musculation: "Rang Musculation" })[skill] ?? View.EVENT_NAMES[skill];
+  function markOf(skill, amount) {
+    if (skill === "musculation") return Podium.levelName(amount);
+    return isHigher(skill) ? View.formatKg(Number(amount)) : View.formatTime(Math.round(amount));
+  }
   const DIVISIONS = window.LuxaRankingHyrox.DIVISIONS;
   const SEXES = { homme: "Homme", femme: "Femme" };
 
@@ -24,6 +55,9 @@
   const VIDEOS = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
   const EXTENSIONS = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
   const PHOTO_SIDE = 2000;
+  // Mêmes adresses que submit_proof.
+  const STRAVA = /^https:\/\/((www\.)?strava\.com\/activities\/\d{1,20}|strava\.app\.link\/[A-Za-z0-9]{1,40})$/;
+  const RESULTS = "https://results.hyrox.com/";
 
   let owner = null; // membre auquel appartient tout ce qui suit
   let mine = null; // réponse de my_proofs
@@ -88,9 +122,12 @@
     if (error) return null;
     const files = group(rows);
     if (!files.length) return [];
-    const { data: links } = await attempt(() => proofs.links(files.map(([path]) => path)));
+    // Sans fichier, un lien Strava ou une course officielle est dans « details ».
+    const entries = files.map(([path, marks]) => ({ path, marks, details: marks[0].details, paths: marks[0].details ? [] : [path, ...(marks[0].more ?? [])] }));
+    const paths = entries.flatMap((entry) => entry.paths);
+    const { data: links } = paths.length ? await attempt(() => proofs.links(paths)) : {};
     const urls = Object.fromEntries((links ?? []).map(({ path, signedUrl }) => [path, signedUrl]));
-    return files.map(([path, marks]) => ({ path, marks, url: urls[path] }));
+    return entries.map((entry) => ({ ...entry, urls: entry.paths.map((path) => urls[path]) }));
   }
   function group(rows) {
     const files = new Map();
@@ -110,7 +147,7 @@
       if (!amount || proofOf(skill, "pending")) return false;
       const approved = proofOf(skill, "approved");
       if (!approved || (isRace(skill) && approved.division !== mine.division)) return true;
-      return isLoad(skill) ? amount > approved.amount : amount < approved.amount;
+      return isHigher(skill) ? amount > approved.amount : amount < approved.amount;
     });
   }
   const STATES = { pending: "En attente", approved: "Validée", refused: "Refusée" };
@@ -132,19 +169,37 @@
     item.append(text, side);
     return item;
   }
+  // Ce qu'il reste à prouver dans un sport, et avec quoi.
+  function sportRow(sport, waiting) {
+    const skills = sport.skills.filter((skill) => waiting.includes(skill));
+    if (!skills.length) return [];
+    const item = el("li", "ranking-proof");
+    const text = el("div", "ranking-text");
+    text.append(
+      el("strong", "", sport.name),
+      el("br"),
+      `À prouver : ${skills.map((skill) => `${nameOf(skill)} (${markOf(skill, mine.marks[skill])})`).join(", ")}.`,
+      el("br"),
+      `Il faut ${sport.proof}`,
+    );
+    const open = button("Envoyer", "btn btn-primary", () => openForm(sport, skills));
+    open.setAttribute("aria-label", `Envoyer une preuve : ${sport.name}`);
+    item.append(text, open);
+    return [item];
+  }
   function drawMember() {
     const { node } = memberCard;
     // Les records de l'administrateur n'ont pas besoin de preuve.
     node.hidden = mine.is_admin || (!mine.marks && !mine.proofs.length);
     if (node.hidden) return paint(memberCard, []);
-    const nodes = [el("p", "ranking-text", "Une performance entre dans le classement une fois validée. Envoie une vidéo de préférence, ou une photo.")];
+    const nodes = [el("p", "ranking-text", "Une performance entre dans le classement une fois validée. La preuve à envoyer dépend du sport.")];
     const waiting = toProve();
     if (mine.marks) {
       if (waiting.length) {
-        nodes.push(
-          el("p", "ranking-text", `À prouver : ${waiting.map((skill) => `${nameOf(skill)} (${markOf(skill, mine.marks[skill])})`).join(", ")}.`),
-          button("Envoyer une preuve", "btn btn-primary", openForm),
-        );
+        const list = el("ul", "ranking-proof-list");
+        list.setAttribute("role", "list");
+        list.append(...Object.values(SPORTS).flatMap((sport) => sportRow(sport, waiting)));
+        nodes.push(list);
       } else if (!mine.proofs.length) nodes.push(el("p", "ranking-text", "Ajoute d'abord un record dans « Mes données »."));
     }
     if (mine.proofs.length) {
@@ -184,78 +239,175 @@
     if (!photo) throw new Error("Photo illisible.");
     return { file: photo, extension: "jpg" };
   }
-  async function prepare(file) {
+  async function prepare(file, sport) {
     const extension = file.name.split(".").at(-1).toLowerCase();
     const type = file.type || EXTENSIONS[extension] || "";
-    if (Object.hasOwn(VIDEOS, type)) {
-      if (file.size > MAX_SIZE) throw new Error("Cette vidéo dépasse 50 Mo. Coupe-la pour ne garder que l'essentiel, ou filme en 1080p ou en 720p.");
-      return { file: file.type ? file : new Blob([file], { type }), extension: VIDEOS[type] };
+    if (sport.photos) {
+      try {
+        return await readPhoto(file);
+      } catch (error) {
+        console.warn("Photo refusée.", error);
+        throw new Error(`« ${file.name} » ne peut pas être lu. Choisis une photo JPEG ou PNG.`, { cause: error });
+      }
     }
-    if (type.startsWith("video/")) throw new Error("Ce format de vidéo n'est pas accepté. Choisis une vidéo MP4, MOV ou WebM.");
-    try {
-      return await readPhoto(file);
-    } catch (error) {
-      console.warn("Photo refusée.", error);
-      throw new Error("Ce fichier ne peut pas être lu. Choisis une vidéo MP4 ou MOV, ou une photo JPEG ou PNG.", { cause: error });
-    }
+    if (!Object.hasOwn(VIDEOS, type)) throw new Error("Il faut une vidéo MP4, MOV ou WebM.");
+    if (file.size > MAX_SIZE) throw new Error("Cette vidéo dépasse 50 Mo. Coupe-la pour ne garder que l'essentiel, ou filme en 1080p ou en 720p.");
+    return { file: file.type ? file : new Blob([file], { type }), extension: VIDEOS[type] };
   }
-  function openForm() {
-    const skills = toProve();
-    const frame = Form.openWindow("Envoyer une preuve");
+  function field(label, values) {
+    const node = el("label", "ranking-field");
+    const input = Object.assign(el("input"), values);
+    node.append(el("span", "", label), input);
+    return { node, input };
+  }
+
+  // Une vidéo par mouvement ; un champ vide n'est pas envoyé. read() : un envoi par vidéo.
+  function videoFields(sport, skills) {
+    const pickers = skills.map((skill) => ({ skill, ...field(`${nameOf(skill)} : ${markOf(skill, mine.marks[skill])}`, { type: "file", accept: Object.keys(VIDEOS).join() }) }));
+    return {
+      nodes: [
+        ...pickers.map(({ node }) => node),
+        el("p", "ranking-help", `Il faut ${sport.proof} 50 Mo au plus par vidéo.`),
+        el("p", "ranking-help", "Seul LUXA FIT regarde tes vidéos. Elles sont effacées dès que la décision est prise."),
+      ],
+      read() {
+        const filled = pickers.filter(({ input }) => input.files.length);
+        if (!filled.length) return { failure: "Choisis au moins une vidéo.", input: pickers.find(({ input }) => !input.disabled).input };
+        return {
+          sends: filled.map(({ skill, input }) => ({
+            skills: [skill],
+            files: [...input.files],
+            // Déjà partie si la suivante échoue : elle ne repart pas.
+            onSent() {
+              input.value = "";
+              input.disabled = true;
+            },
+          })),
+        };
+      },
+    };
+  }
+
+  // Photos de Musculation ou de course à pied, ou lien Strava. read() : ce qui est
+  // envoyé, ou { failure, input } s'il manque quelque chose.
+  function fileFields(sport) {
+    const { photos, hasLink } = sport;
+    const link = hasLink ? field("Lien de ta sortie Strava", { type: "url", inputMode: "url", placeholder: "https://www.strava.com/activities/…" }) : null;
+    const picker = field(`${hasLink ? "Ou photos" : "Photos"} (${photos} au plus)`, {
+      type: "file",
+      accept: "image/*",
+      multiple: true,
+    });
+    return {
+      nodes: [
+        ...(link ? [link.node] : []),
+        picker.node,
+        el("p", "ranking-help", `Il faut ${sport.proof}`),
+        ...(link ? [el("p", "ranking-help", "Ta sortie Strava doit être visible par tous, sinon elle ne pourra pas être vérifiée.")] : []),
+        el("p", "ranking-help", `Seul LUXA FIT regarde tes photos${link ? " et ton lien" : ""}. Tout est effacé dès que la décision est prise.`),
+      ],
+      read() {
+        const files = [...picker.input.files];
+        // Un lien partagé porte souvent des paramètres de suivi : ils ne servent à rien.
+        const address = link?.input.value.trim().replace(/\/?([?#].*)?$/, "") ?? "";
+        if (address && files.length) return { failure: "Envoie le lien Strava ou des photos, pas les deux.", input: link.input };
+        if (address) return STRAVA.test(address) ? { details: { link: address } } : { failure: "Colle le lien d'une sortie Strava, comme https://www.strava.com/activities/123456.", input: link.input };
+        if (!files.length) return { failure: hasLink ? "Colle un lien Strava ou choisis une photo." : "Choisis au moins une photo.", input: link?.input ?? picker.input };
+        if (files.length > photos) return { failure: `${photos} photos au plus.`, input: picker.input };
+        return { files };
+      },
+    };
+  }
+  // Un temps HYROX se vérifie dans les résultats officiels : aucun fichier.
+  function raceFields() {
+    const race = window.luxaHyroxRaceData.getSnapshot();
+    const event = window.LuxaHyroxEvents.find(race.raceId);
+    const { sex } = window.LuxaAthleteProfile.load().profile;
+    const text = { type: "text", maxLength: 100 };
+    const inputs = {
+      first_name: field("Prénom", { ...text, autocomplete: "given-name" }),
+      last_name: field("Nom", { ...text, autocomplete: "family-name" }),
+      place: field("Lieu de la course", { ...text, value: event?.city ?? "" }),
+      date: field("Date de la course", { type: "date", min: "2017-01-01", max: View.today(), value: event?.start ?? "" }),
+    };
+    const category = el("p", "ranking-text", "Catégorie : ");
+    category.append(el("strong", "", ["HYROX", DIVISIONS[mine.division], SEXES[sex]].filter(Boolean).join(" ")), ", d'après « Mes données ».");
+    return {
+      nodes: [
+        ...Object.values(inputs).map(({ node }) => node),
+        category,
+        el("p", "ranking-help", "Écris ton nom comme dans les résultats officiels : LUXA FIT y cherche ton temps. Une simulation ou un temps d'entraînement ne compte pas."),
+        el("p", "ranking-help", "Seul LUXA FIT lit ton nom, le lieu et la date. Ils sont effacés dès que la décision est prise."),
+      ],
+      read() {
+        const details = Object.fromEntries(Object.entries(inputs).map(([key, { input }]) => [key, input.value.trim()]));
+        const missing = Object.values(inputs).find(({ input }) => !input.value.trim());
+        if (missing) return { failure: "Remplis le prénom, le nom, le lieu et la date.", input: missing.input };
+        if (!inputs.date.input.checkValidity()) return { failure: "Vérifie la date de ta course.", input: inputs.date.input };
+        return { details };
+      },
+    };
+  }
+
+  function openForm(sport, skills) {
+    const frame = Form.openWindow(`Envoyer une preuve\u00a0: ${sport.name}`);
     const form = el("form", "ranking-proof-form");
     form.noValidate = true;
     const choice = el("fieldset", "ranking-choice");
-    choice.append(el("legend", "", "Performances visibles sur ce fichier"));
+    choice.append(el("legend", "", sport.isOfficial ? "Temps de cette course" : "Performances prouvées par cet envoi"));
     const pills = el("div", "ranking-pills");
     const inputs = skills.map((skill) => {
       const pill = el("label", "ranking-pill");
       const input = el("input");
-      Object.assign(input, { type: "checkbox", value: skill, checked: skills.length === 1 });
+      // Les résultats officiels donnent aussi les stations.
+      Object.assign(input, { type: "checkbox", value: skill, checked: skills.length === 1 || Boolean(sport.isOfficial) });
       pill.append(input, el("span", "", `${nameOf(skill)} : ${markOf(skill, mine.marks[skill])}`));
       pills.append(pill);
       return input;
     });
     choice.append(pills);
-    const field = el("label", "ranking-field");
-    const picker = el("input");
-    Object.assign(picker, { type: "file", accept: "image/*,video/mp4,video/quicktime,video/webm" });
-    field.append(el("span", "", "Vidéo (de préférence) ou photo"), picker);
+    const fields = sport.isOfficial ? raceFields() : sport.isSplit ? videoFields(sport, skills) : fileFields(sport);
     const line = Form.errorLine();
     const progress = el("p", "ranking-text");
     progress.setAttribute("role", "status");
     const submit = el("button", "btn btn-primary", "Envoyer");
     submit.type = "submit";
-    form.append(
-      choice,
-      field,
-      el("p", "ranking-help", "Force : le mouvement entier, avec les disques visibles. Course et HYROX : ton résultat officiel, ou l'écran de ta montre. 50 Mo au plus par vidéo."),
-      el("p", "ranking-help", "Seul LUXA FIT regarde ce fichier. Il est effacé dès que la décision est prise."),
-      line,
-      progress,
-      submit,
-    );
+    // Une vidéo par mouvement : le champ rempli dit déjà lequel.
+    if (!sport.isSplit) form.append(choice);
+    form.append(...fields.nodes);
+    if (sport.name === "Musculation") form.append(el("p", "ranking-help", "Une fois validé, ton rang Musculation est visible par tous dans le classement, jamais tes photos ni tes notes."));
+    form.append(line, progress, submit);
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (submit.disabled) return;
       line.textContent = "";
       const chosen = inputs.filter((input) => input.checked).map((input) => input.value);
-      const [file] = picker.files;
-      if (!chosen.length) {
+      if (!sport.isSplit && !chosen.length) {
         line.textContent = "Choisis au moins une performance.";
         return inputs[0]?.focus();
       }
-      if (!file) {
-        line.textContent = "Choisis une vidéo ou une photo.";
-        return picker.focus();
+      const proof = fields.read();
+      if (proof.failure) {
+        line.textContent = proof.failure;
+        return proof.input.focus();
       }
       submit.disabled = true;
       progress.textContent = "Envoi en cours : garde cette page ouverte.";
-      const failure = await send(chosen, file);
+      const sends = proof.sends ?? [{ ...proof, skills: chosen }];
+      let failure = "";
+      let sent = 0;
+      for (const one of sends) {
+        failure = await send(sport, one.skills, one);
+        if (failure !== "") break;
+        sent += 1;
+        one.onSent?.();
+      }
       submit.disabled = false;
       progress.textContent = "";
       if (failure === null) return; // déconnecté pendant l'envoi
       if (failure) {
-        line.textContent = failure;
+        line.textContent = sends.length > 1 ? `${nameOf(sends[sent].skills[0])} : ${failure}` : failure;
+        if (sent) load();
         return;
       }
       memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée.";
@@ -267,26 +419,31 @@
     frame.body.append(form);
   }
   // "" : envoyé ; null : le membre a changé ; sinon, ce qui empêche l'envoi.
-  async function send(skills, source) {
+  async function send(sport, skills, { files = [], details = null }) {
     const id = owner;
     const { proofs } = window.LuxaAccount;
-    let ready;
+    const ready = [];
     try {
-      ready = await prepare(source);
+      for (const file of files) ready.push(await prepare(file, sport));
     } catch (error) {
       return error.message;
     }
-    if (owner !== id) return null;
-    const path = `${id}/${crypto.randomUUID()}.${ready.extension}`;
-    const sent = await attempt(() => proofs.upload(path, ready.file));
-    if (owner !== id) return null;
-    if (sent.error) {
-      console.warn("Preuve non envoyée.", sent.error);
-      return /row-level security/i.test(sent.error.message)
-        ? "Trop de preuves attendent déjà une décision. Réessaie quand elles auront été regardées."
-        : "Le fichier n'a pas pu être envoyé. Vérifie ta connexion, puis réessaie.";
+    // Sans fichier, l'adresse ne fait que désigner l'envoi.
+    const paths = ready.length ? ready.map(({ extension }) => `${id}/${crypto.randomUUID()}.${extension}`) : [`${id}/${crypto.randomUUID()}`];
+    for (const [index, { file }] of ready.entries()) {
+      if (owner !== id) return null;
+      const sent = await attempt(() => proofs.upload(paths[index], file));
+      if (owner !== id) return null;
+      if (sent.error) {
+        console.warn("Preuve non envoyée.", sent.error);
+        await clean(); // les photos déjà parties
+        return /row-level security/i.test(sent.error.message)
+          ? "Trop de preuves attendent déjà une décision. Réessaie quand elles auront été regardées."
+          : "Le fichier n'a pas pu être envoyé. Vérifie ta connexion, puis réessaie.";
+      }
     }
-    const { error } = await attempt(() => proofs.submit(path, skills));
+    if (owner !== id) return null;
+    const { error } = await attempt(() => proofs.submit(paths[0], skills, paths.slice(1), details));
     if (owner !== id) return null;
     if (!error) return "";
     console.warn("Preuve refusée par la base.", error);
@@ -305,16 +462,36 @@
     nodes.push(el("p", "ranking-help", "Toi seul vois cette section. Tes propres records entrent dans le classement sans preuve."));
     paint(adminCard, nodes);
   }
+  function outside(text, href) {
+    const link = el("a", "btn btn-outline", `${text} (nouvel onglet)`);
+    return Object.assign(link, { href, target: "_blank", rel: "noopener noreferrer" });
+  }
+  // Ce que l'administrateur doit regarder.
+  function evidence({ paths, urls, details, marks }) {
+    if (details?.link) return STRAVA.test(details.link) ? [outside("Voir la sortie Strava", details.link)] : [el("p", "ranking-error", "Ce lien n'est pas valable. Refuse l'envoi pour en demander un autre.")];
+    if (details) {
+      const facts = el("dl", "ranking-proof-race");
+      const [{ sex, division }] = marks;
+      Object.entries({
+        "Nom et prénom": `${details.last_name} ${details.first_name}`,
+        Lieu: details.place,
+        Date: View.formatDay(details.date),
+        Catégorie: ["HYROX", DIVISIONS[division] ?? division, SEXES[sex]].filter(Boolean).join(" "),
+      }).forEach(([name, value]) => facts.append(el("dt", "", name), el("dd", "", value)));
+      return [facts, outside("Ouvrir les résultats officiels HYROX", RESULTS)];
+    }
+    if (!urls.every(Boolean)) return [el("p", "ranking-error", "Le fichier n'est pas disponible. Recharge la page, ou refuse l'envoi pour en demander un autre.")];
+    const nodes = urls.map((url, index) => outside(paths[index].endsWith(".jpg") ? (urls.length > 1 ? `Voir la photo ${index + 1}` : "Voir la photo") : "Voir la vidéo", url));
+    const row = el("div", "ranking-buttons");
+    row.append(...nodes);
+    return [row];
+  }
   function fileCard(entry) {
-    const { path, marks, url } = entry;
+    const { marks } = entry;
     const [{ pseudonym, sex, sent_at: sentAt }] = marks;
     const node = el("article", "ranking-proof-file");
     node.append(el("h3", "", pseudonym), el("p", "ranking-help", [SEXES[sex], `envoyé le ${View.formatInstant(sentAt)}`].filter(Boolean).join(", ")));
-    if (url) {
-      const open = el("a", "btn btn-outline", `Voir la ${path.endsWith(".jpg") ? "photo" : "vidéo"} (nouvel onglet)`);
-      Object.assign(open, { href: url, target: "_blank", rel: "noopener noreferrer" });
-      node.append(open);
-    } else node.append(el("p", "ranking-error", "Le fichier n'est pas disponible. Recharge la page, ou refuse l'envoi pour en demander un autre."));
+    node.append(...evidence(entry));
     const list = el("ul", "ranking-proof-list");
     list.setAttribute("role", "list");
     list.append(
