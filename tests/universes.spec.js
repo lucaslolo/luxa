@@ -15,13 +15,9 @@ test.describe("Univers visiteur", () => {
 
   test("visiteur : la navigation montre l'univers de l'auteur", async ({
     page,
-    isMobile,
   }) => {
     await page.goto("/index.html");
     await expect(page.locator(VISITOR)).toBeAttached();
-    if (isMobile) {
-      await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-    }
     // Les rubriques de l'auteur et le classement, ouvert à tous ; aucun autre lien
     // du menu membre.
     for (const name of [

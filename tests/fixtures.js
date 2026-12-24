@@ -785,6 +785,7 @@ export const PAGES = [
     path: "/confidentialite.html",
     title: /Confidentialité et mentions légales/,
   },
+  { path: "/installer.html", title: /Installer LUXA sur ton téléphone/ },
 ];
 
 /** Profil valide, au format de luxa-fit-profile-v1. */
@@ -819,6 +820,12 @@ export async function seedStorage(page, entries) {
       }
     }
   }, entries);
+}
+
+/** Résultats HYROX à coller : bloc replié sur téléphone (dashboard.html). */
+export async function openHyroxSite(times) {
+  const summary = times.locator("[data-hyrox-paste-site] > summary");
+  if (await summary.isVisible()) await summary.click();
 }
 
 /**

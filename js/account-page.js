@@ -131,7 +131,7 @@
       } else {
         const link = document.createElement("a");
         link.href = href;
-        link.textContent = "Renseigner ↗";
+        link.textContent = "Renseigner ↗︎";
         item.append(link);
       }
       list.append(item);

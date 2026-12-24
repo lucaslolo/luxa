@@ -2,7 +2,7 @@
 <html lang="fr" id="top">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d0f11" />
     <meta
       name="description"
@@ -77,14 +77,6 @@
           ><span data-account-label>Mon compte</span></a
         >
       </div>
-      <button
-        class="menu-toggle"
-        type="button"
-        aria-label="Ouvrir le menu"
-        aria-expanded="false"
-      >
-        ☰
-      </button>
     </header>
     <main id="contenu">
       <section class="detail-page-hero dashboard-hero">
@@ -243,7 +235,7 @@
                 médecin ou d'un kinésithérapeute en cas de douleur.
               </p>
               <button class="btn btn-primary" type="submit">
-                Enregistrer mon profil <span>↗</span>
+                Enregistrer mon profil <span>↗︎</span>
               </button>
             </div>
             <p class="dashboard-status" data-profile-status role="status" aria-live="polite"></p>
@@ -271,7 +263,7 @@
               les étiquettes de tes ingrédients.
             </p>
             <button class="btn btn-primary" type="submit">
-              Enregistrer mes préférences <span>↗</span>
+              Enregistrer mes préférences <span>↗︎</span>
             </button>
           </div>
           <p class="dashboard-status" data-nutrition-status role="status" aria-live="polite"></p>
@@ -550,6 +542,19 @@
                 <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
                 <div class="hyrox-paste" data-hyrox-paste>
                   <p class="hyrox-paste-title">Remplir d'un coup avec mes résultats</p>
+                  <div class="hyrox-capture" data-hyrox-capture>
+                    <ol>
+                      <li>Dans l'application ROXFIT, ouvre ta course, puis «&nbsp;Analyse&nbsp;».</li>
+                      <li>Fais une capture d'écran de la liste, de «&nbsp;Run&nbsp;1&nbsp;» à «&nbsp;Overall&nbsp;». Si tout ne tient pas, fais-en deux.</li>
+                      <li>Choisis ta ou tes captures ici.</li>
+                    </ol>
+                    <img src="assets/roxfit-exemple.webp" width="528" height="876" loading="lazy" decoding="async" alt="Exemple de capture ROXFIT : une ligne par course et par station, avec son temps, puis Roxzone et Overall." />
+                    <label class="performance-field" for="hyrox-capture-file">Ma capture ROXFIT</label>
+                    <input id="hyrox-capture-file" data-hyrox-capture-file type="file" accept="image/*" multiple aria-describedby="hyrox-capture-privacy" />
+                    <p class="field-hint" id="hyrox-capture-privacy">L'image est lue sur ton téléphone. Elle n'est ni envoyée ni gardée.</p>
+                  </div>
+                  <details class="hyrox-paste-site" data-hyrox-paste-site open>
+                  <summary>Sans ROXFIT : coller mes résultats du site HYROX</summary>
                   <ol>
                     <li>Ouvre <a href="https://results.hyrox.com" target="_blank" rel="noopener noreferrer">results.hyrox.com<span class="visually-hidden"> (nouvel onglet)</span></a>, choisis ta course et cherche ton nom.</li>
                     <li>Touche ton nom, puis trouve le tableau « Résumé de la course », comme dans l'exemple.</li>
@@ -557,16 +562,17 @@
                   </ol>
                   <img src="assets/hyrox-resume-exemple.webp" width="582" height="790" loading="lazy" decoding="async" alt="Exemple du tableau à copier : une ligne par course et par station, avec son temps et sa place." />
                   <p class="field-hint" id="hyrox-paste-hint">
-                    Tu as seulement une capture d'écran, du site ou d'une application comme RoxFit ? Ouvre-la dans
+                    Tu as seulement une capture d'écran du site ? Ouvre-la dans
                     tes photos, copie son texte et colle-le ici.
                   </p>
                   <label class="performance-field" for="hyrox-paste-text">Texte de mes résultats</label>
                   <textarea id="hyrox-paste-text" data-hyrox-paste-text rows="4" maxlength="50000" autocomplete="off" spellcheck="false" aria-describedby="hyrox-paste-hint hyrox-paste-privacy"></textarea>
                   <p class="field-hint" id="hyrox-paste-privacy">Le texte est lu sur ton appareil. Seuls les temps sont gardés, jamais ton nom.</p>
                   <button class="btn btn-outline" type="button" data-hyrox-paste-read>Lire mes temps</button>
+                  </details>
                   <p class="dashboard-status" data-hyrox-paste-status role="status" aria-live="polite"></p>
                   <div data-hyrox-paste-preview hidden>
-                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans le texte collé">
+                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans tes résultats">
                       <thead><tr><th scope="col">Segment</th><th scope="col">Temps</th></tr></thead>
                       <tbody data-hyrox-paste-body></tbody>
                     </table>
@@ -603,7 +609,7 @@
                   role="status"
                   aria-live="polite"
                 ></p>
-                <a class="text-link" href="hyrox.html#analyse-temps">Voir mon analyse HYROX <span aria-hidden="true">↗</span></a>
+                <a class="text-link" href="hyrox.html#analyse-temps">Voir mon analyse HYROX <span aria-hidden="true">↗︎</span></a>
               </details>
             </fieldset>
             <label class="performance-field performance-date"
@@ -616,7 +622,7 @@
                 Enregistré dans ton compte et retrouvé sur tous tes appareils.
               </p>
               <button class="btn btn-primary" type="submit">
-                Enregistrer mes performances <span>↗</span>
+                Enregistrer mes performances <span>↗︎</span>
               </button>
             </div>
             <p
@@ -761,6 +767,7 @@
       </div>
       <div class="footer-bottom">
         <span>CONSTRUIS TA MEILLEURE VERSION.</span><span>© <span data-year>2026</span> LUXA FIT</span>
+        <a href="installer.html" data-install-link>Installer l'application</a>
         <a href="confidentialite.html">Confidentialité et mentions légales</a>
         <a class="back-to-top" href="#top">Haut de page <span aria-hidden="true">↑</span></a>
       </div>
@@ -777,6 +784,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/weekly-km.js"></script>
     <script src="js/hyrox-events.js"></script>
+    <script src="js/hyrox-capture.js"></script>
     <script src="js/hyrox-times.js"></script>
     <script src="js/nutrition-data.js"></script>
     <script src="js/nutrition-science.js"></script>

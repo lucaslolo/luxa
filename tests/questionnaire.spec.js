@@ -95,8 +95,12 @@ test.describe("Questionnaire d'inscription", () => {
       "Réponds par oui ou par non.",
     );
     await page.getByRole("radio", { name: /^Oui/ }).check();
-    // Coller ses résultats ou les saisir : les deux sont proposés tout de suite.
-    await expect(page.getByLabel("Texte de mes résultats")).toBeVisible();
+    // Remplir d'un coup (capture ROXFIT sur téléphone, collage sur ordinateur)
+    // ou saisir : les deux sont proposés tout de suite.
+    const isPhone = page.viewportSize().width <= 760;
+    await expect(
+      page.getByLabel(isPhone ? "Ma capture ROXFIT" : "Texte de mes résultats"),
+    ).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Temps HYROX modifiables" }),
     ).toBeVisible();
@@ -353,7 +357,7 @@ test.describe("Ouverture depuis la page Compte", () => {
   }) => {
     await page.goto("/compte.html");
     await expect(
-      page.getByRole("link", { name: "Renseigner ↗" }).first(),
+      page.getByRole("link", { name: /^Renseigner/ }).first(),
     ).toHaveAttribute("href", "dashboard.html?questionnaire");
     await expect(page).toHaveURL(/compte/);
   });

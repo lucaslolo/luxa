@@ -70,6 +70,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 86      | Page d'un membre : vrai rang Musculation, si le membre le montre                                                 | #121 | 24/12/2026 |
 | 87      | HYROX : toutes les courses gardées, badges de la plus rapide                                                     | #123 | 24/12/2026 |
 | 88      | Force, Course, Musculation : une séance validée garde son tableau                                                | #124 | 24/12/2026 |
+| 89      | Page « Installer LUXA sur ton téléphone », icône Android plus nette                                              |      | 24/12/2026 |
 | 93      | HYROX : temps moyen par série calculé, plus jamais saisi                                                         | #129 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
@@ -150,6 +151,19 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### Capture ROXFIT pour les temps HYROX (version 91)
+
+- **Demande du propriétaire (24 décembre 2026)** : sur téléphone, remplacer le copier-coller du site HYROX par ROXFIT et son bouton « Partager les résultats ».
+- **Constat** : la page du lien partagé ne montre que le chrono total. La capture d'écran contient tous les temps : c'est elle qui est lue. Règles : `README.md`, « Capture ROXFIT (téléphone) ».
+- **Corrigé au passage** : « Ajouter comme nouvelle course » s'affichait dans cette case même sans course enregistrée.
+- **Données** : format inchangé, aucune migration.
+
+### D-11 — Menu en bas du téléphone pour tous (version 90)
+
+- **Demande** (24 décembre 2026) : le menu en bas de l'écran aussi sans être connecté, avec les logos et Classements ; « Accueil » et « Mes données » étaient en partie cachés sur l'iPhone.
+- **Fait** : même barre pour le visiteur (Accueil, Entraînement, Nutrition, Mentalité, Classements), avec des dessins au trait inspirés des logos des piliers. Le bouton ☰ disparaît. La barre remonte au-dessus des coins arrondis et du trait du bas de l'iPhone, avec plus de marge à gauche et à droite. Les flèches ↗ et ↘ ne deviennent plus des emojis bleus.
+- **Choix** : les quatre programmes ne sont plus dans le menu du téléphone ; on y va par « Entraînement ».
 
 ### Historique des courses HYROX (version 87)
 
@@ -233,7 +247,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : remplir les temps HYROX à partir d'un lien, la saisie station par station étant trop longue.
 - **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
 - **Fait** : case à coller, étapes et image d'exemple tirée de sa capture, aperçu avant l'enregistrement. Format des données inchangé, aucune migration.
-- **À vérifier** : un texte copié d'une capture RoxFit, faute d'exemple.
+- **Depuis** : les captures ROXFIT sont lues directement (version 91).
 
 ### K-12 — Performances validées sur preuve (version 84)
 

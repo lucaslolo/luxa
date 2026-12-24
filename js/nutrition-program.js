@@ -135,7 +135,7 @@
     );
     const button = el("button", "btn btn-primary", "Valider mon programme Nutrition ");
     button.type = "button";
-    button.append(el("span", "", "↗"));
+    button.append(el("span", "", "↗︎"));
     button.addEventListener("click", validate);
     footer.append(button);
 

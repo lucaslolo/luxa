@@ -499,7 +499,7 @@
     const actions = el("div", "coach-actions");
     const nutritionLabel = isNutrition && nutritionBlocked() === "mineur" ? "Voir mes conseils " : "Voir mon menu du jour ";
     const next = link("btn btn-primary", isNutrition ? nutritionLabel : isMindset ? "Voir ma semaine " : "Voir ma prochaine séance ", `${program.page}#programme`);
-    next.append(el("span", "", "↗"));
+    next.append(el("span", "", "↗︎"));
     next.lastChild.setAttribute("aria-hidden", "true");
     actions.append(next);
     const body = isNutrition ? nutritionLines(active) : isMindset ? mindsetLines(active, week, sessions) : place ? [lastLine] : [count, lastLine];
