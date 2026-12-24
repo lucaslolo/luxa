@@ -131,7 +131,11 @@
       } else {
         const link = document.createElement("a");
         link.href = href;
-        link.textContent = "Renseigner ↗︎";
+        const arrow = document.createElement("span");
+        arrow.className = "link-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "↗︎";
+        link.append("Renseigner ", arrow);
         item.append(link);
       }
       list.append(item);
