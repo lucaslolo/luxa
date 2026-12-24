@@ -173,10 +173,10 @@
 
   // ---- Résumé et historique ---------------------------------------------------
   function badge(rank) {
-    const logo = el("span", `rank-logo rank-${rank}`);
+    const logo = el("span", `rank-logo rank-${rank ?? "unranked"}`);
     const mark = el("span", "rank-logo-mark");
     mark.setAttribute("aria-hidden", "true");
-    logo.append(mark, el("span", "rank-logo-name", rankName(rank)));
+    logo.append(mark, el("span", "rank-logo-name", rank ? rankName(rank) : "—"));
     return logo;
   }
   function renderSummary(entries) {
@@ -201,6 +201,40 @@
       lines.push(el("p", "assessment-note", next <= today() ? "Un mois est passé depuis tes dernières notes : c'est le moment de les refaire." : `Prochaines notes conseillées : à partir du ${formatDay(next)}.`));
     }
     summary.replaceChildren(...lines);
+  }
+  // Première ligne de « Mes niveaux d'entraînement » ; les autres viennent de
+  // js/performance.js. Avancement : la moyenne face au seuil du rang suivant.
+  const ranksList = document.querySelector("[data-member-ranks-list]");
+  function renderLevel(entries) {
+    if (!ranksList) return;
+    const { provisional, rank, overall } = Engine.generalRank(entries);
+    const row = el("li", "member-rank");
+    row.dataset.memberRank = "physique";
+    const head = el("div", "member-rank-head");
+    const logo = badge(provisional ? null : rank);
+    logo.setAttribute("role", "img");
+    logo.setAttribute("aria-label", `Rang Musculation : ${provisional ? "En progression" : rankName(rank)}`);
+    head.append(el("strong", "", "Musculation"), logo);
+    row.append(head);
+    if (provisional) {
+      row.append(el("p", "member-rank-meta", "Note tes six grands muscles pour être classé."));
+    } else {
+      const next = Engine.ASSESSMENT_RANKS[Engine.ASSESSMENT_RANKS.findIndex(({ key }) => key === rank) + 1];
+      const value = next ? Math.min(99, Math.round((overall / next.from) * 100)) : 100;
+      const track = el("div", "progress-track");
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", "100");
+      track.setAttribute("aria-valuenow", String(value));
+      track.setAttribute("aria-label", next ? `Musculation : progression vers ${rankName(next.key)}` : "Musculation : rang maximal");
+      const fill = el("span");
+      fill.style.setProperty("--progress", `${value}%`);
+      track.append(fill);
+      row.append(track, el("p", "member-rank-meta", next ? `${value} % vers ${rankName(next.key)}` : "Rang maximal atteint."));
+    }
+    const shown = ranksList.querySelector('[data-member-rank="physique"]');
+    if (shown) shown.replaceWith(row);
+    else ranksList.prepend(row);
   }
   function renderHistory(entries) {
     if (!entries.length) {
@@ -238,6 +272,7 @@
   function render({ refill } = {}) {
     const entries = Log.assessments();
     renderSummary(entries);
+    renderLevel(entries);
     renderHistory(entries);
     if (refill) fill(entries.at(-1));
   }

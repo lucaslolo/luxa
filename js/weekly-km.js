@@ -267,11 +267,13 @@
   window.LuxaWeeklyKm = Object.freeze({ GOAL_GROWTH, fit, plan, goalAt, goalKm, rateTo, goalText, readGoal, goalBox, growthFor, formatKm, box, config, step, keptText });
 
   // ---- Saisie au Dashboard ----------------------------------------------------
+  // Ses champs sont affichés avec la course à pied, dans le formulaire des
+  // performances : ils lui sont reliés par l'attribut `form`.
   const form = document.querySelector("[data-weekly-km-form]");
   if (!form) return;
   const input = form.elements.namedItem("weeklyKm");
-  const current = form.querySelector("[data-weekly-km-current]");
-  const status = form.querySelector("[data-weekly-km-status]");
+  const current = document.querySelector("[data-weekly-km-current]");
+  const status = document.querySelector("[data-weekly-km-status]");
   const NAMES = { hyrox: "HYROX", hybrid: "HYROX", running: "Course" };
   function setStatus(message, state) {
     status.textContent = message;
