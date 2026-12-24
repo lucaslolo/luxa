@@ -219,7 +219,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande du propriétaire (24 décembre 2026)** : Musculation, des photos de la personne ; SBD, une vidéo par mouvement, une seule si on veut ; course à pied, Strava, ou une photo de la montre ou de la compétition ; HYROX, seulement le temps officiel, avec le lieu, la catégorie, le nom, le prénom et la date.
 - **Fait** : « Mes preuves » propose un envoi par sport, et la Musculation entre au classement par son rang validé. Le nom, le lieu, la date et le lien sont effacés dès la décision.
-- **Données** : migration `20261224140000_proofs_by_sport.sql`, à installer avant la fusion. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-23-preuves-classement/README.md`.
+- **Données** : migration `20261224140000_proofs_by_sport.sql`, installée et vérifiée en production le 24 décembre 2026. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-23-preuves-classement/README.md`.
 
 ### K-12 — Page d'un membre (version 72)
 

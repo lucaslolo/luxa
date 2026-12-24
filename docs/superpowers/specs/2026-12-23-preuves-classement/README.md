@@ -26,7 +26,7 @@ officiel, il faut indiquer l'endroit, la catégorie et nom et prénom, et la dat
 - Le nom, le lieu, la date et le lien sont effacés de la base dès la décision.
 - Il faut un record à prouver, donc 18 ans, pour déposer un fichier. 12 fichiers par membre.
 
-Migration : `20261224140000_proofs_by_sport.sql`, à installer avant de publier le site. Une page
+Migration : `20261224140000_proofs_by_sport.sql`, installée et vérifiée en production le 24 décembre 2026. Une page
 déjà ouverte peut encore envoyer une vidéo de SBD ou une photo de course ; le reste demande de
 recharger. Test : `test-sports.mjs`. Retour en arrière : `retour-preuves-par-sport.sql`.
 
