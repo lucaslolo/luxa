@@ -81,7 +81,6 @@ test.describe("Mes données : rubriques", () => {
     ["alimentation", "profil"],
     ["sbd", "saisie"],
     ["course-a-pied", "saisie"],
-    ["test-12-minutes", "saisie"],
     ["hyrox-performance", "saisie"],
     ["musculation", "saisie"],
     ["kilometres", "saisie"],

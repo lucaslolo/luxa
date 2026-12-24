@@ -325,11 +325,14 @@
         <form id="weekly-km-form" data-weekly-km-form novalidate hidden></form>
         <div class="dashboard-grid">
           <form class="dashboard-form" data-performance-form>
-            <fieldset class="performance-fieldset" id="sbd" data-question="force">
-              <legend>SBD <span>CHARGE EN KG</span></legend>
-              <div class="performance-input-grid">
-                <label class="performance-field"
-                  >Développé couché
+            <fieldset class="performance-fieldset performance-panel" id="sbd" data-question="force">
+              <legend>SBD</legend>
+              <p class="assessment-intro">Le maximum que tu soulèves une fois, en kilos. Chaque mouvement a son badge ; le moins avancé des trois donne ton rang Force.</p>
+              <div class="assessment-summary" data-performance-summary="strength" data-badge-system="strength" aria-live="polite"></div>
+              <div class="performance-marks">
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">Développé couché</span>
+                  <span class="performance-mark-visual" data-performance-mark="bench" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="bench"
@@ -341,8 +344,9 @@
                     /><span>kg</span></span
                   >
                 </label>
-                <label class="performance-field"
-                  >Squat
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">Squat</span>
+                  <span class="performance-mark-visual" data-performance-mark="squat" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="squat"
@@ -354,8 +358,9 @@
                     /><span>kg</span></span
                   >
                 </label>
-                <label class="performance-field"
-                  >Soulevé de terre
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">Soulevé de terre</span>
+                  <span class="performance-mark-visual" data-performance-mark="deadlift" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="deadlift"
@@ -369,11 +374,14 @@
                 </label>
               </div>
             </fieldset>
-            <fieldset class="performance-fieldset" id="course-a-pied" data-question="course">
-              <legend>Course à pied <span>MEILLEURS CHRONOS</span></legend>
-              <div class="performance-input-grid">
-                <label class="performance-field"
-                  >5 km
+            <fieldset class="performance-fieldset performance-panel" id="course-a-pied" data-question="course">
+              <legend>Course à pied</legend>
+              <p class="assessment-intro">Tes meilleurs chronos. Chaque distance a son badge ; la moins avancée donne ton rang Course.</p>
+              <div class="assessment-summary" data-performance-summary="running" data-badge-system="running" aria-live="polite"></div>
+              <div class="performance-marks">
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">5 km</span>
+                  <span class="performance-mark-visual" data-performance-mark="fiveKm" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="fiveKm"
@@ -383,8 +391,9 @@
                     /></span
                   >
                 </label>
-                <label class="performance-field"
-                  >10 km
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">10 km</span>
+                  <span class="performance-mark-visual" data-performance-mark="tenKm" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="tenKm"
@@ -394,11 +403,9 @@
                     /></span
                   >
                 </label>
-              </div>
-              <p class="field-hint" id="running-format">Choisis les heures, les minutes puis les secondes.</p>
-              <div class="performance-input-grid">
-                <label class="performance-field"
-                  >Semi-marathon (21,1 km)
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">Semi-marathon <span>(21,1 km)</span></span>
+                  <span class="performance-mark-visual" data-performance-mark="halfMarathon" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="halfMarathon"
@@ -408,8 +415,9 @@
                     /></span
                   >
                 </label>
-                <label class="performance-field"
-                  >Marathon (42,2 km)
+                <label class="performance-field performance-mark"
+                  ><span class="performance-mark-name">Marathon <span>(42,2 km)</span></span>
+                  <span class="performance-mark-visual" data-performance-mark="marathon" aria-hidden="true"></span>
                   <span class="performance-input-wrap"
                     ><input
                       name="marathon"
@@ -420,36 +428,11 @@
                   >
                 </label>
               </div>
+              <p class="field-hint" id="running-format">Choisis les heures, les minutes puis les secondes.</p>
               <p class="field-hint" id="running-long-format">
                 Laisse un chrono à zéro si tu n'as pas encore couru la
                 distance.
               </p>
-            </fieldset>
-            <fieldset class="performance-fieldset" id="test-12-minutes" data-question="course">
-              <legend>Aucun chrono ? <span>TEST DE 12 MINUTES</span></legend>
-              <p class="field-hint" id="run-test-help">
-                Échauffe-toi 10 minutes, puis parcours la plus grande distance
-                possible en 12 minutes, sur du plat. Marcher est permis. Note la
-                distance : elle sert à estimer ton niveau, sans te donner de
-                rang. Arrête-toi en cas de douleur, de vertige ou de gêne dans
-                la poitrine. En cas de problème cardiaque, de grossesse ou de
-                longue pause, demande d'abord l'avis de ton médecin.
-              </p>
-              <label class="performance-field"
-                >Distance parcourue en 12 minutes
-                <span class="performance-input-wrap"
-                  ><input
-                    name="runTest"
-                    type="number"
-                    min="1000"
-                    max="4800"
-                    step="1"
-                    inputmode="numeric"
-                    aria-describedby="run-test-help"
-                  /><span>m</span></span
-                >
-              </label>
-              <p class="field-hint" data-run-test-result role="status"></p>
             </fieldset>
             <!-- Reliés à #weekly-km-form : enregistrés à part, mais affichés avec la course à pied. -->
             <fieldset class="performance-fieldset" id="kilometres" data-question="course">
@@ -482,8 +465,12 @@
               </div>
               <p class="dashboard-status" data-weekly-km-status role="status" aria-live="polite"></p>
             </fieldset>
-            <fieldset class="performance-fieldset" id="hyrox-performance" data-question="hyrox">
-              <legend>HYROX <span>CATÉGORIE ET CHRONO</span></legend>
+            <fieldset class="performance-fieldset performance-panel" id="hyrox-performance" data-question="hyrox">
+              <legend>HYROX</legend>
+              <p class="assessment-intro">Ta course complète donne ton rang HYROX. Chaque station a aussi son badge, d'après tes temps.</p>
+              <div class="assessment-summary" data-performance-summary="hyrox" data-badge-system="hyrox" aria-live="polite"></div>
+              <div class="performance-course" data-performance-course hidden></div>
+              <ul class="performance-stations" data-performance-stations aria-label="Mes badges de station"></ul>
               <div data-questionnaire data-hyrox-raced role="radiogroup" aria-labelledby="hyrox-raced-label">
                 <p class="questionnaire-question" id="hyrox-raced-label">As-tu déjà fait un HYROX ?</p>
                 <div class="rhythm-options">
@@ -795,10 +782,13 @@
     <script src="js/main.js"></script>
     <script src="js/duration-picker.js"></script>
     <script src="js/rank-levelup.js"></script>
+    <script src="js/muscle-level.js"></script>
     <script src="js/physique-assessment.js"></script>
+    <script src="js/hyrox-stations.js"></script>
+    <script src="js/rank-badges.js"></script>
+    <script src="js/performance-visuals.js"></script>
     <script src="js/training-science.js"></script>
     <script src="js/nutrition-preferences.js"></script>
-    <script src="js/goals-dashboard.js"></script>
     <script src="js/heart-rate.js"></script>
     <script src="js/run-file.js"></script>
     <script src="js/run-analysis.js"></script>

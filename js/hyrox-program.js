@@ -88,7 +88,8 @@
   // Le rang HYROX actuel, figé à la validation, dose le volume ; le rang visé
   // ne fixe que les temps cibles. Un programme validé sans rang (avant cette
   // règle) garde le volume du rang visé.
-  // Une valeur par semaine (S1 à S8). S4 et S8 sont allégées.
+  // Une valeur par semaine (S1 à S8). S4 et S8 sont allégées. `circuit` : tours
+  // sous fatigue, du début à la fin du plan (`config.mixFrom`).
   const LEVELS = {
     bronze: {
       sessions: 4,
@@ -111,6 +112,7 @@
       rpe: "6–7",
     },
     or: {
+      circuit: [2, 3],
       sessions: 4,
       intervalReps: [5, 6, 6, 4, 6, 7, 5, 4],
       hybridRounds: [3, 3, 4, 2, 4, 4, 0, 2],
@@ -121,6 +123,7 @@
       rpe: "7",
     },
     elite: {
+      circuit: [2, 3],
       sessions: 5,
       intervalReps: [6, 7, 8, 4, 8, 8, 6, 4],
       hybridRounds: [4, 4, 5, 2, 5, 5, 0, 3],
@@ -131,6 +134,7 @@
       rpe: "7–8",
     },
     champion: {
+      circuit: [4, 5],
       sessions: 5,
       intervalReps: [7, 8, 9, 5, 9, 10, 7, 5],
       hybridRounds: [4, 5, 6, 3, 6, 6, 0, 3],
@@ -141,6 +145,7 @@
       rpe: "8",
     },
     chad: {
+      circuit: [4, 5],
       sessions: 6,
       intervalReps: [8, 9, 10, 5, 10, 11, 8, 5],
       hybridRounds: [5, 6, 7, 3, 7, 8, 0, 3],
@@ -537,7 +542,7 @@
         textElement(
           "p",
           "field-hint",
-          "Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
+          "Enregistre un chrono de course dans Mes données : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
         ),
       );
       return;
@@ -688,10 +693,6 @@
     heading.append(textElement("p", "hyrox-race-insight", `${engine} ${strength}`));
     if (calm) heading.append(textElement("p", "hyrox-race-insight", "Problème cardiaque ou tension dans ton profil : pas d'intervalles, toute la course en aisance respiratoire et des stations moins rapides. Demande l'avis de ton médecin avant de commencer et avant la course."));
     if (athlete.swaps.length) heading.append(textElement("p", "hyrox-race-insight", `Force adaptée à ton profil : ${athlete.swaps.join(" ; ")}.`));
-    const update = Stations.updateBox("hyrox", active, {
-      onUpdate: (message) => setStatus(message, "success"),
-    });
-    if (update) results.append(update);
     const kmBox = WeeklyKm.box("hyrox", active, { onUpdate: (message) => setStatus(message, "success") });
     if (kmBox) results.append(kmBox);
     results.append(heading);
@@ -738,6 +739,26 @@
       if (planEngine !== ENGINE || ![3, 7].includes(weeks[weekIndex].template)) return null;
       return { ...weeks.slice(0, weekIndex).findLast(({ template }) => ![3, 6, 7, 8].includes(template)), light: false };
     };
+    // Course rapide variée et tours sous fatigue (js/hyrox-stations.js), pour les
+    // semaines entières à partir de `config.mixFrom` : semaines de charge
+    // seulement, jamais en douceur ni avec un problème cardiaque.
+    const canMix = Boolean(active) && !easy && !calm;
+    const isLoad = ({ deload, taper, template }) => !deload && !taper && template !== 6;
+    const weekStart = (weekIndex) => Log.addDaysISO(cycle.start, 7 * weekIndex);
+    const isMixed = (weekIndex) => canMix && Boolean(active.config?.mixFrom) && isLoad(weeks[weekIndex]) && weekStart(weekIndex) >= active.config.mixFrom;
+    const buildStep = (weekIndex) => {
+      const buildIndex = weeks.slice(0, weekIndex).filter(isLoad).length;
+      return { buildIndex, step: Math.min(1, buildIndex / Math.max(weeks.filter(isLoad).length - 1, 4)) };
+    };
+    // Programme en cours : la semaine prochaine, ou après la dernière semaine déjà
+    // validée d'avance.
+    const nextMixWeek = () => weekStart(Math.max(cycle.current, ...Log.list("hyrox", cycle.plan).map(({ week }) => week)) + 1);
+    const canUpdateMix = canMix && !active.config?.mixFrom && (!schedule || weeks.some((week, index) => index > cycle.current && isLoad(week)));
+    const update = Stations.updateBox("hyrox", active, {
+      mix: canUpdateMix ? { from: nextMixWeek, when: "la semaine prochaine", circuit: Boolean(levelFor(cycle.current).circuit) } : null,
+      onUpdate: (message) => setStatus(message, "success"),
+    });
+    if (update) (kmBox ?? heading).before(update);
     const setsText = (weekIndex, sets) => (loadBefore(weekIndex) ? recover(sets) : sets);
     const lighten = (week, value, min) => (week.light ? window.LuxaProgramCoach.lighten(value, min) : value);
     const speed = Log ? Log.speedAdjustment("hyrox", undefined, [...Goals.runBaseKeys([5, 10], savedRecords()), "hyrox"]) : { factor: 1, samples: 0 };
@@ -973,15 +994,17 @@
       const least = week.deload || week.taper ? 10 : 20;
       const [runs, races] = [count >= 3, count >= 6];
       const intervals = runs && !calm;
-      const reps = intervals ? runReps(weekIndex, week) : 0;
+      const fast = intervals ? fastRun(weekIndex, week) : null;
+      const reps = fast ? fast.reps : intervals ? runReps(weekIndex, week) : 0;
+      const circuit = circuitRounds(weekIndex);
       const racing = races && !calm && !week.deload;
       return kmPlan.week(weekIndex, {
         easy: paceSeconds("easy", weekIndex),
         fixed: intervals ? 25 : 0,
-        laps: week.template === 6 ? simulation.runs : 0,
+        laps: week.template === 6 ? simulation.runs : circuit,
         quality: [
-          ...(intervals ? [{ id: "run", reps, min: Math.min(2, reps), km: week.interval / 1000 }] : []),
-          ...(week.template === 6 ? [] : [{ id: "rounds", reps: hybridRounds(weekIndex, week), min: 1, km: 1 }]),
+          ...(intervals ? [{ id: "run", reps, min: fast ? fast.min : Math.min(2, reps), km: fast ? fast.km : week.interval / 1000 }] : []),
+          ...(week.template === 6 || circuit ? [] : [{ id: "rounds", reps: hybridRounds(weekIndex, week), min: 1, km: 1 }]),
           ...(racing ? [{ id: "race", reps: raceReps(week), min: 1, km: 2 }] : []),
         ],
         footings: [
@@ -990,7 +1013,7 @@
           ...(count >= 4 ? [{ id: "long", minutes: longMinutes(weekIndex, week), min: least + 10, max: 120, long: true }] : []),
         ],
         // Une séance rapide dure 90 min au plus.
-        tail: intervals ? 65 - reps * ((paceSeconds(week.pace, weekIndex) * week.interval) / 60000 + 2) : 0,
+        tail: fast ? 65 - fast.reps * fast.minutes : intervals ? 65 - reps * ((paceSeconds(week.pace, weekIndex) * week.interval) / 60000 + 2) : 0,
       });
     }
     const easyKm = (minutes, weekIndex) => (minutes * 60) / paceSeconds("easy", weekIndex);
@@ -1022,9 +1045,36 @@
       return before ? recover((repsOf(before) * before.interval) / week.interval) : lighten(week, repsOf(week), 2);
     }
 
+    // Contenu varié d'une semaine de charge, ou null pour garder l'origine.
+    function fastRun(weekIndex, week) {
+      if (!isMixed(weekIndex)) return null;
+      return Stations.fastRun({ ...buildStep(weekIndex), km: (runReps(weekIndex, week) * week.interval) / 1000, pace: paceSeconds("fiveKm", weekIndex), prudent: athlete.conservative || week.light });
+    }
+    function circuitRounds(weekIndex) {
+      const { circuit } = levelFor(weekIndex);
+      if (!circuit || !isMixed(weekIndex)) return 0;
+      const rounds = Math.round(circuit[0] + (circuit[1] - circuit[0]) * buildStep(weekIndex).step);
+      return Stations.circuitRounds({ program: "hyrox", plan: cycle.plan, week: weekIndex, rounds: lighten(weeks[weekIndex], rounds, 1), adapted: adapted(weekIndex) });
+    }
+
     function runSession(weekIndex, week) {
       const km = kmWeek(weekIndex);
       if (calm) return easyRun(km?.minutes.run ?? calmRunMinutes(weekIndex, week), weekIndex);
+      const fast = fastRun(weekIndex, week);
+      if (fast) {
+        const count = km?.reps.run ?? fast.reps;
+        const rest = 10 + (km?.tail ?? 0);
+        const jog = fast.unit === "4 min" ? 3 * count : 0;
+        return {
+          name: "Course",
+          focus: "Qualité",
+          km: count * fast.km + easyKm(15 + rest + jog, weekIndex),
+          intro: `Échauffement 15 min facile, retour au calme ${rest} min. ${fast.advice}`.trim(),
+          rows: [
+            { name: fast.name, dose: `${count} × ${fast.unit}`, intensity: paceLabel("fiveKm", weekIndex), rest: fast.rest, track: runItem("hyrox-run-interval", `${fast.name} · ${count} × ${fast.unit}`, "fiveKm", weekIndex, "Vitesse moyenne sur les parties rapides") },
+          ],
+        };
+      }
       // En douceur : jamais plus vite que l'allure 10 km.
       const runPace = easy && week.pace !== "easy" ? "tenKm" : week.pace;
       const reps = km?.reps.run ?? runReps(weekIndex, week);
@@ -1066,6 +1116,25 @@
             { name: "Simulation", dose: `${n} × (1 km + station)`, intensity: calm ? `course ${paceLabel("easy", weekIndex)}` : `course à ${paceFor("target", weekIndex)}`, rest: calm ? "Marche dès que tu ne peux plus parler" : "Sans pause", track: { key: "hyrox-simulation", label: `Simulation · ${n} tours`, kind: "rounds", target: { rounds: n } } },
             ...order.map((k) => roundStation(k, true, weekIndex)),
           ],
+        };
+      }
+      const circuit = circuitRounds(weekIndex);
+      if (circuit) {
+        return {
+          name: "HYROX",
+          focus: "Tours sous fatigue",
+          km: circuit,
+          intro: "Échauffement 10 min. Sors de la course et enchaîne les cinq exercices sans pause. Repose-toi 2 à 3 min seulement à la fin du tour.",
+          rows: Stations.circuitRows({
+            program: "hyrox",
+            rounds: circuit,
+            run: `1 km à ${paceFor("target", weekIndex)}`,
+            prudent: athlete.conservative || athlete.lowImpact,
+            station: (key) => {
+              const factor = stationFactor(key, weekIndex);
+              return { distance: STATIONS[key].quarter, weight: weightFor(key), seconds: (plan[key] / 4) * factor, factor, note: stationNote(factor, "") };
+            },
+          }),
         };
       }
       const rounds = kmWeek(weekIndex)?.reps.rounds ?? hybridRounds(weekIndex, week);
@@ -1295,7 +1364,7 @@
   // ---------- Données de performance ----------
   // Visiteur sans données : aucun chiffre par défaut.
   const NO_PERFORMANCE = { fiveKm: "", tenKm: "", hyrox: "", bench: "", squat: "", deadlift: "", hasSavedSbd: false };
-  const MISSING_TIMES = "Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données pour générer ton programme HYROX.";
+  const MISSING_TIMES = "Enregistre un chrono de course dans Mes données pour générer ton programme HYROX.";
   function readPerformanceData(serialized) {
     const stored = serialized === undefined ? window.localStorage.getItem(STORAGE_KEY) : serialized;
     if (stored === null) return { ...NO_PERFORMANCE };
@@ -1359,7 +1428,7 @@
     program: "hyrox",
     checklist: [
       { label: "Aucun programme HYROX à 2 séances par jour en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hyrox.html?formule=2#programme", action: "Abandonner ce programme" },
-      { label: "Un chrono de course, ou le test de 12 minutes", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono ou faire le test" },
+      { label: "Un chrono de course", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono" },
       { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
       WeeklyKm.step,
@@ -1474,7 +1543,7 @@
     const settings = { target: targetSelect.value, rank: memberRank(), ...answers };
     window.LuxaProgramLoad.check({ program: "hyrox", settings, trigger: validateButton }, (chosen) => {
       if (!saveGoalFromForm()) return;
-      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), ...WeeklyKm.config() });
+      Log.activate("hyrox", { ...settings, ...chosen }, { engine: ENGINE, contentFrom: Goals.today(), mixFrom: Goals.today(), ...WeeklyKm.config() });
       lock.render();
       renderProgram(currentPerformance);
       setStatus(

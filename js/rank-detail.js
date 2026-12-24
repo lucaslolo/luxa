@@ -1,5 +1,5 @@
 // Accueil membre, « Mes niveaux d'entraînement » : le détail de chaque rang. Un
-// badge par mouvement, distance ou station HYROX, la valeur actuelle et celle
+// badge par mouvement, distance ou station HYROX (Musculation : la moyenne), la valeur actuelle et celle
 // que demande son propre rang suivant (js/rank-badges.js).
 //
 // La souris l'ouvre en passant sur le rang, un clic le garde ouvert ; au toucher
@@ -15,6 +15,7 @@
   // autres, sinon le rang touché se déplacerait sous le doigt.
   const overlay = window.matchMedia("(min-width: 761px)");
   const NOTES = {
+    physique: "Ton rang Musculation vient de la moyenne de tes notes, de 1 à 10. Il faut au moins noter les six grands muscles.",
     strength: "Ton rang Force est celui de ton mouvement le plus bas.",
     running: "Seules les distances que tu as remplies comptent pour ton rang.",
     hyrox: "Ton rang dépend du temps de ta course complète. « Course + Roxzone » est ta moyenne par kilomètre, Roxzone comprise. Les autres temps sont estimés d'après le chrono du rang (Ultime : temps des Elite 15).",
