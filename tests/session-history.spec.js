@@ -281,11 +281,7 @@ test("accueil et Progression : régularité sans les séances non effectuées", 
   );
 });
 
-test("mobile : une séance non effectuée n'a pas de coche", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(!isMobile, "Carrousel réservé aux écrans étroits.");
+test("une séance non effectuée n'a pas de coche", async ({ page }) => {
   await openProgram(page, "physique");
   await record(page, "physique", [
     { day: 0, result: "done" },
@@ -293,10 +289,10 @@ test("mobile : une séance non effectuée n'a pas de coche", async ({
   ]);
   const week = page.locator(".sbd-week-card:not([hidden])");
   await expect(
-    week.getByRole("button", { name: /^Jour 1 · .*\(validée\)$/ }),
+    week.getByRole("button", { name: /^Jour 1 .*, validé$/ }),
   ).toBeVisible();
   await expect(
-    week.getByRole("button", { name: /^Jour 2 · .*\(validée\)$/ }),
+    week.getByRole("button", { name: /^Jour 2 .*, validé$/ }),
   ).toHaveCount(0);
 });
 
