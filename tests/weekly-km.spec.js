@@ -61,7 +61,8 @@ async function open(
                 id: "membre|a",
                 km: known,
                 on: start,
-                at: `${start}T08:00:00.000Z`,
+                // Toujours avant la fin du programme, même si le test tourne la nuit.
+                at: new Date(0).toISOString(),
               },
             ],
           }
