@@ -1,6 +1,10 @@
 {
-  "version": 96,
+  "version": 98,
   "news": [
+    {
+      "version": 98,
+      "text": "« Classements » est toujours en jaune dans le menu, pour le retrouver plus vite."
+    },
     {
       "version": 96,
       "text": "Le menu montre mieux la page où tu es : orange pour Nutrition, violet pour Mentalité, jaune pour les autres."
