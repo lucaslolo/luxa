@@ -19,6 +19,7 @@ const MEMBER_MENU = {
 };
 const HTML_PAGES = [
   "confidentialite",
+  "installer",
   "index",
   "training",
   "physique",
