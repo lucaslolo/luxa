@@ -63,6 +63,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 73      | Page d'un membre : « Bio » à la place de « Mon parcours »                                                        | #109 | 23/12/2026 |
 | 74      | HYROX : une séance validée garde ses distances, temps et charges                                                 | #111 | 23/12/2026 |
 | 76      | HYROX : un temps par série de station, moyenne calculée                                                          | #112 | 23/12/2026 |
+| 80      | « Mes dernières performances » : supprimer une ligne, détail de la course HYROX                                  | #116 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -141,6 +142,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### « Mes dernières performances » (version 80)
+
+- **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
+- **Fait** : une fiche par enregistrement à la place du tableau de neuf colonnes, suppression confirmée, détail de la course. Règles : `README.md`, « Mes dernières performances ». Aucune migration : le droit de supprimer ses lignes existait déjà.
+- **Limite** : une seule course HYROX est gardée. En garder plusieurs demande un nouveau stockage.
 
 ### Lieu de la course HYROX (version 79)
 

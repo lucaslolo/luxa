@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 79;
+  const APP_VERSION = 80;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1382,6 +1382,11 @@
           .order("recorded_at", { ascending: false })
           .limit(limit),
       );
+    },
+    // Retire une seule ligne de l'historique. Les performances actuelles, et
+    // donc les rangs, ne changent pas.
+    async deleteHistory(id) {
+      await check(client.from("performance_history").delete().eq("user_id", state.user.id).eq("id", id));
     },
     // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
     // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas

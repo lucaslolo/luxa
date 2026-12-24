@@ -373,6 +373,11 @@
     commit(nextData);
   }
 
+  // Efface la course (temps, pénalité, lieu) ; la catégorie du membre reste.
+  function clearRace() {
+    commit({ ...cloneData(defaultData), profile: currentData.profile });
+  }
+
   // Au-delà de cet écart, un chrono et la somme de ses temps ne se correspondent
   // pas. En dessous : arrondis (10 s sur un vrai résultat officiel).
   const TOTAL_TOLERANCE = 30;
@@ -653,6 +658,7 @@
     updateSegment,
     updateSummary,
     updateRace,
+    clearRace,
     readResults,
     checkTotal,
     TOTAL_TOLERANCE,
