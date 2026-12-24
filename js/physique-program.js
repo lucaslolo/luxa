@@ -550,6 +550,7 @@
 
     table.append(head, body);
     window.LuxaExerciseDemos.addColumn(table, rows.map(({ exercise }) => ({ key: exercise.id, name: exercise.name })), headings[2]);
+    window.LuxaSessionVisuals.decorate(table, trackerItems(rows));
     wrap.append(table);
     return wrap;
   }

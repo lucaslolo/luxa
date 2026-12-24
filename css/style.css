@@ -16216,3 +16216,57 @@ a.ranking-place-text:hover {
   font: 700 14px var(--font);
   cursor: pointer;
 }
+
+/* ----- Séance : barre, cadran ou badge de chaque exercice (js/session-visuals.js) ----- */
+.rest-guide.session-visual {
+  display: grid;
+  gap: 6px;
+  width: 150px;
+  max-width: 100%;
+  margin-top: 10px;
+}
+
+.session-visual > * {
+  margin: 0;
+}
+
+.session-visual.is-station {
+  display: flex;
+  align-items: center;
+  width: auto;
+}
+
+.session-visual .performance-medal {
+  width: 52px;
+  height: 52px;
+}
+
+.session-visual-text {
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.session-mode-visual:empty {
+  display: none;
+}
+
+.session-mode-visual .session-visual:not(.is-station) {
+  width: 260px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.session-mode-visual .session-visual .performance-medal {
+  width: 84px;
+  height: 84px;
+}
+
+/* Station sans badge : son dessin reste lisible. */
+.session-visual .performance-medal.is-locked {
+  filter: grayscale(1) brightness(1.1);
+}
+
+.session-mode-parts .session-visual {
+  margin: 0 0 14px;
+}
