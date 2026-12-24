@@ -587,6 +587,13 @@ Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800
 - `assets/plats/pates-jambon-brocoli.webp` : Pâtes, jambon et brocoli
 - `assets/plats/lentilles-mozzarella.webp` : Lentilles, mozzarella et tomates
 
+### Fiches et vidéos des exercices (js/exercise-demos.js)
+
+« Comment faire », sous le nom d'un exercice dans le tableau d'une séance et dans le mode séance, ouvre sa fiche : le bon geste en trois points, l'erreur fréquente et un conseil. Onze fiches : les 8 stations HYROX (règles du règlement HYROX Singles), le squat, le développé couché et le soulevé de terre. Une variante proposée à la place d'un mouvement n'a pas de fiche.
+
+- **Ajouter une vidéo** : déposer le fichier dans `assets/videos/` (MP4 vertical, court, compressé) et renseigner `video` dans la fiche. Le bouton devient « Voir la vidéo » et le texte reste sous la vidéo. Sans vidéo (`null`), la fiche ne montre que le texte.
+- **À régler avant la première vidéo** : Cloudflare ne répond pas aux demandes partielles (`Range`) sur les fichiers du site (vérifié le 24 décembre 2026 : réponse 200 au lieu de 206), ce dont Safari a besoin pour lire une vidéo sur iPhone.
+
 ### Mentalité (js/mindset-data.js)
 
 Réservé aux membres. **Depuis la refonte (R-B), Mentalité est « Bientôt disponible »** : aucun nouveau programme ne peut être validé (le questionnaire reste dans le code, prêt à être rouvert) ; un programme déjà validé reste affiché et se termine normalement. Ce qui suit décrit ce programme. Le membre choisit sa priorité (tenir mes objectifs, mieux dormir, gérer le stress) sur `mentalite.html`, puis valide. Le programme dure **6 semaines à partir du jour de validation**, un thème par semaine : fixer ton cap, mieux dormir, construire tes habitudes, les jours sans, stress et récupération, tenir sur la durée. Le thème de la priorité passe en semaine 1, les autres suivent dans cet ordre, et « Tenir sur la durée » ferme toujours le programme.

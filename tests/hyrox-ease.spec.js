@@ -313,7 +313,10 @@ const daysOf = (page, index) =>
       days.map((day) =>
         [...day.querySelectorAll(".hybrid-moment")].map((slot) => ({
           title: slot.querySelector("h6").textContent,
-          text: slot.querySelector("table").textContent,
+          // Sans le bouton « Comment faire », ajouté sous le nom des exercices.
+          text: slot
+            .querySelector("table")
+            .textContent.replaceAll("Comment faire", ""),
         })),
       ),
     );
