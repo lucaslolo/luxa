@@ -45,6 +45,7 @@ const luxaGlobals = {
   LuxaScroll: "readonly",
   LuxaSessionMode: "readonly",
   LuxaProgramFocus: "readonly",
+  LuxaSessionVisuals: "readonly",
   LuxaSessionTracker: "readonly",
   LuxaTrainingCharts: "readonly",
   LuxaHyroxStations: "readonly",

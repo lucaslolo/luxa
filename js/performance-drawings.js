@@ -1,6 +1,7 @@
 // Dessins des performances : barre chargée, cadran d'allure, échelle des rangs,
 // badge et arc d'avancement. Utilisés par Mes données (js/performance-visuals.js)
-// et Progression (js/member-programs.js, js/goals-dashboard.js).
+// Progression (js/member-programs.js, js/goals-dashboard.js) et les séances
+// (js/session-visuals.js).
 //
 // Aucune donnée propre, rien n'est enregistré : les seuils des rangs viennent de
 // js/performance.js. Tous les dessins sont décoratifs (aria-hidden) : la valeur
@@ -65,19 +66,24 @@
     [1.25, "#c3c9ce", 30],
   ];
   const BAR = 20;
+  // Disques d'un côté de la barre, du plus lourd au plus léger.
+  function plates(kg) {
+    let rest = Math.max(0, ((kg ?? BAR) - BAR) / 2);
+    return PLATES.flatMap(([weight]) => {
+      const count = Math.floor(rest / weight);
+      rest -= count * weight;
+      return Array(count).fill(weight);
+    });
+  }
   function barbell(kg) {
     const svg = drawing("0 0 260 100", "performance-barbell");
     svg.append(shape("rect", { x: 6, y: 47.5, width: 248, height: 5, rx: 2.5, fill: "#aab0b6" }));
-    let rest = Math.max(0, ((kg ?? BAR) - BAR) / 2);
-    const plates = [];
-    PLATES.forEach(([weight, color, height]) => {
-      for (; rest >= weight; rest -= weight) plates.push([color, height]);
-    });
+    const disks = plates(kg).map((plate) => PLATES.find(([weight]) => weight === plate).slice(1));
     // Les disques se resserrent quand la barre est très lourde.
-    const step = Math.min(11, 58 / Math.max(plates.length, 1));
+    const step = Math.min(11, 58 / Math.max(disks.length, 1));
     [-1, 1].forEach((side) => {
       svg.append(shape("rect", { x: 130 + side * 61 - 3, y: 40, width: 6, height: 20, rx: 2, fill: "#d5d9dc" }));
-      plates.forEach(([color, height], index) => {
+      disks.forEach(([color, height], index) => {
         const near = 65 + index * step;
         svg.append(shape("rect", { x: side > 0 ? 130 + near : 130 - near - step + 1, y: 50 - height / 2, width: step - 1, height, rx: Math.min(3, step / 3), fill: color, class: "performance-plate" }));
       });
@@ -146,5 +152,5 @@
     return svg;
   }
 
-  window.LuxaPerformanceDrawings = Object.freeze({ BAR, DISTANCES, isLift, clock, kilos, show, place, barbell, dial, ladder, medal, arc });
+  window.LuxaPerformanceDrawings = Object.freeze({ BAR, DISTANCES, isLift, clock, kilos, show, place, plates, barbell, dial, ladder, medal, arc });
 })();

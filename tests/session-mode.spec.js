@@ -255,6 +255,41 @@ for (const [program, rest] of [
   });
 }
 
+test("SBD : la barre montre les disques de la charge", async ({ page }) => {
+  await openProgram(page, "sbd");
+  const table = firstSession(page).locator("tbody");
+  await expect(table.locator(".performance-barbell").first()).toBeVisible();
+  await firstSession(page)
+    .getByRole("button", { name: "Lancer ma séance" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  // Les disques suivent la charge saisie : quatre de chaque côté, puis aucun.
+  await dialog.getByLabel("Charge utilisée").fill("142.5");
+  await expect(dialog).toContainText(
+    "Barre de 20 kg, puis 25 + 25 + 10 + 1,25 kg de chaque côté",
+  );
+  await expect(dialog.locator(".performance-plate")).toHaveCount(8);
+  await dialog.getByLabel("Charge utilisée").fill("20");
+  await expect(dialog).toContainText("Barre de 20 kg, sans disque");
+  // Une charge impossible à monter exactement n'annonce pas de disques.
+  await dialog.getByLabel("Charge utilisée").fill("101");
+  await expect(dialog).not.toContainText("Barre de 20 kg");
+});
+
+test("Course : l'allure visée est sur un cadran", async ({ page }) => {
+  await openProgram(page, "running");
+  await expect(
+    firstSession(page).locator("tbody .performance-dial-text strong"),
+  ).toHaveAttribute("data-text", /^\d:\d\d$/);
+});
+
+test("HYROX : chaque station montre le badge du membre", async ({ page }) => {
+  await openProgram(page, "hyrox");
+  await expect(
+    page.getByRole("img", { name: "Badge à débloquer" }).first(),
+  ).toBeAttached();
+});
+
 test.describe("Mode séance", () => {
   const launch = (page) =>
     firstSession(page).getByRole("button", { name: "Lancer ma séance" });

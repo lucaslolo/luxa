@@ -62,7 +62,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 
 - **Programmes** : `physique-program.js`, `sbd-program.js` (Force), `running-program.js`, `hyrox-program.js` (1 séance par jour), `hybrid-program.js` (2 séances par jour), `hyrox-formula.js` (choix entre les deux), `nutrition-program.js`, `mindset-program.js`.
 - **Règles communes aux programmes** : `program-rhythm.js` (rythme, jours de repos), `program-lock.js` (validation, abandon), `program-coach.js` (bilan de la semaine), `program-load.js` (plusieurs programmes), `program-focus.js` et `program-week-picker.js` (affichage), `program-result.js` (résultat final et bilan), `weekly-km.js` (kilomètres par semaine, HYROX).
-- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-records.js` (nouveaux records).
+- **Séances** : `session-tracker.js` (valider), `session-mode.js` (plein écran), `session-visuals.js` (barre, cadran ou badge de chaque exercice), `session-records.js` (nouveaux records).
 - **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
 - **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
 - **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `account-history.js`, `supabase-config.js`.

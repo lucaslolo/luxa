@@ -802,6 +802,7 @@
     });
     body.append(row);
     table.append(head, body);
+    window.LuxaSessionVisuals.decorate(table, [{ key: `run-${workout.role}`, kind: "run", target: { speed: 3600 / workout.keyPace } }]);
     tableWrap.append(table);
     return tableWrap;
   }
