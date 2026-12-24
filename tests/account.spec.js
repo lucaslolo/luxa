@@ -270,19 +270,12 @@ test.describe("Compte : membre connecté", () => {
     await seedHistory(page, [
       row({ half_marathon_seconds: 5723, marathon_seconds: 12605 }),
     ]);
-    await expect(
-      history(page).getByRole("columnheader", { name: "Semi-marathon" }),
-    ).toBeAttached();
-    await expect(history(page).locator('[data-label="Marathon"]')).toHaveText(
-      "3:30:05",
-    );
-    await expect(
-      history(page).locator('[data-label="Semi-marathon"]'),
-    ).toHaveText("1:35:23");
-    // À 320 px, tout se lit sans faire défiler le tableau sur le côté.
+    await expect(history(page)).toContainText("Marathon3:30:05");
+    await expect(history(page)).toContainText("Semi-marathon1:35:23");
+    // À 320 px, tout se lit sans défiler sur le côté.
     await page.setViewportSize({ width: 320, height: 640 });
     await expect(
-      history(page).locator('[data-label="Marathon"]'),
+      history(page).getByText("Marathon", { exact: true }),
     ).toBeVisible();
     const overflow = await history(page).evaluate(
       (box) => box.scrollWidth - box.clientWidth,

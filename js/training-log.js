@@ -10,7 +10,7 @@
   // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
   // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
   // au lieu de l'effacer.
-  const FORMAT = 4;
+  const FORMAT = 5;
   // Copie de sécurité du journal (js/account.js).
   const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
@@ -85,6 +85,9 @@
     // Répétitions de chaque série, notées par le mode séance.
     const setReps = Array.isArray(value.setReps) ? value.setReps : [];
     const isReps = (reps) => Number.isInteger(reps) && reps >= 0 && reps <= 200;
+    // Format 5 : temps de chaque série d'une station (0 : série non chronométrée).
+    const setSeconds = Array.isArray(value.setSeconds) ? value.setSeconds : [];
+    const isSeconds = (seconds) => Number.isInteger(seconds) && seconds >= 0 && seconds <= 86400;
     const actual = normalizeValues(value.actual, true);
     const series = normalizeSeries(value.actual?.series);
     if (series) actual.series = series;
@@ -96,6 +99,7 @@
       target: normalizeValues(value.target),
       actual,
       ...(setReps.length && setReps.length <= 20 && setReps.every(isReps) ? { setReps: [...setReps] } : {}),
+      ...(actual.seconds && setSeconds.length <= 20 && setSeconds.some(Boolean) && setSeconds.every(isSeconds) ? { setSeconds: [...setSeconds] } : {}),
       // Format 3 (R-0 § 3.7 et 3.8) : mouvement classique, seul à permettre la
       // saisie série par série, et origine du temps prévu d'un circuit.
       ...(LIFTS.includes(value.lift) ? { lift: value.lift } : {}),
