@@ -434,7 +434,7 @@ h3 {
 
 .nav a[aria-current="page"],
 .nav a[aria-current="location"] {
-  color: var(--white);
+  color: var(--detail-accent);
 }
 
 .nav a[aria-current]::after {
@@ -444,7 +444,7 @@ h3 {
   right: 0;
   bottom: -8px;
   height: 2px;
-  background: var(--lime);
+  background: var(--detail-accent);
 }
 
 /* Bouton de compte dans l'en-tête */
@@ -545,7 +545,7 @@ h3 {
 }
 
 .nav a[aria-current="true"] {
-  color: var(--white);
+  color: var(--detail-accent);
 }
 
 /* « Entraînement » : liste déroulante des programmes (js/main.js). */
@@ -2340,34 +2340,17 @@ body.theme-mindset .media-note {
   border-color: #b59cff45;
 }
 
-/* En-tête des pages des trois piliers : seule la rubrique ouverte prend la
-   couleur du pilier, le logo, les autres liens et le compte restent en blanc. */
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .header {
-  --header-accent: var(--white);
+/* En-tête : jaune du site sur toutes les pages (logo, compte, rubrique ouverte).
+   Seules les rubriques Nutrition et Mentalité, ouvertes, prennent leur couleur. */
+body:is(.theme-nutrition, .theme-mindset) .header {
+  --lime: #c9ff00;
+  --header-accent: var(--lime);
+  --panel: #171a1d;
+  --line: #2d3237;
 }
 
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .header .brand img {
-  filter: grayscale(1) brightness(1.25);
-}
-
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .nav a[aria-current] {
-  color: var(--detail-accent);
-}
-
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .nav a:not([aria-current]):hover {
-  color: var(--white);
-}
-
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .header-account {
-  --lime: var(--white);
-}
-
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .header-cta {
-  background: #ffffff08;
-}
-
-body:is(.theme-training, .theme-nutrition, .theme-mindset) .account-cta[data-state="signed-in"] .account-dot {
-  box-shadow: 0 0 10px #ffffff60;
+body:is(.theme-nutrition, .theme-mindset) .header .brand img {
+  filter: none;
 }
 
 /* Cases du visiteur : fond et contour à la couleur du pilier, comme Mentalité. */
@@ -14813,7 +14796,7 @@ html:has(:is(.welcome, .tour)[open]) {
   }
 
   .nav :is(.nav > a, .nav-group > a)[aria-current] {
-    color: var(--lime);
+    color: var(--detail-accent);
   }
 
   .nav :is(.nav > a, .nav-group > a):focus-visible {
