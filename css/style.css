@@ -15928,8 +15928,20 @@ a.ranking-place-text:hover {
 }
 
 .member-page-photos li {
-  display: grid;
-  gap: 8px;
+  position: relative;
+}
+
+.member-photo-view {
+  position: absolute;
+  inset: auto 1px 1px;
+  padding: 40px 14px 12px;
+  background: linear-gradient(transparent, rgba(9, 10, 11, 0.88));
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .member-photo-tile {

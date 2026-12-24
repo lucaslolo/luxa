@@ -103,8 +103,8 @@ test("page d'un membre : photos, agrandies au clic", async ({ page }) => {
   await expect(photo).toBeFocused();
   await expect(page.getByText("Photo indisponible")).toBeVisible();
   await expect(page.locator(".member-page-photos > li")).toHaveText([
-    "De face",
-    /De côté$/,
+    "Vue de face",
+    /Vue de profil$/,
   ]);
   expect(await overflow(page)).toEqual([0]);
 });
@@ -124,11 +124,11 @@ test("Ma page : trois cadres, la silhouette, puis la photo", async ({
   const mine = album(page);
   const status = mine.getByRole("status");
   await expect(mine.getByRole("heading", { level: 5 })).toHaveText([
-    "De face",
-    "De dos",
-    "De côté",
+    "Vue de face",
+    "Vue de dos",
+    "Vue de profil",
   ]);
-  const face = slot(page, "De face");
+  const face = slot(page, "Vue de face");
   const guide = face.locator("img");
   const photo = face.getByRole("img", { name: "Ma photo de face" });
   await expect(guide).toBeVisible();
@@ -138,17 +138,17 @@ test("Ma page : trois cadres, la silhouette, puis la photo", async ({
   await expect(photo).toBeHidden();
 
   // Pendant le cadrage, la silhouette reste par-dessus la photo.
-  await pick(page, "De face");
+  await pick(page, "Vue de face");
   await expect(photo).toBeVisible();
   await expect(guide).toBeVisible();
   expect(await files(page)).toEqual([]);
   await face.getByRole("button", { name: /^Annuler/ }).click();
   await expect(photo).toBeHidden();
 
-  await add(page, "De face");
+  await add(page, "Vue de face");
   await expect(status).toHaveText("Photo de face ajoutée à ta page.");
   await expect(guide).toBeHidden();
-  await add(page, "De dos");
+  await add(page, "Vue de dos");
   await expect(status).toHaveText("Photo de dos ajoutée à ta page.");
   expect(await files(page)).toMatchObject([
     { name: "face-1.jpg", type: "image/jpeg" },
@@ -157,7 +157,7 @@ test("Ma page : trois cadres, la silhouette, puis la photo", async ({
   expect(await overflow(page)).toEqual([0]);
 
   // Changer : la nouvelle prend la place de l'ancienne.
-  await add(page, "De face");
+  await add(page, "Vue de face");
   await expect
     .poll(async () => (await files(page)).map(({ name }) => name))
     .toEqual(["dos-2.jpg", "face-3.jpg"]);
@@ -172,9 +172,9 @@ test("Ma page : vidéo refusée et panne, la photo d'avant reste", async ({
 }) => {
   await openAccount(page);
   const status = album(page).getByRole("status");
-  await add(page, "De côté");
+  await add(page, "Vue de profil");
   await expect(status).toContainText("ajoutée");
-  await pick(page, "De côté", {
+  await pick(page, "Vue de profil", {
     name: "squat.mp4",
     mimeType: "video/mp4",
     buffer: Buffer.alloc(100),
@@ -183,10 +183,10 @@ test("Ma page : vidéo refusée et panne, la photo d'avant reste", async ({
   await page.evaluate(() => {
     window.__fakeSupabaseFail = { upload: "panne" };
   });
-  await add(page, "De côté");
+  await add(page, "Vue de profil");
   await expect(status).toContainText("n'a pas pu être envoyée");
   // Le cadrage n'est pas perdu : il peut réessayer.
-  await expect(save(page, "De côté")).toBeEnabled();
+  await expect(save(page, "Vue de profil")).toBeEnabled();
   expect((await rows(page)).map(({ path }) => path)).toEqual(["cote-1.jpg"]);
   expect(await files(page)).toHaveLength(1);
 });
@@ -201,7 +201,7 @@ test("effacer ses données : les photos partent avant leurs lignes", async ({
   page,
 }) => {
   await openAccount(page);
-  await add(page, "De dos");
+  await add(page, "Vue de dos");
   await expect(album(page).getByRole("status")).toContainText("ajoutée");
   await page.evaluate(() => window.LuxaAccount.deleteRemoteData());
   expect(await files(page)).toEqual([]);
@@ -225,10 +225,10 @@ test.describe("Accessibilité (axe-core)", () => {
   });
   test("Ma page", async ({ page }) => {
     await openAccount(page);
-    await add(page, "De dos");
+    await add(page, "Vue de dos");
     await expect(album(page).getByRole("status")).toContainText("ajoutée");
-    await pick(page, "De face");
-    await expect(save(page, "De face")).toBeVisible();
+    await pick(page, "Vue de face");
+    await expect(save(page, "Vue de face")).toBeVisible();
     await axe(page);
   });
 });
