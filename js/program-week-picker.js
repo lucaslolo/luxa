@@ -69,10 +69,11 @@
     return { element: picker, showWeek };
   }
 
-  // ---- Vue de la semaine (ordinateur) -------------------------------------------
-  // Une colonne par jour, une ligne par séance : la course en bleu, la salle en
-  // vert. Chaque jour mène à sa séance. Sur mobile, les pastilles du carrousel
-  // (js/mobile-carousels.js) jouent ce rôle : la feuille de style masque la vue.
+  // ---- Séances de la semaine --------------------------------------------------
+  // Un bouton par jour, une ligne par séance : la course en bleu, la salle en
+  // vert. Tout est replié : la séance s'affiche quand on choisit son jour, une
+  // seule à la fois. Les jours sont côte à côte sur ordinateur, l'un sous
+  // l'autre sur téléphone (style.css).
   const RUN = /VMA|Seuil|Footing|Sortie longue|Activation|Course|Endurance|Intervalles|Fraction|Tempo|Allure|Rappel d'allure|Test final|Marche|HYROX/i;
   const REST = /Mobilité|Repos/i;
   const GYM = /Force|Moteur|Chaîne|Lacunes|Tours|Simulation|lacunes/;
@@ -84,51 +85,91 @@
   }
   const cap = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-  function weekOverview(card) {
-    const days = Array.from(card.querySelectorAll(".custom-session"));
-    if (days.length < 2) return null;
-    const nav = document.createElement("nav");
-    nav.className = "week-strip";
-    nav.setAttribute("aria-label", "Vue de la semaine");
+  // Jour ouvert (« semaine:jour »), gardé quand le programme se recalcule.
+  let opened = null;
+  const toggleOf = (day) => day.previousElementSibling;
+
+  function setOpen(weekGrid, day) {
+    opened = day ? day.dataset.dayKey : null;
+    weekGrid.querySelectorAll("[data-day-key]").forEach((other) => {
+      other.hidden = other !== day;
+      toggleOf(other).setAttribute("aria-expanded", String(other === day));
+    });
+  }
+
+  function dayToggle(day, today) {
+    // La même couleur dans la séance détaillée que sur le bouton.
+    day.querySelectorAll(".hybrid-moment").forEach((slot) => {
+      slot.dataset.discipline = disciplineOf(slot.querySelector("h6")?.textContent ?? "");
+    });
+    const heading = day.querySelector("h5")?.textContent.trim() ?? "";
+    const [name, ...rest] = heading.split(" · ");
+    const titles = Array.from(day.querySelectorAll("h6"), (title) => title.textContent.trim());
+    if (day.dataset.dayOff) titles.splice(0, titles.length, "Repos (jour de congé)");
+    else if (!titles.length) titles.push(rest.join(" · ") || name);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "week-strip-day";
+    const date = day.dataset.sessionDate;
+    if (date === today) button.setAttribute("aria-current", "date");
+    const trackers = Array.from(day.querySelectorAll(".session-tracker"));
+    const done = trackers.length > 0 && trackers.every((tracker) => tracker.matches(".is-logged:not(.is-absent)"));
+    if (done) button.classList.add("is-done");
+    const label = document.createElement("span");
+    label.className = "week-strip-name";
+    label.textContent = date ? cap(new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })) : name;
+    const sessions = document.createElement("span");
+    sessions.className = "week-strip-sessions";
+    titles.forEach((title) => {
+      const session = document.createElement("span");
+      session.className = "week-strip-session";
+      session.dataset.discipline = disciplineOf(title);
+      session.textContent = title.replace(/^(Matin|Soir) · /, "");
+      sessions.append(session);
+    });
+    button.append(label, sessions);
+    button.setAttribute("aria-label", `${name}${date === today ? " (aujourd'hui)" : ""} : ${titles.join(", ")}${done ? ", validé" : ""}`);
+    return button;
+  }
+
+  // Replie les séances de chaque semaine sous leur jour. Une semaine d'un seul
+  // jour reste affichée.
+  function foldDays(weekGrid) {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    days.forEach((day) => {
-      // La même couleur dans la séance détaillée que dans la vue.
-      day.querySelectorAll(".hybrid-moment").forEach((slot) => {
-        slot.dataset.discipline = disciplineOf(slot.querySelector("h6")?.textContent ?? "");
+    [...weekGrid.children].forEach((card, week) => {
+      const list = card.querySelector(".custom-session-list");
+      const days = Array.from(list?.children ?? []);
+      if (days.length < 2) return;
+      list.classList.add("is-foldable");
+      list.style.setProperty("--week-days", days.length);
+      list.setAttribute("role", "group");
+      list.setAttribute("aria-label", "Séances de la semaine");
+      days.forEach((day, index) => {
+        day.dataset.dayKey = `${week}:${index}`;
+        const button = dayToggle(day, today);
+        button.addEventListener("click", () => {
+          setOpen(weekGrid, day.hidden ? day : null);
+          // Un jour ouvert plus haut vient de se replier : le jour choisi reste
+          // à l'écran, sa séance juste dessous.
+          if (!day.hidden) window.LuxaScroll.to(button, { smooth: true });
+        });
+        day.before(button);
       });
-      const heading = day.querySelector("h5")?.textContent.trim() ?? "";
-      const [name, ...rest] = heading.split(" · ");
-      const titles = Array.from(day.querySelectorAll("h6"), (title) => title.textContent.trim());
-      if (!titles.length) titles.push(rest.join(" · ") || name);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "week-strip-day";
-      const date = day.dataset.sessionDate;
-      if (date === today) button.setAttribute("aria-current", "date");
-      const trackers = Array.from(day.querySelectorAll(".session-tracker"));
-      const done = trackers.length > 0 && trackers.every((tracker) => tracker.matches(".is-logged:not(.is-absent)"));
-      if (done) button.classList.add("is-done");
-      const label = document.createElement("span");
-      label.className = "week-strip-name";
-      label.textContent = date ? cap(new Date(`${date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })) : name;
-      button.append(label);
-      titles.forEach((title) => {
-        const session = document.createElement("span");
-        session.className = "week-strip-session";
-        session.dataset.discipline = disciplineOf(title);
-        session.textContent = title.replace(/^(Matin|Soir) · /, "");
-        button.append(session);
-      });
-      button.setAttribute("aria-label", `${name}${date === today ? " (aujourd'hui)" : ""} : ${titles.join(", ")}${done ? ", validé" : ""}. Aller à ce jour`);
-      button.addEventListener("click", () => {
-        day.tabIndex = -1;
-        day.focus({ preventScroll: true });
-        window.LuxaScroll.to(day, { smooth: true });
-      });
-      nav.append(button);
+      const hint = document.createElement("p");
+      hint.className = "week-strip-hint";
+      hint.textContent = "Choisis un jour pour voir sa séance.";
+      list.before(hint);
     });
-    return nav;
+    // La séance qui vient d'être enregistrée reste ouverte (record à accepter,
+    // conseils), même lancée depuis le haut de la page.
+    const saved = weekGrid.querySelector('.session-tracker[data-just-saved="true"]')?.closest("[data-day-key]");
+    setOpen(weekGrid, saved ?? weekGrid.querySelector(`[data-day-key="${opened}"]`));
+  }
+
+  function openDay(weekGrid, target) {
+    const day = target.closest("[data-day-key]");
+    if (day) setOpen(weekGrid, day);
   }
 
   // options.initial : semaine affichée au départ (la semaine en cours du plan) ;
@@ -144,14 +185,10 @@
       const phaseName = phase ? phase.textContent.trim() : "";
       return `Semaine ${index + 1}${phaseName ? ` · ${phaseName}` : ""}`;
     });
-    let overview = null;
     const control = createControl(weekLabels, (selectedIndex) => {
       cards.forEach((card, cardIndex) => {
         card.hidden = cardIndex !== selectedIndex;
       });
-      overview?.remove();
-      overview = weekOverview(cards[selectedIndex]);
-      if (overview) control.element.after(overview);
       if (typeof options.onChange === "function") options.onChange(selectedIndex);
     });
 
@@ -162,5 +199,5 @@
     control.showWeek(Math.max(0, Math.min(initial, cards.length - 1)));
   }
 
-  window.LuxaProgramWeekPicker = { createControl, enhance };
+  window.LuxaProgramWeekPicker = { createControl, enhance, foldDays, openDay };
 })();
