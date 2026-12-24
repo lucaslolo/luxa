@@ -276,7 +276,7 @@
     stations.replaceChildren(
       ...rows.map(({ part, name, rank, value, next, goal }) => {
         const item = el("li");
-        item.append(medal(`station-${part}`, rank), el("strong", "", name), el("span", "performance-station-value", value ?? "—"), rankLabel(rank, "À débloquer"));
+        item.append(medal(`station-${part}`, rank), el("strong", "", name), el("span", "performance-station-value", value ?? "—"), rankLabel(rank, "Verrouillé"));
         if (rank) item.append(el("span", "performance-mark-goal", next ? `${Performance.getRankName(next)} : ${goal}` : "Rang maximal"));
         return item;
       }),
