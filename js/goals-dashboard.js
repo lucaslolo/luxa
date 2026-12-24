@@ -67,21 +67,38 @@
     container.replaceChildren(list, el("p", "field-hint coach-stat-note", `${split ? `${last} Répartition : ${split}.` : last}${skipped}`));
   }
 
-  // ---- Barre de progression accessible -------------------------------------
+  // ---- Du départ à l'objectif ----------------------------------------------
   let progressCount = 0;
-  function progressRow(label, ratio, detail) {
-    const row = el("div", "coach-progress");
+  // Chemin fait entre le niveau du départ et l'objectif, en cadran. `less` : une
+  // valeur plus petite est meilleure (chronos). Sans niveau de départ connu, le
+  // niveau actuel en tient lieu.
+  function goalDial(label, { start, current, target, less, format }) {
+    const from = start ?? current;
+    const gap = less ? from - target : target - from;
+    const left = less ? current - target : target - current;
+    const share = left <= 0 ? 1 : gap <= 0 ? 0 : Math.max(0, Math.min(0.99, (gap - left) / gap));
+    const box = el("div", "goal-dial");
     // Deux objectifs peuvent suivre la même mesure (HYROX) : identifiant unique.
     const id = `coach-progress-${(progressCount += 1)}`;
     const name = el("span", "coach-progress-label", label);
     name.id = id;
-    const bar = document.createElement("progress");
-    bar.max = 100;
-    bar.value = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
-    bar.setAttribute("aria-labelledby", id);
-    bar.textContent = percent(Math.min(1, ratio));
-    row.append(name, bar, el("span", "coach-progress-detail", detail));
-    return row;
+    const wrap = el("div", "performance-dial-wrap");
+    wrap.setAttribute("role", "progressbar");
+    wrap.setAttribute("aria-labelledby", id);
+    wrap.setAttribute("aria-valuemin", "0");
+    wrap.setAttribute("aria-valuemax", "100");
+    wrap.setAttribute("aria-valuenow", String(Math.round(share * 100)));
+    const center = el("span", "performance-dial-text");
+    center.append(el("strong", "", format(current)), el("span", "", "Aujourd'hui"));
+    wrap.append(window.LuxaPerformanceDrawings.arc(share), center);
+    const ends = el("p", "goal-dial-ends");
+    [["Départ", from], ["Objectif", target]].forEach(([text, value]) => {
+      const end = el("span");
+      end.append(el("span", "", text), " ", el("strong", "", format(value)));
+      ends.append(end);
+    });
+    box.append(name, wrap, ends, el("p", "goal-dial-left", left <= 0 ? "Objectif atteint" : `Encore ${format(left)} à gagner`));
+    return box;
   }
 
   // Séances validées dans le plan en cours.
@@ -122,19 +139,23 @@
     );
     report.append(head);
 
+    const since = Log.activeProgram(kind)?.since ?? goal.start;
+    const dials = el("div", "goal-dials");
+    const clockDial = (label, key, { current, target }) => goalDial(label, { start: window.LuxaProgramResult.startValue(key, since), current, target, less: true, format: Goals.formatClock });
+    const runKey = { 5: "fiveKm", 10: "tenKm", 21: "halfMarathon", 42: "marathon" }[goal.distance];
+    if (assessment) report.append(dials);
     if (kind === "sbd" && assessment) {
       assessment.lifts.forEach((lift) => {
-        report.append(progressRow(lift.label, lift.current / lift.target, `${formatKg(Math.round(lift.current * 2) / 2)} / ${formatKg(lift.target)}`));
+        const half = (kg) => formatKg(Math.round(kg * 2) / 2);
+        dials.append(goalDial(lift.label, { start: window.LuxaProgramResult.startValue(lift.key, since), current: lift.current, target: lift.target, less: false, format: half }));
       });
     } else if (kind === "hybrid" && assessment) {
       [
-        ["HYROX", assessment.hyrox],
-        [Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()), assessment.running],
-      ].forEach(([label, part]) => {
-        report.append(progressRow(label, part.target / part.current, `${Goals.formatClock(part.current)} → ${Goals.formatClock(part.target)}`));
-      });
+        ["HYROX", "hyrox", assessment.hyrox],
+        [Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()), runKey, assessment.running],
+      ].forEach(([label, key, part]) => dials.append(clockDial(label, key, part)));
     } else if (assessment) {
-      report.append(progressRow(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", assessment.target / assessment.current, `${Goals.formatClock(assessment.current)} → ${Goals.formatClock(assessment.target)}`));
+      dials.append(clockDial(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", kind === "running" ? runKey : "hyrox", assessment));
     } else {
       report.append(el("p", "field-hint", "Renseigne tes performances actuelles ci-dessus pour analyser cet objectif."));
     }

@@ -86,6 +86,13 @@
         </p>
       </section>
 
+      <nav class="dashboard-subnav" aria-label="Rubriques de mon compte" data-account-tabs hidden>
+        <a href="#mon-compte">Compte</a>
+        <a href="#ma-page">Ma page</a>
+        <a href="#performances">Historique</a>
+        <a href="#effacer">Effacer</a>
+      </nav>
+
       <section class="dashboard-section account-section" aria-labelledby="account-title">
         <h2 class="visually-hidden" id="account-title">Mon compte</h2>
 
@@ -194,38 +201,52 @@
         </div>
 
         <div class="account-dashboard" data-account-view="signed-in" hidden>
-          <article class="dashboard-form account-card">
-            <p class="eyebrow">Mon identité</p>
-            <h3 data-account-greeting>Bonjour</h3>
-            <p class="account-email" data-account-email></p>
-            <form class="account-inline-form" data-auth-form="display-name">
-              <label class="performance-field"
-                >Prénom ou pseudo
-                <span class="performance-input-wrap"><input name="displayName" type="text" maxlength="60" required aria-describedby="name-hint" /></span>
-              </label>
-              <button class="btn btn-outline" type="submit">Modifier</button>
-            </form>
-            <p class="field-hint" id="name-hint">Si tu acceptes d'apparaître dans le <a href="classements.html">classement</a>, tout le monde y voit ce nom.</p>
-            <p class="dashboard-status" data-name-status role="status" aria-live="polite"></p>
-            <a class="text-link" href="dashboard.html?visite">Revoir la visite guidée</a>
-          </article>
+          <div class="account-dashboard account-panel" id="mon-compte">
+            <article class="dashboard-form account-card">
+              <p class="eyebrow">Mon identité</p>
+              <h3 data-account-greeting>Bonjour</h3>
+              <p class="account-email" data-account-email></p>
+              <form class="account-inline-form" data-auth-form="display-name">
+                <label class="performance-field"
+                  >Prénom ou pseudo
+                  <span class="performance-input-wrap"><input name="displayName" type="text" maxlength="60" required aria-describedby="name-hint" /></span>
+                </label>
+                <button class="btn btn-outline" type="submit">Modifier</button>
+              </form>
+              <p class="field-hint" id="name-hint">Si tu acceptes d'apparaître dans le <a href="classements.html">classement</a>, tout le monde y voit ce nom.</p>
+              <p class="dashboard-status" data-name-status role="status" aria-live="polite"></p>
+              <a class="text-link" href="dashboard.html?visite">Revoir la visite guidée</a>
+            </article>
 
-          <article class="dashboard-form account-card">
-            <p class="eyebrow">Synchronisation</p>
-            <h3 data-sync-title>Données synchronisées</h3>
-            <p class="account-sync-text" data-sync-text></p>
-            <ul class="account-checklist" data-account-checklist></ul>
-            <div class="account-actions">
-              <button class="btn btn-primary" type="button" data-sync-now>Synchroniser maintenant <span>↻</span></button>
-            </div>
-          </article>
+            <article class="dashboard-form account-card">
+              <p class="eyebrow">Synchronisation</p>
+              <h3 data-sync-title>Données synchronisées</h3>
+              <p class="account-sync-text" data-sync-text></p>
+              <ul class="account-checklist" data-account-checklist></ul>
+              <div class="account-actions">
+                <button class="btn btn-primary" type="button" data-sync-now>Synchroniser maintenant <span>↻</span></button>
+              </div>
+            </article>
 
-          <article class="dashboard-form account-card account-card-wide" data-install-link>
-            <p class="eyebrow">Sur mon téléphone</p>
-            <h3>Installer LUXA comme une application</h3>
-            <p class="account-sync-text">Une icône sur ton écran d'accueil, sur iPhone comme sur Android.</p>
-            <a class="text-link" href="installer.html">Voir comment faire</a>
-          </article>
+            <article class="dashboard-form account-card account-card-wide" data-install-link>
+              <p class="eyebrow">Sur mon téléphone</p>
+              <h3>Installer LUXA comme une application</h3>
+              <p class="account-sync-text">Une icône sur ton écran d'accueil, sur iPhone comme sur Android.</p>
+              <a class="text-link" href="installer.html">Voir comment faire</a>
+            </article>
+
+            <article class="dashboard-form account-card account-card-wide">
+              <p class="eyebrow">Mes programmes</p>
+              <h3>Reprendre l'entraînement</h3>
+              <nav class="account-shortcuts" aria-label="Mes programmes">
+                <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Naissance, objectif, douleurs</span></a>
+                <a href="physique.html#programme"><strong>Musculation</strong><span>Hypertrophie et force</span></a>
+                <a href="force.html#programme"><strong>Force SBD</strong><span>Squat, développé, soulevé</span></a>
+                <a href="course.html#programme"><strong>Course à pied</strong><span>Du 5 km au marathon</span></a>
+                <a href="hyrox.html#programme"><strong>HYROX</strong><span>1 ou 2 séances par jour</span></a>
+              </nav>
+            </article>
+          </div>
 
           <article class="dashboard-form account-card account-card-wide" id="ma-page" data-member-page-card hidden>
             <p class="eyebrow">Ma page</p>
@@ -256,19 +277,7 @@
             <p class="dashboard-status" data-member-page-saved role="status" aria-live="polite"></p>
           </article>
 
-          <article class="dashboard-form account-card account-card-wide">
-            <p class="eyebrow">Mes programmes</p>
-            <h3>Reprendre l'entraînement</h3>
-            <nav class="account-shortcuts" aria-label="Mes programmes">
-              <a href="dashboard.html#profil"><strong>Mon profil</strong><span>Naissance, objectif, douleurs</span></a>
-              <a href="physique.html#programme"><strong>Musculation</strong><span>Hypertrophie et force</span></a>
-              <a href="force.html#programme"><strong>Force SBD</strong><span>Squat, développé, soulevé</span></a>
-              <a href="course.html#programme"><strong>Course à pied</strong><span>Du 5 km au marathon</span></a>
-              <a href="hyrox.html#programme"><strong>HYROX</strong><span>1 ou 2 séances par jour</span></a>
-            </nav>
-          </article>
-
-          <article class="dashboard-form account-card account-card-wide">
+          <article class="dashboard-form account-card account-card-wide" id="performances">
             <p class="eyebrow">Mon historique</p>
             <h3>Mes dernières performances</h3>
             <div data-history>
@@ -277,7 +286,7 @@
             <p class="dashboard-status" data-history-status role="status" aria-live="polite" tabindex="-1"></p>
           </article>
 
-          <article class="dashboard-form account-card account-card-wide account-danger">
+          <article class="dashboard-form account-card account-card-wide account-danger" id="effacer">
             <p class="eyebrow">Zone sensible</p>
             <h3>Effacer mes données en ligne</h3>
             <p class="account-sync-text">

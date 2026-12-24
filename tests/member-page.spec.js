@@ -179,7 +179,7 @@ test("page : texte d'un membre affiché tel quel, sans débordement", async ({
 });
 
 const openMyPage = async (page) => {
-  await page.goto("/compte.html");
+  await page.goto("/compte.html#ma-page");
   await card(page)
     .getByLabel(/Photo de profil/)
     .setInputFiles(PHOTO);
@@ -289,7 +289,7 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
 });
 
 test("Ma page : photo affichée sur la page publique", async ({ page }) => {
-  await page.goto("/compte.html");
+  await page.goto("/compte.html#ma-page");
   await card(page)
     .getByLabel(/Photo de profil/)
     .setInputFiles(PHOTO);
@@ -309,7 +309,7 @@ test("Ma page : fichier illisible, panne et page déjà publique", async ({
       { user_id: "member-1", page_id: id },
     ];
   }, ID);
-  await page.goto("/compte.html");
+  await page.goto("/compte.html#ma-page");
   const mine = card(page);
   await expect(
     mine.getByRole("link", { name: "Voir ma page" }),
@@ -335,5 +335,6 @@ test("Ma page : lecture impossible, le formulaire reste masqué", async ({
   });
   await page.goto("/compte.html");
   await expect(page.getByText("Données synchronisées")).toBeVisible();
+  await page.getByRole("link", { name: "Ma page", exact: true }).click();
   await expect(card(page)).toBeHidden();
 });

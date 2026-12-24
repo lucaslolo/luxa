@@ -47,7 +47,7 @@ const saveRace = (page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/compte.html");
+  await page.goto("/compte.html#performances");
   await expect(page.locator("[data-history]")).toContainText(
     "Aucune performance",
   );

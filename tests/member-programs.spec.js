@@ -572,7 +572,7 @@ test.describe("Historique : progression, records et séances", () => {
     });
   });
 
-  test("records datés, du plus récent au plus ancien, avec la valeur précédente", async ({
+  test("une carte par record, la dernière notée d'abord, avec son dessin et les précédentes", async ({
     page,
   }) => {
     await seedStorage(
@@ -617,10 +617,8 @@ test.describe("Historique : progression, records et séances", () => {
       }),
     );
     await page.goto("/historique.html#records");
-    const items = page
-      .getByRole("region", { name: "Mes records" })
-      .getByRole("listitem");
-    await expect(items).toHaveCount(4);
+    const items = page.locator(".history-records > li");
+    await expect(items).toHaveCount(3);
     await expect(items.nth(0)).toContainText("5 km");
     await expect(items.nth(0)).toContainText("21:30");
     await expect(items.nth(1)).toContainText("Squat");
@@ -628,8 +626,14 @@ test.describe("Historique : progression, records et séances", () => {
     await expect(items.nth(1)).toContainText(
       "Le 15 novembre 2026 · avant : 100 kg · tiré d'une séance",
     );
-    await expect(items.nth(3)).toContainText("HYROX");
-    await expect(items.nth(3)).toContainText("1:25:00");
+    await expect(items.nth(1).locator(".performance-barbell")).toBeVisible();
+    await expect(items.nth(0).locator(".performance-dial")).toBeVisible();
+    const older = items.nth(1).getByText(/^100 kg · Le 1er octobre 2026/);
+    await expect(older).toBeHidden();
+    await items.nth(1).getByText("Mon record précédent").click();
+    await expect(older).toBeVisible();
+    await expect(items.nth(2)).toContainText("HYROX");
+    await expect(items.nth(2)).toContainText("1:25:00");
   });
 
   test("programme terminé : ses séances, dans l'ordre, avec leur verdict", async ({

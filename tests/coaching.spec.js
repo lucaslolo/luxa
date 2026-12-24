@@ -136,7 +136,7 @@ test.describe("Progression : mon objectif", () => {
       "success",
     );
     await expect(card.locator(".goal-badge")).toHaveCount(1);
-    await expect(card.locator("progress")).toHaveCount(2);
+    await expect(card.getByRole("progressbar")).toHaveCount(2);
     await expect(
       card.getByRole("progressbar", { name: "HYROX" }),
     ).toBeVisible();

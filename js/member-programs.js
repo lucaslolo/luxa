@@ -22,7 +22,7 @@
   // Programmes dont l'objectif daté est effacé avec eux (mes programmes seulement).
   const Goals = window.LuxaGoals;
   const GOAL_PROGRAMS = ["sbd", "running", "hyrox", "hybrid"];
-  // Badges du membre sur les cartes (mes programmes seulement).
+  // Badges du membre, sur les cartes des programmes et des records.
   const Performance = window.luxaFitPerformance;
   const Engine = window.LuxaPhysiqueEngine;
   if (pillarsBody && (!Goals || !Performance || !Engine)) throw new Error("Mes programmes nécessite js/training-goals.js, js/performance.js et js/physique-engine.js.");
@@ -321,25 +321,69 @@
     return [charts || el("p", "member-home-empty", "Aucune courbe pour l'instant : valide des séances pour voir ta progression.")];
   }
 
-  // Records, du plus récent au plus ancien ; un record effacé (valeur nulle)
-  // n'est pas affiché.
+  // Une carte par record, illustrée comme dans Mes données (badge, barre chargée ou
+  // cadran d'allure) : le dernier noté d'abord, les précédents repliés dessous. Un
+  // record effacé (valeur nulle) n'est pas affiché. Une performance sans registre
+  // (notée avant lui) a sa carte, sans date.
+  const HYROX_BADGE = "badge-hyrox-coureur";
+  function recordCard(key, entries) {
+    const Drawings = window.LuxaPerformanceDrawings;
+    const [name, unit] = RECORDS[key];
+    const [last, ...older] = entries;
+    const card = el("li", "history-record performance-mark");
+    card.dataset.record = key;
+    card.append(el("span", "history-record-name", name));
+    const head = el("span", "performance-mark-head");
+    const text = el("span", "performance-mark-text");
+    text.append(el("strong", "history-record-value performance-mark-value", formatRecord(unit, last.value)));
+    head.append(text);
+    card.append(head);
+    if (key !== "runTest") {
+      const position = Drawings.place(key, last.value);
+      text.append(el("span", `performance-rank${position.rank ? ` rank-${position.rank}` : ""}`, position.rank ? Performance.getRankName(position.rank) : "Avant Bronze"));
+      head.prepend(Drawings.medal(key === "hyrox" ? HYROX_BADGE : `${unit === "kg" ? "mouvement" : "distance"}-${key}`, position.rank));
+      if (unit === "kg") card.append(Drawings.barbell(last.value));
+      if (Drawings.DISTANCES[key]) {
+        const dial = el("span", "performance-dial-wrap");
+        const center = el("span", "performance-dial-text");
+        center.append(el("strong", "", duration(last.value / Drawings.DISTANCES[key])), el("span", "", "min/km"));
+        dial.append(Drawings.dial(position), center);
+        card.append(dial);
+      } else card.append(Drawings.ladder(position));
+      card.append(el("span", "performance-mark-goal", position.next ? `${Performance.getRankName(position.next.key)} : ${Drawings.show(key, position.next.value)}` : "Rang maximal atteint"));
+    }
+    card.append(el("span", "history-record-meta", recordMeta(unit, last)));
+    if (older.length) {
+      const details = el("details", "history-record-older");
+      const list = el("ol");
+      older.forEach((entry) => list.append(el("li", "", `${formatRecord(unit, entry.value)} · ${recordMeta(unit, entry)}`)));
+      details.append(el("summary", "", older.length > 1 ? `Mes ${older.length} records précédents` : "Mon record précédent"), list);
+      card.append(details);
+    }
+    return card;
+  }
+  function recordMeta(unit, entry) {
+    if (!entry.on) return "Date inconnue";
+    const meta = [`Le ${formatDate(entry.on)}`];
+    if (entry.previous) meta.push(`avant : ${formatRecord(unit, entry.previous)}`);
+    if (entry.source === "seance") meta.push("tiré d'une séance");
+    return meta.join(" · ");
+  }
   function recordList() {
-    const entries = Log.records()
-      .filter((entry) => entry.value !== null && RECORDS[entry.key])
-      .reverse();
-    if (!entries.length) return el("p", "member-home-empty", "Aucun record enregistré pour l'instant.");
-    const list = el("ol", "history-records");
-    entries.forEach((entry) => {
-      const [name, unit] = RECORDS[entry.key];
-      const item = el("li", "history-record");
-      item.dataset.record = entry.key;
-      item.append(el("span", "history-record-name", name), el("strong", "history-record-value", formatRecord(unit, entry.value)));
-      const meta = [`Le ${formatDate(entry.on)}`];
-      if (entry.previous) meta.push(`avant : ${formatRecord(unit, entry.previous)}`);
-      if (entry.source === "seance") meta.push("tiré d'une séance");
-      item.append(el("span", "history-record-meta", meta.join(" · ")));
-      list.append(item);
+    const all = Log.records();
+    const byKey = new Map();
+    [...all].reverse().forEach((entry) => {
+      if (entry.value === null || !RECORDS[entry.key]) return;
+      byKey.set(entry.key, [...(byKey.get(entry.key) ?? []), entry]);
     });
+    if (Performance.hasPerformance())
+      Object.keys(RECORDS).forEach((key) => {
+        const value = key === "runTest" ? null : Performance.getAmount(key);
+        if (value && !all.some((entry) => entry.key === key)) byKey.set(key, [{ value, on: null }]);
+      });
+    if (!byKey.size) return el("p", "member-home-empty", "Aucun record enregistré pour l'instant.");
+    const list = el("ol", "history-records");
+    byKey.forEach((entries, key) => list.append(recordCard(key, entries)));
     return list;
   }
 

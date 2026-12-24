@@ -92,6 +92,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 116     | Progression : temps de la course HYROX à côté des temps d'entraînement, par station                              |      | 24/12/2026 |
 | 117     | Programmes : séances repliées, affichées en choisissant leur jour                                                |      | 24/12/2026 |
 | 120     | Mes programmes : badge, couleur et semaine type ; Nutrition : cadran des calories                                |      | 24/12/2026 |
+| 121     | Progression : records et objectif dessinés ; Mon compte en onglets                                               |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -171,6 +172,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### D-14 — Progression et Mon compte plus visuels (version 121)
+
+- **Records** : une carte par performance, avec badge, barre chargée ou cadran d'allure ; les records précédents sont repliés dessous. Une performance sans record daté a aussi sa carte.
+- **Objectif** : un cadran par mesure, du niveau au départ du programme jusqu'à l'objectif.
+- **Mon compte** : quatre onglets (Compte, Ma page, Historique, Effacer), une rubrique à la fois.
+- Les dessins de « Mes performances » sont passés dans `js/performance-drawings.js`, partagé entre les pages.
 
 ### D-13 — Mes programmes et Nutrition plus visuels (version 120)
 
