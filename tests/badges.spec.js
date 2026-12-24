@@ -184,7 +184,7 @@ test.describe("Progression : mes badges", () => {
     await expect(badge(page, "hyrox", "Ultime")).toHaveText(
       /À débloquer\s*57:00/,
     );
-    // Sous-badges compris : sept badges pour chacun des 4 sports et 15 lignes.
+    // Sous-badges compris : sept badges pour chacun des 4 sports et 16 lignes.
     const goals = await page
       .locator(".badge-item")
       .evaluateAll((items) =>
@@ -194,7 +194,7 @@ test.describe("Progression : mes badges", () => {
           ),
         ),
       );
-    expect(goals).toHaveLength(19 * 7);
+    expect(goals).toHaveLength(20 * 7);
     for (const lines of goals) {
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines)
@@ -272,7 +272,7 @@ test.describe("Progression : mes badges", () => {
       ...["fiveKm", "tenKm", "halfMarathon", "marathon"].map(
         (key) => `distance-${key}`,
       ),
-      ...STATION_IDS.map((key) => `station-${key}`),
+      ...[...STATION_IDS, "runRoxzone"].map((key) => `station-${key}`),
     ];
     const ranks = "bronze argent or elite champion chad ultime".split(" ");
     for (const file of [...parts, "sbd", "course", "hyrox-coureur"])
@@ -318,6 +318,7 @@ test.describe("Progression : mes badges", () => {
       "10 km",
       "Semi-marathon",
       "Marathon",
+      "Course + Roxzone",
       "SkiErg",
       "Sled Push",
       "Sled Pull",
@@ -380,7 +381,7 @@ test.describe("Progression : mes badges", () => {
     "skiErg sledPush sledPull burpees row farmersCarry sandbagLunges wallBalls".split(
       " ",
     );
-  async function openStations(page, format) {
+  async function openStations(page, format, totals = {}) {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-hyrox-race-v1": {
@@ -394,6 +395,7 @@ test.describe("Progression : mes badges", () => {
         roxzoneSeconds: null,
         bestRunSeconds: null,
         penaltySeconds: 0,
+        ...totals,
       },
       [LOG_KEY]: {
         format: 3,
@@ -501,6 +503,58 @@ test.describe("Progression : mes badges", () => {
       );
   });
 
+  test("course HYROX + Roxzone : la moyenne par kilomètre donne son badge", async ({
+    page,
+  }) => {
+    // (41:13 + 8:25) ÷ 8 = 6:12
+    const totals = { runTotalSeconds: 2473, roxzoneSeconds: 505 };
+    const limits = (sex) =>
+      page.evaluate(
+        ({ profile, sex }) => {
+          localStorage.setItem(
+            "luxa-fit-profile-v1",
+            JSON.stringify({ ...profile, sex }),
+          );
+          return window.luxaFitPerformance
+            .getStationLimits("runRoxzone")
+            .map(({ seconds }) => seconds);
+        },
+        { profile: SAMPLE_PROFILE, sex },
+      );
+    await openStations(page, "solo", totals);
+    const row = part(page, "Course + Roxzone");
+    await expect(row.locator("summary")).toContainText(/Or\s*3 sur 7/);
+    await row.locator("summary").click();
+    await expect(rank(row, "Bronze")).toContainText("Course terminée");
+    await expect(rank(row, "Or")).toContainText(/Date inconnue\s*6:56/);
+    await expect(rank(row, "Elite")).toContainText(/À débloquer\s*5:54/);
+    await expect(rank(row, "Ultime")).toContainText(/À débloquer\s*3:54/);
+    await row.getByRole("button", { name: /^Or/ }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Course + Roxzone : rang Or" }),
+    ).toBeVisible();
+    expect(await limits("homme")).toEqual([null, 479, 416, 354, 300, 258, 234]);
+    expect(await limits("femme")).toEqual([null, 541, 466, 400, 342, 292, 254]);
+  });
+
+  test("course HYROX + Roxzone : rien sans la Roxzone", async ({ page }) => {
+    const summary = part(page, "Course + Roxzone").locator("summary");
+    await openStations(page, "solo", { runTotalSeconds: 2473 });
+    await expect(summary).toContainText(/À renseigner\s*0 sur 7/);
+  });
+
+  test("course HYROX + Roxzone : une course en doubles ne compte pas", async ({
+    page,
+  }) => {
+    await openStations(page, "doubles", {
+      runTotalSeconds: 2473,
+      roxzoneSeconds: 505,
+    });
+    await expect(
+      part(page, "Course + Roxzone").locator("summary"),
+    ).toContainText(/À renseigner\s*0 sur 7/);
+  });
+
   test("stations HYROX : une course en doubles ne donne pas de badge", async ({
     page,
   }) => {
@@ -545,8 +599,9 @@ test.describe("Progression : mes badges", () => {
       .evaluateAll((marks) =>
         marks.map((mark) => getComputedStyle(mark).backgroundImage),
       );
-    // Quatre sports, trois mouvements, quatre distances et huit stations.
-    expect(images).toHaveLength(133);
+    // Quatre sports, trois mouvements, quatre distances, huit stations et la
+    // course HYROX avec la Roxzone.
+    expect(images).toHaveLength(140);
     expect(
       images.every((image) =>
         /(rangs?|mouvement|distance|station)-[\w-]+\.webp/.test(image),

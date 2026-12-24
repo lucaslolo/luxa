@@ -467,6 +467,18 @@
                   <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="non" /><span class="rhythm-option-text"><strong>Non, pas encore</strong><small>Rien d'autre à remplir ici.</small></span></label>
                 </div>
               </div>
+              <div class="hyrox-races" data-hyrox-races hidden>
+                <label class="performance-field"
+                  >Course affichée
+                  <select class="sbd-level-select" data-hyrox-races-list aria-describedby="hyrox-races-hint"></select>
+                </label>
+                <button class="btn btn-outline" type="button" data-hyrox-races-add>Ajouter une course</button>
+                <p class="field-hint" id="hyrox-races-hint">
+                  Toutes tes courses sont gardées. La plus rapide de ta catégorie
+                  compte pour tes badges de station et ton analyse.
+                </p>
+                <p class="field-hint" data-hyrox-races-status role="status"></p>
+              </div>
               <label class="performance-field"
                 >Ta catégorie
                 <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
@@ -558,7 +570,8 @@
                       <thead><tr><th scope="col">Segment</th><th scope="col">Temps</th></tr></thead>
                       <tbody data-hyrox-paste-body></tbody>
                     </table>
-                    <p class="field-hint">Ces temps remplacent tous ceux du tableau plus bas. Une ligne « Non trouvé » y restera vide.</p>
+                    <p class="field-hint" data-hyrox-paste-hint></p>
+                    <button class="btn btn-primary" type="button" data-hyrox-paste-add>Ajouter comme nouvelle course</button>
                     <button class="btn btn-primary" type="button" data-hyrox-paste-apply>Utiliser ces temps</button>
                     <button class="btn btn-outline" type="button" data-hyrox-paste-cancel>Annuler</button>
                   </div>
@@ -734,7 +747,7 @@
           </div>
           <div data-visitor-only>
             <span class="footer-title">Ce qui m'a aidé</span>
-            <a href="nutrition.html">Nutrition</a><a href="training.html">Entraînement</a><a href="mentalite.html">Mentalité</a>
+            <a href="training.html">Entraînement</a><a href="nutrition.html">Nutrition</a><a href="mentalite.html">Mentalité</a>
           </div>
           <div>
             <span class="footer-title">Mon espace</span>
@@ -758,6 +771,7 @@
     <script src="js/athlete-profile.js"></script>
     <script src="js/hyrox-race-data.js"></script>
     <script src="js/training-log.js"></script>
+    <script src="js/hyrox-races.js"></script>
     <script src="js/exercise-library.js"></script>
     <script src="js/physique-engine.js"></script>
     <script src="js/training-goals.js"></script>

@@ -38,7 +38,7 @@
   // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
   const SESSION_DRAFT = "luxa-session-draft";
   // Même valeur que FORMAT dans js/training-log.js.
-  const LOG_FORMAT = 5;
+  const LOG_FORMAT = 6;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
@@ -252,7 +252,8 @@
   // programmes terminés et indicateurs physiologiques.
   // Format 3 (refonte, R-0 § 5.1) : évaluations et douleurs ; douleurs
   // résolues et réponses du membre. Format 4 : kilomètres par semaine.
-  const LOG_LISTS = ["records", "past", "vitals", "assessments", "pains", "weeklyKm"];
+  // Format 6 : historique des courses HYROX.
+  const LOG_LISTS = ["records", "past", "vitals", "assessments", "pains", "weeklyKm", "hyroxRaces"];
   const LOG_MAPS = ["declined", "open", "painsResolved", "acks"];
   // Réunit deux listes : une entrée absente d'un côté mais déjà synchronisée y
   // a été retirée.
@@ -1041,12 +1042,20 @@
   // pas installés, à condition que leurs tables manquent aussi.
   async function eraseRankings() {
     const { error } = await client.rpc("erase_my_rankings");
-    if (!error) return;
+    if (!error) return eraseProofFiles();
     if (error.code === "PGRST202") {
       const table = await client.from("ranking_performances").select("id").limit(1);
       if (table.error && isMissingTable(table.error)) return;
     }
     throw error;
+  }
+
+  // Photos et vidéos de preuve du membre : la base ne peut pas effacer un fichier,
+  // seulement ses lignes. Espace absent (migration pas installée) : liste vide.
+  async function eraseProofFiles() {
+    const files = client.storage.from("preuves");
+    const found = await check(files.list(state.user.id));
+    if (found.length) await check(files.remove(found.map(({ name }) => `${state.user.id}/${name}`)));
   }
 
   // Synchronise des types de données, chacun à part : l'échec de l'un ne bloque
@@ -1360,6 +1369,24 @@
       join: () => client.from("podium_members").insert({ user_id: state.user.id }),
       leave: () => client.from("podium_members").delete().eq("user_id", state.user.id),
     }),
+    // Performances envoyées avec une preuve (js/ranking-proofs.js) : réponses de
+    // Supabase, { data, error }. La base décide qui est administrateur.
+    proofs: Object.freeze({
+      mine: () => client.rpc("my_proofs"),
+      upload: (path, file) => client.storage.from("preuves").upload(path, file, { contentType: file.type }),
+      submit: (path, skills) => client.rpc("submit_proof", { of_path: path, of_skills: skills }),
+      cancel: (skill, status) => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("skill", skill).eq("status", status),
+      cancelPending: () => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("status", "pending"),
+      queue: () => client.rpc("proof_queue"),
+      // Adresses privées, valables une heure.
+      links: (paths) => client.storage.from("preuves").createSignedUrls(paths, 3600),
+      decide: (path, skills, isApproved, reason) => client.rpc("decide_proof", { of_path: path, of_skills: skills, is_approved: isApproved, of_reason: reason || null }),
+      // Efface les fichiers qui n'attendent plus de décision.
+      async clean() {
+        const { data, error } = await client.rpc("unused_proofs");
+        return error || !data.length ? { data, error } : client.storage.from("preuves").remove(data);
+      },
+    }),
     // Page d'un membre (js/member-page.js) : réponses de Supabase, { data, error }.
     memberPage: Object.freeze({
       // Ouverte sans compte, comme le classement.
@@ -1367,7 +1394,7 @@
         const supabase = await getClient();
         return supabase.rpc("member_page", { of_page: id });
       },
-      own: () => client.from("member_pages").select("photo, bio, show_age, show_height, show_weight").eq("user_id", state.user.id).maybeSingle(),
+      own: () => client.from("member_pages").select("photo, bio, show_age, show_height, show_weight, show_muscle_rank").eq("user_id", state.user.id).maybeSingle(),
       // Adresse de sa page : aucune s'il n'apparaît pas dans le classement.
       address: () => client.from("podium_members").select("page_id").eq("user_id", state.user.id).maybeSingle(),
       save: (page) => client.from("member_pages").upsert({ user_id: state.user.id, ...page }),
@@ -1382,6 +1409,11 @@
           .order("recorded_at", { ascending: false })
           .limit(limit),
       );
+    },
+    // Retire une seule ligne de l'historique. Les performances actuelles, et
+    // donc les rangs, ne changent pas.
+    async deleteHistory(id) {
+      await check(client.from("performance_history").delete().eq("user_id", state.user.id).eq("id", id));
     },
     // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
     // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas
@@ -1433,8 +1465,13 @@
       pending.forEach((timer) => clearTimeout(timer));
       pending.clear();
       await queue;
+      const id = state.user.id;
+      const files = await client.storage.from("preuves").list(id).catch(() => ({}));
       const { error } = await client.rpc("delete_my_account");
       if (error) throw Object.assign(error, { unavailable: error.code === "PGRST202" });
+      // La session reste valable le temps d'effacer ses preuves. En cas d'échec, plus
+      // aucune ligne ne les désigne : l'administrateur les efface (unused_proofs).
+      if (files.data?.length) await client.storage.from("preuves").remove(files.data.map(({ name }) => `${id}/${name}`)).catch(() => {});
       wipeLocal();
       leaving = true;
       try {

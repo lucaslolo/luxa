@@ -10,7 +10,7 @@
   // connaît pas : account.js les restaure alors. À augmenter dès qu'un nouveau
   // champ est ajouté au journal : les onglets plus anciens refuseront d'écrire
   // au lieu de l'effacer.
-  const FORMAT = 5;
+  const FORMAT = 6;
   // Copie de sécurité du journal (js/account.js).
   const SAFE_KEY = "luxa-fit-training-safe-v1";
   const PROGRAMS = ["physique", "sbd", "running", "hyrox", "hybrid", "nutrition", "mentalite"];
@@ -427,6 +427,30 @@
     return { id: value.id, km: value.km, on: value.on, ...(PROGRAMS.includes(value.program) ? { program: value.program } : {}), at: value.at };
   }
 
+  // Course HYROX gardée dans l'historique (js/hyrox-races.js) : ses temps, sa
+  // catégorie et son lieu. Celle qui compte pour les badges n'y est pas : elle
+  // est dans js/hyrox-race-data.js.
+  const RACE_SEGMENTS = ["run1", "skiErg", "run2", "sledPush", "run3", "sledPull", "run4", "burpees", "run5", "row", "run6", "farmersCarry", "run7", "sandbagLunges", "run8", "wallBalls"];
+  function normalizeHyroxRace(value) {
+    if (!value || typeof value !== "object" || !isText(value.id) || !isDateTime(value.at)) return null;
+    const { profile } = value;
+    if (!profile || !["format", "division", "gender", "ageGroup"].every((key) => isText(profile[key], 20))) return null;
+    const isTime = (seconds) => Number.isInteger(seconds) && seconds > 0 && seconds <= 86400;
+    const known = (seconds) => (isTime(seconds) ? seconds : null);
+    return {
+      id: value.id,
+      at: value.at,
+      profile: { format: profile.format, division: profile.division, gender: profile.gender, ageGroup: profile.ageGroup },
+      times: Object.fromEntries(RACE_SEGMENTS.filter((id) => isTime(value.times?.[id])).map((id) => [id, value.times[id]])),
+      totalSeconds: known(value.totalSeconds),
+      runTotalSeconds: known(value.runTotalSeconds),
+      roxzoneSeconds: known(value.roxzoneSeconds),
+      bestRunSeconds: known(value.bestRunSeconds),
+      penaltySeconds: Number.isInteger(value.penaltySeconds) && value.penaltySeconds >= 0 && value.penaltySeconds <= 3600 ? value.penaltySeconds : 0,
+      raceId: isText(value.raceId, 80) ? value.raceId : null,
+    };
+  }
+
   // Dictionnaire { identifiant: valeur }, sans les entrées invalides.
   const normalizeMap = (value, isValid) =>
     Object.fromEntries(Object.entries(value && typeof value === "object" && !Array.isArray(value) ? value : {}).filter(([key, entry]) => isText(key, 300) && isValid(entry)));
@@ -440,7 +464,8 @@
   // Format 3 : évaluations (assessments), douleurs (pains), douleurs résolues
   // (painsResolved : douleur -> date) et réponses du membre (acks : sujet -> date-heure).
   // Format 4 : kilomètres courus par semaine (weeklyKm).
-  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain, weeklyKm: normalizeWeeklyKm };
+  // Format 6 : historique des courses HYROX (hyroxRaces).
+  const LISTS = { records: normalizeRecord, past: normalizePast, vitals: normalizeVital, assessments: normalizeAssessment, pains: normalizePain, weeklyKm: normalizeWeeklyKm, hyroxRaces: normalizeHyroxRace };
   const MAPS = { declined: (value) => positive(value, 86400) !== null, open: isDateTime, painsResolved: isISODate, acks: isDateTime };
   // Journal déjà lu, gardé tant que son texte n'a pas changé (autre onglet et
   // synchronisation compris) : il est consulté des centaines de fois par page.
@@ -913,6 +938,26 @@
     emit({ vitals: true });
   }
 
+  // ---- Courses HYROX ------------------------------------------------------------
+  const hyroxRaces = () => JSON.parse(JSON.stringify(readState().hyroxRaces));
+  // Ajoute une course, ou remplace celle dont l'identifiant est donné. Une course
+  // corrigée change d'identifiant : la synchronisation garde ainsi la correction,
+  // et non la version d'un autre appareil.
+  function saveHyroxRace(race, replacedId = null) {
+    const state = readState();
+    const at = state.hyroxRaces.find(({ id }) => id === replacedId)?.at ?? new Date().toISOString();
+    const entry = normalizeHyroxRace({ ...race, id: `course|${crypto.randomUUID()}`, at });
+    if (!entry) throw new Error("Cette course HYROX est illisible.");
+    writeState({ ...state, hyroxRaces: [...state.hyroxRaces.filter(({ id }) => id !== replacedId), entry] });
+    emit({ hyroxRaces: true });
+    return entry.id;
+  }
+  function removeHyroxRace(id) {
+    const state = readState();
+    writeState({ ...state, hyroxRaces: state.hyroxRaces.filter((entry) => entry.id !== id) });
+    emit({ hyroxRaces: true });
+  }
+
   // ---- Kilomètres par semaine ---------------------------------------------------
   // Chaque valeur s'ajoute aux précédentes ; la dernière compte.
   const latestKm = (entries) => entries.reduce((last, entry) => (!last || entry.on > last.on || (entry.on === last.on && entry.at > last.at) ? entry : last), null);
@@ -1296,6 +1341,9 @@
     WEEKLY_KM,
     weeklyKm,
     addWeeklyKm,
+    hyroxRaces,
+    saveHyroxRace,
+    removeHyroxRace,
     assessments,
     addAssessment,
     itemHistory,

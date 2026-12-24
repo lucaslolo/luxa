@@ -16,7 +16,7 @@
   const overlay = window.matchMedia("(min-width: 761px)");
   const NOTES = {
     running: "Seules les distances que tu as remplies comptent pour ton rang.",
-    hyrox: "Ton rang dépend du temps de ta course complète. Les temps des stations sont estimés d'après le chrono du rang (Ultime : temps des Elite 15).",
+    hyrox: "Ton rang dépend du temps de ta course complète. « Course + Roxzone » est ta moyenne par kilomètre, Roxzone comprise. Les autres temps sont estimés d'après le chrono du rang (Ultime : temps des Elite 15).",
   };
 
   function element(tag, className, text) {

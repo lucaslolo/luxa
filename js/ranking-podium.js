@@ -1,6 +1,6 @@
 // Podium des membres (classements.html, lu par js/ranking-page.js). Le classement
-// vient tout fait de la base (fonction member_board), qui lit les records du
-// Dashboard : rien à ressaisir. Il donne la place, le nom du compte et la charge ou le
+// vient tout fait de la base (fonction member_board) : les performances des membres
+// validées sur preuve (js/ranking-proofs.js). Il donne la place, le nom du compte et la charge ou le
 // temps. Tout le monde peut le lire, même sans compte ; un membre n'y apparaît que s'il
 // l'a accepté. Rien n'est gardé sur l'appareil. Règles, droits et limites : docs/
 // superpowers/specs/2026-12-23-classement-public/README.md.
@@ -127,7 +127,7 @@
     running: "Meilleur temps, sans tenir compte de l'âge.",
     hyrox: "Temps d'une course HYROX en solo.",
   };
-  const rule = () => `${RULES[board.skill] ?? RULES[groupOf(board.skill)]} Les records viennent des données de chaque membre : ils ne sont pas vérifiés.`;
+  const rule = () => `${RULES[board.skill] ?? RULES[groupOf(board.skill)]} Chaque performance est validée par LUXA FIT avant d'apparaître.`;
   function placeItem(row, index) {
     const isStep = index < STEPS;
     const item = el("li", ["ranking-place", isStep ? `is-step step-${Math.min(row.place, STEPS)}` : "", row.is_me ? "is-me" : ""].filter(Boolean).join(" "));
@@ -182,13 +182,14 @@
     if (!isHyrox()) return mine([skill]);
     return Hyrox.raceRecords().some(({ event }) => event === skill) ? "" : `ton temps de ${nameOf(skill)}`;
   }
+  const skillsToProve = () => (board.skill === "total" ? "tes trois mouvements" : `ta performance (${nameOf(board.skill)})`);
   // Pourquoi un membre qui participe n'est pas dans ce classement.
   function absentText() {
     const { sex } = window.LuxaAthleteProfile.load().profile;
     if (category() && category() !== sex) return "";
     const missing = missingRecord();
     if (missing) return `Pour y entrer, ajoute ${missing} dans « Mes données ».`;
-    return `Tu n'y es pas : vérifie ton âge${isHyrox() ? ", ta division" : ""} et ton record dans « Mes données ». Le podium commence à 18 ans.`;
+    return `Tu n'y es pas encore : envoie une preuve de ${skillsToProve()} et attends sa validation. Le podium commence à 18 ans.`;
   }
   // Le nom du compte, comme la base l'affiche.
   const ownName = () => window.LuxaAccount.getState().displayName || "Athlète";
@@ -206,7 +207,7 @@
       text.append("Tu n'y apparais pas : personne ne voit tes records.");
       actions.append(action("Apparaître dans le classement", "btn btn-primary", "choice", openChoice));
     } else {
-      text.append("Tu y apparais sous le nom ", el("strong", "", ownName()), ", visible par tout le monde.");
+      text.append("Tu participes sous le nom ", el("strong", "", ownName()), " : tout le monde voit tes performances validées.");
       const isAbsent = answer?.view === viewOf() && answer.rows && !answer.rows.some((row) => row.is_me);
       const reason = isAbsent ? absentText() : "";
       if (reason) {
@@ -286,6 +287,9 @@
     status.textContent = `${name} : ${rows.length ? `${rows[0].pseudonym} en tête` : "personne pour l'instant"}.${own ? ` Tu es à la place ${own.place}.` : ""}`;
   }
 
+  // Les preuves du membre dépendent de sa participation (js/ranking-proofs.js).
+  const changed = () => window.dispatchEvent(new CustomEvent("luxafit:podiumchange", { detail: { isIn } }));
+
   // ---- Accepter ou refuser -----------------------------------------------------
   // Tout ce qui sera visible est dit avant. Rien à saisir : le nom est celui du compte.
   function openChoice() {
@@ -324,18 +328,24 @@
       draw();
       load();
       frame.close();
+      changed();
     }
 
     frame.body.append(
       name,
       facts("Tout le monde verra, même sans compte", [
         "ton nom et tes places ;",
-        "tes records de « Mes données » : force, course, chrono HYROX et stations ;",
+        "tes performances validées : force, course, chrono HYROX et stations ;",
         "ta catégorie et ta division HYROX ;",
-        "ta page, avec ces records, tes badges et ce que tu y ajoutes dans « Mon compte ».",
+        "ta page, avec ces performances, tes badges et ce que tu y ajoutes dans « Mon compte ».",
       ]),
-      facts("Personne ne verra", ["ton âge, ta taille et ton poids, sauf si tu choisis de les montrer sur ta page ;", "ton adresse e-mail ;", "les dates de tes records, et rien d'autre de « Mes données »."]),
-      el("p", "ranking-help", "Ta place suivra « Mes données » toute seule. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
+      facts("Personne ne verra", [
+        "tes photos et vidéos de preuve : seul LUXA FIT les regarde, puis elles sont effacées ;",
+        "ton âge, ta taille et ton poids, sauf si tu choisis de les montrer sur ta page ;",
+        "ton adresse e-mail ;",
+        "les dates de tes records, et rien d'autre de « Mes données ».",
+      ]),
+      el("p", "ranking-help", "Ensuite, envoie une vidéo ou une photo de chaque performance : elle entre dans le classement une fois validée. Tu peux changer d'avis quand tu veux : tu n'y apparais plus aussitôt."),
       line,
       answers,
     );
@@ -357,6 +367,7 @@
       return;
     }
     isIn = false;
+    changed();
     draw();
     mine.querySelector("button")?.focus({ preventScroll: true });
     await load();
@@ -390,5 +401,11 @@
       return node;
     },
     reset: () => reset(),
+    // Une performance vient d'être validée ou retirée.
+    refresh() {
+      if (!isOpen) return;
+      answer = null;
+      load();
+    },
   });
 })();

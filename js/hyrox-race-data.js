@@ -304,8 +304,8 @@
       "Les données enregistrées n'ont pas pu être lues; les temps initiaux sont affichés. Corrige un temps pour rétablir la sauvegarde.";
   }
 
-  function getSnapshot() {
-    const snapshot = cloneData(currentData);
+  function snapshotOf(data) {
+    const snapshot = cloneData(data);
     const benchmarkSet = getBenchmarkSet(snapshot.profile);
     return {
       ...snapshot,
@@ -321,10 +321,6 @@
             : null,
       })),
     };
-  }
-
-  function getCurrentState() {
-    return cloneData(currentData);
   }
 
   function commit(nextData) {
@@ -343,36 +339,6 @@
     window.dispatchEvent(new CustomEvent("luxafit:hyroxchange"));
   }
 
-  function updateSegment(id, seconds) {
-    const nextData = getCurrentState();
-    const segment = nextData.segments.find((item) => item.id === id);
-    if (!segment) throw new Error(`Segment HYROX inconnu : ${id}.`);
-    if (seconds !== null && !isValidSeconds(seconds)) {
-      throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
-    }
-    segment.seconds = seconds;
-    commit(nextData);
-  }
-
-  // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
-  // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
-  // Le dernier objet donne les valeurs officielles, sinon elles sont calculées.
-  function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0, raceId = null } = {}) {
-    const nextData = getCurrentState();
-    const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
-    nextData.segments.forEach((segment) => {
-      segment.seconds = known(times[segment.id]);
-    });
-    const runs = nextData.segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
-    const entered = runs.filter((seconds) => seconds !== null);
-    nextData.runTotalSeconds = known(runTotalSeconds) ?? (entered.length === runs.length ? entered.reduce((sum, seconds) => sum + seconds, 0) : null);
-    nextData.bestRunSeconds = known(bestRunSeconds) ?? (entered.length ? Math.min(...entered) : null);
-    nextData.roxzoneSeconds = known(roxzoneSeconds);
-    nextData.penaltySeconds = isValidSeconds(penaltySeconds, true) && penaltySeconds <= 3600 ? penaltySeconds : 0;
-    nextData.raceId = isRaceId(raceId) ? raceId : null;
-    commit(nextData);
-  }
-
   // Au-delà de cet écart, un chrono et la somme de ses temps ne se correspondent
   // pas. En dessous : arrondis (10 s sur un vrai résultat officiel).
   const TOTAL_TOLERANCE = 30;
@@ -387,18 +353,6 @@
     if (missing || !totalSeconds) return { missing, sumSeconds, gapSeconds: null };
     const gap = totalSeconds - sumSeconds;
     return { missing, sumSeconds, gapSeconds: Math.min(Math.abs(gap), Math.abs(gap - penaltySeconds)) };
-  }
-
-  // Vérifie un chrono avec les temps enregistrés, et le total de course à pied
-  // avec les huit courses (runGapSeconds, null s'il en manque).
-  function checkTotal(totalSeconds) {
-    const { segments, roxzoneSeconds, penaltySeconds, runTotalSeconds } = currentData;
-    const runs = segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
-    const runsKnown = runTotalSeconds !== null && !runs.includes(null);
-    return {
-      ...compareTotal(totalSeconds, segments.map((segment) => segment.seconds), roxzoneSeconds, penaltySeconds),
-      runGapSeconds: runsKnown ? Math.abs(runTotalSeconds - runs.reduce((sum, seconds) => sum + seconds, 0)) : null,
-    };
   }
 
   // Noms des lignes d'une page de résultats (site officiel, application, texte
@@ -486,39 +440,102 @@
     return result;
   }
 
-  function updateSummary(key, seconds) {
-    if (!summaryKeys.includes(key)) {
-      throw new Error(`Total HYROX non modifiable : ${key}.`);
-    }
-    if (seconds !== null && !isValidSeconds(seconds)) {
-      throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
-    }
-    const nextData = getCurrentState();
-    nextData[key] = seconds;
-    commit(nextData);
-  }
+  // Lecture et modification d'une course : celle des badges, ou une autre de
+  // l'historique (js/hyrox-races.js). `read` donne ses données, `write` les
+  // enregistre.
+  function editorOf(read, write) {
+    const getSnapshot = () => snapshotOf(read());
 
-  function updatePenalty(seconds) {
-    if (!isValidSeconds(seconds, true) || seconds > 3600) {
-      throw new RangeError("La pénalité doit être comprise entre 0 et 3 600 secondes.");
+    // Vérifie un chrono avec les temps enregistrés, et le total de course à pied
+    // avec les huit courses (runGapSeconds, null s'il en manque).
+    function checkTotal(totalSeconds) {
+      const { segments, roxzoneSeconds, penaltySeconds, runTotalSeconds } = read();
+      const runs = segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
+      const runsKnown = runTotalSeconds !== null && !runs.includes(null);
+      return {
+        ...compareTotal(totalSeconds, segments.map((segment) => segment.seconds), roxzoneSeconds, penaltySeconds),
+        runGapSeconds: runsKnown ? Math.abs(runTotalSeconds - runs.reduce((sum, seconds) => sum + seconds, 0)) : null,
+      };
     }
-    const nextData = getCurrentState();
-    nextData.penaltySeconds = seconds;
-    commit(nextData);
-  }
 
-  function updateRaceId(raceId) {
-    if (raceId !== null && !isRaceId(raceId)) throw new Error("Cette course HYROX est inconnue.");
-    const nextData = getCurrentState();
-    nextData.raceId = raceId;
-    commit(nextData);
-  }
+    function updateSegment(id, seconds) {
+      const nextData = cloneData(read());
+      const segment = nextData.segments.find((item) => item.id === id);
+      if (!segment) throw new Error(`Segment HYROX inconnu : ${id}.`);
+      if (seconds !== null && !isValidSeconds(seconds)) {
+        throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
+      }
+      segment.seconds = seconds;
+      write(nextData);
+    }
 
-  function updateProfile(profile) {
-    const nextData = getCurrentState();
-    nextData.profile = validateProfile(profile);
-    commit(nextData);
+    // Temps d'une nouvelle course, en un seul enregistrement : { <segment>:
+    // secondes } et roxzone (null si inconnue). Ils remplacent ceux de l'ancienne.
+    // Le dernier objet donne les valeurs officielles, sinon elles sont calculées.
+    function updateRace(times, roxzoneSeconds = null, { runTotalSeconds = null, bestRunSeconds = null, penaltySeconds = 0, raceId = null } = {}) {
+      const nextData = cloneData(read());
+      const known = (seconds) => (isValidSeconds(seconds) ? seconds : null);
+      nextData.segments.forEach((segment) => {
+        segment.seconds = known(times[segment.id]);
+      });
+      const runs = nextData.segments.filter((segment) => segment.kind === "run").map((segment) => segment.seconds);
+      const entered = runs.filter((seconds) => seconds !== null);
+      nextData.runTotalSeconds = known(runTotalSeconds) ?? (entered.length === runs.length ? entered.reduce((sum, seconds) => sum + seconds, 0) : null);
+      nextData.bestRunSeconds = known(bestRunSeconds) ?? (entered.length ? Math.min(...entered) : null);
+      nextData.roxzoneSeconds = known(roxzoneSeconds);
+      nextData.penaltySeconds = isValidSeconds(penaltySeconds, true) && penaltySeconds <= 3600 ? penaltySeconds : 0;
+      nextData.raceId = isRaceId(raceId) ? raceId : null;
+      write(nextData);
+    }
+
+    // Efface la course (temps, pénalité, lieu) ; la catégorie du membre reste.
+    function clearRace() {
+      write({ ...cloneData(defaultData), profile: read().profile });
+    }
+
+    function updateSummary(key, seconds) {
+      if (!summaryKeys.includes(key)) {
+        throw new Error(`Total HYROX non modifiable : ${key}.`);
+      }
+      if (seconds !== null && !isValidSeconds(seconds)) {
+        throw new RangeError("Le temps doit être compris entre 1 seconde et 24 heures.");
+      }
+      const nextData = cloneData(read());
+      nextData[key] = seconds;
+      write(nextData);
+    }
+
+    function updatePenalty(seconds) {
+      if (!isValidSeconds(seconds, true) || seconds > 3600) {
+        throw new RangeError("La pénalité doit être comprise entre 0 et 3 600 secondes.");
+      }
+      const nextData = cloneData(read());
+      nextData.penaltySeconds = seconds;
+      write(nextData);
+    }
+
+    function updateRaceId(raceId) {
+      if (raceId !== null && !isRaceId(raceId)) throw new Error("Cette course HYROX est inconnue.");
+      const nextData = cloneData(read());
+      nextData.raceId = raceId;
+      write(nextData);
+    }
+
+    function updateProfile(profile) {
+      const nextData = cloneData(read());
+      nextData.profile = validateProfile(profile);
+      write(nextData);
+    }
+
+    return { getSnapshot, checkTotal, updateSegment, updateSummary, updateRace, clearRace, updatePenalty, updateRaceId, updateProfile };
   }
+  const current = editorOf(() => currentData, commit);
+  const { getSnapshot } = current;
+
+  // Données complètes d'une course, à partir de ses seuls temps ({ <segment>:
+  // secondes }) et de ses totaux.
+  const restore = ({ times, ...rest }) =>
+    validateStoredData({ ...defaultData, ...rest, segments: defaultData.segments.map((segment) => ({ ...segment, seconds: times[segment.id] ?? null })) });
 
   function reload() {
     currentData = readStoredData();
@@ -644,21 +661,17 @@
   }
 
   window.luxaHyroxRaceData = Object.freeze({
+    ...current,
     storageKey,
     analyze,
-    getSnapshot,
     isSaved,
     stationTargets,
     getLoadWarning: () => loadWarning,
-    updateSegment,
-    updateSummary,
-    updateRace,
     readResults,
-    checkTotal,
     TOTAL_TOLERANCE,
-    updatePenalty,
-    updateRaceId,
-    updateProfile,
+    editorOf,
+    restore,
+    replace: commit,
     reload,
   });
 })();

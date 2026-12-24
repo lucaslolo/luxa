@@ -1,7 +1,8 @@
 // « Mes badges » (Dashboard) : les sept rangs de chaque sport, avec la date de
 // ceux qui sont obtenus ; les autres sont grisés, « À débloquer ». Chacun dit ce
 // qu'il demande : temps, charge ou moyenne des notes musculaires. Sous chaque
-// sport, les mêmes rangs pour chaque mouvement, distance ou station HYROX.
+// sport, les mêmes rangs pour chaque mouvement, distance ou station HYROX, et
+// pour la course HYROX avec la Roxzone.
 // Toucher un badge obtenu rejoue son passage de rang (js/rank-show.js).
 //
 // Aucune donnée propre : les badges viennent des performances actuelles (mêmes
@@ -37,10 +38,10 @@
     strength: { label: "Par mouvement", image: "mouvement", names: { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" } },
     running: { label: "Par distance", image: "distance", names: { fiveKm: "5 km", tenKm: "10 km", halfMarathon: "Semi-marathon", marathon: "Marathon" } },
     hyrox: {
-      label: "Par station",
+      label: "Course et stations",
       image: "station",
-      names: Stations.STATIONS,
-      note: "Bronze : station complète terminée. Ultime : temps médian des Elite 15, les meilleurs athlètes HYROX, avec les charges Pro. Les temps des rangs entre les deux sont estimés d'après le chrono HYROX de chaque rang.",
+      names: { runRoxzone: "Course + Roxzone", ...Stations.STATIONS },
+      note: "Course + Roxzone : temps total de tes huit courses et de la Roxzone, divisé par 8. Bronze : course ou station complète terminée. Ultime : temps médian des Elite 15, les meilleurs athlètes HYROX, avec les charges Pro. Les temps des rangs entre les deux sont estimés d'après le chrono HYROX de chaque rang.",
     },
   };
   // Badges d'un sport entier : ce que le rang demande, performance par performance.
@@ -129,18 +130,26 @@
   }
 
   // Temps connus d'une station complète : [{ seconds, on }], le plus ancien
-  // d'abord. Ceux de la course gardée au Dashboard n'ont pas de date (on: null).
+  // d'abord. Tous les badges HYROX viennent de la course au meilleur chrono : son
+  // temps de station remplace les autres, même s'il est moins bon. Sans lui, les
+  // temps notés à l'entraînement comptent. Il n'a pas de date (on: null).
   // En doubles, les stations se partagent à deux : ces temps ne comptent pas.
+  // « runRoxzone » : (course totale + Roxzone) ÷ 8, si les deux sont connues.
   function stationTimes(key) {
     const { profile, segments } = Race.getSnapshot();
     const isSolo = profile.format === "solo";
+    if (key === "runRoxzone") {
+      const { runTotalSeconds, roxzoneSeconds } = Race.analyze();
+      if (!isSolo || runTotalSeconds === null || roxzoneSeconds === null) return [];
+      return [{ seconds: Math.round((runTotalSeconds + roxzoneSeconds) / 8), on: null }];
+    }
     const dated = Stations.points(key)
       .filter((point) => point.exact && (isSolo || !point.race))
       .map(({ value, date }) => ({ seconds: value, on: localDay(date) }));
     const race = segments.find((segment) => segment.key === key).seconds;
+    if (!isSolo || race === null) return dated;
     // Le même temps, déjà noté dans une séance : sa date est connue.
-    if (!isSolo || race === null || dated.some(({ seconds }) => seconds === race)) return dated;
-    return [{ seconds: race, on: null }, ...dated];
+    return [dated.find(({ seconds }) => seconds === race) ?? { seconds: race, on: null }];
   }
 
   // Un temps réussi reste acquis : chaque rang est daté du premier temps qui l'atteint.
@@ -162,7 +171,7 @@
     if (system === "physique") return [`Moyenne ${decimal(limitOf(Engine.ASSESSMENT_RANKS).from)}/10`];
     if (system === "hyrox") {
       const seconds = part ? limitOf(Performance.getStationLimits(part)).seconds : limitOf(Performance.getRankLimits("hyrox")).value;
-      return [seconds === null ? (part ? "Station terminée" : "Course terminée") : clock(seconds)];
+      return [seconds === null ? (part && part !== "runRoxzone" ? "Station terminée" : "Course terminée") : clock(seconds)];
     }
     const show = (key) => {
       const { value } = limitOf(Performance.getRankLimits(key));
