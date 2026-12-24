@@ -176,16 +176,24 @@ test.describe("Suivi des séances", () => {
       .getByRole("button", { name: "Enregistrer la séance" })
       .click();
 
-    // Le programme est recalculé : la séance est validée et la note apparaît.
+    // Le programme est recalculé : la séance est validée, sans changer, et la
+    // note apparaît sur la même séance de la semaine suivante.
     const updated = program
       .locator(".sbd-week-card:not([hidden]) .custom-session")
       .first();
     await expect(updated.locator(".session-tracker-state")).toContainText(
       "Validée le",
     );
-    await expect(updated.locator(".program-adapt-note").first()).toContainText(
-      "Dernière fois : 5 reps",
-    );
+    await expect(updated.locator(".program-adapt-note")).toHaveCount(0);
+    await expect(
+      program
+        .locator(".sbd-week-card")
+        .nth(1)
+        .locator(".custom-session")
+        .first()
+        .locator(".program-adapt-note")
+        .first(),
+    ).toContainText("Dernière fois : 5 reps");
     const log = await readStorage(page, LOG_KEY);
     expect(log.sessions).toHaveLength(1);
     expect(log.sessions[0]).toMatchObject({ program: "physique", week: 0 });

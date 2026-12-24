@@ -119,8 +119,17 @@ test.describe("Charges dans Physique", () => {
       .getByRole("button", { name: "Enregistrer la séance" })
       .click();
 
-    await expect(firstRow(page)).toContainText("Dernière charge : 42,5 kg.");
-    await expect(firstRow(page)).toContainText("à 42,5 kg");
+    // La séance faite ne change pas : la charge est rappelée la semaine suivante.
+    await expect(firstRow(page)).not.toContainText("42,5 kg");
+    const next = page
+      .locator(".sbd-week-card")
+      .nth(1)
+      .locator(".custom-session")
+      .first()
+      .locator("tbody tr")
+      .first();
+    await expect(next).toContainText("Dernière charge : 42,5 kg.");
+    await expect(next).toContainText("à 42,5 kg");
     const log = await readStorage(page, LOG);
     expect(log.sessions[0].items[0]).toMatchObject({
       done: true,

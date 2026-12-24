@@ -752,6 +752,24 @@
     );
   }
 
+  // Séance validée : elle garde la distance et l'allure notées, comme « Modifier
+  // ma séance ». Les autres allures de la séance suivent dans la même proportion.
+  // Les résultats enregistrés ne changent que les séances suivantes.
+  function recordedWorkout(workout, week, context, saved) {
+    const item = saved?.items.find((entry) => entry.key.startsWith("run-"));
+    const { speed, distance } = item?.target ?? {};
+    if (!speed || !distance) return workout;
+    const role = item.key.slice("run-".length);
+    if (role === workout.role && distance === roundDistance(workout.distanceKm) && Math.abs(3600 / speed - workout.keyPace) < 0.01) return workout;
+    const type = role.startsWith("long") ? "long" : role;
+    const build = (km, paces) =>
+      makeWorkout(type, km, { ...paces, weekKm: week.totalKm, weekIndex: week.index, weekNumber: week.weekNumber, isTaper: week.isTaper, specific: role === "long-race" });
+    const ratio = 3600 / speed / build(distance, context).keyPace;
+    const paces = ["easyPace", "longPace", "intervalPace", "recoveryPace", "tempoPace", "racePace", "goalPace", "goalTimeSeconds"];
+    const kept = build(distance, { ...context, ...Object.fromEntries(paces.map((key) => [key, context[key] * ratio])) });
+    return kept.role === role ? kept : workout;
+  }
+
   // Tableau d'une séance : distance, durée, allure clé et moyenne.
   function createRunTable(week, index, workout) {
     const headings = ["Séance", "Distance · durée", "Allure clé", "Moyenne"];
@@ -1052,13 +1070,14 @@
             : week.isSpecific
               ? "Développement spécifique"
               : "Développement";
-      const workouts = getWeekWorkouts(week, {
+      const context = {
         ...settings,
         ...pacesFor(week.index),
         goalTimeSeconds: testSeconds,
         goalPace: testSeconds / settings.distanceKm,
         isDeload: week.isDeload || week.isFinal,
-      });
+      };
+      const workouts = getWeekWorkouts(week, context).map((workout, day) => recordedWorkout(workout, week, context, Log.get("running", cycle.plan, week.index, day)));
       const actualWeekKm = workouts.reduce(
         (sum, workout) => sum + workout.distanceKm,
         0,
@@ -1262,7 +1281,10 @@
       const sessionGrid = createTextElement("div", "custom-session-list", "");
       const dates = Rhythm.dates({ choice, start: cycle.start, weekIndex, count: kinds.length });
       kinds.forEach((kind, day) => {
-        const workout = easyWorkout(kind, step, light);
+        // Séance validée : elle garde la version notée, allégée ou non.
+        const noted = Log.get("running", cycle.plan, weekIndex, day)?.items[0]?.label;
+        const other = easyWorkout(kind, step, !light);
+        const workout = noted === `${other.type} · ${other.content}` ? other : easyWorkout(kind, step, light);
         const block = createTextElement("section", `custom-session${kind === "walk" ? " is-recovery" : ""}`, "");
         planned.push({ week: weekIndex, day, date: dates[day], title: workout.type, hard: false });
         block.append(

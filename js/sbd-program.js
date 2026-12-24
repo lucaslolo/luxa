@@ -587,6 +587,22 @@
       }));
     }
 
+    // Séance validée : son tableau garde les séries et les charges notées, comme
+    // « Modifier ma séance ». Les résultats enregistrés ne changent que les
+    // séances suivantes.
+    function recordedRows(rows, saved) {
+      if (!saved) return rows;
+      return rows.map((row) => {
+        const item = saved.items.find((entry) => entry.key === row.key);
+        if (!item) return row;
+        const dose = item.label.match(/ · (\d+ × .+?)(?: à [\d,]+ kg)?$/)?.[1] ?? row.dose;
+        const { load } = item.target;
+        const weight = load && `${formatWeight(load)} kg`;
+        const shown = !load ? (row.target.load ? "Charge libre" : row.load) : row.target.load ? row.load.replace(/[\d,]+ kg/, weight) : weight;
+        return { ...row, dose, load: shown, note: "", target: item.target };
+      });
+    }
+
     const planned = [];
     // Séances du test, pour le résultat final (js/program-result.js).
     const finalTests = [];
@@ -673,6 +689,7 @@
         Log && cycle.start ? Rhythm.dates({ choice, start: cycle.start, weekIndex, count: daySessions.length, final: cycle.final || null }) : [];
       daySessions.forEach((session, dayIndex) => {
         const dayName = `Jour ${Log.dayNumber(weekIndex, dayIndex)}`;
+        const rows = recordedRows(session.rows, Log.get("sbd", cycle.plan, weekIndex, dayIndex));
         const block = document.createElement("section");
         block.className = "custom-session";
         planned.push({ week: weekIndex, day: dayIndex, date: dates[dayIndex] ?? null, title: session.name, hard: true, load: session.load });
@@ -684,10 +701,10 @@
             "custom-session-warmup",
             WARMUP,
           ),
-          sessionTable(`SBD semaine ${weekIndex + 1}, ${dayName}`, session.rows),
+          sessionTable(`SBD semaine ${weekIndex + 1}, ${dayName}`, rows),
         );
         if (Tracker) {
-          const items = session.rows.map((row) => ({
+          const items = rows.map((row) => ({
             key: row.key,
             label: `${row.name.replace(/^(Renforcement|Priorité) · /, "")} · ${row.dose.startsWith("Montée") ? row.load : row.dose}${row.target.load && !row.dose.startsWith("Montée") ? ` à ${formatWeight(row.target.load)} kg` : ""}`,
             kind: row.kind || "strength",
@@ -703,7 +720,7 @@
               day: dayIndex,
               title: `SBD · semaine ${weekIndex + 1} · ${dayName.toLowerCase()}`,
               items,
-              steps: session.rows.map((row, index) => ({
+              steps: rows.map((row, index) => ({
                 name: row.name,
                 dose: row.dose,
                 detail: `${row.load} · ${row.effort}`,
