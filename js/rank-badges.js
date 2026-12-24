@@ -214,7 +214,14 @@
   // Détail d'un sport : une ligne par performance, avec son propre rang, sa valeur,
   // son rang suivant (`next`, null au rang maximal) et ce qu'il demande.
   // HYROX : le chrono de la course (part: null), puis la course et les stations.
+  // Musculation : une seule ligne, la moyenne des dernières notes complètes.
   function detail(system) {
+    if (system === "physique") {
+      const { provisional, rank: current, overall } = Engine.generalRank(Log.assessments());
+      const rank = provisional ? null : current;
+      const next = RANK_KEYS[RANK_KEYS.indexOf(rank) + 1] ?? null;
+      return [{ part: null, name: "Moyenne de tes notes", rank, value: rank ? `${decimal(overall)}\u00a0/\u00a010` : null, next, goal: next ? goalsOf(system, next)[0] : null }];
+    }
     const names = Object.entries(PARTS[system].names);
     return (system === "hyrox" ? [[null, "Course complète"], ...names] : names).map(([part, name]) => {
       const isStation = system === "hyrox" && part !== null;

@@ -1,6 +1,10 @@
 {
-  "version": 99,
+  "version": 103,
   "news": [
+    {
+      "version": 103,
+      "text": "Ton accueil montre aussi ton niveau en Musculation, avec Force, Course et HYROX."
+    },
     {
       "version": 99,
       "text": "Dans Mes données, tes niveaux passent tout en haut avec Musculation, puis viennent SBD, course à pied et HYROX."
