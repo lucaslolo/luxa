@@ -489,7 +489,7 @@ La dernière semaine d'un programme daté (Force, Course, HYROX à une ou deux s
 
 ### Progression des stations HYROX (js/hyrox-stations.js)
 
-« Ma progression par station » (page HYROX et Historique) réunit les temps notés après les séances des deux formules et ceux des courses. Pour chaque station : dernier temps, temps gagné ou perdu depuis le premier, écart au temps prévu ce jour-là, meilleur temps et courbe. Une ligne « Course (1 km) » suit l'allure HYROX.
+« Ma progression par station » (page HYROX et Historique) réunit les temps notés après les séances des deux formules et ceux des courses. Pour chaque station : dernier temps, temps gagné ou perdu depuis le premier, écart au temps prévu ce jour-là, meilleur temps et courbe. Une ligne « Course (1 km) » suit l'allure HYROX. Si une course est notée dans Mes données, chaque ligne montre aussi son temps « En course » (moyenne des kilomètres pour la course à pied) et l'écart avec le dernier temps d'entraînement. S'il y en a plusieurs, c'est celle des badges, la plus rapide.
 
 Une fraction de station est ramenée à la station complète et marquée « ≈ » : une moitié compte double ; un quart compte quatre fois, divisé par 0,95, car les quarts sont prescrits 5 % plus vite avec du repos. Dans les tours sous fatigue, le quart est prévu à l'allure de course : il compte simplement quatre fois.
 

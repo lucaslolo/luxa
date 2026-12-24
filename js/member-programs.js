@@ -343,8 +343,8 @@
     if (!confirming) render(false);
   });
   window.addEventListener("luxafit:trainingchange", () => render(true));
-  // La prévision dépend de l'objectif et des records.
-  if (progressBody) ["luxafit:goalchange", "luxafit:performancechange"].forEach((name) => window.addEventListener(name, () => render(false)));
+  // La prévision dépend de l'objectif et des records, les stations de la course notée.
+  if (progressBody) ["luxafit:goalchange", "luxafit:performancechange", "luxafit:hyroxchange"].forEach((name) => window.addEventListener(name, () => render(false)));
   // Données distantes ou autre onglet (key: null : tout a changé).
   window.addEventListener("storage", () => render(false));
 })();
