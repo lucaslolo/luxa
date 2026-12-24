@@ -151,6 +151,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-11 — Menu en bas du téléphone pour tous (version 90)
+
+- **Demande** (24 décembre 2026) : le menu en bas de l'écran aussi sans être connecté, avec les logos et Classements ; « Accueil » et « Mes données » étaient en partie cachés sur l'iPhone.
+- **Fait** : même barre pour le visiteur (Accueil, Entraînement, Nutrition, Mentalité, Classements), avec des dessins au trait inspirés des logos des piliers. Le bouton ☰ disparaît. La barre remonte au-dessus des coins arrondis et du trait du bas de l'iPhone, avec plus de marge à gauche et à droite. Les flèches ↗ et ↘ ne deviennent plus des emojis bleus.
+- **Choix** : les quatre programmes ne sont plus dans le menu du téléphone ; on y va par « Entraînement ».
+
 ### Historique des courses HYROX (version 87)
 
 - **Demande du propriétaire (23 décembre 2026)** : garder toutes les courses, n'afficher que les badges de celle au meilleur temps, et les remplacer tous quand une course plus rapide arrive, même si une station baisse.

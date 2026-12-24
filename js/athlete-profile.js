@@ -265,7 +265,7 @@
     const link = document.createElement("a");
     link.className = "text-link";
     link.href = "dashboard.html#profil";
-    link.innerHTML = 'Modifier mon profil <span aria-hidden="true">↗</span>';
+    link.innerHTML = 'Modifier mon profil <span aria-hidden="true">↗︎</span>';
     heading.append(title, link);
     container.append(heading);
 
@@ -434,7 +434,7 @@
         ].forEach(([href, label]) => {
           const link = document.createElement("a");
           link.href = href;
-          link.textContent = `${label} ↗`;
+          link.textContent = `${label} ↗︎`;
           links.append(link);
         });
         summary.append(links);

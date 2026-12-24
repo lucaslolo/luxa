@@ -36,11 +36,6 @@ const HTML_PAGES = [
   "historique",
 ];
 const journal = (extra) => ({ [LOG]: { format: 3, sessions: [], ...extra } });
-const openMenu = async (page, isMobile) => {
-  if (isMobile)
-    await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-};
-// En mobile, une flèche décorative précède le libellé (« → Progression »).
 const menuLinks = (page) =>
   page.locator(".nav").getByRole("link").filter({ visible: true });
 
@@ -48,17 +43,9 @@ test.describe("menu membre", () => {
   test.use({ supabaseMode: "member" });
 
   for (const slug of HTML_PAGES) {
-    test(`${slug} : le menu membre, dans l'ordre`, async ({
-      page,
-      isMobile,
-    }) => {
+    test(`${slug} : le menu membre, dans l'ordre`, async ({ page }) => {
       await page.goto(`/${slug}.html`);
       await expect(page.locator(MEMBER)).toBeAttached();
-      // Sur téléphone, une barre fixe en bas : rien à ouvrir.
-      if (isMobile)
-        await expect(
-          page.getByRole("button", { name: "Ouvrir le menu" }),
-        ).toBeHidden();
       const links = menuLinks(page);
       await expect(links).toHaveCount(5);
       const names = Object.keys(MEMBER_MENU);
@@ -137,11 +124,9 @@ test.describe("menu visiteur", () => {
 
   test("le visiteur garde le menu de l'auteur, sans les liens membres", async ({
     page,
-    isMobile,
   }) => {
     await page.goto("/index.html");
     await expect(page.locator(VISITOR)).toBeAttached();
-    await openMenu(page, isMobile);
     // Le classement est ouvert à tous.
     for (const name of [
       "Accueil",
