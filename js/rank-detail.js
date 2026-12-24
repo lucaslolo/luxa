@@ -1,6 +1,6 @@
 // Accueil membre, « Mes niveaux d'entraînement » : le détail de chaque rang. Un
 // badge par mouvement, distance ou station HYROX, la valeur actuelle et celle
-// qui donne 100 % vers le rang suivant du sport (js/rank-badges.js).
+// que demande son propre rang suivant (js/rank-badges.js).
 //
 // La souris l'ouvre en passant sur le rang, un clic le garde ouvert ; au toucher
 // et au clavier, « Voir le détail » l'ouvre et le ferme. Échap le ferme.
@@ -15,6 +15,7 @@
   // autres, sinon le rang touché se déplacerait sous le doigt.
   const overlay = window.matchMedia("(min-width: 761px)");
   const NOTES = {
+    strength: "Ton rang Force est celui de ton mouvement le plus bas.",
     running: "Seules les distances que tu as remplies comptent pour ton rang.",
     hyrox: "Ton rang dépend du temps de ta course complète. « Course + Roxzone » est ta moyenne par kilomètre, Roxzone comprise. Les autres temps sont estimés d'après le chrono du rang (Ultime : temps des Elite 15).",
   };
@@ -26,7 +27,7 @@
     return node;
   }
 
-  function buildRow(system, { part, name, rank, value, goal, isReached }) {
+  function buildRow(system, { part, name, rank, value, next, goal }) {
     const row = element("li", "rank-detail-row");
     const picture = Badges.picture({ system, part, rank: rank ?? "bronze" }).firstElementChild;
     picture.setAttribute("role", "img");
@@ -34,17 +35,16 @@
     if (!rank) picture.classList.add("is-locked");
     const text = element("div", "rank-detail-text");
     text.append(element("strong", "", name), element("span", "", value ?? "À renseigner"));
-    if (goal) text.append(element("span", `rank-detail-goal${isReached ? " is-reached" : ""}`, `100\u00a0% : ${goal}${isReached ? " ✓" : ""}`));
+    text.append(next ? element("span", "rank-detail-goal", `${Performance.getRankName(next)} : ${goal}`) : element("span", "rank-detail-goal is-reached", "Rang maximal ✓"));
     row.append(picture, text);
     return row;
   }
 
   function fill(panel, system) {
-    const { next, rows } = Badges.detail(system);
     const rowList = element("ul", "rank-detail-list");
-    rowList.append(...rows.map((row) => buildRow(system, row)));
+    rowList.append(...Badges.detail(system).map((row) => buildRow(system, row)));
     panel.replaceChildren(
-      element("p", "", next ? `À atteindre pour passer ${Performance.getRankName(next)}` : "Rang maximal atteint"),
+      element("p", "", "À atteindre pour le prochain rang"),
       rowList,
       ...(NOTES[system] ? [element("p", "rank-detail-note", NOTES[system])] : []),
     );

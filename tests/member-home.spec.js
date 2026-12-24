@@ -352,9 +352,8 @@ test.describe("Accueil membre : mise en page", () => {
     expect(tops.size).toBe(1);
   });
 
-  // Profil de 75 kg, homme : rang Force Elite tenu par le squat et le couché ;
-  // Champion demande 150, 112,5 et 180 kg.
-  const openDetail = async (page) => {
+  // Profil de 75 kg, homme : squat et couché Elite, soulevé de terre Champion.
+  const openDetail = async (page, stations = {}) => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       [PERFORMANCE_KEY]: {
@@ -363,6 +362,26 @@ test.describe("Accueil membre : mise en page", () => {
         deadlift: 180,
         fiveKm: "22:30",
         hyrox: "1:28:00",
+      },
+      "luxa-fit-hyrox-race-v1": {
+        version: 1,
+        profile: {
+          format: "solo",
+          division: "open",
+          gender: "men",
+          ageGroup: "25-29",
+        },
+        segments:
+          "skiErg sledPush sledPull burpees row farmersCarry sandbagLunges wallBalls"
+            .split(" ")
+            .flatMap((id, index) => [
+              { id: `run${index + 1}`, seconds: null },
+              { id, seconds: stations[id] ?? null },
+            ]),
+        runTotalSeconds: null,
+        roxzoneSeconds: null,
+        bestRunSeconds: null,
+        penaltySeconds: 0,
       },
     });
     const home = await openHome(page);
@@ -373,18 +392,22 @@ test.describe("Accueil membre : mise en page", () => {
     return { home, panel, toggle };
   };
 
-  test("détail d'un rang : valeurs et objectif à 100 %, au toucher et au clavier", async ({
+  test("détail d'un rang : valeurs et prochain rang de chaque ligne, au toucher et au clavier", async ({
     page,
   }) => {
-    const { panel, toggle } = await openDetail(page);
+    // SkiErg en 4:20, sled push plus rapide que les Elite 15.
+    const { panel, toggle } = await openDetail(page, {
+      skiErg: 260,
+      sledPush: 130,
+    });
     await expect(panel("strength")).toBeHidden();
     await toggle("Force").click();
     await expect(toggle("Force")).toHaveAttribute("aria-expanded", "true");
-    await expect(panel("strength")).toContainText("pour passer Champion");
+    await expect(panel("strength")).toContainText("prochain rang");
     await expect(panel("strength").getByRole("listitem")).toHaveText([
-      /Squat\s*140\skg\s*100\s% : 150\skg$/,
-      /Développé couché\s*100\skg\s*100\s% : 112,5\skg$/,
-      /Soulevé de terre\s*180\skg\s*100\s% : 180\skg ✓$/,
+      /Squat\s*140\skg\s*Champion : 150\skg$/,
+      /Développé couché\s*100\skg\s*Champion : 112,5\skg$/,
+      /Soulevé de terre\s*180\skg\s*Chad : 217,5\skg$/,
     ]);
     await expect(
       panel("strength").getByRole("img", { name: "Rang Champion" }),
@@ -403,13 +426,17 @@ test.describe("Accueil membre : mise en page", () => {
     await toggle("HYROX").click();
     await expect(panel("hyrox").getByRole("listitem")).toHaveCount(10);
     await expect(panel("hyrox")).toContainText(
-      /Course \+ Roxzone\s*À renseigner\s*100\s% : 5:54/,
+      /Course \+ Roxzone\s*À renseigner\s*Bronze : Course terminée/,
     );
     await expect(panel("hyrox")).toContainText(
-      /Course complète\s*1:28:00\s*100\s% : 1:25:00/,
+      /Course complète\s*1:28:00\s*Elite : 1:25:00/,
     );
     await expect(panel("hyrox")).toContainText(
-      /Rameur\s*À renseigner\s*100\s% : 5:13/,
+      /Rameur\s*À renseigner\s*Bronze : Station terminée/,
+    );
+    await expect(panel("hyrox")).toContainText(/SkiErg\s*4:20\s*Chad : 4:0\d/);
+    await expect(panel("hyrox")).toContainText(
+      /Sled Push\s*2:10\s*Rang maximal/,
     );
     await expect(panel("hyrox")).toContainText("estimés");
   });
@@ -455,7 +482,9 @@ test.describe("Accueil membre : mise en page", () => {
     const home = await openHome(page);
     const panel = home.locator('[data-member-rank="strength"] .rank-detail');
     await home.getByRole("button", { name: "Voir le détail : Force" }).click();
-    await expect(panel).toContainText("pour passer Bronze");
+    await expect(panel).toContainText(
+      /Squat\s*À renseigner\s*Bronze : 52,5\skg/,
+    );
     await expect(panel.getByText("À renseigner")).toHaveCount(3);
     await page.evaluate(() =>
       window.luxaFitPerformance.saveRecord("squat", 140),
