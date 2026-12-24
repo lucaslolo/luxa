@@ -319,22 +319,24 @@
     const all = Log.list(program, place.plan).filter((session) => !Log.isRaceDay(session));
     const sessions = all.filter(Log.isPerformed);
     const past = sessions.filter((session) => session.week < place.current);
-    const plannedPast = place.counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
-    const total = place.counts.reduce((sum, count) => sum + count, 0);
+    const counts = window.LuxaProgramLoad.plannedCounts(program, place);
+    const plannedPast = counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
+    const total = counts.reduce((sum, count) => sum + count, 0);
     const adherence = plannedPast ? Math.min(1, past.length / plannedPast) : null;
     return {
       ...Coach.summarize(all, total),
       week: sessions.filter((session) => session.week === place.current).length,
+      weekPlanned: counts[place.current],
       adherence,
       // Séances en fin de plan si la régularité reste la même.
       expected: adherence === null ? null : Math.round(past.length + (total - plannedPast) * adherence),
     };
   }
 
-  function statTiles(figures, place) {
+  function statTiles(figures) {
     const list = el("dl", "coach-stat-grid member-program-stats");
     [
-      ["Semaine en cours", `${figures.week} / ${place.counts[place.current]}`, "séances"],
+      ["Semaine en cours", `${figures.week} / ${figures.weekPlanned}`, "séances"],
       ["Régularité", figures.adherence === null ? "—" : percent(figures.adherence), figures.adherence === null ? "dès la semaine 2" : "des séances prévues"],
       ["Objectifs atteints", figures.success === null ? "—" : percent(figures.success), "sur ce plan"],
       ["Effort moyen", Coach.effortText(figures) ?? "—", figures.felt ? `sur ${plural(figures.felt, "séance")}` : "à noter après la séance"],
@@ -447,7 +449,7 @@
     const isUrgent = feedback?.classList.contains("is-alleger");
     if (isUrgent) nodes.push(feedback);
     if (place.finished) nodes.push(el("p", "", "Ton plan est terminé. Enregistre ton résultat dans Mes données, puis crée ton prochain programme."));
-    const report = [statTiles(figures, place)];
+    const report = [statTiles(figures)];
     if (feedback && !isUrgent) report.push(feedback);
     if (!place.finished) report.push(forecast(program, place, figures, goals));
     nodes.push(foldable(`${program.key}-bilan`, place.finished ? "Mon bilan" : "Bilan et prévision", report));

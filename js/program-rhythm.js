@@ -20,6 +20,12 @@
   // le dernier, pour que le plan garde ses semaines si les jours changent.
   const RACE_OFFSET = 6;
 
+  // Jours de congé pour tous les membres : la séance prévue est annulée, sans
+  // être déplacée (README, « Jours de congé »).
+  const DAYS_OFF = { "2026-12-25": "Noël", "2027-01-01": "Nouvel An" };
+  // `end` : jour de la course ou du test final, jamais annulé.
+  const isOff = (date, end = null) => Boolean(date && date !== end && Object.hasOwn(DAYS_OFF, date));
+
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -333,5 +339,5 @@
     return box;
   }
 
-  window.LuxaProgramRhythm = Object.freeze({ read, rankFor, volumeText, schedule, dates, form, editor });
+  window.LuxaProgramRhythm = Object.freeze({ DAYS_OFF, isOff, read, rankFor, volumeText, schedule, dates, form, editor });
 })();

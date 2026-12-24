@@ -101,8 +101,9 @@
   }
 
   // Tout ce que montre le bilan d'un programme daté, actif ou passé :
-  //   entry : { program, since, agenda }. null pour un programme sans date.
-  function debriefOf({ program, since, agenda }) {
+  //   entry : { program, since, settings, agenda }. null pour un programme sans date.
+  function debriefOf(entry) {
+    const { program, since, agenda } = entry;
     if (!agenda?.end || !PROGRAMS.includes(program)) return null;
     const sessions = Log.list(program, agenda.plan);
     const final = resultsOf(program, sessions, agenda.counts.length - 1).map((entry) => ({ ...entry, start: startValue(entry.key, since) }));
@@ -113,7 +114,7 @@
     return {
       final,
       done: performed.length,
-      planned: agenda.counts.reduce((sum, count) => sum + count, 0),
+      planned: window.LuxaProgramLoad.plannedCounts(program, { ...agenda, active: entry, weeks: agenda.counts.length }).reduce((sum, count) => sum + count, 0),
       success: goals.length ? goals.filter((item) => item.done).length / goals.length : null,
       effort: efforts.length ? efforts.reduce((sum, value) => sum + value, 0) / efforts.length : null,
       splits: race ? raceSplits(race.session, since) : [],
@@ -542,7 +543,7 @@
     container.querySelector("[data-program-result]")?.remove();
     const active = Log.activeProgram(program);
     if (active?.agenda?.plan !== plan) return;
-    const debrief = debriefOf({ program, since: active.since, agenda: active.agenda });
+    const debrief = debriefOf({ ...active, program });
     const box = el("div", "program-result");
     box.dataset.programResult = program;
     if (debrief?.final.length && !editing) {

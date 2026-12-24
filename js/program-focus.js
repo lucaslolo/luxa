@@ -144,10 +144,29 @@
     return block;
   }
 
+  // ---- Jours de congé -------------------------------------------------------------
+  // Séances annulées (LuxaProgramRhythm.DAYS_OFF) : le jour reste dans la semaine,
+  // sans contenu. Une séance déjà enregistrée garde le sien.
+  function cancelDaysOff(weekGrid) {
+    const { DAYS_OFF, isOff } = window.LuxaProgramRhythm;
+    weekGrid.querySelectorAll("[data-session-date]").forEach((day) => {
+      const date = day.dataset.sessionDate;
+      // La course ou le test final a lieu quand même.
+      if (!isOff(date) || day.querySelector(".session-tracker.is-logged") || Object.keys(window.LuxaProgramCoach.NAMES).some((program) => Log.activeProgram(program)?.agenda?.end === date)) return;
+      [...day.children].forEach((node) => {
+        if (!node.matches("h5, .hybrid-day-head, .session-date")) node.remove();
+      });
+      day.querySelector(".hybrid-day-tag")?.replaceChildren("Repos");
+      day.classList.add("is-recovery");
+      day.append(el("p", "custom-session-warmup", `Jour de congé (${DAYS_OFF[date]}) : séance annulée. Repose-toi, rien à rattraper.`));
+    });
+  }
+
   // Appelé par chaque programme à la fin de son affichage.
   let explained = false;
   function arrange(results, weekGrid) {
     layout(true);
+    cancelDaysOff(weekGrid);
     const texts = [".sbd-result-heading", ".goal-feasibility", ".program-info-strip", ".hyrox-targets"].flatMap((name) => [
       ...results.querySelectorAll(`:scope > ${name}`),
     ]);
