@@ -1519,7 +1519,7 @@
         });
         sessionGrid.append(block);
       });
-      card.append(Tracker.carousel(sessionGrid));
+      card.append(sessionGrid);
       weekGrid.append(card);
     });
     results.append(weekGrid);

@@ -22,42 +22,61 @@ const open = async (page) => {
   await page.goto("/physique.html");
 };
 const strip = (page) =>
-  page.getByRole("navigation", { name: "Vue de la semaine" });
+  page.getByRole("group", { name: "Séances de la semaine" });
 const session = (page, index) =>
   page.locator(".sbd-week-card:not([hidden]) .custom-session").nth(index);
 
 test.describe("programme validé", () => {
-  test.use({ supabaseMode: "member" });
+  test.use({ supabaseMode: "member", foldedDays: true });
 
-  test("un bouton par jour, celui d'aujourd'hui est signalé, et il mène à la séance", async ({
+  test("tout est replié ; un jour ouvre sa séance et referme l'autre", async ({
     page,
-    isMobile,
   }) => {
-    test.skip(
-      isMobile,
-      "Sur mobile, les pastilles du carrousel servent de vue.",
-    );
     await open(page);
-    const days = strip(page).getByRole("button");
+    const days = strip(page).getByRole("button", { name: /^Jour \d/ });
     await expect(days).toHaveCount(4);
     await expect(days.first()).toHaveAttribute("aria-current", "date");
     await expect(days.first()).toHaveAccessibleName(
-      /^Jour 1 \(aujourd'hui\) : .+ Aller à ce jour$/,
+      /^Jour 1 \(aujourd'hui\) : /,
     );
+    for (const index of [0, 1, 2, 3])
+      await expect(session(page, index)).toBeHidden();
+
+    await days.first().click();
+    await expect(days.first()).toHaveAttribute("aria-expanded", "true");
+    await expect(session(page, 0)).toBeVisible();
+
     await days.nth(2).click();
-    await expect(session(page, 2)).toBeFocused();
+    await expect(session(page, 0)).toBeHidden();
+    await expect(days.first()).toHaveAttribute("aria-expanded", "false");
     await expect(session(page, 2)).toBeInViewport();
+    await expect(days.nth(2)).toBeInViewport();
+
+    await days.nth(2).press("Enter");
+    await expect(session(page, 2)).toBeHidden();
   });
 
-  test("la vue suit la semaine choisie et coche une séance validée", async ({
+  test("le jour choisi reste ouvert quand le programme se recalcule", async ({
     page,
-    isMobile,
   }) => {
-    test.skip(
-      isMobile,
-      "Sur mobile, les pastilles du carrousel servent de vue.",
-    );
     await open(page);
+    await strip(page)
+      .getByRole("button", { name: /^Jour 2/ })
+      .click();
+    await page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("luxafit:trainingchange")),
+    );
+    await expect(session(page, 1)).toBeVisible();
+    await expect(session(page, 0)).toBeHidden();
+  });
+
+  test("les jours suivent la semaine choisie, une séance validée est cochée et reste ouverte", async ({
+    page,
+  }) => {
+    await open(page);
+    await strip(page)
+      .getByRole("button", { name: /^Jour 1/ })
+      .click();
     await session(page, 0).getByText("Valider ma séance").click();
     await session(page, 0)
       .getByRole("button", { name: "Tout est réussi" })
@@ -65,36 +84,61 @@ test.describe("programme validé", () => {
     await session(page, 0)
       .getByRole("button", { name: "Enregistrer la séance" })
       .click();
-    await expect(strip(page).getByRole("button").first()).toHaveAccessibleName(
-      /validé/,
-    );
+    await expect(
+      strip(page).getByRole("button", { name: /^Jour 1 .*, validé$/ }),
+    ).toBeVisible();
+    await expect(session(page, 0)).toBeVisible();
     await page.getByLabel("Sélectionner une semaine").selectOption("1");
     await expect(strip(page)).toHaveCount(1);
-    await expect(strip(page).getByRole("button").first()).toHaveAccessibleName(
-      /^Jour 8 : /,
-    );
+    await expect(
+      strip(page).getByRole("button", { name: /^Jour 8 : / }),
+    ).toBeVisible();
+    await expect(session(page, 0)).toBeHidden();
   });
 
-  test("mobile : la vue est masquée et le carrousel prend la hauteur du jour affiché", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "Le carrousel n'existe que sur mobile.");
+  test("« Voir le détail » ouvre la séance du jour", async ({ page }) => {
     await open(page);
-    await expect(strip(page)).toBeHidden();
-    const track = page.locator(
-      ".sbd-week-card:not([hidden]) .custom-session-list",
-    );
-    const gap = () =>
-      track.evaluate(
-        (list) => list.offsetHeight - list.children[0].offsetHeight,
+    await page
+      .locator("[data-program-today]")
+      .getByRole("button", { name: "Voir le détail" })
+      .click();
+    await expect(session(page, 0)).toBeVisible();
+    await expect(session(page, 0)).toBeInViewport();
+  });
+
+  test("à l'impression, toutes les séances sont là, sans les boutons", async ({
+    page,
+  }) => {
+    await open(page);
+    await page.emulateMedia({ media: "print" });
+    await expect(session(page, 0)).toBeVisible();
+    await expect(session(page, 3)).toBeVisible();
+    await expect(
+      strip(page).getByRole("button", { name: /^Jour 1/ }),
+    ).toBeHidden();
+  });
+
+  test.describe("mise en page", () => {
+    test.use({ realFonts: true });
+    test("à 320 px, un jour par ligne, sa séance juste dessous, sans débordement", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await open(page);
+      const second = strip(page).getByRole("button", { name: /^Jour 2/ });
+      await second.click();
+      // Mesuré d'un coup : la page défile encore vers le jour choisi.
+      const gap = await second.evaluate(
+        (button) =>
+          button.nextElementSibling.getBoundingClientRect().top -
+          button.getBoundingClientRect().bottom,
       );
-    await expect.poll(gap).toBeGreaterThanOrEqual(0);
-    await expect.poll(gap).toBeLessThan(40);
-    // Le formulaire ouvert agrandit la séance : rien n'est coupé.
-    await session(page, 0).getByText("Valider ma séance").click();
-    await expect.poll(gap).toBeGreaterThanOrEqual(0);
-    await expect.poll(gap).toBeLessThan(40);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThan(40);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    });
   });
 });
 
