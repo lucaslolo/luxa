@@ -27,7 +27,8 @@ const migrations = join(root, "supabase/migrations");
 const migration = (file) => readFileSync(join(migrations, file), "utf8");
 const RANK = "20261223231000_muscle_rank.sql";
 // Demandent des extensions de Supabase, ou ne concernent pas cette page.
-const SKIPPED = /invitation_code|member_backups|daily_backup_schedule/;
+const SKIPPED =
+  /invitation_code|member_backups|daily_backup_schedule|ranking_proofs/;
 const check = async (name, fn) => {
   await fn();
   console.log(`ok - ${name}`);

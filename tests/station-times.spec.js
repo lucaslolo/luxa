@@ -105,7 +105,7 @@ test("Hybride : un temps de station bien plus rapide change les séances suivant
   const item = slot
     .locator(".session-tracker-item")
     .filter({ hasText: "Wall Balls" });
-  await selectDuration(item, "Temps moyen par répétition", "0:30");
+  await selectDuration(item, "Temps moyen par série", "0:30");
   await slot.getByRole("button", { name: "Enregistrer la séance" }).click();
   await expect(slot.getByText("Modifier ma séance")).toBeVisible();
 
@@ -183,4 +183,67 @@ test("mode séance : les stations restent des détails du tour", async ({
   await expect(
     dialog.getByRole("group", { name: "Temps de tes stations (facultatif)" }),
   ).toHaveCount(1);
+});
+
+test("un temps par série : moyenne calculée, relue, ou notée seule", async ({
+  page,
+}) => {
+  await openProgram(page, "hybrid");
+  const slot = week(page, 0)
+    .locator(".hybrid-moment")
+    .filter({ hasText: "Moteur" })
+    .first();
+  const item = slot
+    .locator(".session-tracker-item")
+    .filter({ hasText: "Wall Balls" });
+  const mean = "Temps moyen par série";
+  const save = () =>
+    slot.getByRole("button", { name: "Enregistrer la séance" }).click();
+  const saved = () =>
+    page.evaluate(
+      (key) =>
+        JSON.parse(localStorage.getItem(key)).sessions[0].items.find(
+          (entry) => entry.key === "station-wallBalls",
+        ),
+      LOG,
+    );
+
+  await slot.getByText("Valider ma séance").click();
+  await slot.getByRole("button", { name: "Tout est réussi" }).click();
+  // Autant de temps que de séries annoncées.
+  const label = await item.locator(".session-tracker-name").textContent();
+  const count = Number(/ · (\d+) × /.exec(label)[1]);
+  expect(count).toBeGreaterThan(1);
+  const sets = item.getByRole("group", { name: "Temps de chaque série" });
+  await expect(sets.getByRole("combobox")).toHaveCount(2 * count);
+  await selectDuration(sets, "Série 1", "1:00");
+  expect(await durationOf(item, mean)).toBe("1:00");
+  await selectDuration(sets, "Série 2", "1:21");
+  // Seules les séries remplies comptent : (60 + 81) / 2, arrondi.
+  expect(await durationOf(item, mean)).toBe("1:11");
+  await save();
+  await expect(slot.getByText("Modifier ma séance")).toBeVisible();
+  const times = [60, 81, ...Array(count - 2).fill(0)];
+  expect(await saved()).toMatchObject({
+    actual: { seconds: 71 },
+    setSeconds: times,
+  });
+
+  // Relu après un rechargement ; une moyenne notée à la main remplace tout.
+  await page.reload();
+  await slot.getByText("Modifier ma séance").click();
+  expect(await durationOf(sets, "Série 2")).toBe("1:21");
+  expect(await durationOf(item, mean)).toBe("1:11");
+  await selectDuration(item, mean, "0:50");
+  expect(await durationOf(sets, "Série 1")).toBe("0:00");
+  await save();
+  await expect.poll(async () => (await saved()).actual.seconds).toBe(50);
+  expect(await saved()).not.toHaveProperty("setSeconds");
+
+  // Ancienne séance, avec une moyenne seule : lisible et complétable.
+  await slot.getByText("Modifier ma séance").click();
+  expect(await durationOf(item, mean)).toBe("0:50");
+  await selectDuration(sets, "Série 1", "0:55");
+  await save();
+  await expect.poll(async () => (await saved()).actual.seconds).toBe(55);
 });
