@@ -9666,7 +9666,7 @@ body[class] .text-panel h2 em {
   justify-items: center;
   align-content: start;
   gap: 5px;
-  padding: 14px 8px;
+  padding: 14px 4px;
   border: 1px solid var(--line);
   border-radius: var(--radius-small);
   background: #121315;
@@ -9705,6 +9705,15 @@ body[class] .text-panel h2 em {
 
   .performance-stations li {
     padding: 10px 4px;
+  }
+
+  /* Trop étroit pour « Champion : 4:40 » : le temps passe dessous partout. */
+  .performance-stations .performance-mark-goal {
+    font-size: 12px;
+  }
+
+  .performance-station-goal {
+    display: block;
   }
 
   .performance-stations .performance-medal {

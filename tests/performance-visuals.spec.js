@@ -141,13 +141,15 @@ test.describe("alignement des stations", () => {
       const race = window.luxaHyroxRaceData;
       const times = race
         .getSnapshot()
-        .segments.map(({ id, kind }) => [id, kind === "run" ? 300 : 240]);
+        .segments.map(({ id, kind }) => [id, kind === "run" ? 309 : 296]);
       race.updateRace(Object.fromEntries(times), 360, {});
     });
     const cards = page
       .getByRole("list", { name: "Mes badges de station" })
       .getByRole("listitem");
     await expect(cards).toHaveCount(9);
+    // Le plus long des objectifs : il doit prendre autant de lignes que les autres.
+    await expect(cards.filter({ hasText: "Champion : " })).not.toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     const tops = await cards.evaluateAll((all) =>
       all.map((card) =>
@@ -156,7 +158,12 @@ test.describe("alignement des stations", () => {
           ...card.querySelectorAll(
             "strong, .performance-station-value, .performance-rank, .performance-mark-goal",
           ),
-        ].map((node) => Math.round(node.getBoundingClientRect().top)),
+        ].flatMap((node) => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return node.matches("strong")
+            ? [Math.round(top)]
+            : [Math.round(top), Math.round(bottom)];
+        }),
       ),
     );
     // Les cartes d'une même rangée ont le même haut : tout le reste aussi.
