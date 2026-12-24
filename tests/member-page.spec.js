@@ -88,6 +88,7 @@ test("page : bio, données choisies, badges et performances", async ({
     "HYROX Open",
   ]);
   await expect(main.locator(".member-page-badges li")).toHaveText([
+    /^MusculationVerrouillé$/,
     /Force/,
     /Course/,
     /HYROX/,
@@ -98,6 +99,11 @@ test("page : bio, données choisies, badges et performances", async ({
   await expect(row("10 km")).toContainText("46:00");
   await expect(row("Chrono HYROX")).toContainText("1:15:00");
   await expect(row("SkiErg")).toContainText("4:00");
+  // Pas de record : badge verrouillé, sans valeur.
+  for (const name of ["5 km", "Semi-marathon", "Sled Push"])
+    await expect(row(name)).toHaveText(`${name}Verrouillé`);
+  await expect(main.locator(".member-page-marks li")).toHaveCount(16);
+  await expect(main.locator(".member-page-marks .badge-lock")).toHaveCount(10);
   // Toutes les images de badge existent.
   for (const image of await main.locator("img").all()) {
     await image.scrollIntoViewIfNeeded();
@@ -120,6 +126,7 @@ test("page : sans le poids, aucun rang de force", async ({ page }) => {
   });
   const main = content(page);
   await expect(main.locator(".member-page-badges li")).toHaveText([
+    /^MusculationVerrouillé$/,
     /Course/,
     /HYROX/,
   ]);
@@ -132,6 +139,18 @@ test("page : sans le poids, aucun rang de force", async ({ page }) => {
   await expect(
     main.getByRole("link", { name: "Modifier ma page" }),
   ).toHaveAttribute("href", "compte.html#ma-page");
+});
+
+test("page : aucun record, tous les badges verrouillés", async ({ page }) => {
+  await openPage(page, { ...MAX, marks: {}, weight_kg: null });
+  const main = content(page);
+  await expect(main.locator(".member-page-badges li")).toHaveText([
+    "MusculationVerrouillé",
+    "ForceVerrouillé",
+    "CourseVerrouillé",
+    "HYROXVerrouillé",
+  ]);
+  await expect(main.locator(".member-page-marks .badge-lock")).toHaveCount(16);
 });
 
 test("page : texte d'un membre affiché tel quel, sans débordement", async ({
