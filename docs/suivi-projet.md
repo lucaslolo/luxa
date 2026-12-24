@@ -156,6 +156,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** (24 décembre 2026) : supprimer les flèches bleues sur la version mobile.
 - **Fait** : toutes les flèches ↗ et ↘ des liens et des boutons portent la classe `link-arrow`, cachée jusqu'à 760 px. Elles restent sur ordinateur.
 
+### Capture ROXFIT pour les temps HYROX (version 91)
+
+- **Demande du propriétaire (24 décembre 2026)** : sur téléphone, remplacer le copier-coller du site HYROX par ROXFIT et son bouton « Partager les résultats ».
+- **Constat** : la page du lien partagé ne montre que le chrono total. La capture d'écran contient tous les temps : c'est elle qui est lue. Règles : `README.md`, « Capture ROXFIT (téléphone) ».
+- **Corrigé au passage** : « Ajouter comme nouvelle course » s'affichait dans cette case même sans course enregistrée.
+- **Données** : format inchangé, aucune migration.
+
 ### D-11 — Menu en bas du téléphone pour tous (version 90)
 
 - **Demande** (24 décembre 2026) : le menu en bas de l'écran aussi sans être connecté, avec les logos et Classements ; « Accueil » et « Mes données » étaient en partie cachés sur l'iPhone.
@@ -244,7 +251,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : remplir les temps HYROX à partir d'un lien, la saisie station par station étant trop longue.
 - **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
 - **Fait** : case à coller, étapes et image d'exemple tirée de sa capture, aperçu avant l'enregistrement. Format des données inchangé, aucune migration.
-- **À vérifier** : un texte copié d'une capture RoxFit, faute d'exemple.
+- **Depuis** : les captures ROXFIT sont lues directement (version 91).
 
 ### K-12 — Performances validées sur preuve (version 84)
 

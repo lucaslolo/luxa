@@ -211,31 +211,27 @@
     return candidates.sort((a, b) => a.share - b.share)[0] ?? null;
   }
 
-  // Détail d'un sport : `next`, son rang suivant (null au rang maximal), et une
-  // ligne par performance, avec son propre rang, sa valeur et ce que `next` lui
-  // demande. HYROX : le chrono de la course (part: null), puis les stations.
+  // Détail d'un sport : une ligne par performance, avec son propre rang, sa valeur,
+  // son rang suivant (`next`, null au rang maximal) et ce qu'il demande.
+  // HYROX : le chrono de la course (part: null), puis la course et les stations.
   function detail(system) {
-    const goalRank = RANK_KEYS[badgesOf(system).length] ?? null;
-    const isHeavierBetter = system === "strength";
     const names = Object.entries(PARTS[system].names);
-    const rows = (system === "hyrox" ? [[null, "Course complète"], ...names] : names).map(([part, name]) => {
+    return (system === "hyrox" ? [[null, "Course complète"], ...names] : names).map(([part, name]) => {
       const isStation = system === "hyrox" && part !== null;
       const key = part ?? "hyrox";
       const times = isStation ? stationTimes(key).map(({ seconds }) => seconds) : [];
       const value = isStation ? (times.length ? Math.min(...times) : null) : Performance.getAmount(key);
-      const limits = isStation ? Performance.getStationLimits(key).map((limit) => ({ key: limit.key, value: limit.seconds })) : Performance.getRankLimits(key);
-      const limit = limits.find((rank) => rank.key === goalRank)?.value ?? null;
-      const badges = isStation ? stationBadges(key) : badgesOf(system, [key]);
+      const rank = (isStation ? stationBadges(key) : badgesOf(system, [key])).at(-1)?.key ?? null;
+      const next = RANK_KEYS[RANK_KEYS.indexOf(rank) + 1] ?? null;
       return {
         part,
         name,
-        rank: badges.at(-1)?.key ?? null,
-        value: value === null ? null : isHeavierBetter ? `${decimal(value)}\u00a0kg` : clock(value),
-        goal: goalRank ? goalsOf(system, goalRank, part)[0] : null,
-        isReached: value !== null && (limit === null || (isHeavierBetter ? value >= limit : value <= limit)),
+        rank,
+        value: value === null ? null : system === "strength" ? `${decimal(value)}\u00a0kg` : clock(value),
+        next,
+        goal: next ? goalsOf(system, next, part)[0] : null,
       };
     });
-    return { next: goalRank, rows };
   }
 
   // Image et nom du rang d'un badge donné par next().

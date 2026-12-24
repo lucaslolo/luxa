@@ -402,7 +402,17 @@
     const text = part("text");
     const message = part("status");
     const preview = part("preview");
+    const captureInput = paste.querySelector("[data-hyrox-capture-file]");
     let result = null;
+    // Champ d'où viennent les temps montrés : il reprend le focus ensuite.
+    let source = text;
+
+    // Téléphone : la capture ROXFIT d'abord, le site HYROX replié.
+    const site = part("site");
+    const phone = window.matchMedia("(max-width: 760px)");
+    const foldSite = () => (site.open = !phone.matches);
+    foldSite();
+    phone.addEventListener("change", foldSite);
 
     const forget = () => {
       result = null;
@@ -423,13 +433,62 @@
       message.textContent = "";
     });
     part("read").addEventListener("click", () => {
-      forget();
-      const read = raceData.readResults(text.value);
-      if (!read.count) {
-        message.textContent = text.value.trim()
+      source = text;
+      showResults(
+        text.value,
+        text.value.trim()
           ? "Aucun temps trouvé. Copie la page qui montre tes 8 courses et tes 8 stations, pas la liste des résultats."
-          : "Colle d'abord le texte de tes résultats.";
-        text.focus();
+          : "Colle d'abord le texte de tes résultats.",
+      );
+    });
+
+    // Lignes « Running 1 03:24 » lues sur une image, sans l'envoyer ni la garder.
+    async function readCapture(file) {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 1320 / bitmap.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      return window.LuxaHyroxCapture.read(context.getImageData(0, 0, canvas.width, canvas.height)).split("\n").filter(Boolean);
+    }
+    let lastReading = 0;
+    captureInput.addEventListener("change", async () => {
+      const files = [...captureInput.files];
+      if (!files.length) return;
+      // Un nouveau choix pendant la lecture remplace le précédent.
+      const reading = (lastReading += 1);
+      source = captureInput;
+      forget();
+      message.textContent = "Lecture de ta capture…";
+      let lines;
+      try {
+        lines = [...new Set((await Promise.all(files.map(readCapture))).flat())];
+      } catch (error) {
+        console.warn("Capture illisible.", error);
+        if (reading === lastReading) message.textContent = "Cette image ne peut pas être lue. Choisis une capture d'écran.";
+        return;
+      } finally {
+        // La même capture peut être choisie à nouveau.
+        if (reading === lastReading) captureInput.value = "";
+      }
+      if (reading !== lastReading) return;
+      const names = lines.map((line) => line.replace(/ [\d:]+$/, ""));
+      if (new Set(names).size !== names.length) {
+        message.textContent = "Ces captures montrent des temps différents pour la même ligne. Choisis celles d'une seule course.";
+        return;
+      }
+      showResults(lines.join("\n"), "Aucun temps trouvé. Choisis une capture de ROXFIT qui montre la liste « Run 1, Ski, Run 2… », sans la recadrer.");
+    });
+
+    function showResults(content, emptyMessage) {
+      forget();
+      const read = raceData.readResults(content);
+      if (!read.count) {
+        message.textContent = emptyMessage;
+        source.focus();
         return;
       }
       result = read;
@@ -451,11 +510,11 @@
       if (read.gapSeconds > raceData.TOTAL_TOLERANCE) parts.push("Attention : leur somme ne correspond pas à ton chrono total, un temps est peut-être mal lu.");
       message.textContent = parts.join(" ");
       preview.hidden = false;
-    });
+    }
     part("cancel").addEventListener("click", () => {
       forget();
       message.textContent = "Rien n'a été changé.";
-      text.focus();
+      source.focus();
     });
     part("add").addEventListener("click", () => {
       if (!result) return;
@@ -490,18 +549,18 @@
       const save = document.documentElement.classList.contains("is-questionnaire") ? "continue" : "indique la date de la course et enregistre tes performances";
       // Le tableau de HYROX ne contient pas ce chrono : il est alors demandé.
       if (!total && !chronoInput.value) {
-        parts.push(`Il manque ton temps total, qui n'est pas dans ce tableau : choisis-le dans « Meilleur chrono », puis ${save}.`);
+        parts.push(`Il manque ton temps total, qui n'est pas dans ces résultats : choisis-le dans « Meilleur chrono », puis ${save}.`);
       } else if (fillsChrono) {
         chronoInput.value = `${Math.floor(total / 3600)}:${String(Math.floor((total % 3600) / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
         parts.push(`Ton chrono total est rempli aussi : vérifie-le, puis ${save}.`);
       }
-      if (result.penaltySeconds === null) parts.push("Vérifie aussi la case « Pénalité » : elle n'est pas dans ce texte.");
+      if (result.penaltySeconds === null) parts.push("Vérifie aussi la case « Pénalité » : elle n'est pas dans ces résultats.");
       parts.push(raceInput.value ? "Vérifie que « Ta course » est bien celle de ces temps." : "Choisis aussi ta course.");
       renderCheck();
       text.value = "";
       forget();
       message.textContent = parts.join(" ");
-      text.focus();
+      source.focus();
     }
   }
 

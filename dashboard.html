@@ -542,6 +542,19 @@
                 <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
                 <div class="hyrox-paste" data-hyrox-paste>
                   <p class="hyrox-paste-title">Remplir d'un coup avec mes résultats</p>
+                  <div class="hyrox-capture" data-hyrox-capture>
+                    <ol>
+                      <li>Dans l'application ROXFIT, ouvre ta course, puis «&nbsp;Analyse&nbsp;».</li>
+                      <li>Fais une capture d'écran de la liste, de «&nbsp;Run&nbsp;1&nbsp;» à «&nbsp;Overall&nbsp;». Si tout ne tient pas, fais-en deux.</li>
+                      <li>Choisis ta ou tes captures ici.</li>
+                    </ol>
+                    <img src="assets/roxfit-exemple.webp" width="528" height="876" loading="lazy" decoding="async" alt="Exemple de capture ROXFIT : une ligne par course et par station, avec son temps, puis Roxzone et Overall." />
+                    <label class="performance-field" for="hyrox-capture-file">Ma capture ROXFIT</label>
+                    <input id="hyrox-capture-file" data-hyrox-capture-file type="file" accept="image/*" multiple aria-describedby="hyrox-capture-privacy" />
+                    <p class="field-hint" id="hyrox-capture-privacy">L'image est lue sur ton téléphone. Elle n'est ni envoyée ni gardée.</p>
+                  </div>
+                  <details class="hyrox-paste-site" data-hyrox-paste-site open>
+                  <summary>Sans ROXFIT : coller mes résultats du site HYROX</summary>
                   <ol>
                     <li>Ouvre <a href="https://results.hyrox.com" target="_blank" rel="noopener noreferrer">results.hyrox.com<span class="visually-hidden"> (nouvel onglet)</span></a>, choisis ta course et cherche ton nom.</li>
                     <li>Touche ton nom, puis trouve le tableau « Résumé de la course », comme dans l'exemple.</li>
@@ -549,16 +562,17 @@
                   </ol>
                   <img src="assets/hyrox-resume-exemple.webp" width="582" height="790" loading="lazy" decoding="async" alt="Exemple du tableau à copier : une ligne par course et par station, avec son temps et sa place." />
                   <p class="field-hint" id="hyrox-paste-hint">
-                    Tu as seulement une capture d'écran, du site ou d'une application comme RoxFit ? Ouvre-la dans
+                    Tu as seulement une capture d'écran du site ? Ouvre-la dans
                     tes photos, copie son texte et colle-le ici.
                   </p>
                   <label class="performance-field" for="hyrox-paste-text">Texte de mes résultats</label>
                   <textarea id="hyrox-paste-text" data-hyrox-paste-text rows="4" maxlength="50000" autocomplete="off" spellcheck="false" aria-describedby="hyrox-paste-hint hyrox-paste-privacy"></textarea>
                   <p class="field-hint" id="hyrox-paste-privacy">Le texte est lu sur ton appareil. Seuls les temps sont gardés, jamais ton nom.</p>
                   <button class="btn btn-outline" type="button" data-hyrox-paste-read>Lire mes temps</button>
+                  </details>
                   <p class="dashboard-status" data-hyrox-paste-status role="status" aria-live="polite"></p>
                   <div data-hyrox-paste-preview hidden>
-                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans le texte collé">
+                    <table class="hyrox-splits-table" aria-label="Temps trouvés dans tes résultats">
                       <thead><tr><th scope="col">Segment</th><th scope="col">Temps</th></tr></thead>
                       <tbody data-hyrox-paste-body></tbody>
                     </table>
@@ -770,6 +784,7 @@
     <script src="js/training-goals.js"></script>
     <script src="js/weekly-km.js"></script>
     <script src="js/hyrox-events.js"></script>
+    <script src="js/hyrox-capture.js"></script>
     <script src="js/hyrox-times.js"></script>
     <script src="js/nutrition-data.js"></script>
     <script src="js/nutrition-science.js"></script>
