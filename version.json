@@ -1,6 +1,10 @@
 {
-  "version": 124,
+  "version": 125,
   "news": [
+    {
+      "version": 125,
+      "text": "Sur téléphone, quand tu zoomes ou dézoomes avec le navigateur, les pages, le menu et les séances restent dans l'écran."
+    },
     {
       "version": 124,
       "text": "Chaque rang a un nouveau son quand tu débloques un badge, de plus en plus hardcore de Bronze à Ultime."
