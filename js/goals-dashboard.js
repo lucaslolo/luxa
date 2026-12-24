@@ -1,5 +1,4 @@
-// Progression · « Mes objectifs », et niveau estimé du test de 12 minutes dans
-// « Mes données ».
+// Progression · « Mes objectifs ».
 // Objectifs datés (SBD, course, HYROX), analyse de faisabilité, progression,
 // statistiques des séances validées et raccourcis vers chaque programme.
 // Aucune donnée propre : tout vient de LuxaGoals, LuxaTrainingLog et des
@@ -9,23 +8,6 @@
   const Log = window.LuxaTrainingLog;
   const section = document.querySelector("[data-coach]");
   if (!Goals || !Log) throw new Error("Le centre de pilotage nécessite js/training-goals.js et js/training-log.js.");
-
-  // Test de 12 minutes : niveau estimé, mis à jour pendant la saisie.
-  const testForm = document.querySelector("[data-performance-form]");
-  const testInput = testForm?.elements.namedItem("runTest");
-  function renderRunTest() {
-    const result = document.querySelector("[data-run-test-result]");
-    if (!testInput || !result) return;
-    const test = { runTest: testInput.value && testInput.checkValidity() ? Number(testInput.value) : "" };
-    // Ordre de grandeur : arrondi, pour ne pas laisser croire à un vrai chrono.
-    const about = (time, step) => Goals.formatClock(Math.round(time.seconds / step) * step);
-    result.textContent = test.runTest
-      ? `Ton niveau estimé : 5 km en ${about(Goals.currentRunTime(5, test), 30)}, 10 km en ${about(Goals.currentRunTime(10, test), 60)}, HYROX en ${about(Goals.currentHyroxTime(test), 300)} environ. Un vrai chrono le remplacera.`
-      : "";
-  }
-  testInput?.addEventListener("input", renderRunTest);
-  renderRunTest();
-  ["luxafit:performancechange", "storage"].forEach((name) => window.addEventListener(name, renderRunTest));
 
   if (!section) return;
 

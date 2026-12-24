@@ -1,6 +1,10 @@
 {
-  "version": 103,
+  "version": 105,
   "news": [
+    {
+      "version": 105,
+      "text": "Dans Mes données, SBD, course à pied et HYROX montrent tes badges, ta barre chargée, tes allures et tes stations."
+    },
     {
       "version": 103,
       "text": "Ton accueil montre aussi ton niveau en Musculation, avec Force, Course et HYROX."

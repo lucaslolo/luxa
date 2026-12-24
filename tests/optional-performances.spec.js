@@ -180,38 +180,21 @@ test("HYROX : sans chrono HYROX, il est estimé d'après le 10 km, sans rang", a
   ).toBeNull();
 });
 
-test("test de 12 minutes : il estime le niveau, sans rang, et part dans le compte", async ({
+// Le test n'est plus proposé dans « Mes données » : celui d'un membre qui l'a déjà
+// enregistré est gardé, et sert encore à estimer son niveau.
+test("test de 12 minutes : plus de champ, un test déjà enregistré est gardé", async ({
   page,
 }) => {
+  await seedStorage(page, { [KEY]: { runTest: 2000 } });
   await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
-  await form.getByLabel("Distance parcourue en 12 minutes").fill("2000");
-  await expect(form.locator("[data-run-test-result]")).toContainText(
-    "5 km en 32:30, 10 km en 1:10:00, HYROX en 2:10:00 environ",
-  );
+  await expect(form).not.toContainText(/Aucun chrono|12 minutes/);
+  await form.getByLabel("Squat").fill("80");
   await save(page);
-  expect(await stored(page)).toMatchObject({ runTest: 2000, fiveKm: "" });
-  expect(
-    await page.evaluate(() => window.luxaFitPerformance.getMemberRanks()),
-  ).toEqual({ strength: null, running: null, hyrox: null });
+  expect(await stored(page)).toMatchObject({ runTest: 2000, squat: 80 });
   await expect
     .poll(() => remote(page))
-    .toMatchObject({ run_test_meters: 2000, five_km_seconds: null });
-});
-
-test("test de 12 minutes : une distance impossible est refusée", async ({
-  page,
-}) => {
-  await page.goto("/dashboard.html#saisie");
-  const form = page.locator("[data-performance-form]");
-  await form.getByLabel("Distance parcourue en 12 minutes").fill("9000");
-  await form
-    .getByRole("button", { name: /Enregistrer mes performances/ })
-    .click();
-  await expect(form.locator("[data-performance-status]")).toHaveText(
-    "Vérifie les champs signalés avant d'enregistrer.",
-  );
-  expect(await stored(page)).toBeNull();
+    .toMatchObject({ run_test_meters: 2000, squat_kg: 80 });
 });
 
 test("test de 12 minutes : il suffit pour les programmes Course et HYROX", async ({
@@ -221,7 +204,7 @@ test("test de 12 minutes : il suffit pour les programmes Course et HYROX", async
   await page.goto("/hyrox.html");
   await expect(
     page.locator("[data-program-checklist]").getByRole("listitem").filter({
-      hasText: "Un chrono de course, ou le test de 12 minutes",
+      hasText: "Un chrono de course",
     }),
   ).toContainText("fait");
   await expect(page.locator("[data-hyrox-ten-km]")).toHaveText("≈ 1:09:48");
@@ -284,10 +267,10 @@ test("sans la colonne du test, le reste est envoyé et le test reste signalé", 
   const warned = page.waitForEvent("console", (message) =>
     message.text().includes("20261213010000_run_test.sql"),
   );
+  await seedStorage(page, { [KEY]: { runTest: 2000 } });
   await page.goto("/dashboard.html#saisie");
   const form = page.locator("[data-performance-form]");
   await form.getByLabel("Squat").fill("80");
-  await form.getByLabel("Distance parcourue en 12 minutes").fill("2000");
   await save(page);
   await warned;
   await expect.poll(() => remote(page)).toMatchObject({ squat_kg: 80 });
@@ -337,7 +320,7 @@ test("Course : sans aucun chrono, masque le plan sans erreur, puis il revient", 
   await change({ ...FULL, fiveKm: "", tenKm: "" });
   await expect(results).toBeHidden();
   await expect(page.locator("[data-running-status]")).toContainText(
-    "Enregistre un chrono de course ou fais le test de 12 minutes",
+    "Enregistre un chrono de course dans Mes données",
   );
   await change(FULL);
   await expect(results).toBeVisible();
