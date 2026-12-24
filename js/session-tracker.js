@@ -1079,14 +1079,8 @@
     return "Dernière séance réussie : on continue la progression.";
   }
 
-  // Sur mobile, les séances d'une semaine deviennent un carrousel (un jour
-  // par écran, pastilles J1, J2… cochées une fois validées). Un jour peut
-  // contenir plusieurs séances (Hybride : matin et soir) : sa pastille n'est
-  // cochée que lorsqu'elles sont toutes validées. Le carrousel s'ouvre sur le
-  // jour de la séance qui vient d'être enregistrée, sinon sur le premier à
-  // faire. Sur ordinateur, la liste reste affichée normalement.
   // Date d'une séance, sous son titre : « Aujourd'hui · jeudi 11 décembre ».
-  // Le jour (section) garde sa date dans data-session-date pour le carrousel.
+  // Le jour (section) garde sa date dans data-session-date.
   function dateLine(iso, day) {
     const line = el("p", "session-date");
     if (!iso) return line;
@@ -1102,33 +1096,5 @@
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   }
 
-  function carousel(sessionList) {
-    const days = Array.from(sessionList.children).filter((child) => child instanceof HTMLElement);
-    if (days.length < 2) return sessionList;
-    let start = -1;
-    days.forEach((day, index) => {
-      const title = day.querySelector("h5");
-      const trackers = Array.from(day.querySelectorAll(".session-tracker"));
-      // Le numéro affiché dans le titre : la semaine 2 commence au jour 8.
-      const number = /^Jour (\d+)/.exec(title?.textContent.trim() ?? "")?.[1] ?? index + 1;
-      day.dataset.carouselShort = `J${number}`;
-      const name = title ? title.textContent.trim() : `Jour ${index + 1}`;
-      // Nom de la pastille : titre du jour et sa date réelle.
-      day.dataset.carouselLabel = day.dataset.sessionDate ? `${name} · ${Log.formatSessionDate(day.dataset.sessionDate)}` : name;
-      if (trackers.length && trackers.every((tracker) => tracker.matches(".is-logged:not(.is-absent)"))) {
-        day.dataset.carouselDone = "true";
-      }
-      if (trackers.some((tracker) => tracker.dataset.justSaved === "true")) start = index;
-    });
-    // Sinon : la séance du jour (ou la prochaine), à défaut la première à faire.
-    const todayISO = localToday();
-    if (start === -1) start = days.findIndex((day) => day.dataset.sessionDate && day.dataset.sessionDate >= todayISO);
-    if (start === -1) start = Math.max(0, days.findIndex((day) => day.dataset.carouselDone !== "true"));
-    sessionList.dataset.mobileCarousel = "program-days";
-    sessionList.dataset.mobileCarouselStart = String(start);
-    sessionList.setAttribute("data-mobile-carousel-chips", "");
-    return sessionList;
-  }
-
-  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, carousel, dateLine, records: buildRecords, runReport });
+  window.LuxaSessionTracker = Object.freeze({ create, strengthNote, timeNote, announce, dateLine, records: buildRecords, runReport });
 })();

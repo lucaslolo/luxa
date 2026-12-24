@@ -700,9 +700,15 @@ export const test = base.extend({
    * 25 décembre et du 1er janvier.
    */
   daysOff: [false, { option: true }],
+  /**
+   * Séances repliées sous leur jour, comme en vrai (js/program-week-picker.js).
+   * Toutes ouvertes par défaut : la plupart des tests portent sur le contenu
+   * des séances ou leur validation, pas sur le choix du jour.
+   */
+  foldedDays: [false, { option: true }],
 
   page: async (
-    { page, supabaseMode, skipIntro, realFonts, daysOff },
+    { page, supabaseMode, skipIntro, realFonts, daysOff, foldedDays },
     use,
     testInfo,
   ) => {
@@ -749,6 +755,15 @@ export const test = base.extend({
     if (supabaseMode === "fake" || supabaseMode === "member") {
       await page.addInitScript(installFakeSupabase, {
         member: supabaseMode === "member",
+      });
+    }
+    if (!foldedDays) {
+      await page.addInitScript(() => {
+        const open = new CSSStyleSheet();
+        open.replaceSync(
+          ".is-foldable > .custom-session, .is-foldable > .custom-session[hidden] { display: block !important; grid-row: auto !important; }",
+        );
+        document.adoptedStyleSheets = [open];
       });
     }
     if (skipIntro) {

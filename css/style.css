@@ -2733,7 +2733,7 @@ body.theme-nutrition .lesson-card {
   }
 
   /* Beaucoup d'éléments (11 courbes) : les points passent à la ligne. */
-  .mobile-carousel-dots:not(.is-chips) {
+  .mobile-carousel-dots {
     flex-wrap: wrap;
   }
 
@@ -2750,7 +2750,7 @@ body.theme-nutrition .lesson-card {
     cursor: pointer;
   }
 
-  .mobile-carousel-dot:not(.is-chip)::before {
+  .mobile-carousel-dot::before {
     width: 7px;
     height: 7px;
     border-radius: 5px;
@@ -2758,7 +2758,7 @@ body.theme-nutrition .lesson-card {
     content: "";
   }
 
-  .mobile-carousel-dot[aria-current="true"]:not(.is-chip)::before {
+  .mobile-carousel-dot[aria-current="true"]::before {
     width: 19px;
     background: var(--training-accent);
   }
@@ -8239,86 +8239,10 @@ html:has(.session-mode[open]) {
    ========================================================================== */
 
 @media (max-width: 760px) {
-  /* Pastilles de navigation (J1, J2… ou SBD, Course…) au-dessus du carrousel. */
-  .mobile-carousel-dots.is-chips {
-    max-width: none;
-    flex-wrap: wrap;
-    gap: 6px;
-    overflow: visible;
-  }
-
-  .mobile-carousel-dot.is-chip,
-  .mobile-carousel-dot.is-chip[aria-current="true"] {
-    width: auto;
-    height: 32px;
-    min-width: 44px;
-    flex: 0 0 auto;
-    padding: 0 11px;
-    border: 1px solid #3d4247;
-    border-radius: 999px;
-    background: #111214;
-    color: var(--text-soft);
-    font: 700 12px / 1 var(--font);
-    letter-spacing: 0.04em;
-  }
-
-  .mobile-carousel-dot.is-chip.is-done {
-    border-color: #c9ff0066;
-    color: #d9f37c;
-  }
-
-  .mobile-carousel-dot.is-chip[aria-current="true"] {
-    border-color: var(--lime);
-    background: var(--lime);
-    color: #101112;
-  }
-
-  .mobile-carousel-controls:has(.is-chips) {
-    margin: 4px 0 12px;
-  }
-
-  /* Avec des pastilles nommées, les flèches sont superflues (on glisse ou on
-     touche une pastille) : on garde toute la largeur pour les pastilles. */
-  .mobile-carousel-controls:has(.is-chips) .mobile-carousel-arrow {
-    display: none;
-  }
-
-  /* Séances d'une semaine : une séance par écran, qui déborde jusqu'aux
-     bords de la carte pour laisser deviner la suivante. */
-  /* position: relative : les éléments masqués en position absolue (en-têtes
-     de tableau) restent contenus dans la piste au lieu d'élargir la page. */
-  .custom-session-list[data-mobile-carousel],
+  /* position: relative : les éléments masqués en position absolue restent
+     contenus dans la piste au lieu d'élargir la page. */
   .program-info-strip[data-mobile-carousel] {
     position: relative;
-  }
-
-  .custom-session-list[data-mobile-carousel] {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-inline: -18px;
-    padding: 2px 18px 12px;
-    scroll-padding-inline: 18px;
-  }
-
-  .custom-session-list[data-mobile-carousel]::before,
-  .custom-session-list[data-mobile-carousel]::after {
-    flex-basis: 0;
-  }
-
-  .custom-session-list[data-mobile-carousel] > .custom-session {
-    flex: 0 0 88%;
-    width: 88%;
-    padding: 16px 14px;
-    border: 1px solid #ffffff14;
-    border-radius: 6px;
-    background: #101113;
-    scroll-snap-align: start;
-  }
-
-  .custom-session-list[data-mobile-carousel] > .custom-session:first-child {
-    padding-top: 16px;
-    border-top: 1px solid #ffffff14;
   }
 
   /* Repères du programme : cartes côte à côte. */
@@ -12580,11 +12504,35 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 }
 
 /* ----- Programme : la vue de la semaine ----- */
-.week-strip {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+/* Un bouton par jour ; la séance choisie s'ouvre sous la rangée. */
+.week-strip-hint {
+  margin: 0 0 10px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+/* position: relative : les en-têtes de tableau masqués sur téléphone restent
+   contenus dans la semaine. */
+.custom-session-list.is-foldable {
+  position: relative;
+  grid-template-columns: repeat(var(--week-days), minmax(0, 1fr));
   gap: 8px;
+}
+
+.is-foldable > .week-strip-day {
+  grid-row: 1;
+}
+
+.is-foldable > .custom-session {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.is-foldable > .custom-session[hidden] {
+  display: none;
 }
 
 .week-strip-day {
@@ -12599,6 +12547,13 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   color: var(--white);
   text-align: left;
   cursor: pointer;
+  scroll-margin-top: 96px;
+}
+
+.week-strip-sessions {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 
 .week-strip-day:hover {
@@ -12614,6 +12569,11 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 .week-strip-day[aria-current="date"] {
   border-color: var(--lime);
   box-shadow: inset 0 0 0 1px var(--lime);
+}
+
+.week-strip-day[aria-expanded="true"] {
+  border-color: var(--white);
+  background: var(--panel-high);
 }
 
 .week-strip-name {
@@ -12972,9 +12932,37 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 }
 
 @media (max-width: 760px) {
-  /* Les pastilles du carrousel jouent ce rôle. */
-  .week-strip {
-    display: none;
+  /* Une ligne par jour ; la séance s'ouvre sous la sienne. */
+  .custom-session-list.is-foldable {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .is-foldable > .week-strip-day,
+  .is-foldable > .custom-session {
+    grid-row: auto;
+  }
+
+  .is-foldable > .custom-session {
+    margin: 4px 0 14px;
+  }
+
+  .week-strip-day {
+    grid-template-columns: 72px minmax(0, 1fr) 12px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .week-strip-day::after {
+    width: 8px;
+    height: 8px;
+    border: solid var(--text-soft);
+    border-width: 0 2px 2px 0;
+    content: "";
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .week-strip-day[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
   }
 
   .hybrid-moment {
@@ -13000,18 +12988,21 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   .sbd-program-results .sbd-program-table tbody tr:last-child {
     border-bottom: 0;
   }
-
-  .custom-session-list[data-mobile-carousel] > .custom-session,
-  .custom-session-list[data-mobile-carousel] > .custom-session:first-child {
-    border-color: var(--line);
-    border-radius: var(--radius);
-    background: var(--bg);
-  }
 }
 
+/* À l'impression : toutes les séances, sans les boutons. */
 @media print {
-  .week-strip {
+  .week-strip-hint,
+  .week-strip-day {
     display: none !important;
+  }
+
+  .custom-session-list.is-foldable {
+    display: block;
+  }
+
+  .is-foldable > .custom-session[hidden] {
+    display: block !important;
   }
 }
 

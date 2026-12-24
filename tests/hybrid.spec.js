@@ -751,21 +751,15 @@ test.describe("Programme hybride : page", () => {
     await expect(results).toBeEmpty();
   });
 
-  test("mobile : la pastille d'un jour est cochée quand ses deux séances sont validées", async ({
+  test("un jour est coché quand ses deux séances sont validées", async ({
     page,
-  }, testInfo) => {
-    test.skip(
-      testInfo.project.name !== "mobile-chrome",
-      "Carrousel vérifié sur mobile-chrome.",
-    );
+  }) => {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, { days: 70 });
     const week = () => page.locator(".sbd-week-card:not([hidden])");
-    for (let day = 1; day <= 6; day += 1) {
-      await expect(
-        week().getByRole("button", { name: new RegExp(`^Jour ${day} ·`) }),
-      ).toHaveText(`J${day}`);
-    }
+    await expect(week().getByRole("button", { name: /^Jour \d/ })).toHaveCount(
+      6,
+    );
     const save = async (index) => {
       const tracker = week()
         .locator("section.custom-session")
@@ -780,11 +774,11 @@ test.describe("Programme hybride : page", () => {
     };
     await save(0);
     await expect(
-      week().getByRole("button", { name: /^Jour 1 · .*\(validée\)$/ }),
+      week().getByRole("button", { name: /^Jour 1 .*, validé$/ }),
     ).toHaveCount(0);
     await save(1);
     await expect(
-      week().getByRole("button", { name: /^Jour 1 · .*\(validée\)$/ }),
+      week().getByRole("button", { name: /^Jour 1 .*, validé$/ }),
     ).toBeVisible();
   });
 });

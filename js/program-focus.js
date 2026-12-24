@@ -59,6 +59,7 @@
       select.value = String(week);
       select.dispatchEvent(new Event("change"));
     }
+    window.LuxaProgramWeekPicker.openDay(weekGrid, target);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     window.LuxaScroll.to(target, { smooth: true });
@@ -158,6 +159,7 @@
       });
       day.querySelector(".hybrid-day-tag")?.replaceChildren("Repos");
       day.classList.add("is-recovery");
+      day.dataset.dayOff = "true";
       day.append(el("p", "custom-session-warmup", `Jour de congé (${DAYS_OFF[date]}) : séance annulée. Repose-toi, rien à rattraper.`));
     });
   }
@@ -167,6 +169,7 @@
   function arrange(results, weekGrid) {
     layout(true);
     cancelDaysOff(weekGrid);
+    window.LuxaProgramWeekPicker.foldDays(weekGrid);
     const texts = [".sbd-result-heading", ".goal-feasibility", ".program-info-strip", ".hyrox-targets"].flatMap((name) => [
       ...results.querySelectorAll(`:scope > ${name}`),
     ]);
