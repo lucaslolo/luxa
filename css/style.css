@@ -16298,3 +16298,7 @@ a.ranking-place-text:hover {
 .session-mode-parts .session-visual {
   margin: 0 0 14px;
 }
+
+.session-visual [data-text]::before {
+  content: attr(data-text);
+}
