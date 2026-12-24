@@ -45,7 +45,7 @@
     const out = [];
     steps.forEach((step) => {
       const previous = out[out.length - 1];
-      if ((!step.item || step.item.optional) && previous?.item?.kind === "rounds") previous.parts.push(`${step.name} · ${step.dose} · ${step.detail}`);
+      if ((!step.item || step.item.optional) && previous?.item?.kind === "rounds") previous.parts.push(step);
       else out.push({ ...step, parts: [] });
     });
     return out;
@@ -361,6 +361,8 @@
       const nodes = [];
       if (state.step === 0 && config.intro) nodes.push(el("p", "session-mode-intro", config.intro));
       nodes.push(title, el("p", "session-mode-dose", [step.dose, step.detail].filter(Boolean).join(" · ")));
+      const demo = window.LuxaExerciseDemos.button({ key: step.item?.key, name: step.name });
+      if (demo) nodes.push(demo);
       if (restSeconds(step.rest)) {
         const lines = restLines(step, state.step < steps.length - 1);
         const rest = el("p", "session-mode-hint", `Repos : ${step.rest} ${lines.join(", ")} `);
@@ -370,7 +372,12 @@
       if (step.note) nodes.push(el("p", "session-mode-hint", step.note));
       if (step.parts.length) {
         const parts = el("ul", "session-mode-parts");
-        step.parts.forEach((part) => parts.append(el("li", "", part)));
+        step.parts.forEach((part) => {
+          const line = el("li", "", `${part.name} · ${part.dose} · ${part.detail}`);
+          const demo = window.LuxaExerciseDemos.button({ key: part.item?.key, name: part.name });
+          if (demo) line.append(demo);
+          parts.append(line);
+        });
         nodes.push(parts);
       }
       if (step.item?.kind === "strength" && (step.item.logLoad || step.item.target.load)) nodes.push(loadField(data));

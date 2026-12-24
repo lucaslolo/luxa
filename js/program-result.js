@@ -607,5 +607,5 @@
     ["luxafit:trainingchange", "storage"].forEach((name) => window.addEventListener(name, updateLast));
   }
 
-  window.LuxaProgramResult = Object.freeze({ render, debriefOf, debriefCard });
+  window.LuxaProgramResult = Object.freeze({ startValue, render, debriefOf, debriefCard });
 })();

@@ -6469,6 +6469,100 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 14px;
 }
 
+/* Explication d'un exercice (js/exercise-demos.js) : bouton, puis fenêtre. */
+.exercise-demo-open {
+  display: block;
+  width: fit-content;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--white);
+  font: 600 13px/1.4 var(--font);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.exercise-demo-open:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.exercise-demo {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  padding: 24px 20px;
+  border: 1px solid #ffffff24;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-soft);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.exercise-demo[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.exercise-demo::backdrop {
+  background: #070708c7;
+}
+
+.exercise-demo .exercise-demo-title {
+  flex: none;
+  margin: 0;
+  color: var(--white);
+  font: 800 clamp(26px, 6vw, 34px) / 1.05 var(--display);
+  text-transform: uppercase;
+}
+
+.exercise-demo-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.exercise-demo-body h3 {
+  margin: 16px 0 4px;
+  color: var(--lime);
+  font: 700 14px/1.4 var(--font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.exercise-demo-body h3:first-child {
+  margin-top: 0;
+}
+
+.exercise-demo-body p,
+.exercise-demo-body ol {
+  margin: 0;
+}
+
+.exercise-demo-body ol {
+  padding-left: 20px;
+}
+
+/* Vidéos filmées debout, au téléphone. */
+.exercise-demo-video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 56dvh;
+  margin: 0 auto;
+  aspect-ratio: 9 / 16;
+  background: #000;
+}
+
+.exercise-demo .btn {
+  flex: none;
+}
+
 /* Mode séance (js/session-mode.js) : plein écran, un exercice à la fois. */
 html:has(.session-mode[open]) {
   overflow: hidden;
@@ -7598,6 +7692,105 @@ html:has(.session-mode[open]) {
 .progress-chart-values th:last-child,
 .progress-chart-values td:last-child {
   text-align: right;
+}
+
+/* Force : niveau au départ et prévision, à la même échelle. */
+[data-history-progress] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.lift-diagrams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+.lift-diagram-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lift-diagram-bars li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.lift-diagram-bars strong {
+  margin-top: 4px;
+  color: var(--white);
+  font: 700 24px / 1.1 var(--display);
+}
+
+.lift-diagram-name {
+  color: var(--white);
+}
+
+.lift-diagram-change.is-better {
+  color: var(--lime);
+}
+
+.lift-diagram-plot {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lift-diagram-plot > span {
+  position: absolute;
+  left: 50%;
+  width: 36px;
+  transform: translateX(-50%);
+}
+
+.lift-diagram-bar {
+  border-radius: 4px 4px 0 0;
+  background: #66733a;
+}
+
+.lift-diagram-gain {
+  border-radius: 4px 4px 0 0;
+  background: var(--lime);
+}
+
+.lift-diagram-plot > .lift-diagram-target {
+  width: 60px;
+  border-top: 2px dashed var(--white);
+}
+
+.time-forecast {
+  display: grid;
+  gap: 10px;
+}
+
+.time-forecast h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.time-forecast .coach-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.time-forecast .time-forecast-note {
+  color: var(--text-soft);
+  font: 400 12px / 1.35 var(--font);
+}
+
+.history-block[data-off-program] {
+  display: none;
 }
 
 /* Mobile : une courbe à la fois, en carrousel. */

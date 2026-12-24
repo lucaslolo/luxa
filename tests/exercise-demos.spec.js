@@ -1,0 +1,172 @@
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
+
+// Explication d'un exercice (js/exercise-demos.js), ouverte depuis la séance.
+test.use({ supabaseMode: "member" });
+
+const PROGRAMS = {
+  hyrox: { page: "hyrox.html", settings: { target: "chad" } },
+  hybrid: { page: "hyrox.html", settings: {} },
+  sbd: { page: "force.html", settings: { level: "expert" } },
+  physique: { page: "physique.html", settings: { duration: 60, days: 4 } },
+};
+
+async function openProgram(page, program) {
+  const since = inDays(0);
+  await seedStorage(page, {
+    "luxa-fit-profile-v1": SAMPLE_PROFILE,
+    "luxa-fit-performance-v1": {
+      bench: 100,
+      squat: 140,
+      deadlift: 170,
+      fiveKm: "22:30",
+      tenKm: "47:00",
+      hyrox: "1:15:00",
+    },
+    "luxa-fit-training-log-v1": {
+      sessions: [],
+      starts: { [program]: since },
+      programs: { [program]: { since, settings: PROGRAMS[program].settings } },
+    },
+  });
+  await page.goto(`/${PROGRAMS[program].page}`);
+  await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+}
+
+// Noms des fiches proposées dans tout le programme affiché.
+const offered = (page) =>
+  page
+    .locator(".sbd-week-card .exercise-demo-open")
+    .evaluateAll((nodes) => [
+      ...new Set(
+        nodes.map((node) =>
+          node.getAttribute("aria-label").replace("Comment faire : ", ""),
+        ),
+      ),
+    ]);
+
+const LIFTS = ["Squat", "Développé couché", "Soulevé de terre"];
+const STATIONS = [
+  "SkiErg",
+  "Sled Push",
+  "Sled Pull",
+  "Burpee Broad Jump",
+  "Rameur",
+  "Farmers Carry",
+  "Sandbag Lunges",
+  "Wall Balls",
+];
+
+test("HYROX : les 8 stations et les 3 mouvements ont leur fiche", async ({
+  page,
+}) => {
+  await openProgram(page, "hyrox");
+  expect(await offered(page)).toEqual(
+    expect.arrayContaining([...LIFTS, ...STATIONS]),
+  );
+});
+
+test("Force : une fiche pour les 3 mouvements, aucune pour le renforcement", async ({
+  page,
+}) => {
+  await openProgram(page, "sbd");
+  expect((await offered(page)).sort()).toEqual([...LIFTS].sort());
+  await expect(
+    page.locator(".sbd-accessory-row .exercise-demo-open"),
+  ).toHaveCount(0);
+});
+
+test("Musculation : le squat barre a sa fiche", async ({ page }) => {
+  await openProgram(page, "physique");
+  expect(await offered(page)).toContain("Squat");
+});
+
+test("une variante choisie à la place du mouvement n'a pas sa fiche", async ({
+  page,
+}) => {
+  await openProgram(page, "sbd");
+  expect(
+    await page.evaluate(() =>
+      window.LuxaExerciseDemos.button({
+        key: "squat-variante",
+        name: "Presse à cuisses",
+      }),
+    ),
+  ).toBeNull();
+});
+
+test("la fenêtre s'ouvre depuis le tableau, au clavier, et rend le focus", async ({
+  page,
+}) => {
+  await openProgram(page, "sbd");
+  const open = page
+    .locator(".sbd-week-card:not([hidden]) .custom-session")
+    .first()
+    .getByRole("button", { name: /^Comment faire/ })
+    .first();
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.locator(".exercise-demo");
+  await expect(dialog).toBeVisible();
+  for (const name of ["Le bon geste", "L'erreur fréquente", "Le conseil"])
+    await expect(dialog.getByRole("heading", { name })).toBeVisible();
+  await expect(dialog.locator("video")).toHaveCount(0);
+  expect(
+    await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+});
+
+test("mode séance : la fiche s'ouvre par-dessus sans quitter la séance", async ({
+  page,
+}) => {
+  await openProgram(page, "sbd");
+  await page
+    .getByRole("button", { name: "Lancer ma séance" })
+    .locator("visible=true")
+    .first()
+    .click();
+  const mode = page.locator(".session-mode");
+  await mode.getByRole("button", { name: /^Comment faire/ }).click();
+  await page
+    .locator(".exercise-demo")
+    .getByRole("button", { name: "Fermer" })
+    .click();
+  await expect(page.locator(".exercise-demo")).toHaveCount(0);
+  await expect(mode).toBeVisible();
+  await expect(mode).toContainText("Exercice 1 sur");
+});
+
+test("avec une vidéo, le bouton l'annonce et la fenêtre la montre", async ({
+  page,
+}) => {
+  await page.route("**/js/exercise-demos.js", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      "video = null)",
+      'video = "assets/videos/essai.mp4")',
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.route("**/assets/videos/essai.mp4", (route) =>
+    route.fulfill({ contentType: "video/mp4", body: "" }),
+  );
+  await openProgram(page, "sbd");
+  await page
+    .locator(".sbd-week-card:not([hidden]) .custom-session")
+    .first()
+    .getByRole("button", { name: /^Voir la vidéo/ })
+    .first()
+    .click();
+  const video = page.locator(".exercise-demo video");
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute("src", "assets/videos/essai.mp4");
+  await expect(video).toHaveJSProperty("playsInline", true);
+});

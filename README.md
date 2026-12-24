@@ -413,8 +413,8 @@ Le site conseille, le membre décide : rien n'est allégé ni augmenté sans un 
 - **Régularité** : moins de 70 % des séances prévues ont été effectuées. Conseil : ne pas rattraper, reprendre le plan là où il en est.
 - **Séances manquées** (3 derniers jours) : une séance dure se rattrape au plus 2 jours après, un jour sans séance, et jamais la veille d'une séance dure. Une séance facile ne se rattrape pas. Les séances des autres programmes comptent : pas de rattrapage s'il y en a une aujourd'hui, ou une dure demain.
 - **Fatigue tous programmes confondus** : mêmes seuils, sur les séances de tous les programmes d'entraînement pendant la semaine du bilan, si au moins deux programmes montrent de la fatigue.
-- **Accueil membre** : semaine en cours, régularité (séances effectuées sur séances prévues, semaines terminées), objectifs atteints, effort moyen, bilan, prévision et courbes. La **prévision** est la projection de l'analyse de faisabilité, dont le gain est multiplié par la régularité : ce n'est pas une garantie.
-- **Courbes** (accueil et Dashboard, `js/training-charts.js`) : séances par semaine, 1RM estimé par mouvement, allures VMA, seuil et intervalles HYROX, charge utilisée en Physique (4 exercices les plus notés). Une courbe ne mélange jamais deux types de séance.
+- **Accueil membre** : semaine en cours, régularité (séances effectuées sur séances prévues, semaines terminées), objectifs atteints, effort moyen, bilan, prévision et courbes. La **prévision** est la projection de l'analyse de faisabilité, dont le gain est multiplié par la régularité, puis, en Force et en course, par l'ajustement tiré des dernières séances (celui des charges ou des allures du programme, `LuxaTrainingCharts.projected`) : ce n'est pas une garantie. Le chrono HYROX prévu suit seulement le chrono enregistré et la régularité.
+- **Courbes** (accueil et Progression, `js/training-charts.js`) : celles de la discipline du programme en cours. **Force** : 1RM estimé des trois mouvements, rien d'autre, précédé de deux diagrammes à la même échelle (1RM au départ ; 1RM prévus à la date de l'objectif, ou à la fin du bloc de 4 semaines sans objectif). **Course** : chrono au départ, prévu et visé, séances et kilomètres par semaine, allures VMA et seuil, sortie longue. **HYROX** : chronos, séances par semaine, allures de course, puis les stations. **Musculation** : séances par semaine et charge utilisée (4 exercices les plus notés). Sans programme en cours : toutes les courbes du journal. Une courbe ne mélange jamais deux types de séance.
 - **Données** : tout est dans le journal (`luxa-fit-training-log-v1`), sans migration. Douleur, fréquence cardiaque et indicateurs physiologiques sont des données de santé : ils restent sur l'appareil et dans le compte.
 
 ### Bilan de la semaine dans la Progression (js/week-review.js)
@@ -586,6 +586,13 @@ Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800
 - `assets/plats/saumon-quinoa-brocoli.webp` : Saumon, quinoa et brocoli
 - `assets/plats/pates-jambon-brocoli.webp` : Pâtes, jambon et brocoli
 - `assets/plats/lentilles-mozzarella.webp` : Lentilles, mozzarella et tomates
+
+### Fiches et vidéos des exercices (js/exercise-demos.js)
+
+« Comment faire », sous le nom d'un exercice dans le tableau d'une séance et dans le mode séance, ouvre sa fiche : le bon geste en trois points, l'erreur fréquente et un conseil. Onze fiches : les 8 stations HYROX (règles du règlement HYROX Singles), le squat, le développé couché et le soulevé de terre. Une variante proposée à la place d'un mouvement n'a pas de fiche.
+
+- **Ajouter une vidéo** : déposer le fichier dans `assets/videos/` (MP4 vertical, court, compressé) et renseigner `video` dans la fiche. Le bouton devient « Voir la vidéo » et le texte reste sous la vidéo. Sans vidéo (`null`), la fiche ne montre que le texte.
+- **À régler avant la première vidéo** : Cloudflare ne répond pas aux demandes partielles (`Range`) sur les fichiers du site (vérifié le 24 décembre 2026 : réponse 200 au lieu de 206), ce dont Safari a besoin pour lire une vidéo sur iPhone.
 
 ### Mentalité (js/mindset-data.js)
 

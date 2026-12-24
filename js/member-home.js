@@ -313,23 +313,19 @@
   const percent = (value) => `${Math.round(value * 100)} %`;
   const plural = (count, word) => `${count} ${word}${count > 1 ? "s" : ""}`;
 
-  // Chiffres du plan en cours. Régularité : séances effectuées sur séances
-  // prévues, semaines terminées seulement (null pendant la première).
+  // Chiffres du plan en cours (régularité : js/training-charts.js).
   function planFigures(program, place) {
     const all = Log.list(program, place.plan).filter((session) => !Log.isRaceDay(session));
     const sessions = all.filter(Log.isPerformed);
-    const past = sessions.filter((session) => session.week < place.current);
-    const counts = window.LuxaProgramLoad.plannedCounts(program, place);
-    const plannedPast = counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
+    const { counts, past, plannedPast, adherence } = window.LuxaTrainingCharts.regularity(program, place);
     const total = counts.reduce((sum, count) => sum + count, 0);
-    const adherence = plannedPast ? Math.min(1, past.length / plannedPast) : null;
     return {
       ...Coach.summarize(all, total),
       week: sessions.filter((session) => session.week === place.current).length,
       weekPlanned: counts[place.current],
       adherence,
       // Séances en fin de plan si la régularité reste la même.
-      expected: adherence === null ? null : Math.round(past.length + (total - plannedPast) * adherence),
+      expected: adherence === null ? null : Math.round(past + (total - plannedPast) * adherence),
     };
   }
 
@@ -350,8 +346,8 @@
     return list;
   }
 
-  // Prévision à la date visée : la projection de LuxaGoals.assess, dont le gain
-  // est réduit si des séances prévues manquent.
+  // Prévision à la date visée (LuxaTrainingCharts.projected), la même que sur
+  // la page Progression.
   function forecastRows(kind, goal, adherence) {
     let assessment = null;
     try {
@@ -364,22 +360,21 @@
   }
 
   function rowsOf(kind, goal, assessment, adherence) {
-    const share = adherence ?? 1;
-    const at = (part) => part.current + (part.projected - part.current) * share;
+    const at = (part, distance) => window.LuxaTrainingCharts.projected(kind, part, adherence, distance);
     const kilos = (value) => `${fmtKg(Math.round(value * 2) / 2)} kg`;
     const runName = (distance) => Goals.RUN_DISTANCES[distance].name.replace(/^./, (letter) => letter.toUpperCase());
-    const timed = (label, part) => ({
+    const timed = (label, part, distance = null) => ({
       label,
       now: Goals.formatClock(part.current),
-      then: Goals.formatClock(at(part)),
+      then: Goals.formatClock(at(part, distance)),
       goal: Goals.formatClock(part.target),
-      reached: at(part) <= part.target,
+      reached: at(part, distance) <= part.target,
     });
     if (kind === "sbd") {
       return assessment.lifts.map((lift) => ({ label: lift.label, now: kilos(lift.current), then: kilos(at(lift)), goal: kilos(lift.target), reached: at(lift) >= lift.target }));
     }
-    if (kind === "hybrid") return [timed("HYROX", assessment.hyrox), timed(runName(goal.distance), assessment.running)];
-    return [timed(kind === "running" ? runName(goal.distance) : "HYROX", assessment)];
+    if (kind === "hybrid") return [timed("HYROX", assessment.hyrox), timed(runName(goal.distance), assessment.running, goal.distance)];
+    return [kind === "running" ? timed(runName(goal.distance), assessment, goal.distance) : timed("HYROX", assessment)];
   }
 
   function forecast(program, place, figures, goals) {
