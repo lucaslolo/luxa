@@ -167,12 +167,17 @@
   // ---- Ma semaine -------------------------------------------------------------------------
   // Du lundi au dimanche, tous programmes d'entraînement confondus : séances
   // faites, non faites et prévues. Le calendrier vient de js/program-load.js.
+  // Une case par séance : la course en bleu, la salle et le HYROX en jaune.
   const DAY_STATES = { done: "Faite", missed: "Non faite", planned: "Prévue", rest: "Repos" };
+  const GYM_NAMES = { physique: "Musculation", sbd: "Force" };
+  const kindOf = ({ program, run }) => (run ? "Course" : (GYM_NAMES[program] ?? "HYROX"));
+  // Séance du journal hors calendrier : ses exercices disent si c'est une course.
+  const isRunSession = ({ program, items }) => program === "running" || (items.length > 0 && items.every(({ kind }) => kind === "run"));
   function weekOf(date) {
     const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     return Math.floor(daysBetween(mondayOfThisWeek(), day) / 7);
   }
-  // [{ date, state }] : une séance prévue compte à sa date prévue, même faite
+  // [{ date, sessions: [{ kind, run, state }] }] : une séance prévue compte à sa date prévue, même faite
   // un autre jour ; une séance hors calendrier compte le jour où elle est faite.
   function weekDays(performed) {
     const monday = isoDay(mondayOfThisWeek());
@@ -183,19 +188,23 @@
     const done = new Set(current.map(keyOf));
     const entries = window.LuxaProgramLoad.entries({ from: monday, to: Log.addDaysISO(monday, 6) })
       .filter((entry) => !entry.race)
-      .map((entry) => ({ date: entry.date, key: keyOf(entry), done: done.has(keyOf(entry)), since: places.get(entry.program).active.since }))
+      .map((entry) => ({ date: entry.date, kind: kindOf(entry), run: entry.run, key: keyOf(entry), done: done.has(keyOf(entry)), since: places.get(entry.program).active.since }))
       // Programme validé en cours de semaine : rien n'est « non fait » avant.
       .filter((entry) => entry.done || entry.date >= entry.since);
     const planned = new Set(entries.map(({ key }) => key));
     const extra = performed
       .filter((session) => !(current.includes(session) && planned.has(keyOf(session))))
-      .map((session) => ({ date: isoDay(new Date(session.date)), done: true }));
+      .map((session) => ({ session, run: isRunSession(session) }))
+      .map(({ session, run }) => ({ date: isoDay(new Date(session.date)), kind: kindOf({ program: session.program, run }), run, done: true }));
     const all = [...entries, ...extra];
     return [0, 1, 2, 3, 4, 5, 6].map((offset) => {
       const date = Log.addDaysISO(monday, offset);
-      const sessions = all.filter((entry) => entry.date === date);
-      const state = !sessions.length ? "rest" : sessions.every((entry) => entry.done) ? "done" : date < today ? "missed" : "planned";
-      return { date, state, sessions, isToday: date === today };
+      const sessions = all
+        .filter((entry) => entry.date === date)
+        .map((entry) => ({ ...entry, state: entry.done ? "done" : date < today ? "missed" : "planned" }))
+        // La course en premier, comme dans le programme.
+        .sort((a, b) => Number(b.run) - Number(a.run));
+      return { date, sessions, isToday: date === today };
     });
   }
   function renderWeek() {
@@ -214,22 +223,24 @@
     for (let week = weeks.has(0) ? 0 : -1; weeks.has(week); week -= 1) streak += 1;
     weekBody.querySelector("[data-member-week-streak]").textContent = streak ? `${plural(streak, "semaine")} d'affilée` : "";
     weekBody.querySelector("[data-member-week-days]").replaceChildren(
-      ...days.map(({ date, state, isToday }) => {
+      ...days.map(({ date, sessions, isToday }) => {
         const day = localDate(date);
-        const item = el("li", `member-week-day is-${state}`);
+        const item = el("li", "member-week-day");
         if (isToday) item.setAttribute("aria-current", "date");
         const name = el("span", "", day.toLocaleDateString("fr-FR", { weekday: "narrow" }).toUpperCase());
-        const mark = el("span", "member-week-mark", state === "done" ? "✓" : "");
-        name.setAttribute("aria-hidden", "true");
-        mark.setAttribute("aria-hidden", "true");
-        item.append(name, mark, el("span", "visually-hidden", `${day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })} : ${DAY_STATES[state].toLowerCase()}`));
+        const marks = (sessions.length ? sessions : [{ state: "rest" }]).map(({ state, run }) => el("span", `member-week-mark is-${state}${run ? " is-run" : ""}`, state === "done" ? "✓" : ""));
+        [name, ...marks].forEach((node) => node.setAttribute("aria-hidden", "true"));
+        const text = sessions.map(({ state, kind }) => `${DAY_STATES[state].toLowerCase()} (${kind})`).join(", ") || DAY_STATES.rest.toLowerCase();
+        item.append(name, ...marks, el("span", "visually-hidden", `${day.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })} : ${text}`));
         return item;
       }),
     );
     const done = days.reduce((sum, { sessions }) => sum + sessions.filter((entry) => entry.done).length, 0);
     const summary = weekBody.querySelector("[data-member-week-summary]");
     summary.replaceChildren(el("strong", "", `${plural(done, "séance")} faite${done > 1 ? "s" : ""}${total > done ? ` sur ${total}` : ""}`));
-    ["missed", "planned"].filter((state) => days.some((day) => day.state === state)).forEach((state) => summary.append(el("span", `member-week-legend is-${state}`, DAY_STATES[state])));
+    const all = days.flatMap(({ sessions }) => sessions);
+    new Map(all.map(({ kind, run }) => [kind, run])).forEach((run, kind) => summary.append(el("span", `member-week-legend${run ? " is-run" : ""}`, kind)));
+    ["missed", "planned"].filter((state) => all.some((session) => session.state === state)).forEach((state) => summary.append(el("span", `member-week-legend is-${state}`, DAY_STATES[state])));
   }
 
   let uid = 0;

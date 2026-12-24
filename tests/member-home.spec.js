@@ -173,6 +173,82 @@ test.describe("Accueil membre", () => {
     await expect(week).toContainText("1 séance faite sur 4");
   });
 
+  test("ma semaine : une case pour la course, une pour le HYROX", async ({
+    page,
+  }) => {
+    // Mercredi ; deux séances par jour, du lundi au samedi.
+    await page.clock.setFixedTime(new Date(2026, 11, 16, 12));
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      [PERFORMANCE_KEY]: PERFORMANCE,
+      [GOALS_KEY]: {
+        hybrid: {
+          start: "2026-12-14",
+          date: "2027-02-20",
+          hyroxTime: 6000,
+          distance: 10,
+          runTime: 3300,
+        },
+      },
+      [LOG_KEY]: log({
+        hybrid: {
+          since: "2026-12-14",
+          config: { engine: "hybrid-5" },
+          settings: {
+            rank: "or",
+            rhythm: "performance",
+            sessions: 6,
+            rest: "7",
+            perDay: 2,
+          },
+        },
+      }),
+    });
+    await page.goto("/hyrox.html?formule=2");
+    await expect(page.locator(".sbd-week-card").first()).toBeAttached();
+    await page.evaluate(() => {
+      const { plan } = window.LuxaTrainingLog.activeProgram("hybrid").agenda;
+      // Lundi matin et soir, mardi soir seulement.
+      [
+        [0, 14],
+        [1, 14],
+        [3, 15],
+      ].forEach(([day, date]) =>
+        window.LuxaTrainingLog.record({
+          program: "hybrid",
+          plan,
+          week: 0,
+          day,
+          title: "Essai",
+          date: new Date(2026, 11, date, 18).toISOString(),
+          items: [
+            { key: "a", label: "A", kind: "check", target: {}, done: true },
+          ],
+        }),
+      );
+    });
+    const home = await openHome(page);
+    const week = home.getByRole("group", { name: "Ma semaine" });
+    const days = week.getByRole("listitem");
+    await expect(days).toContainText([
+      "lundi 14 : faite (Course), faite (HYROX)",
+      "mardi 15 : non faite (Course), faite (HYROX)",
+      "mercredi 16 : prévue (Course), prévue (HYROX)",
+      "jeudi 17 : prévue (Course), prévue (HYROX)",
+      "vendredi 18 : prévue (Course), prévue (HYROX)",
+      "samedi 19 : prévue (Course), prévue (HYROX)",
+      "dimanche 20 : repos",
+    ]);
+    await expect(days.first().locator(".member-week-mark")).toHaveCount(2);
+    await expect(days.first().locator(".member-week-mark.is-run")).toHaveCSS(
+      "background-color",
+      "rgb(124, 196, 255)",
+    );
+    await expect(week.locator("[data-member-week-summary]")).toHaveText(
+      "3 séances faites sur 12CourseHYROXNon faitePrévue",
+    );
+  });
+
   test("objectif daté", async ({ page }) => {
     await seedStorage(page, {
       [GOALS_KEY]: {
