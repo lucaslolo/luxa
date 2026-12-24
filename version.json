@@ -1,6 +1,10 @@
 {
-  "version": 108,
+  "version": 111,
   "news": [
+    {
+      "version": 111,
+      "text": "Nouvelle entrée sur le site : les lettres du logo frappent une à une, puis l'écran se coupe en deux et s'ouvre."
+    },
     {
       "version": 108,
       "text": "HYROX : l'analyse des points faibles évolue après chaque séance, et l'alerte rouge sur l'objectif disparaît."

@@ -1,9 +1,30 @@
 const loader = document.getElementById("loader");
 const INTRO_KEY = "luxa-intro-seen";
 let loaderHidden = false;
+let loaderPlaying = false;
+// Lance l'animation : quatre copies du logo (une par lettre, découpées par le
+// CSS), puis tout l'écran en double, pour pouvoir le couper en deux.
+const playLoader = () => {
+  if (loaderPlaying) return;
+  loaderPlaying = true;
+  const logo = loader.querySelector(".loader-mark img");
+  for (let letter = 0; letter < 4; letter += 1) {
+    const copy = logo.cloneNode();
+    copy.className = "loader-letter";
+    logo.parentElement.append(copy);
+  }
+  const half = document.createElement("div");
+  half.className = "loader-half";
+  half.append(...loader.childNodes);
+  const cut = document.createElement("div");
+  cut.className = "loader-cut";
+  loader.append(half, half.cloneNode(true), cut);
+  loader.classList.add("is-playing");
+};
 const hideLoader = () => {
   if (loaderHidden || !loader) return;
   loaderHidden = true;
+  playLoader();
   loader.classList.add("done");
   try {
     sessionStorage.setItem(INTRO_KEY, "1");
@@ -14,18 +35,26 @@ const hideLoader = () => {
 if (document.documentElement.classList.contains("intro-seen")) {
   loaderHidden = true;
 } else if (loader) {
-  // Intro jouée une seule fois par session, sans attendre plus que nécessaire.
+  // Intro jouée une seule fois par session, sans attendre plus que nécessaire :
+  // elle part dès que le logo est prêt (une seconde au plus) et la page
+  // s'ouvre quand l'animation est finie et la page chargée.
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
-  const introDelay = reducedMotion ? 150 : 900;
-  if (document.readyState === "complete") {
-    window.setTimeout(hideLoader, introDelay);
-  } else {
-    window.addEventListener("load", () =>
-      window.setTimeout(hideLoader, introDelay),
-    );
-  }
+  const introDelay = reducedMotion ? 150 : 1450;
+  const loaded = new Promise((resolve) => {
+    if (document.readyState === "complete") resolve();
+    else window.addEventListener("load", resolve, { once: true });
+  });
+  const logoReady = loader
+    .querySelector(".loader-mark img")
+    .decode()
+    .catch(() => {});
+  const oneSecond = new Promise((resolve) => window.setTimeout(resolve, 1000));
+  Promise.race([logoReady, oneSecond]).then(() => {
+    playLoader();
+    window.setTimeout(() => loaded.then(hideLoader), introDelay);
+  });
   // Filet de sécurité si une ressource externe tarde à charger.
   window.setTimeout(hideLoader, 2600);
   loader.addEventListener("click", hideLoader);
