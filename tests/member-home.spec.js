@@ -401,7 +401,10 @@ test.describe("Accueil membre : mise en page", () => {
     await expect(panel("running")).toBeHidden();
 
     await toggle("HYROX").click();
-    await expect(panel("hyrox").getByRole("listitem")).toHaveCount(9);
+    await expect(panel("hyrox").getByRole("listitem")).toHaveCount(10);
+    await expect(panel("hyrox")).toContainText(
+      /Course \+ Roxzone\s*À renseigner\s*100\s% : 5:54/,
+    );
     await expect(panel("hyrox")).toContainText(
       /Course complète\s*1:28:00\s*100\s% : 1:25:00/,
     );

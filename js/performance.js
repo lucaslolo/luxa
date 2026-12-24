@@ -82,9 +82,11 @@
   // Stations HYROX, rang Ultime : temps médians des Elite 15 (saison 2026, charges
   // Pro), en secondes. Source : roxtimes.com/benchmarks/elite-men et elite-women,
   // relevé le 22/12/2026 (215 courses d'hommes, 213 de femmes).
+  // runRoxzone : course totale ÷ 8 (31:12 et 33:50). La Roxzone y est déjà
+  // comprise : course totale + huit stations donnent le chrono final.
   const ELITE_15_STATIONS = {
-    homme: { skiErg: 226, sledPush: 140, sledPull: 189, burpees: 165, row: 235, farmersCarry: 84, sandbagLunges: 189, wallBalls: 251 },
-    femme: { skiErg: 258, sledPush: 150, sledPull: 212, burpees: 209, row: 266, farmersCarry: 97, sandbagLunges: 205, wallBalls: 241 },
+    homme: { skiErg: 226, sledPush: 140, sledPull: 189, burpees: 165, row: 235, farmersCarry: 84, sandbagLunges: 189, wallBalls: 251, runRoxzone: 234 },
+    femme: { skiErg: 258, sledPush: 150, sledPull: 212, burpees: 209, row: 266, farmersCarry: 97, sandbagLunges: 205, wallBalls: 241, runRoxzone: 254 },
   };
   // Visiteur sans performances enregistrées : aucun chiffre inventé.
   // Semi-marathon et marathon restent facultatifs.
@@ -351,7 +353,15 @@
     return current;
   }
 
-  // Station HYROX : temps maximum de chaque rang. Bronze (null) : station terminée.
+  // Temps estimé d'une station pour ce chrono HYROX. runRoxzone : moyenne par
+  // kilomètre, Roxzone comprise, donc tout ce qui n'est pas station, divisé par 8.
+  function stationTarget(key, totalSeconds) {
+    const targets = window.luxaHyroxRaceData.stationTargets(totalSeconds);
+    if (key !== "runRoxzone") return targets[key];
+    return Math.round((totalSeconds - Object.values(targets).reduce((sum, seconds) => sum + seconds, 0)) / 8);
+  }
+
+  // Station HYROX, ou « runRoxzone » : temps maximum de chaque rang. Bronze (null) : station terminée.
   // Ultime : temps des Elite 15. Entre les deux : estimation tirée du chrono HYROX
   // du rang (js/hyrox-race-data.js) ; si celle de Chad est plus rapide que les
   // Elite 15, Chad se place à mi-chemin entre Champion et Ultime.
@@ -360,7 +370,7 @@
     const ultime = ELITE_15_STATIONS[sex][key];
     const limits = hyrox.map((rank) => ({
       key: rank.key,
-      seconds: rank.key === "ultime" ? ultime : rank.seconds ? window.luxaHyroxRaceData.stationTargets(rank.seconds)[key] : null,
+      seconds: rank.key === "ultime" ? ultime : rank.seconds ? stationTarget(key, rank.seconds) : null,
     }));
     const [champion, chad] = limits.slice(-3);
     if (chad.seconds <= ultime) chad.seconds = Math.round((champion.seconds + ultime) / 2);
