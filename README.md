@@ -259,6 +259,15 @@ Au Dashboard, « Temps de course et de stations » lit le texte copié d'une pag
 - **Même catégorie seulement** (seul ou duo, Open ou Pro, homme, femme ou mixte) : un duo va toujours plus vite, et la catégorie choisie règle les poids des programmes.
 - **Suppression** : dans Mon compte. Si c'est la course des badges, la plus rapide des autres prend sa place.
 
+### Capture ROXFIT (téléphone)
+
+Sur téléphone (760 px au plus), la case propose d'abord une capture d'écran de l'application ROXFIT ; le collage du site HYROX reste, replié. Le lien « Partager les résultats » de ROXFIT ne contient que le chrono total : il ne peut pas remplir les temps.
+
+- **Lecture sur l'appareil** (`js/hyrox-capture.js`) : l'image n'est ni envoyée ni gardée. Sans service ni dépendance, les chiffres sont comparés à ceux de la police de ROXFIT, relevés sur une vraie capture.
+- **Prudence** : la place de chaque ligne vient de « Run 1 » à « Run 8 », qui doivent tous être d'accord. Un chiffre douteux laisse le temps vide. Le membre vérifie avant d'enregistrer, et la somme est comparée à « Overall ».
+- **Plusieurs captures** d'une même course sont réunies. Si elles se contredisent, rien n'est lu.
+- **Limite** : relevé sur un seul téléphone (iPhone), et essayé à d'autres tailles et en JPEG. Si ROXFIT change son écran ou sa police, les temps ne sont plus trouvés ; ils restent à coller ou à saisir.
+
 ### Lieu de la course HYROX
 
 Au Dashboard et dans le questionnaire, « Ta course » propose les courses HYROX depuis janvier 2025 (`js/hyrox-events.js`). Une course n'apparaît qu'à partir de sa date de début.
