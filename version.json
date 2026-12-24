@@ -1,6 +1,10 @@
 {
-  "version": 95,
+  "version": 96,
   "news": [
+    {
+      "version": 96,
+      "text": "Le menu montre mieux la page où tu es : orange pour Nutrition, violet pour Mentalité, jaune pour les autres."
+    },
     {
       "version": 95,
       "text": "Quand le site est mis à jour, tu vois ici ce qui a été ajouté."
