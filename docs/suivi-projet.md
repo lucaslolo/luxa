@@ -74,6 +74,9 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 93      | HYROX : temps moyen par série calculé, plus jamais saisi                                                         | #129 | 24/12/2026 |
 | 95      | Bandeau « Actualiser » : les nouveautés de la mise à jour                                                        |      | 24/12/2026 |
 | 96      | En-tête jaune partout, sauf Nutrition et Mentalité dans le menu                                                  | #132 | 24/12/2026 |
+| 97      | Séances du 25 décembre et du 1er janvier annulées dans tous les programmes                                       |      | 24/12/2026 |
+| 98      | « Classements » toujours en jaune dans le menu                                                                   | #133 | 24/12/2026 |
+| 99      | Musculation sur l'accueil visiteur ; « Mes données » : niveaux en tête, puis données par sport                   | #135 | 24/12/2026 |
 | 101     | Icône de l'application : le mot LUXA au lieu du L                                                                |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
@@ -389,6 +392,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : en-têtes courts sur les pages du membre ; Dashboard affiché une rubrique à la fois (liens profonds et bouton Retour compris) ; temps HYROX repliés ; accueil du membre qui commence par son programme ; programmes juste après le héros sur l'accueil visiteur ; deux gris de texte plus lisibles au lieu d'une quarantaine ; texte de 12 px au minimum ; points de carrousel de 24 px.
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
+
+### S-7 — Jours de congé (version 97)
+
+- **Demande** : pas d'entraînement le 25 décembre ni le 1er janvier, pour tout le monde ; les séances sont annulées, pas déplacées.
+- **Fait** : liste `DAYS_OFF` de `js/program-rhythm.js`. Règles : `README.md`, « Rythme, séances et jours de repos ».
+- **Données** : aucune, le calendrier enregistré ne change pas.
 
 ### S-6 — Compléter les jours à une séance d'un ancien programme
 

@@ -52,6 +52,31 @@ test.describe("Mes données : rubriques", () => {
     await expect(squat).toHaveValue("142.5");
   });
 
+  test("performances : niveaux en tête, puis Musculation, SBD, course et HYROX", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html#saisie");
+    const ids = [
+      "member-ranks-title",
+      "musculation",
+      "sbd",
+      "course-a-pied",
+      "kilometres",
+      "hyrox-performance",
+    ];
+    const tops = [];
+    for (const id of ids) {
+      const box = await page.locator(`#${id}`).boundingBox();
+      tops.push(box.y);
+    }
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    expect(
+      await page
+        .locator("[data-member-rank]")
+        .evaluateAll((rows) => rows.map((row) => row.dataset.memberRank)),
+    ).toEqual(["physique", "strength", "running", "hyrox"]);
+  });
+
   for (const [hash, section] of [
     ["alimentation", "profil"],
     ["sbd", "saisie"],

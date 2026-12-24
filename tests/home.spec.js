@@ -49,6 +49,26 @@ test.describe("Accueil visiteur", () => {
     await expect(running).toContainText(/du 5 km au marathon/i);
   });
 
+  test("chaque résultat : quatre sports, Musculation en premier", async ({
+    page,
+  }) => {
+    const cards = page.locator("#parcours .journey-card");
+    expect(
+      await cards.evaluateAll((all) =>
+        all.map((card) => card.dataset.rankSystem),
+      ),
+    ).toEqual(["physique", "strength", "running", "hyrox"]);
+    const card = cards.first();
+    await expect(
+      card.getByRole("img", { name: "Rang actuel : Chad" }),
+    ).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: /Découvrir les étapes/ }),
+    ).toHaveAttribute("href", "physique.html");
+    // Ses notes par muscle restent privées.
+    await expect(card).not.toContainText(/\/ 10|moyenne/i);
+  });
+
   test("transformation", async ({ page }) => {
     const section = page.locator("#transformation");
     await expect(

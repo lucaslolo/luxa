@@ -717,7 +717,7 @@
   // copies avec leur motif et leur auteur lus par closure. Ne modifie rien.
   const pastPrograms = () =>
     readState()
-      .past.map((entry) => ({ id: entry.id, program: entry.program, since: entry.since, until: entry.until, ...(entry.agenda ? { agenda: entry.agenda } : {}), ...closure(entry) }))
+      .past.map((entry) => ({ id: entry.id, program: entry.program, since: entry.since, until: entry.until, settings: { ...entry.settings }, ...(entry.agenda ? { agenda: entry.agenda } : {}), ...closure(entry) }))
       .sort((a, b) => b.until.localeCompare(a.until) || b.since.localeCompare(a.since) || a.id.localeCompare(b.id));
 
   // Clôture le programme en cours (R-0 § 3.3) : il rejoint les programmes

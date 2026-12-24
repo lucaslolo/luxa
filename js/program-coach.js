@@ -112,7 +112,8 @@
   function review(program) {
     const place = position(program);
     if (!place || place.finished) return null;
-    const { plan, current, counts, fixed, weeks, active } = place;
+    const { plan, current, fixed, weeks, active } = place;
+    const counts = window.LuxaProgramLoad.plannedCounts(program, place);
     const weekReview = (week, past) => {
       // Fatigue répartie sur plusieurs programmes pendant cette semaine.
       const from = Log.addDaysISO(place.start, 7 * week);
@@ -235,8 +236,11 @@
   // ---- Séances manquées -------------------------------------------------------
   // Les 3 derniers jours seulement. Une séance dure se rattrape au plus deux
   // jours après, un jour sans séance, et jamais la veille d'une séance dure.
-  function missedSessions(program, plan, sessions, since) {
+  function missedSessions(program, plan, all, since) {
     const today = todayISO();
+    // Jour de congé : séance annulée, rien à rattraper ni ce jour-là.
+    const { isOff } = window.LuxaProgramRhythm;
+    const sessions = all.filter(({ date }) => !isOff(date));
     // Une séance notée « Non effectuée » reste une séance manquée.
     const recorded = new Map(Log.list(program, plan).map((session) => [`${session.week}|${session.day}`, Log.isPerformed(session)]));
     const missed = sessions
@@ -248,6 +252,7 @@
     const tomorrow = Log.addDaysISO(today, 1);
     const others = window.LuxaProgramLoad.entries({ from: today, to: tomorrow }).filter((entry) => entry.program !== program);
     const freeToday =
+      !isOff(today) &&
       !on(today).length &&
       !on(tomorrow).some((session) => session.hard) &&
       !others.some((entry) => entry.date === today || entry.load !== "f");

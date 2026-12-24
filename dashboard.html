@@ -280,6 +280,14 @@
             Chaque programme indique celles dont il a besoin.
           </p>
         </div>
+        <aside class="member-ranks" data-member-ranks aria-labelledby="member-ranks-title">
+          <div class="member-ranks-heading">
+            <h3 id="member-ranks-title">Mes niveaux d'entraînement</h3>
+            <p>Musculation suit tes notes, les autres sont calculés pour ton gabarit. Ils règlent tes programmes. Enregistre un nouveau record pour passer au niveau supérieur.</p>
+          </div>
+          <ul class="member-rank-list" data-member-ranks-list></ul>
+          <p class="member-ranks-status" data-member-ranks-status role="status" aria-live="polite"></p>
+        </aside>
         <section class="assessment" id="musculation" aria-labelledby="musculation-title" data-assessment>
           <h3 id="musculation-title">Musculation</h3>
           <p class="assessment-intro">
@@ -314,15 +322,8 @@
           </form>
           <details class="vital-history assessment-history" data-assessment-history hidden></details>
         </section>
+        <form id="weekly-km-form" data-weekly-km-form novalidate hidden></form>
         <div class="dashboard-grid">
-          <aside class="member-ranks" data-member-ranks aria-labelledby="member-ranks-title">
-            <div class="member-ranks-heading">
-              <h3 id="member-ranks-title">Mes niveaux d'entraînement</h3>
-              <p>Calculés pour ton gabarit, ils règlent tes programmes. Enregistre un nouveau record pour passer au niveau supérieur.</p>
-            </div>
-            <ul class="member-rank-list" data-member-ranks-list></ul>
-            <p class="member-ranks-status" data-member-ranks-status role="status" aria-live="polite"></p>
-          </aside>
           <form class="dashboard-form" data-performance-form>
             <fieldset class="performance-fieldset" id="sbd" data-question="force">
               <legend>SBD <span>CHARGE EN KG</span></legend>
@@ -449,6 +450,37 @@
                 >
               </label>
               <p class="field-hint" data-run-test-result role="status"></p>
+            </fieldset>
+            <!-- Reliés à #weekly-km-form : enregistrés à part, mais affichés avec la course à pied. -->
+            <fieldset class="performance-fieldset" id="kilometres" data-question="course">
+              <legend>Kilomètres par semaine <span>COURSE À PIED</span></legend>
+              <label class="performance-field"
+                >Combien de kilomètres cours-tu par semaine ?
+                <span class="performance-input-wrap"
+                  ><input
+                    name="weeklyKm"
+                    form="weekly-km-form"
+                    type="number"
+                    min="5"
+                    max="200"
+                    step="0.5"
+                    inputmode="decimal"
+                    aria-describedby="weekly-km-hint"
+                  /><span>km</span></span
+                >
+              </label>
+              <p class="field-hint" id="weekly-km-hint">
+                Compte toutes tes courses et prends la moyenne de tes 4 dernières
+                semaines. Tes programmes HYROX et Course partent de là et ajoutent jusqu'à 13 % à
+                chaque semaine de charge. À la fin du programme, les kilomètres
+                atteints sont retenus ici.
+              </p>
+              <p class="field-hint" data-weekly-km-current hidden></p>
+              <div class="dashboard-form-footer">
+                <p>Change ce nombre quand tu veux : un programme déjà en cours n'est pas modifié.</p>
+                <button class="btn btn-primary" type="submit" form="weekly-km-form">Enregistrer mes kilomètres</button>
+              </div>
+              <p class="dashboard-status" data-weekly-km-status role="status" aria-live="polite"></p>
             </fieldset>
             <fieldset class="performance-fieldset" id="hyrox-performance" data-question="hyrox">
               <legend>HYROX <span>CATÉGORIE ET CHRONO</span></legend>
@@ -634,37 +666,6 @@
           </form>
 
         </div>
-        <form class="dashboard-form nutrition-form" id="kilometres" data-question="course" data-weekly-km-form novalidate>
-          <fieldset class="performance-fieldset">
-            <legend>Kilomètres par semaine <span>COURSE À PIED</span></legend>
-            <label class="performance-field"
-              >Combien de kilomètres cours-tu par semaine ?
-              <span class="performance-input-wrap"
-                ><input
-                  name="weeklyKm"
-                  type="number"
-                  min="5"
-                  max="200"
-                  step="0.5"
-                  inputmode="decimal"
-                  aria-describedby="weekly-km-hint"
-                /><span>km</span></span
-              >
-            </label>
-            <p class="field-hint" id="weekly-km-hint">
-              Compte toutes tes courses et prends la moyenne de tes 4 dernières
-              semaines. Tes programmes HYROX et Course partent de là et ajoutent jusqu'à 13 % à
-              chaque semaine de charge. À la fin du programme, les kilomètres
-              atteints sont retenus ici.
-            </p>
-            <p class="field-hint" data-weekly-km-current hidden></p>
-          </fieldset>
-          <div class="dashboard-form-footer">
-            <p>Change ce nombre quand tu veux : un programme déjà en cours n'est pas modifié.</p>
-            <button class="btn btn-primary" type="submit">Enregistrer mes kilomètres</button>
-          </div>
-          <p class="dashboard-status" data-weekly-km-status role="status" aria-live="polite"></p>
-        </form>
         <p class="dashboard-local-note">
           Ton profil, tes performances, tes notes musculaires, tes temps HYROX, tes objectifs, tes
           séances validées et l'historique de tes records sont sauvegardés dans
