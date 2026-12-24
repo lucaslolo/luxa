@@ -1,6 +1,6 @@
-// Progression · « Mes objectifs ».
-// Objectifs datés (SBD, course, HYROX), analyse de faisabilité, progression,
-// statistiques des séances validées et raccourcis vers chaque programme.
+// Progression · « Mon objectif ».
+// Objectif daté du programme en cours (SBD, course, HYROX), analyse de
+// faisabilité, progression, et statistiques des séances validées.
 // Aucune donnée propre : tout vient de LuxaGoals, LuxaTrainingLog et des
 // performances du Dashboard, les mêmes sources que les pages de programme.
 (() => {
@@ -104,7 +104,8 @@
     clearButton.hidden = !goal;
     report.replaceChildren();
     if (!goal) {
-      report.append(el("p", "field-hint", "Aucun objectif enregistré. Fixe une valeur et une date : le programme s'organise jusqu'à cette date."));
+      // Programme en cours : renderLock dit déjà qu'il n'a pas d'objectif daté.
+      if (!Log.activeProgram(kind)) report.append(el("p", "field-hint", "Aucun objectif enregistré. Fixe une valeur et une date : le programme s'organise jusqu'à cette date."));
       return;
     }
     const data = records();
@@ -264,7 +265,10 @@
       Goals.clear(kind);
       fillForm(kind);
       setStatus("Objectif retiré.", "info");
-      form.querySelector("input")?.focus();
+      // La carte disparaît avec son objectif : le focus revient au titre.
+      const title = document.getElementById("ameliorer-title");
+      title.tabIndex = -1;
+      title.focus();
     });
   }
 
@@ -286,14 +290,30 @@
     const link = el("a", "text-link", `page ${PROGRAM_LABELS[kind]}`);
     link.href = PROGRAM_PAGES[kind];
     note.replaceChildren(
-      document.createTextNode("Programme validé : cet objectif est verrouillé. Pour en fixer un autre, abandonne d'abord le programme sur la "),
+      document.createTextNode(
+        Goals.load(kind)
+          ? "Programme validé : cet objectif est verrouillé. Pour en fixer un autre, abandonne d'abord le programme sur la "
+          : "Ton programme en cours n'a pas d'objectif daté. Pour en fixer un, abandonne d'abord le programme sur la ",
+      ),
       link,
       document.createTextNode("."),
     );
   }
 
+  // Seul l'objectif du programme en cours est affiché. Sans programme, un
+  // objectif déjà enregistré reste visible, pour le modifier ou le retirer.
+  function renderCards() {
+    const active = ["physique", ...KINDS].filter((kind) => Log.activeProgram(kind));
+    const shown = active.length ? active : KINDS.filter((kind) => Goals.load(kind));
+    section.querySelectorAll("[data-goal-card]").forEach((card) => {
+      card.hidden = !shown.includes(card.dataset.goalCard);
+    });
+    section.querySelector("[data-goal-none]").hidden = shown.length > 0;
+  }
+
   function renderAll() {
     renderStats();
+    renderCards();
     KINDS.forEach(renderLock);
     KINDS.forEach(renderReport);
     renderPhysique();

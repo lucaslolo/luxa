@@ -1,6 +1,10 @@
 {
-  "version": 112,
+  "version": 113,
   "news": [
+    {
+      "version": 113,
+      "text": "Dans Progression, l'onglet Objectif montre seulement l'objectif de ton programme en cours, sans les autres disciplines."
+    },
     {
       "version": 112,
       "text": "Dans tes séances, « Voir la vidéo » montre le mouvement du SBD et des 8 stations HYROX, avec les muscles qui travaillent en rouge."

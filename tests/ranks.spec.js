@@ -220,6 +220,14 @@ test.describe("Semi-marathon et marathon", () => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       [PERFORMANCE_KEY]: BASE,
+      "luxa-fit-goals-v1": {
+        running: {
+          distance: 10,
+          time: 2700,
+          date: inDays(70),
+          start: inDays(0),
+        },
+      },
     });
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="running"]');

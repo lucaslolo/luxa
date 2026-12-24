@@ -180,6 +180,9 @@ test.describe("Espace membre : connecté", () => {
     await seedStorage(page, {
       "luxa-fit-profile-v1": SAMPLE_PROFILE,
       "luxa-fit-performance-v1": VISITOR_PERFORMANCE,
+      "luxa-fit-goals-v1": {
+        sbd: { squat: 102.5, date: inDays(70), start: inDays(0) },
+      },
     });
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');

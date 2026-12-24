@@ -352,6 +352,9 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
         starts: { sbd: inDays(0) },
         programs: { sbd: { since: inDays(0), settings: { level: "expert" } } },
       },
+      "luxa-fit-goals-v1": {
+        sbd: { squat: 150, date: inDays(70), start: inDays(0) },
+      },
     });
     await page.goto("/historique.html#ameliorer");
     const card = page.locator('[data-goal-card="sbd"]');
@@ -362,11 +365,8 @@ test.describe("Programme validé : verrouillé jusqu'à son abandon", () => {
     await expect(
       card.getByRole("link", { name: "page Force SBD" }),
     ).toHaveAttribute("href", "force.html#programme");
-    // Les autres objectifs restent modifiables.
-    await expect(page.locator('[data-goal-form="hyrox"]')).toBeAttached();
-    await expect(
-      page.locator('[data-goal-card="hyrox"] [data-goal-locked]'),
-    ).toBeHidden();
+    // Les autres disciplines ne sont pas affichées.
+    await expect(page.locator('[data-goal-card="hyrox"]')).toBeHidden();
   });
 });
 
