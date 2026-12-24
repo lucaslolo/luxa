@@ -385,6 +385,21 @@ h3 {
   animation: loader-line 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
 }
 
+/* Son bloqué par le navigateur : un toucher relance l'animation avec le son. */
+.loader-hint {
+  position: absolute;
+  inset: auto 0 calc(36px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  color: var(--white);
+  font-size: 15px;
+  text-align: center;
+  visibility: hidden;
+}
+
+.loader.is-muted:not(.done) .loader-hint {
+  visibility: visible;
+}
+
 /* Sortie : le trait coupe l'écran, les moitiés s'écartent, la page arrive. */
 .loader.done {
   visibility: hidden;

@@ -152,9 +152,77 @@ test.describe("Écran d'intro", () => {
     await expect(page.locator("html")).toHaveClass(/intro-seen/);
   });
 
+  // Chaque navigateur de test a sa règle pour le son : un faux AudioContext
+  // la fixe et note les sons lancés.
+  const fakeAudio = (page, allowed) =>
+    page.addInitScript((startsAllowed) => {
+      window.__sounds = [];
+      let touched = startsAllowed;
+      window.AudioContext = class extends EventTarget {
+        state = "suspended";
+        destination = {};
+        resume() {
+          if (!touched) return new Promise(() => {});
+          this.state = "running";
+          this.dispatchEvent(new Event("statechange"));
+          return Promise.resolve();
+        }
+        close() {
+          this.state = "closed";
+          return Promise.resolve();
+        }
+        decodeAudioData = async (data) => data.byteLength;
+        createGain = () => ({ gain: {}, connect: (next) => next });
+        createBufferSource = () => ({
+          connect: (next) => next,
+          start(_when, offset) {
+            window.__sounds.push(offset < 2.5 ? "lettres" : "coupure");
+          },
+        });
+      };
+      window.addEventListener("click", () => (touched = true), true);
+    }, allowed);
+  const sounds = (page) => page.evaluate(() => window.__sounds);
+
+  test("son autorisé : il part avec les lettres, puis avec la coupure", async ({
+    page,
+  }) => {
+    await fakeAudio(page, true);
+    await page.goto("/index.html");
+    const loader = page.locator("#loader");
+    await expect(loader).toHaveClass(/done/, { timeout: 5_000 });
+    await expect(page.locator(".loader-hint")).toBeHidden();
+    await expect.poll(() => sounds(page)).toEqual(["lettres", "coupure"]);
+  });
+
+  test("son bloqué : muet, puis un toucher relance l'animation avec le son", async ({
+    page,
+  }) => {
+    await fakeAudio(page, false);
+    await page.goto("/index.html", { waitUntil: "commit" });
+    const loader = page.locator("#loader");
+    await expect(page.getByText("Appuie pour le son")).toBeVisible();
+    expect(await sounds(page)).toEqual([]);
+    await loader.dispatchEvent("click");
+    await expect.poll(() => sounds(page)).toContain("lettres");
+    await expect(page.locator(".loader-hint")).toBeHidden();
+    await expect(loader).toHaveClass(/done/, { timeout: 5_000 });
+    await expect.poll(() => sounds(page)).toEqual(["lettres", "coupure"]);
+  });
+
+  test("son bloqué et écran jamais touché : la page s'ouvre sans bruit", async ({
+    page,
+  }) => {
+    await fakeAudio(page, false);
+    await page.goto("/index.html");
+    await expect(page.locator("#loader")).toBeHidden({ timeout: 5_000 });
+    expect(await sounds(page)).toEqual([]);
+  });
+
   test("l'intro s'ouvre sur la page, et un toucher la passe", async ({
     page,
   }) => {
+    await fakeAudio(page, true);
     await page.goto("/index.html");
     const loader = page.locator("#loader");
     await expect(loader).toHaveClass(/is-playing/);
@@ -170,6 +238,7 @@ test.describe("Écran d'intro", () => {
   test("mouvement réduit : aucune animation, la page s'affiche", async ({
     page,
   }) => {
+    await fakeAudio(page, true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/index.html");
     const loader = page.locator("#loader");
@@ -179,5 +248,6 @@ test.describe("Écran d'intro", () => {
         (element) => element.getAnimations({ subtree: true }).length,
       ),
     ).toBe(0);
+    expect(await sounds(page)).toEqual([]);
   });
 });

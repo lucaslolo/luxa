@@ -1,6 +1,10 @@
 {
-  "version": 113,
+  "version": 118,
   "news": [
+    {
+      "version": 118,
+      "text": "L'entrée du site a maintenant un son. Sur iPhone, touche l'écran pendant l'animation pour l'entendre."
+    },
     {
       "version": 113,
       "text": "Dans Progression, l'onglet Objectif montre seulement l'objectif de ton programme en cours, sans les autres disciplines."
