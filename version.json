@@ -1,6 +1,10 @@
 {
-  "version": 101,
+  "version": 102,
   "news": [
+    {
+      "version": 102,
+      "text": "HYROX : 4 × 4 min, fractionné varié et tours sous fatigue. Programme en cours : appuie sur « Mettre à jour mon programme »."
+    },
     {
       "version": 101,
       "text": "L'icône de l'application montre maintenant le mot LUXA. Sur iPhone, il faut la réinstaller pour la voir."

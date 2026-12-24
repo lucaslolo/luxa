@@ -242,6 +242,33 @@ Seulement à partir de la semaine en cours et les semaines de charge : jamais en
 
 Les seuils, les durées de repos, le choix des exercices et leur dosage sont des choix d'entraînement du site, pas des résultats d'études.
 
+### Course rapide et tours sous fatigue (HYROX)
+
+Ce contenu s'applique aux deux formules HYROX qui portent `config.mixFrom`, la date à partir de laquelle il vaut : posée à la validation, ou par le bouton « Mettre à jour mon programme ». Avec 2 séances par jour, il commence le lendemain ; avec 1 séance par jour, la semaine suivante. Un programme sans cette date ne change pas. Jamais « En douceur » ni avec un problème cardiaque.
+
+**Course rapide** (`LuxaHyroxStations.fastRun`), une seule fois par semaine, à la place de la séance d'origine, les semaines de charge :
+
+- une semaine sur deux, 4 × 4 min vite avec 3 min de trot (3 répétitions avec un profil prudent) ;
+- l'autre semaine, des fractions qui s'allongent : 400 m au premier tiers du plan, 800 m, puis 1 km, pour environ les mêmes kilomètres rapides qu'à l'origine. Les 200 m sont des accélérations dans l'échauffement des 400 m ;
+- 2 séances par jour, semaines de simulation et d'avant-dernière semaine : 1 km à l'allure de la course.
+
+**Tours sous fatigue** (`circuitRows`), à la place des tours hybrides, les semaines de charge : 1 km à l'allure HYROX, puis sans pause 20 burpees et un quart de station de fentes, sled push, farmers carry et wall balls. Repos de 2 à 3 min après chaque tour seulement.
+
+| Rang             | Tours, du début à la fin du plan |
+| ---------------- | -------------------------------- |
+| Bronze, Argent   | tours hybrides d'origine         |
+| Or, Elite        | 2 → 3                            |
+| Champion et plus | 4 → 5                            |
+
+Avec 2 séances par jour, si un jour de congé annule les tours de la dernière semaine de charge, la semaine allégée qui suit reçoit 2 tours à la place de ses tours hybrides.
+
+Des tours manqués plafonnent la séance suivante à un tour de plus que ce qui a été fait. Au moins un footing facile reste chaque semaine.
+
+- 4 × 4 min à 90-95 % de la fréquence cardiaque maximale, 40 étudiants, 3 fois par semaine pendant 8 semaines : la VO2max progresse plus qu'avec le même travail total à allure modérée. Le site n'en met qu'une toutes les deux semaines, car le programme contient déjà d'autres séances dures. [Helgerud 2007](https://coachsci.sdsu.edu/csa/vol131/helgerud.htm)
+- L'intérêt de la VO2max et du volume facile en HYROX vient de [Brandt 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11994925/), un petit groupe.
+
+L'alternance, les distances, le nombre de tours et les repos sont des choix d'entraînement du site, pas des résultats d'études.
+
 ### Résultats HYROX collés
 
 Au Dashboard, « Temps de course et de stations » lit le texte copié d'une page de résultats (`readResults`, `js/hyrox-race-data.js`). Le site ne se connecte jamais à HYROX, dont les conditions interdisent la lecture automatique : c'est le membre qui copie ses propres temps.
@@ -459,7 +486,7 @@ La dernière semaine d'un programme daté (Force, Course, HYROX à une ou deux s
 
 « Ma progression par station » (page HYROX et Historique) réunit les temps notés après les séances des deux formules et ceux des courses. Pour chaque station : dernier temps, temps gagné ou perdu depuis le premier, écart au temps prévu ce jour-là, meilleur temps et courbe. Une ligne « Course (1 km) » suit l'allure HYROX.
 
-Une fraction de station est ramenée à la station complète et marquée « ≈ » : une moitié compte double ; un quart compte quatre fois, divisé par 0,95, car les quarts sont prescrits 5 % plus vite avec du repos.
+Une fraction de station est ramenée à la station complète et marquée « ≈ » : une moitié compte double ; un quart compte quatre fois, divisé par 0,95, car les quarts sont prescrits 5 % plus vite avec du repos. Dans les tours sous fatigue, le quart est prévu à l'allure de course : il compte simplement quatre fois.
 
 ### Mode séance (js/session-mode.js)
 

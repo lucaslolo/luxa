@@ -6,6 +6,7 @@ import { test, expect, seedStorage, SAMPLE_PROFILE } from "./fixtures.js";
 test.use({ supabaseMode: "member", daysOff: true });
 
 const LOG = "luxa-fit-training-log-v1";
+const CIRCUIT = "Tours sous fatigue";
 const DATES = { start: "2026-12-21", date: "2027-02-20" };
 const PROGRAMS = {
   physique: { url: "/physique.html", settings: { duration: 60, days: 5 } },
@@ -46,7 +47,16 @@ const done = (program, plan, week, day, date) => ({
   ],
 });
 
-async function open(page, program, { now = "2026-12-24", sessions = [] } = {}) {
+async function open(
+  page,
+  program,
+  {
+    now = "2026-12-24",
+    sessions = [],
+    start = DATES.start,
+    config = null,
+  } = {},
+) {
   const { url, goal, settings = {} } = PROGRAMS[program];
   await page.clock.setFixedTime(new Date(`${now}T12:00:00`));
   await seedStorage(page, {
@@ -60,15 +70,16 @@ async function open(page, program, { now = "2026-12-24", sessions = [] } = {}) {
       hyrox: "1:25:00",
     },
     ...(goal
-      ? { "luxa-fit-goals-v1": { [program]: { ...goal, ...DATES } } }
+      ? { "luxa-fit-goals-v1": { [program]: { ...goal, ...DATES, start } } }
       : {}),
     [LOG]: {
       format: 3,
       sessions,
-      starts: { [program]: DATES.start },
+      starts: { [program]: start },
       programs: {
         [program]: {
-          since: DATES.start,
+          since: start,
+          ...(config ? { config } : {}),
           settings: {
             rank: "or",
             rhythm: "performance",
@@ -194,4 +205,19 @@ test("bilan d'un programme terminé : les séances annulées ne sont pas prévue
   });
   expect(planned.off).toBeGreaterThan(1);
   expect(planned.debrief).toBe(planned.expected);
+});
+
+test("tours sous fatigue annulés par un congé : deux tours la semaine allégée", async ({
+  page,
+}) => {
+  // Semaine 3 (de charge) : vendredi 1er janvier ; semaine 4 : allégée.
+  await open(page, "hybrid", {
+    start: "2026-12-14",
+    config: { mixFrom: "2026-12-25" },
+  });
+  await expect(day(page, "2027-01-01")).not.toContainText(CIRCUIT);
+  const evening = day(page, "2027-01-08").locator(".hybrid-moment").last();
+  await expect(evening).toContainText(CIRCUIT);
+  await expect(evening).toContainText("2 tours");
+  await expect(day(page, "2027-01-08")).not.toContainText("Tours hybrides");
 });
