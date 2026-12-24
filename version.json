@@ -1,6 +1,10 @@
 {
-  "version": 99,
+  "version": 106,
   "news": [
+    {
+      "version": 106,
+      "text": "Classement : chaque sport a sa preuve (photos, vidéo, Strava ou temps officiel HYROX), et la Musculation y entre."
+    },
     {
       "version": 99,
       "text": "Dans Mes données, tes niveaux passent tout en haut avec Musculation, puis viennent SBD, course à pied et HYROX."

@@ -13663,7 +13663,7 @@ html:not(.is-questionnaire) [data-questionnaire],
   min-width: 0;
 }
 
-.ranking-proof-form :is(input[type="file"], textarea) {
+.ranking-proof-form :is(input:not([type="checkbox"]), textarea) {
   width: 100%;
   min-width: 0;
   padding: 12px;
@@ -13674,9 +13674,25 @@ html:not(.is-questionnaire) [data-questionnaire],
   font: 400 16px / 1.5 var(--font);
 }
 
-.ranking-proof-form :is(input[type="file"], textarea):focus-visible {
+.ranking-proof-form :is(input:not([type="checkbox"]), textarea):focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 2px;
+}
+
+.ranking-proof-race {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.ranking-proof-race dt {
+  color: var(--muted);
+}
+
+.ranking-proof-race dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .ranking-own-title {

@@ -193,7 +193,7 @@ const BOARDS = {
   "skiErg homme pro": [["Tom", 229]],
 };
 
-test("une seule liste : Total SBD, mouvements, distances, chrono HYROX et 8 stations", async ({
+test("une seule liste : Musculation, Total SBD, mouvements, distances, chrono HYROX et 8 stations", async ({
   page,
 }) => {
   await openPodium(page, { boards: BOARDS });
@@ -207,6 +207,7 @@ test("une seule liste : Total SBD, mouvements, distances, chrono HYROX et 8 stat
       ]),
     );
   expect(groups).toEqual([
+    ["Musculation", "Rang Musculation"],
     ["Force SBD", "Total SBD", "Squat", "Bench", "Deadlift"],
     ["Course à pied", "5 km", "10 km", "Semi-marathon", "Marathon"],
     [

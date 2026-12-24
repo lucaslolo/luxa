@@ -214,6 +214,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
 - **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
 
+### K-13 — Preuves demandées selon le sport (version 106)
+
+- **Demande du propriétaire (24 décembre 2026)** : Musculation, des photos de la personne ; SBD, une vidéo ; course à pied, Strava, ou une photo de la montre ou de la compétition ; HYROX, seulement le temps officiel, avec le lieu, la catégorie, le nom, le prénom et la date.
+- **Fait** : « Mes preuves » propose un envoi par sport, et la Musculation entre au classement par son rang validé. Le nom, le lieu, la date et le lien sont effacés dès la décision.
+- **Données** : migration `20261224140000_proofs_by_sport.sql`, à installer avant la fusion. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-23-preuves-classement/README.md`.
+
 ### K-12 — Page d'un membre (version 72)
 
 - **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
