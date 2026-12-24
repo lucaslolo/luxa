@@ -542,7 +542,7 @@
         textElement(
           "p",
           "field-hint",
-          "Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
+          "Enregistre un chrono de course dans Mes données : le programme HYROX calcule tes allures et tes cibles à partir de tes données, jamais à partir de valeurs par défaut.",
         ),
       );
       return;
@@ -1364,7 +1364,7 @@
   // ---------- Données de performance ----------
   // Visiteur sans données : aucun chiffre par défaut.
   const NO_PERFORMANCE = { fiveKm: "", tenKm: "", hyrox: "", bench: "", squat: "", deadlift: "", hasSavedSbd: false };
-  const MISSING_TIMES = "Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données pour générer ton programme HYROX.";
+  const MISSING_TIMES = "Enregistre un chrono de course dans Mes données pour générer ton programme HYROX.";
   function readPerformanceData(serialized) {
     const stored = serialized === undefined ? window.localStorage.getItem(STORAGE_KEY) : serialized;
     if (stored === null) return { ...NO_PERFORMANCE };
@@ -1428,7 +1428,7 @@
     program: "hyrox",
     checklist: [
       { label: "Aucun programme HYROX à 2 séances par jour en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hyrox.html?formule=2#programme", action: "Abandonner ce programme" },
-      { label: "Un chrono de course, ou le test de 12 minutes", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono ou faire le test" },
+      { label: "Un chrono de course", done: hasRunTimes, href: "dashboard.html#saisie", action: "Enregistrer un chrono" },
       { label: "Ton chrono HYROX (sinon il est estimé)", done: () => Boolean(savedRecords().hyrox), href: "dashboard.html#hyrox-performance", action: "Enregistrer mon chrono", optional: true },
       { label: "Tes repères SBD, pour calculer les charges", done: hasLifts, href: "dashboard.html#saisie", action: "Enregistrer mes 1RM", optional: true },
       WeeklyKm.step,

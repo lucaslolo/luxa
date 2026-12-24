@@ -134,7 +134,7 @@
     if (runTest) times.runTest = runTest;
     if (!Object.keys(times).length) {
       // Rien d'enregistré : on n'invente pas de valeur de départ.
-      setStatus("Enregistre un chrono de course ou fais le test de 12 minutes dans Mes données pour générer ton plan.", "info");
+      setStatus("Enregistre un chrono de course dans Mes données pour générer ton plan.", "info");
       return null;
     }
     return times;
@@ -1544,10 +1544,10 @@
     checklist: [
       { label: "Aucun programme HYROX à 2 séances par jour en cours", programs: ["hybrid"], done: () => !Log.activeProgram("hybrid"), href: "hyrox.html?formule=2#programme", action: "Abandonner ce programme" },
       {
-        label: "Un chrono de course, ou le test de 12 minutes",
+        label: "Un chrono de course",
         done: hasRunTimes,
         href: "dashboard.html#saisie",
-        action: "Enregistrer un chrono ou faire le test",
+        action: "Enregistrer un chrono",
         // « En douceur » se court sans chrono.
         get optional() {
           return rhythmChoice === "douceur";

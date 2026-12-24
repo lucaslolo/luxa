@@ -1,6 +1,10 @@
 {
-  "version": 104,
+  "version": 105,
   "news": [
+    {
+      "version": 105,
+      "text": "Dans Mes données, SBD, course à pied et HYROX montrent tes badges, ta barre chargée, tes allures et tes stations."
+    },
     {
       "version": 104,
       "text": "Dans le menu, « Classements » est en jaune seulement quand tu es sur sa page."

@@ -9336,6 +9336,295 @@ body[class] .text-panel h2 em {
   }
 }
 
+/* Dashboard · Performances : SBD, course à pied et HYROX (js/performance-visuals.js),
+   dans l'esprit des notes musculaires. */
+.performance-fieldset.performance-panel legend {
+  margin-bottom: 0;
+  font-size: 40px;
+  line-height: 1;
+}
+
+.performance-panel > .assessment-summary {
+  background: #121315;
+}
+
+.performance-marks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 761px) {
+  #sbd .performance-marks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  #sbd .performance-medal {
+    width: 56px;
+    height: 56px;
+  }
+
+  #sbd .performance-mark-value {
+    font-size: 26px;
+  }
+}
+
+.performance-mark {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: #121315;
+}
+
+.performance-mark:focus-within {
+  border-color: #4a5057;
+}
+
+.performance-mark-name {
+  color: var(--white);
+  font: 700 21px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.performance-mark-name span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.performance-mark-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.performance-mark-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.performance-medal {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+}
+
+.performance-medal.is-locked {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.performance-mark-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.performance-mark-value {
+  color: var(--white);
+  font: 700 32px / 1 var(--display);
+  white-space: nowrap;
+}
+
+.performance-rank {
+  font: 700 15px / 1.1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.performance-mark-detail,
+.performance-mark-goal {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.performance-mark-goal {
+  color: var(--white);
+}
+
+.performance-barbell {
+  width: 100%;
+  max-width: 300px;
+  margin-inline: auto;
+}
+
+/* Filet clair : un disque noir reste visible sur le fond sombre. */
+.performance-plate {
+  stroke: #ffffff70;
+  stroke-width: 0.8;
+}
+
+.performance-ladder {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.performance-ladder span {
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(to right, currentColor var(--part), #2b2f34 var(--part));
+}
+
+.performance-dial-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  margin-inline: auto;
+}
+
+.performance-dial {
+  display: block;
+  width: 100%;
+}
+
+.performance-dial-part {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 13;
+  opacity: 0.25;
+}
+
+/* Avant Bronze : aucun rang, donc aucune couleur. */
+.performance-dial-part:not([class*="rank-"]) {
+  color: #6a7078;
+}
+
+.performance-dial-part.is-reached {
+  opacity: 1;
+}
+
+.performance-dial-needle {
+  stroke: var(--white);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.performance-dial-text {
+  position: absolute;
+  inset: auto 0 4px;
+  display: grid;
+  justify-items: center;
+}
+
+.performance-dial-text strong {
+  color: var(--white);
+  font: 700 30px / 1 var(--display);
+}
+
+.performance-course {
+  margin-bottom: 18px;
+}
+
+.performance-course-line {
+  display: flex;
+  gap: 2px;
+  height: 34px;
+}
+
+.performance-course-line span {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 3px;
+}
+
+.performance-course-line .is-run {
+  background: #33414c;
+}
+
+.performance-course-line .is-station {
+  background: currentColor;
+}
+
+.performance-course-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.performance-course-figures li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.performance-course-figures strong {
+  color: var(--white);
+  font: 700 21px / 1 var(--display);
+}
+
+.performance-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.performance-stations li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 5px;
+  padding: 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: #121315;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.performance-stations strong {
+  color: var(--white);
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.performance-stations .performance-rank {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.performance-stations .is-locked ~ .performance-rank {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: none;
+}
+
+.performance-station-value {
+  color: var(--white);
+  font: 700 25px / 1 var(--display);
+}
+
+@media (max-width: 600px) {
+  .performance-stations {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .performance-stations li {
+    padding: 10px 4px;
+  }
+
+  .performance-stations .performance-medal {
+    width: 60px;
+    height: 60px;
+  }
+}
+
 /* Mes badges (Dashboard, js/rank-badges.js) */
 .badge-cards {
   display: grid;
@@ -12802,7 +13091,7 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 html:not(.is-questionnaire) [data-questionnaire],
 .is-questionnaire main [hidden],
 .is-questionnaire:not([data-account="visitor"]) .dashboard-hero,
-.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment),
+.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment, .performance-panel > :is(.assessment-intro, .assessment-summary, .performance-course, .performance-stations), .performance-mark-visual),
 .is-questionnaire .dashboard-section .section-heading,
 .is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
 .is-questionnaire :is([data-profile-status], [data-performance-status], [data-weekly-km-status], [data-nutrition-status]):not([data-state="error"]) {

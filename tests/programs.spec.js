@@ -87,7 +87,7 @@ test.describe("Générateurs de programmes", () => {
     await page.goto("/hyrox.html");
     await expect(page.locator("#hyrox-program-results")).toBeHidden();
     await expect(page.locator("[data-hyrox-status]")).toContainText(
-      "Enregistre un chrono de course ou fais le test de 12 minutes",
+      "Enregistre un chrono de course dans Mes données",
     );
   });
 
