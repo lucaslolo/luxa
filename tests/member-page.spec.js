@@ -141,6 +141,19 @@ test("page : sans le poids, aucun rang de force", async ({ page }) => {
   ).toHaveAttribute("href", "compte.html#ma-page");
 });
 
+test("page : rang Musculation affiché si le membre le montre", async ({
+  page,
+}) => {
+  await openPage(page, { ...MAX, muscle_rank: "or" });
+  const badge = content(page).locator(".member-page-badges li").first();
+  await expect(badge).toHaveText("MusculationOr");
+  await expect(badge.locator(".badge-lock")).toHaveCount(0);
+  await expect(badge.locator("img")).toHaveAttribute(
+    "src",
+    "assets/badge-musculation-or.webp",
+  );
+});
+
 test("page : aucun record, tous les badges verrouillés", async ({ page }) => {
   await openPage(page, { ...MAX, marks: {}, weight_kg: null });
   const main = content(page);
@@ -249,6 +262,7 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
   await expect(mine.getByText(/Photo prête/)).toBeVisible();
   await mine.getByLabel(/^Bio/).fill("Mes débuts en 2020.");
   await mine.getByLabel("Mon âge").check();
+  await mine.getByLabel("Mon rang Musculation").check();
   await mine.getByRole("button", { name: "Enregistrer ma page" }).click();
   await expect(mine.getByText("Ta page est enregistrée.")).toBeVisible();
   const row = await saved(page);
@@ -257,6 +271,7 @@ test("Ma page : rien n'est montré au départ, puis photo, texte et choix", asyn
     show_age: true,
     show_height: false,
     show_weight: false,
+    show_muscle_rank: true,
   });
   expect(row.photo).toMatch(/^[A-Za-z0-9+/]+=*$/);
   expect(row.photo.length).toBeLessThanOrEqual(120000);
