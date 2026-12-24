@@ -91,6 +91,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 115     | Course et HYROX : footings réglés sur le cardio des courses Garmin, séances rapides inchangées                   |      | 24/12/2026 |
 | 116     | Progression : temps de la course HYROX à côté des temps d'entraînement, par station                              |      | 24/12/2026 |
 | 117     | Programmes : séances repliées, affichées en choisissant leur jour                                                |      | 24/12/2026 |
+| 120     | Mes programmes : badge, couleur et semaine type ; Nutrition : cadran des calories                                |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -170,6 +171,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### D-13 — Mes programmes et Nutrition plus visuels (version 120)
+
+- **Demande** (24 décembre 2026) : donner aux autres pages le style de « Mes données », rubrique Performances, que le propriétaire apprécie. Cinq propositions acceptées ; la suite (Progression, Mon compte, Séance) vient dans les versions 121 et 122.
+- **Fait** : cartes de « Mes programmes » avec le badge du membre, la couleur du sport et la semaine type ; programme en cours daté avec sa semaine sur le total ; Nutrition avec un cadran des calories et une barre de macros par repas ; plus de cadre vide sans photo de plat ; « Classements » dit quand le rang diffère de celui de « Mes données », et pourquoi.
+- **Données** : aucune, lecture seule.
 
 ### Nouveautés dans le bandeau « Actualiser » (version 95)
 

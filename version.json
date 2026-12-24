@@ -1,6 +1,10 @@
 {
-  "version": 119,
+  "version": 120,
   "news": [
+    {
+      "version": 120,
+      "text": "Mes programmes montre ton badge et la semaine type de chaque sport, et Nutrition affiche tes calories dans un cadran."
+    },
     {
       "version": 119,
       "text": "L'entrée du site a maintenant un son techno. Sur iPhone, touche l'écran pendant l'animation pour l'entendre."

@@ -1,4 +1,10 @@
-import { test, expect, seedStorage, inDays } from "./fixtures.js";
+import {
+  test,
+  expect,
+  seedStorage,
+  inDays,
+  SAMPLE_PROFILE,
+} from "./fixtures.js";
 
 // Navigation membre et pages « Mes programmes » / « Historique » (refonte, R-B).
 // Le menu membre (Accueil, Programmes, Progression, Classements,
@@ -199,6 +205,58 @@ test.describe("Mes programmes", () => {
     const mindset = page.getByRole("region", { name: "Mentalité" });
     await expect(mindset.getByText("Bientôt disponible")).toBeVisible();
     await expect(mindset.getByRole("link")).toHaveCount(0);
+  });
+
+  test("cartes : rang du membre par sport, comme dans « Mes données »", async ({
+    page,
+  }) => {
+    await seedStorage(page, {
+      "luxa-fit-profile-v1": SAMPLE_PROFILE,
+      "luxa-fit-performance-v1": { bench: 100, squat: 140, deadlift: 170 },
+    });
+    await page.goto("/programmes.html");
+    const choices = page.getByRole("navigation", {
+      name: "Choisir un programme : Entraînement",
+    });
+    await expect(choices.getByRole("link", { name: /^Force/ })).toContainText(
+      /Ton rang Force :\s*Elite/,
+    );
+    for (const name of [/^Musculation/, /^Course à pied/, /^HYROX/])
+      await expect(choices.getByRole("link", { name })).toContainText(
+        "Pas encore de rang",
+      );
+    await expect(
+      page.getByRole("link", { name: /^Prise de masse/ }),
+    ).toContainText("Au-dessus de ta dépense");
+  });
+
+  test("programme daté : la semaine en cours sur le total", async ({
+    page,
+  }) => {
+    const start = inDays(-15);
+    const end = inDays(68);
+    await seedStorage(
+      page,
+      journal({
+        programs: {
+          hybrid: {
+            since: start,
+            settings: {},
+            agenda: {
+              plan: `${start}_${end}`,
+              start,
+              end,
+              counts: Array(12).fill(9),
+              fixed: [],
+            },
+          },
+        },
+      }),
+    );
+    await page.goto("/programmes.html");
+    await expect(page.getByRole("article", { name: "HYROX" })).toContainText(
+      "Semaine 3 sur 12",
+    );
   });
 
   test("un programme d'entraînement et un plan nutrition en même temps", async ({

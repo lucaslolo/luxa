@@ -540,7 +540,7 @@ Sources et limites (consultées en décembre 2026) :
 
 #### Photos des plats
 
-Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800 × 600. Sans photo, un emplacement neutre s'affiche. Fichiers attendus (38 plats, d'après `LuxaMeals.DISHES`) :
+Une photo par plat, dans `assets/plats/<id>.webp`. Format conseillé : webp, 800 × 600. Sans photo, la carte du repas n'affiche pas de cadre. Fichiers attendus (38 plats, d'après `LuxaMeals.DISHES`) :
 
 **Petit-déjeuner**
 
