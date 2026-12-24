@@ -424,6 +424,96 @@ test.describe("Historique : progression, records et séances", () => {
     );
   });
 
+  test.describe("mise en page des courbes", () => {
+    // Vraie police : une police de secours, plus large, fausse les mesures.
+    test.use({ realFonts: true });
+
+    test("à 320 px, onze courbes ne débordent pas de l'écran", async ({
+      page,
+    }) => {
+      const at = (weeks, days) =>
+        new Date(Date.now() - (weeks * 7 + days) * 86400000).toISOString();
+      const lift = (key, label, load) => ({
+        key,
+        label,
+        kind: "strength",
+        done: true,
+        target: { sets: 3, reps: 5, load },
+        actual: { load, reps: 5 },
+      });
+      const run = (key, speed) => ({
+        key,
+        label: "Intervalles",
+        kind: "run",
+        done: true,
+        target: { speed },
+        actual: { speed },
+      });
+      const session = (program, week, days, items) => ({
+        program,
+        plan: "bloc-test",
+        week,
+        day: 0,
+        title: "Séance",
+        date: at(3 - week, days),
+        items,
+      });
+      const sessions = [0, 1, 2].flatMap((week) => [
+        session(
+          "physique",
+          week,
+          1,
+          ["Développé incliné", "Tirage", "Presse", "Élévations"].map(
+            (label, index) => lift(`exo-${index}`, label, 60 + week),
+          ),
+        ),
+        session("running", week, 2, [
+          run("run-quality", 15 + week / 5),
+          run("run-tempo", 13 + week / 5),
+        ]),
+        session("hyrox", week, 3, [run("hyrox-run-interval", 14 + week / 5)]),
+        session(
+          "sbd",
+          week,
+          4,
+          ["squat", "bench", "deadlift"].map((key) =>
+            lift(key, key, 100 + week),
+          ),
+        ),
+      ]);
+      await seedStorage(page, journal({ sessions }));
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto("/historique.html");
+      const zone = page.locator("[data-history-progress]");
+      const charts = zone.locator(".progress-chart");
+      await expect(charts).toHaveCount(11);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+      // Une courbe entière à l'écran, la suivante avec la flèche.
+      await charts.first().scrollIntoViewIfNeeded();
+      await expect(charts.first()).toBeInViewport({ ratio: 0.5 });
+      expect((await charts.first().boundingBox()).width).toBeLessThan(290);
+      await zone.getByRole("button", { name: /^Élément suivant/ }).click();
+      await expect(charts.nth(1)).toBeInViewport({ ratio: 0.5 });
+      // Aucun point du carrousel n'est coupé.
+      const cut = await zone
+        .locator(".mobile-carousel-dots")
+        .evaluate((dots) => {
+          const box = dots.getBoundingClientRect();
+          return [...dots.children].filter((dot) => {
+            const { left, right, bottom } = dot.getBoundingClientRect();
+            return (
+              left < box.left - 1 ||
+              right > box.right + 1 ||
+              bottom > box.bottom + 1
+            );
+          }).length;
+        });
+      expect(cut).toBe(0);
+    });
+  });
+
   test("records datés, du plus récent au plus ancien, avec la valeur précédente", async ({
     page,
   }) => {
