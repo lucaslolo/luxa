@@ -97,8 +97,10 @@ async function seed(page, programs, { sessions = [], goals = {} } = {}) {
           name,
           {
             since: since(name),
+            ...(choice.config ? { config: choice.config } : {}),
             settings: {
               ...OWN[name],
+              ...choice.settings,
               ...(name === "physique" ? { days: choice.sessions } : {}),
               ...(choice.legacy
                 ? {}
@@ -221,6 +223,74 @@ for (const [name, programs] of Object.entries(CALENDARS)) {
       expect(computed).toEqual(shown);
     });
   }
+}
+
+// « Ma semaine » de l'accueil colore les courses sans ouvrir le programme : la
+// nature de chaque séance se déduit de sa place dans la semaine.
+const single = { perDay: 1 };
+const RUN_CALENDARS = {
+  "HYROX, 2 séances": { hyrox: { sessions: 2 } },
+  "HYROX, 6 séances": { hyrox: { sessions: 6 } },
+  "HYROX daté, calcul 4": {
+    hyrox: { sessions: 6, config: { engine: "hyrox-4" } },
+  },
+  "HYROX daté, calcul 2": {
+    hyrox: { sessions: 5, config: { engine: "hyrox-2" } },
+  },
+  "Hybride, ancien programme": { hybrid: { sessions: 6, legacy: true } },
+  ...Object.fromEntries(
+    [3, 4, 5, 6].flatMap((sessions) =>
+      ["hybrid-1", "hybrid-5"].flatMap((engine) => [
+        [
+          `Hybride ${engine}, ${sessions} jours`,
+          { hybrid: { sessions, config: { engine } } },
+        ],
+        [
+          `Hybride ${engine}, ${sessions} jours, une séance par jour`,
+          { hybrid: { sessions, config: { engine }, settings: single } },
+        ],
+      ]),
+    ),
+  ),
+};
+for (const [name, programs] of Object.entries(RUN_CALENDARS)) {
+  test(`courses reconnues : ${name}`, async ({ page }) => {
+    const [key] = Object.keys(programs);
+    const goals = /daté/.test(name)
+      ? { hyrox: { time: 5100, start: inDays(0), date: inDays(60) } }
+      : {};
+    await seed(page, programs, { goals });
+    const { shown, computed } = await page.evaluate((program) => {
+      const RUNS =
+        /^(Matin · )?(VMA|Seuil|Footing|Sortie longue|Activation|Course · |Endurance|Fractionné|Allure|4 × 4)/;
+      const titles = [
+        ...document.querySelectorAll(".sbd-week-card [data-session-date]"),
+      ].flatMap((day) => {
+        const moments = [...day.querySelectorAll("h6")];
+        const names = moments.length
+          ? moments.map((node) => node.textContent)
+          : [day.querySelector("h5").textContent.replace(/^Jour \d+ · /, "")];
+        return names.map((title) => ({ date: day.dataset.sessionDate, title }));
+      });
+      const { plan } = window.LuxaTrainingLog.activeProgram(program).agenda;
+      const text = (date, run, title) => `${date} ${title} : ${run}`;
+      const entries = window.LuxaProgramLoad.entries({
+        from: "2000-01-01",
+        to: "2100-01-01",
+        plan,
+      }).filter((entry) => !entry.race);
+      return {
+        shown: titles.map(({ date, title }) =>
+          text(date, RUNS.test(title), title),
+        ),
+        computed: entries.map(({ date, run }, index) =>
+          text(date, run, titles[index]?.title),
+        ),
+      };
+    }, key);
+    expect(shown.length).toBeGreaterThan(8);
+    expect(computed).toEqual(shown);
+  });
 }
 
 test("difficulté des séances : jambes, haut du corps, facile", async ({
