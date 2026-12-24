@@ -7,7 +7,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site** : `version.json` sur `main`. Journal au format 5. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 6. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -68,6 +68,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 82      | Accueil visiteur : nouveaux logos des trois piliers, Entraînement en premier                                     | #118 | 24/12/2026 |
 | 85      | En-tête et cases du visiteur à la couleur de chaque pilier                                                       | #120 | 24/12/2026 |
 | 86      | Page d'un membre : vrai rang Musculation, si le membre le montre                                                 | #121 | 24/12/2026 |
+| 87      | HYROX : toutes les courses gardées, badges de la plus rapide                                                     | #123 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -148,11 +149,17 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### Historique des courses HYROX (version 87)
+
+- **Demande du propriétaire (23 décembre 2026)** : garder toutes les courses, n'afficher que les badges de celle au meilleur temps, et les remplacer tous quand une course plus rapide arrive, même si une station baisse.
+- **Fait** : `js/hyrox-races.js`, choix de la course dans Mes données, toutes les courses dans Mon compte. Règles : `README.md`, « Historique des courses HYROX ». Le journal passe au **format 6** (`hyroxRaces`). Aucune migration ; la course déjà enregistrée reste où elle est.
+- **Conséquence** : un temps de station plus rapide à l'entraînement ne donne plus le badge si la course a un temps pour cette station.
+
 ### « Mes dernières performances » (version 80)
 
 - **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
 - **Fait** : une fiche par enregistrement à la place du tableau de neuf colonnes, suppression confirmée, détail de la course. Règles : `README.md`, « Mes dernières performances ». Aucune migration : le droit de supprimer ses lignes existait déjà.
-- **Limite** : une seule course HYROX est gardée. En garder plusieurs demande un nouveau stockage.
+- **Limite** : une seule course HYROX est gardée, jusqu'à la version 87.
 
 ### Lieu de la course HYROX (version 79)
 

@@ -317,6 +317,25 @@ async function seedFormat3(page) {
           at: "2027-01-04T10:00:00.000Z",
         },
       ];
+      log.hyroxRaces = [
+        {
+          id: "course|essai",
+          at: "2027-01-04T10:00:00.000Z",
+          profile: {
+            format: "solo",
+            division: "open",
+            gender: "men",
+            ageGroup: "25-29",
+          },
+          times: { run1: 300, skiErg: 240 },
+          totalSeconds: 4680,
+          runTotalSeconds: null,
+          roxzoneSeconds: 360,
+          bestRunSeconds: 300,
+          penaltySeconds: 15,
+          raceId: "2026-09-17-maastricht",
+        },
+      ];
       localStorage.setItem(key, JSON.stringify(log));
       window.dispatchEvent(
         new CustomEvent("luxafit:trainingchange", { detail: {} }),
@@ -386,6 +405,7 @@ const FORMAT3_KEYS = [
   "painsResolved",
   "acks",
   "weeklyKm",
+  "hyroxRaces",
 ];
 
 test.describe("Format 3 après un très vieil onglet", () => {

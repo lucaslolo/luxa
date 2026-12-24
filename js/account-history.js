@@ -3,10 +3,11 @@
 (() => {
   const account = window.LuxaAccount;
   const raceData = window.luxaHyroxRaceData;
+  const Races = window.LuxaHyroxRaces;
   const container = document.querySelector("[data-history]");
   const status = document.querySelector("[data-history-status]");
-  if (!account || !raceData || !container || !status) {
-    throw new Error("L'historique nécessite js/account.js, js/hyrox-race-data.js et sa zone.");
+  if (!account || !raceData || !Races || !container || !status) {
+    throw new Error("L'historique nécessite js/account.js, js/hyrox-races.js et sa zone.");
   }
 
   const SHOWN = 10;
@@ -32,22 +33,22 @@
   const day = (date) => new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(date);
   const time = (date) => new Intl.DateTimeFormat("fr-FR", { timeStyle: "short" }).format(date);
 
-  // ---- Course HYROX enregistrée ------------------------------------------------
-  // Une seule est gardée. null tant qu'aucun temps n'est saisi.
-  function savedRace() {
+  // ---- Courses HYROX enregistrées ----------------------------------------------
+  // Celle des badges d'abord, puis les autres.
+  function savedRaces() {
     try {
-      const race = raceData.reload();
-      return race.segments.some(({ seconds }) => seconds !== null) ? race : null;
+      raceData.reload();
+      return Races.list();
     } catch (error) {
       console.warn("Temps HYROX illisibles.", error);
-      return null;
+      return [];
     }
   }
 
   // Le chrono et les temps sont enregistrés à part : ils vont ensemble quand la
   // somme des temps correspond au chrono.
-  function matches(seconds) {
-    const { gapSeconds } = raceData.checkTotal(seconds);
+  function matches(id, seconds) {
+    const { gapSeconds } = Races.open(id).checkTotal(seconds);
     return gapSeconds !== null && gapSeconds <= raceData.TOTAL_TOLERANCE;
   }
 
@@ -57,13 +58,14 @@
     return segments.every(({ seconds }) => seconds !== null) ? segments.reduce((sum, { seconds }) => sum + seconds, 0) : null;
   }
 
-  function raceDetail(race, chrono) {
+  function raceDetail({ race, isCurrent, isAlone }, chrono) {
     const runs = race.segments.filter(({ kind }) => kind === "run");
     const stations = race.segments.filter(({ kind }) => kind === "station");
     const event = window.LuxaHyroxEvents.find(race.raceId);
     const box = el("details", "perf-race");
-    box.open = true;
+    box.open = isCurrent;
     box.append(el("summary", "", "Détail de la course HYROX"));
+    if (!isAlone) box.append(el("p", "account-sync-text", isCurrent ? "Cette course compte pour tes badges HYROX." : "Gardée dans ton historique : elle ne compte pas pour tes badges HYROX."));
 
     const facts = el("dl", "perf-race-facts");
     const fact = (label, value) => {
@@ -101,7 +103,7 @@
     const todo = [];
     if (missing) todo.push(missing > 1 ? `${missing} temps manquent` : "1 temps manque");
     if (!event) todo.push("le lieu n'est pas choisi");
-    if (chrono === null) todo.push("aucun chrono enregistré ne correspond à ces temps");
+    if (isCurrent && chrono === null) todo.push("aucun chrono enregistré ne correspond à ces temps");
     if (todo.length) {
       const note = el("p", "account-sync-text", `À compléter : ${todo.join(", ")}. `);
       const link = el("a", "", "Ouvrir mes temps HYROX");
@@ -156,7 +158,11 @@
   // aussitôt sur une ligne à part.
   async function remove(button, row, race) {
     const parts = ["Supprimer cette ligne ? Cette action est définitive."];
-    if (race) parts.push("Les temps de cette course HYROX seront aussi effacés de Mes données : ils ne compteront plus pour tes badges de station ni pour ton programme HYROX.");
+    if (race) parts.push(
+        race.isCurrent
+          ? "Les temps de cette course HYROX seront aussi effacés de Mes données : ils ne compteront plus pour tes badges de station ni pour ton programme HYROX. S'il y en a une autre, la plus rapide prendra sa place."
+          : "Les temps de cette course HYROX seront aussi effacés de ton historique.",
+      );
     parts.push("Tes records actuels ne changent pas : pour en corriger un, passe par Mes données.");
     if (!window.confirm(parts.join("\n\n"))) return;
     button.disabled = true;
@@ -164,7 +170,7 @@
     status.dataset.state = "info";
     try {
       if (row) await account.deleteHistory(row.id);
-      if (race) raceData.clearRace();
+      if (race) Races.remove(race.id);
       status.textContent = "Ligne supprimée.";
       status.dataset.state = "success";
       status.focus({ preventScroll: true });
@@ -179,12 +185,18 @@
   }
 
   function render(rows) {
-    const race = savedRace();
+    const races = savedRaces();
+    races.forEach((race) => (race.isAlone = races.length === 1));
     const shown = rows.slice(0, SHOWN).map((row, index) => ({ row, changes: changesOf(row, rows[index + 1]) }));
-    const raceRow = race && shown.find(({ row, changes }) => changes.some(({ column }) => column === "hyrox_seconds") && row.hyrox_seconds && matches(row.hyrox_seconds));
+    // Ligne de chaque course : la plus récente dont le nouveau chrono HYROX lui correspond.
+    const raceOf = new Map();
+    races.forEach((race) => {
+      const found = shown.find(({ row, changes }) => !raceOf.has(row) && changes.some(({ column }) => column === "hyrox_seconds") && row.hyrox_seconds && matches(race.id, row.hyrox_seconds));
+      if (found) raceOf.set(found.row, race);
+    });
     const entries = shown.map(({ row, changes }) => {
       const date = new Date(row.recorded_at);
-      const own = raceRow?.row === row ? race : null;
+      const own = raceOf.get(row) ?? null;
       return entry({
         title: day(date),
         note: `Enregistré à ${time(date)}`,
@@ -195,20 +207,23 @@
         onDelete: (button) => remove(button, row, own),
       });
     });
-    // Temps saisis sans chrono correspondant : une ligne à part, en premier.
-    if (race && !raceRow) {
-      entries.unshift(
-        entry({
-          title: "Course HYROX",
-          note: "Temps de Mes données",
-          changes: [],
-          empty: "Les temps de ta course, saisis dans Mes données.",
-          race,
-          chrono: null,
-          onDelete: (button) => remove(button, null, race),
-        }),
-      );
-    }
+    // Courses sans chrono correspondant : une ligne chacune, en premier.
+    const placed = [...raceOf.values()];
+    entries.unshift(
+      ...races
+        .filter((race) => !placed.includes(race))
+        .map((race) =>
+          entry({
+            title: "Course HYROX",
+            note: race.isCurrent ? "Temps de Mes données" : "Historique de tes courses",
+            changes: [],
+            empty: race.isCurrent ? "Les temps de ta course, saisis dans Mes données." : "Une de tes autres courses, gardée avec ses temps.",
+            race,
+            chrono: race.isCurrent ? null : race.total,
+            onDelete: (button) => remove(button, null, race),
+          }),
+        ),
+    );
     if (!entries.length) {
       container.replaceChildren(el("p", "account-sync-text", "Aucune performance enregistrée pour l'instant. Mets à jour tes records dans Mes données."));
       return;

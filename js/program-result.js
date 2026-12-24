@@ -347,7 +347,7 @@
         sumLine,
       );
       form.append(box);
-      if (window.luxaHyroxRaceData) {
+      if (window.LuxaHyroxRaces) {
         const label = el("label", "session-tracker-unit-option");
         label.append(inputOf("checkbox", "share", { checked: true }), " Utiliser ces temps pour mon analyse et mes prochains programmes");
         form.append(label);
@@ -477,6 +477,8 @@
       const share = control("share")?.checked === true && times.length > 0;
       const rest = times.length === SPLITS.length ? parse(control("total").value) - sumOf(times) : null;
       const typed = draft;
+      const total = parse(control("total")?.value ?? "");
+      const previousTimes = SPLITS.map(({ id }) => ({ id, seconds: known(raceIndex, `race-${id}`)?.actual.seconds ?? null }));
       try {
         // Le programme se recalcule à chaque séance enregistrée.
         editing = false;
@@ -494,7 +496,8 @@
       if (share) {
         try {
           focusAfter = true;
-          window.luxaHyroxRaceData.updateRace(Object.fromEntries(times.map(({ id, seconds }) => [id, seconds])), rest);
+          const timesOf = (list) => Object.fromEntries(list.map(({ id, seconds }) => [id, seconds]));
+          window.LuxaHyroxRaces.record(timesOf(times), rest, total, timesOf(previousTimes));
         } catch (error) {
           console.warn("Temps de course non repris dans l'analyse.", error);
           message = "Résultat enregistré, mais tes temps n'ont pas pu être repris dans ton analyse.";
