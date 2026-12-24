@@ -2601,6 +2601,11 @@ body.theme-nutrition .lesson-card {
     overflow: hidden;
   }
 
+  /* Beaucoup d'éléments (11 courbes) : les points passent à la ligne. */
+  .mobile-carousel-dots:not(.is-chips) {
+    flex-wrap: wrap;
+  }
+
   /* Cible de 24 px au moins, dessin de 7 px. */
   .mobile-carousel-dot {
     display: grid;
@@ -10577,6 +10582,8 @@ button.rank-logo:active .rank-logo-mark {
 
 .history-block {
   display: grid;
+  /* Sans minmax(0, …), le carrousel des courbes élargit la colonne (mobile). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   min-width: 0;
 }
