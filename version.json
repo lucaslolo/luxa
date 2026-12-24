@@ -1,6 +1,10 @@
 {
-  "version": 106,
+  "version": 107,
   "news": [
+    {
+      "version": 107,
+      "text": "Sur téléphone, tes courbes d'entraînement tiennent de nouveau dans l'écran, dans Progression."
+    },
     {
       "version": 106,
       "text": "Classement : chaque sport a sa preuve (photos, vidéo, Strava ou temps officiel HYROX), et la Musculation y entre."
