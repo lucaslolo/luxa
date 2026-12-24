@@ -7443,6 +7443,105 @@ html:has(.session-mode[open]) {
   text-align: right;
 }
 
+/* Force : niveau au départ et prévision, à la même échelle. */
+[data-history-progress] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.lift-diagrams {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+.lift-diagram-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lift-diagram-bars li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.lift-diagram-bars strong {
+  margin-top: 4px;
+  color: var(--white);
+  font: 700 24px / 1.1 var(--display);
+}
+
+.lift-diagram-name {
+  color: var(--white);
+}
+
+.lift-diagram-change.is-better {
+  color: var(--lime);
+}
+
+.lift-diagram-plot {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  border-bottom: 1px solid var(--line);
+}
+
+.lift-diagram-plot > span {
+  position: absolute;
+  left: 50%;
+  width: 36px;
+  transform: translateX(-50%);
+}
+
+.lift-diagram-bar {
+  border-radius: 4px 4px 0 0;
+  background: #66733a;
+}
+
+.lift-diagram-gain {
+  border-radius: 4px 4px 0 0;
+  background: var(--lime);
+}
+
+.lift-diagram-plot > .lift-diagram-target {
+  width: 60px;
+  border-top: 2px dashed var(--white);
+}
+
+.time-forecast {
+  display: grid;
+  gap: 10px;
+}
+
+.time-forecast h3 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.time-forecast .coach-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.time-forecast .time-forecast-note {
+  color: var(--text-soft);
+  font: 400 12px / 1.35 var(--font);
+}
+
+.history-block[data-off-program] {
+  display: none;
+}
+
 /* Mobile : une courbe à la fois, en carrousel. */
 @media (max-width: 760px) {
   .progress-chart-grid-box[data-mobile-carousel] {

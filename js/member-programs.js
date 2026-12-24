@@ -14,6 +14,7 @@
   const progressBody = document.querySelector("[data-history-progress]");
   const recordsBody = document.querySelector("[data-history-records]");
   const stationsBody = document.querySelector("[data-history-stations]");
+  const runsBlock = document.querySelector("[data-history-runs-block]");
   if (!pillarsBody && !historyBody) return;
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Mes programmes et l'historique nécessitent js/training-log.js.");
@@ -231,9 +232,17 @@
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   };
 
-  function progress() {
+  // Programme d'entraînement en cours, dont dépendent les courbes. null : aucun,
+  // ou deux validés avant la règle d'un seul à la fois (toutes les courbes).
+  function currentTraining() {
+    const active = Log.activeOfPillar("entrainement");
+    return active.length === 1 ? active[0] : null;
+  }
+
+  function progress(program) {
+    if (program) return [el("p", "field-hint", `Programme en cours : ${PROGRAMS[program].name}.`), ...window.LuxaTrainingCharts.panel(program)];
     const charts = window.LuxaTrainingCharts?.grid() ?? null;
-    return charts || el("p", "member-home-empty", "Aucune courbe pour l'instant : valide des séances pour voir ta progression.");
+    return [charts || el("p", "member-home-empty", "Aucune courbe pour l'instant : valide des séances pour voir ta progression.")];
   }
 
   // Records, du plus récent au plus ancien ; un record effacé (valeur nulle)
@@ -312,13 +321,18 @@
   function render(announce) {
     if (pillarsBody) pillarsBody.replaceChildren(...PILLARS.map(pillarSection));
     if (historyBody) historyBody.replaceChildren(historyList());
-    if (progressBody) progressBody.replaceChildren(progress());
+    const program = currentTraining();
+    if (progressBody) progressBody.replaceChildren(...progress(program));
     if (recordsBody) recordsBody.replaceChildren(recordList());
     if (stationsBody) {
-      const stations = window.LuxaHyroxStations.panel({ title: false });
+      // Un programme en cours ne montre que sa discipline.
+      const isHyrox = ["hyrox", "hybrid"].includes(program);
+      const stations = program && !isHyrox ? null : window.LuxaHyroxStations.panel({ title: false, always: isHyrox });
       stationsBody.replaceChildren(...(stations ? [stations] : []));
       stationsBody.closest("[data-history-stations-block]").hidden = !stations;
     }
+    // js/garmin-runs.js décide si ses courses existent.
+    runsBlock?.toggleAttribute("data-off-program", ["sbd", "physique"].includes(program));
     if (status && announce) status.textContent = "Tes programmes sont à jour.";
   }
 
@@ -329,6 +343,8 @@
     if (!confirming) render(false);
   });
   window.addEventListener("luxafit:trainingchange", () => render(true));
+  // La prévision dépend de l'objectif et des records.
+  if (progressBody) ["luxafit:goalchange", "luxafit:performancechange"].forEach((name) => window.addEventListener(name, () => render(false)));
   // Données distantes ou autre onglet (key: null : tout a changé).
   window.addEventListener("storage", () => render(false));
 })();
