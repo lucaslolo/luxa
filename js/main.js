@@ -18,13 +18,57 @@ const playLoader = () => {
   half.append(...loader.childNodes);
   const cut = document.createElement("div");
   cut.className = "loader-cut";
-  loader.append(half, half.cloneNode(true), cut);
+  const hint = document.createElement("p");
+  hint.className = "loader-hint";
+  hint.textContent = "Appuie pour le son";
+  loader.append(half, half.cloneNode(true), cut, hint);
   loader.classList.add("is-playing");
+};
+// Son de l'entrée (assets/entree.mp3, fabriqué pour le site) : les lettres au
+// début du fichier, la coupure de l'écran à 2,5 s. Il reste muet tant que le
+// navigateur l'interdit (page jamais touchée).
+const STRIKES = { from: 0, length: 2.4 };
+const CUT = { from: 2.5, length: 2 };
+let introSound = null;
+const createIntroSound = () => {
+  const context = new AudioContext();
+  const buffer = fetch("assets/entree.mp3")
+    .then((response) => response.arrayBuffer())
+    .then((data) => context.decodeAudioData(data));
+  buffer.catch(() => {});
+  let turn = 0;
+  return {
+    context,
+    play({ from, length }) {
+      turn += 1;
+      const current = turn;
+      const asked = performance.now();
+      Promise.all([buffer, context.resume()])
+        .then(([sound]) => {
+          // Fichier arrivé après le début : le son reste calé sur l'image.
+          const late = (performance.now() - asked) / 1000;
+          if (current !== turn || late >= length) return;
+          const source = context.createBufferSource();
+          const volume = context.createGain();
+          volume.gain.value = 0.7;
+          source.buffer = sound;
+          source.connect(volume).connect(context.destination);
+          source.start(0, from + late, length - late);
+        })
+        .catch(() => {});
+    },
+  };
 };
 const hideLoader = () => {
   if (loaderHidden || !loader) return;
   loaderHidden = true;
   playLoader();
+  if (introSound) {
+    const { context } = introSound;
+    const audible = context.state === "running";
+    if (audible) introSound.play(CUT);
+    window.setTimeout(() => context.close(), audible ? CUT.length * 1000 : 0);
+  }
   loader.classList.add("done");
   try {
     sessionStorage.setItem(INTRO_KEY, "1");
@@ -51,13 +95,55 @@ if (document.documentElement.classList.contains("intro-seen")) {
     .decode()
     .catch(() => {});
   const oneSecond = new Promise((resolve) => window.setTimeout(resolve, 1000));
+  // Un nouveau départ (toucher pour le son) annule les fins prévues avant lui.
+  let start = 0;
+  const hideAfter = (delay, ready = Promise.resolve(), allowed = () => true) => {
+    const current = start;
+    window.setTimeout(
+      () => ready.then(() => current === start && allowed() && hideLoader()),
+      delay,
+    );
+  };
+  if (!reducedMotion && window.AudioContext) {
+    introSound = createIntroSound();
+    const { context } = introSound;
+    const showHint = () =>
+      loader.classList.toggle("is-muted", context.state !== "running");
+    context.addEventListener("statechange", showHint);
+    showHint();
+  }
   Promise.race([logoReady, oneSecond]).then(() => {
+    if (loaderHidden || start) return;
     playLoader();
-    window.setTimeout(() => loaded.then(hideLoader), introDelay);
+    introSound?.play(STRIKES);
+    // Son bloqué : un peu plus de temps pour lire l'invitation et toucher.
+    hideAfter(introDelay, loaded, () => !loader.classList.contains("is-muted"));
+    hideAfter(2200, loaded);
   });
   // Filet de sécurité si une ressource externe tarde à charger.
-  window.setTimeout(hideLoader, 2600);
-  loader.addEventListener("click", hideLoader);
+  hideAfter(2600);
+  // Son bloqué : le premier toucher relance l'animation avec le son.
+  // Sinon, un toucher passe l'animation.
+  loader.addEventListener("click", () => {
+    if (!introSound || start || introSound.context.state === "running") {
+      hideLoader();
+      return;
+    }
+    introSound.context
+      .resume()
+      .then(() => {
+        if (loaderHidden) return;
+        start += 1;
+        playLoader();
+        loader.classList.remove("is-playing");
+        void loader.offsetWidth;
+        loader.classList.add("is-playing");
+        introSound.play(STRIKES);
+        hideAfter(introDelay, loaded);
+        hideAfter(2600);
+      })
+      .catch(hideLoader);
+  });
 }
 
 const header = document.querySelector(".header");
