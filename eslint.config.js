@@ -53,6 +53,7 @@ const luxaGlobals = {
   LuxaTrainingScience: "readonly",
   luxaFitPerformance: "readonly",
   luxaHyroxRaceData: "readonly",
+  LuxaHyroxEvents: "readonly",
   supabase: "readonly",
 };
 

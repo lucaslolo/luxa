@@ -38,7 +38,7 @@
   // Séance en cours du mode séance (js/session-mode.js), dans sessionStorage.
   const SESSION_DRAFT = "luxa-session-draft";
   // Même valeur que FORMAT dans js/training-log.js.
-  const LOG_FORMAT = 4;
+  const LOG_FORMAT = 5;
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
@@ -1408,6 +1408,11 @@
           .order("recorded_at", { ascending: false })
           .limit(limit),
       );
+    },
+    // Retire une seule ligne de l'historique. Les performances actuelles, et
+    // donc les rangs, ne changent pas.
+    async deleteHistory(id) {
+      await check(client.from("performance_history").delete().eq("user_id", state.user.id).eq("id", id));
     },
     // Efface les données d'entraînement en ligne ; le compte reste actif. Si une
     // partie échoue (réseau coupé…), l'erreur porte `kept` : ce qui n'est pas

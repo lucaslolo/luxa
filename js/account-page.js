@@ -138,91 +138,11 @@
     });
   }
 
-  // Historique affiché : membre et synchronisation dont il vient. Lu après
-  // chaque synchronisation, même incomplète ; retiré dès que le membre change.
-  let historyLoadedFor = null;
-  let historyOwner = null;
-  async function loadHistory(state) {
-    const container = document.querySelector("[data-history]");
-    const owner = state.user?.id ?? null;
-    if (owner !== historyOwner) {
-      historyOwner = owner;
-      historyLoadedFor = null;
-      const waiting = document.createElement("p");
-      waiting.className = "account-sync-text";
-      waiting.textContent = "Chargement…";
-      container.replaceChildren(waiting);
-    }
-    const version = `${owner}|${state.lastSync?.getTime() ?? ""}`;
-    // completeness : null tant que la première synchronisation n'est pas finie.
-    if (!owner || state.syncing || !state.completeness || historyLoadedFor === version) return;
-    historyLoadedFor = version;
-    try {
-      const rows = await account.fetchHistory(10);
-      // Déconnexion ou synchronisation plus récente pendant la lecture.
-      if (historyLoadedFor !== version) return;
-      container.replaceChildren();
-      if (!rows.length) {
-        const empty = document.createElement("p");
-        empty.className = "account-sync-text";
-        empty.textContent = "Aucune performance enregistrée pour l'instant. Mets à jour tes records dans Mes données.";
-        container.append(empty);
-        return;
-      }
-      const table = document.createElement("table");
-      table.className = "sbd-program-table account-history-table";
-      const headings = ["Date", "Développé couché", "Squat", "Soulevé de terre", "5 km", "10 km", "Semi-marathon", "Marathon", "HYROX"];
-      const head = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      headings.forEach((label) => {
-        const th = document.createElement("th");
-        th.scope = "col";
-        th.textContent = label;
-        headRow.append(th);
-      });
-      head.append(headRow);
-      const body = document.createElement("tbody");
-      // Performance pas encore renseignée à cette date : « — ».
-      const shown = (value, format) => (value ? format(value) : "—");
-      const kg = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} kg`;
-      rows.forEach((row) => {
-        const tr = document.createElement("tr");
-        [
-          formatDate(row.recorded_at),
-          shown(row.bench_kg, kg),
-          shown(row.squat_kg, kg),
-          shown(row.deadlift_kg, kg),
-          shown(row.five_km_seconds, account.formatRunTime),
-          shown(row.ten_km_seconds, account.formatRunTime),
-          shown(row.half_marathon_seconds, account.formatHyroxTime),
-          shown(row.marathon_seconds, account.formatHyroxTime),
-          shown(row.hyrox_seconds, account.formatHyroxTime),
-        ].forEach((value, index) => {
-          const td = document.createElement("td");
-          td.textContent = value;
-          td.dataset.label = headings[index];
-          if (value === "—") td.dataset.empty = "";
-          tr.append(td);
-        });
-        body.append(tr);
-      });
-      table.append(head, body);
-      container.append(table);
-    } catch (error) {
-      if (historyLoadedFor !== version) return;
-      console.error(error);
-      container.textContent = "Impossible de charger l'historique pour le moment.";
-    }
-  }
-
   window.addEventListener("luxafit:accountchange", (event) => {
     render(event.detail);
-    loadHistory(event.detail);
     openQuestionnaire(event.detail);
   });
-  // Le compte peut être prêt avant ce script : l'historique aussi est lu ici.
   render(account.getState());
-  loadHistory(account.getState());
   openQuestionnaire(account.getState());
 
   // ---- Onglets connexion / inscription ---------------------------------------

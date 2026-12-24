@@ -7,7 +7,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 ## État en production
 
 - `main` = production (Cloudflare construit et publie chaque fusion).
-- **Version du site** : `version.json` sur `main`. Journal au format 4. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
+- **Version du site** : `version.json` sur `main`. Journal au format 5. Toutes les migrations de `supabase/migrations/` sont appliquées, `20261223140000_dashboard_podium.sql` depuis le 23 décembre 2026 ; la dernière, `20261223170000_public_board.sql`, s'installe avant la fusion de la PR #95 ; les limites de taille et la réduction des droits le sont depuis le 22 décembre 2026 (cinq contrôles « ok », nombre de lignes inchangé dans les sept tables). Les trois tables des classements et la fonction `ranking-validate` sont installées depuis le même jour. RLS actif sur les 7 tables (vérifié en lecture seule le 21 décembre 2026).
 - En ligne : refonte R-A (états et piliers des programmes), R-B (menu membre, « Mes programmes », « Historique », nom « Musculation », Mentalité « Bientôt disponible »), R-H1, P-1, logo chromé, S-1, D-1, D-2, R-C, E-1, D-3, D-5 et T-1 (détail dans le tableau).
 - `require_current_client` est installé et vérifié en production (20 décembre 2026, 13:00:35 UTC) : la base refuse les écritures d'une version du site inférieure à 1.
 
@@ -62,6 +62,10 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 72      | Page d'un membre, ouverte depuis le classement                                                                   | #108 | 23/12/2026 |
 | 73      | Page d'un membre : « Bio » à la place de « Mon parcours »                                                        | #109 | 23/12/2026 |
 | 74      | HYROX : une séance validée garde ses distances, temps et charges                                                 | #111 | 23/12/2026 |
+| 76      | HYROX : un temps par série de station, moyenne calculée                                                          | #112 | 23/12/2026 |
+| 80      | « Mes dernières performances » : supprimer une ligne, détail de la course HYROX                                  | #116 | 24/12/2026 |
+| 81      | Page d'un membre : badges pas encore obtenus verrouillés                                                         | #117 | 24/12/2026 |
+| 82      | Accueil visiteur : nouveaux logos des trois piliers, Entraînement en premier                                     | #118 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -131,6 +135,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ## Bugs et limites connus
 
 - Objectif de kilomètres (version 51) : HYROX à 2 séances par jour et Course montent vers un nombre de kilomètres choisi (`config.kmGoals`), 13 % au plus par semaine de charge. Le journal reste au format 4.
+- Un temps par série de station (version 76) : le journal passe au **format 5** (`setSeconds` par exercice). La PR 25 devra prendre un format plus haut.
 - Kilomètres par semaine (version 47) : le journal passe au **format 4** (`weeklyKm`, `agenda.km`). La PR 25 (`refonte/integration-v4`), pas fusionnée, utilise aussi le format 4 pour d'autres champs : elle devra passer au format 5 et garder `weeklyKm`. Un onglet resté ouvert sur une version antérieure demande d'actualiser la page avant d'enregistrer.
 - Notes musculaires (version 21) : le journal reste au format 3. Un onglet resté sur une version antérieure ne connaît que les notes de 1 à 6 : s'il réécrit le journal, il efface les notes de 7 à 10, à ressaisir. Accepté par le propriétaire le 22 décembre 2026.
 - Un très vieil onglet qui corrige une séance ne remet pas les séries notées une par une ni le marqueur `lift` (aucun code ne les écrit encore ; à traiter avec P-3).
@@ -141,6 +146,28 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### « Mes dernières performances » (version 80)
+
+- **Demande du propriétaire (23 décembre 2026)** : supprimer une ligne, voir le détail de la course HYROX (lieu, temps) et revoir le design. Les temps HYROX saisis dans Mes données n'y apparaissaient pas : seul le chrono total entrait dans l'historique.
+- **Fait** : une fiche par enregistrement à la place du tableau de neuf colonnes, suppression confirmée, détail de la course. Règles : `README.md`, « Mes dernières performances ». Aucune migration : le droit de supprimer ses lignes existait déjà.
+- **Limite** : une seule course HYROX est gardée. En garder plusieurs demande un nouveau stockage.
+
+### Lieu de la course HYROX (version 79)
+
+- **Demande du propriétaire (23 décembre 2026)** : choisir où la performance a été faite, parmi les courses de janvier 2025 à aujourd'hui, sans pouvoir choisir une course à venir.
+- **Fait** : liste « Ta course », tenue à la main (`js/hyrox-events.js`). Les courses annoncées pour 2027 y sont déjà et apparaissent le jour venu. Règles et sources : `README.md`, « Lieu de la course HYROX ».
+- **Données** : un champ facultatif `raceId` dans les données HYROX existantes, aucune migration.
+
+### Pénalité et vérification du chrono HYROX (version 78)
+
+- **Demande du propriétaire (23 décembre 2026)** : une case à part pour la pénalité, et vérifier que le chrono correspond aux stations et aux courses.
+- **Fait** : la pénalité sort du bloc replié et passe sous « Meilleur chrono ». Un message compare en direct le chrono à la somme des temps. Coller un texte sans pénalité ne remet plus la pénalité à zéro. Règles : `README.md`, « Résultats HYROX collés ». Format des données inchangé, aucune migration.
+
+### Catégories HYROX selon le sexe du profil (version 77)
+
+- **Demande du propriétaire (23 décembre 2026)** : dans « Performances », ne proposer que les catégories qui correspondent au membre (pour un homme : Open, Pro, duo homme, duo mixte).
+- **Fait** : liste filtrée dans Mes données et dans le questionnaire, qui partagent le même champ. Règle : `README.md`, « Catégorie HYROX ». Données inchangées.
+
 ### D-10 — Une photo avant, une photo après (version 75)
 
 - **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
@@ -149,7 +176,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 ### K-12 — Page d'un membre (version 72)
 
 - **Demande du propriétaire (23 décembre 2026)** : cliquer sur un nom du classement pour voir la page de la personne : badges, performances, âge, taille, poids, photo et parcours.
-- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et bio n'y sont que si le membre les ajoute ; les badges de force suivent le poids.
+- **Fait** : `membre.html`, ouverte par le nom dans le podium, et la carte « Ma page » dans Mon compte. Âge, taille, poids, photo et bio n'y sont que si le membre les ajoute ; les badges de force suivent le poids. Version 81 : tout sport, mouvement, distance ou station sans badge y est verrouillé ; Musculation toujours, car son rang vient de notes personnelles.
 - **Données** : migration `20261223210000_member_pages.sql`, installée et vérifiée le 23 décembre 2026. Aucune ligne existante modifiée.
 - **Limite connue** : pas de signalement des photos ni des textes. Règles : `docs/superpowers/specs/2026-12-23-page-membre/README.md`.
 
