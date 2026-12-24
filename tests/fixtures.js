@@ -61,7 +61,9 @@ const SDK_CDN = "https://cdn.jsdelivr.net/**";
  *
  * Podium des membres : `window.__fakePodium = (choix) => lignes` répond à la place
  * de la fonction SQL member_board, absente sinon ; `window.__fakeMemberPage` à celle
- * de member_page.
+ * de member_page. Preuves : `window.__fakeProofs = { my_proofs: (args) => données }`
+ * répond de même à ces fonctions SQL ; les fichiers envoyés sont dans la table
+ * `storage.objects`.
  */
 function installFakeSupabase({ member = false } = {}) {
   const listeners = [];
@@ -502,6 +504,42 @@ function installFakeSupabase({ member = false } = {}) {
     "ranking_choices",
     "ranking_performances",
   ];
+  const stored = () => (tables["storage.objects"] ||= []);
+  const fakeFiles = {
+    async upload(path, file, { contentType }) {
+      window.__fakeSupabaseCalls.push(["upload", path]);
+      const failure = window.__fakeSupabaseFail?.upload;
+      if (failure) return error(failure);
+      stored().push({ name: path, type: contentType, size: file.size });
+      persist();
+      return { data: { path }, error: null };
+    },
+    async list(folder) {
+      const data = stored()
+        .filter(({ name }) => name.startsWith(`${folder}/`))
+        .map(({ name }) => ({ name: name.slice(folder.length + 1) }));
+      return { data, error: null };
+    },
+    async remove(paths) {
+      window.__fakeSupabaseCalls.push(["remove", paths]);
+      const failure = window.__fakeSupabaseFail?.remove;
+      if (failure) return error(failure);
+      tables["storage.objects"] = stored().filter(
+        ({ name }) => !paths.includes(name),
+      );
+      persist();
+      return { data: [], error: null };
+    },
+    async createSignedUrls(paths) {
+      const data = paths.map((path) => ({
+        path,
+        signedUrl: `https://luxa-test.invalid/preuves/${path}?token=1`,
+        error: null,
+      }));
+      return { data, error: null };
+    },
+  };
+
   // Les fonctions SQL ouvertes aux membres. Celle qui supprime le compte est
   // absente tant qu'un test ne pose pas `window.__fakeSupabaseDeleteAccount`.
   async function rpc(name, args) {
@@ -512,11 +550,18 @@ function installFakeSupabase({ member = false } = {}) {
       return { data: await window.__fakePodium(args), error: null };
     if (name === "member_page" && window.__fakeMemberPage)
       return { data: await window.__fakeMemberPage(args), error: null };
+    if (window.__fakeProofs?.[name])
+      return { data: await window.__fakeProofs[name](args), error: null };
     const missing = window.__fakeSupabaseMissing || [];
     const erased = {
       erase_my_rankings: missing.includes("erase_my_rankings")
         ? null
-        : [...RANKING_TABLES, "podium_members", "member_pages"],
+        : [
+            ...RANKING_TABLES,
+            "podium_members",
+            "member_pages",
+            "ranking_proofs",
+          ],
       delete_my_account: window.__fakeSupabaseDeleteAccount
         ? Object.keys(tables)
         : null,
@@ -613,6 +658,8 @@ function installFakeSupabase({ member = false } = {}) {
           },
         },
         rpc,
+        // Fichiers privés : seulement leur nom, leur type et leur taille.
+        storage: { from: () => fakeFiles },
         from(table) {
           if (!signedIn())
             throw new Error(

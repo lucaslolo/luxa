@@ -200,7 +200,7 @@
     return section(
       page.is_me ? "Mes performances" : "Ses performances",
       grid,
-      el("p", "member-page-text", "Ces records viennent des données de chaque membre : ils ne sont pas vérifiés."),
+      el("p", "member-page-text", "Chaque performance est validée par LUXA FIT avant d'apparaître."),
     );
   }
 

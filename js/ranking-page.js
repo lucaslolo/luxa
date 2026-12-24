@@ -12,6 +12,7 @@
   const Hyrox = window.LuxaRankingHyrox;
   const Form = window.LuxaRankingForm;
   const Podium = window.LuxaRankingPodium;
+  const Proofs = window.LuxaRankingProofs;
   const Dashboard = window.LuxaRankingDashboard;
   const Engine = window.LuxaRankingEngine;
   const { RANKS, EVENTS } = window.LuxaRankingReference;
@@ -88,7 +89,7 @@
     return {
       title: "Où en es-tu vraiment ?",
       lead: "Tes records de « Mes données », comparés à des repères de ton âge et de ta catégorie. Six rangs, de Bronze à Chad.",
-      nodes: [steps, Podium.section(), footnote()],
+      nodes: [steps, ...Proofs.around(Podium.section()), footnote()],
     };
   }
   function profileStep() {
@@ -243,7 +244,7 @@
       actions: [link("Mettre à jour mes records", RECORDS, { className: "btn btn-primary", key: "records" })],
       nodes: [
         ...versionBoxes(data),
-        Podium.section(),
+        ...Proofs.around(Podium.section()),
         el("h2", "ranking-own-title", "Mes rangs"),
         el("p", "ranking-text", "Calculés avec les records de « Mes données », sans rien ressaisir."),
         cards,
@@ -969,6 +970,7 @@
         Form.close();
         Form.previews.clear();
         Podium.reset();
+        Proofs.reset();
         title.textContent = HOME.title;
         lead.textContent = HOME.lead;
         heroActions.replaceChildren();

@@ -119,6 +119,7 @@ Ordre validé par le propriétaire : PR #7 → R-A → R-B → R-H1 → P-1 → 
 | K-9  | Classements : podium des membres                                                   | PR #72                                                    |
 | K-10 | Classements : remplis par le Dashboard, podium par compétence                      | PR #91                                                    |
 | K-11 | Classements : podium public, sans pseudonyme à saisir                              | PR #95                                                    |
+| K-12 | Classements : performances validées sur preuve                                     | Branche `feat/preuves-classement`                         |
 
 Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-physique-v2/conception.md` ; conception R-0 (format 3) sur la branche locale `refonte/r-0-conception`, pas encore envoyée sur GitHub.
 
@@ -222,6 +223,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Décidé** : pas de lecture par lien, que les conditions de HYROX interdisent ; le membre colle le texte de son « Résumé de la course » (choix du propriétaire, 23 décembre 2026). Règles : `README.md`, « Résultats HYROX collés ».
 - **Fait** : case à coller, étapes et image d'exemple tirée de sa capture, aperçu avant l'enregistrement. Format des données inchangé, aucune migration.
 - **À vérifier** : un texte copié d'une capture RoxFit, faute d'exemple.
+
+### K-12 — Performances validées sur preuve (version 84)
+
+- **Demande du propriétaire (23 décembre 2026)** : pour apparaître dans le classement, une performance doit être validée par l'administrateur, sur une photo ou, de préférence, une vidéo envoyée par le membre.
+- **Fait** : « Mes preuves » pour le membre et « Performances à valider » pour l'administrateur, dans Classements. Le classement et les pages des membres ne montrent que ce qui est validé. Confidentialité mise à jour.
+- **Données** : migration `20261223230000_ranking_proofs.sql` et une ligne dans `admins`, installées et vérifiées en production le 23 décembre 2026. Fichiers privés dans Supabase Storage, effacés après la décision.
+- **Limite connue** : aucun e-mail ne prévient l'administrateur ni le membre. Règles et installation : `docs/superpowers/specs/2026-12-23-preuves-classement/README.md`.
 
 ### K-11 — Classement public (version 60)
 

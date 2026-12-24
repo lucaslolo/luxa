@@ -246,7 +246,7 @@ test("personne n'apparaît sans avoir accepté, puis entre à sa place sans rien
   await expect(dialog(page)).toContainText(
     "Tout le monde verra, même sans compte",
   );
-  await expect(dialog(page)).toContainText("tes records de « Mes données »");
+  await expect(dialog(page)).toContainText("tes performances validées");
   await expect(dialog(page)).toContainText(
     "ton âge, ta taille et ton poids, sauf si tu choisis",
   );
@@ -263,7 +263,7 @@ test("personne n'apparaît sans avoir accepté, puis entre à sa place sans rien
   expect(await accepted(page)).toEqual(["member-1"]);
   await expect(mine(page)).toHaveText(/^2Ana Toi430 kg$/);
   await expect(podium(page)).toContainText(
-    "Tu y apparais sous le nom Ana, visible par tout le monde.",
+    "Tu participes sous le nom Ana : tout le monde voit tes performances validées.",
   );
   await expect(pick(page, DISAPPEAR)).toBeFocused();
 });
@@ -359,9 +359,7 @@ test("HYROX : chrono et stations, par division", async ({ page }) => {
   await expect(places(page)).toHaveText([/^1Tom3:49$/]);
 });
 
-test("un nouveau record de « Mes données » change la place tout seul", async ({
-  page,
-}) => {
+test("après une synchronisation, le classement est relu", async ({ page }) => {
   await openPodium(page, { boards: BOARDS });
   await join(page);
   await choose(page, "Squat");
@@ -382,7 +380,7 @@ test("le nom vient du compte, et le suit", async ({ page }) => {
   await expect(mine(page)).toHaveText(/^2Athlète Toi430 kg$/);
 
   await rename(page, "Chloé <b>7</b>");
-  await expect(podium(page)).toContainText("sous le nom Chloé <b>7</b>,");
+  await expect(podium(page)).toContainText("sous le nom Chloé <b>7</b> :");
   await page.evaluate(() => window.LuxaAccount.syncNow());
   await expect(mine(page)).toHaveText(/^2Chloé <b>7<\/b> Toi430 kg$/);
 });
