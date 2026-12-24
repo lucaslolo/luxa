@@ -152,7 +152,7 @@
     const actions = el("div", "coach-actions");
     const go = el("a", "btn btn-primary", "Voir mon programme ");
     go.href = `${page}#programme`;
-    go.append(arrow("↗"));
+    go.append(arrow("↗︎"));
     const abandon = el("button", "btn btn-outline programs-abandon", "Abandonner le programme");
     abandon.type = "button";
     actions.append(go, abandon);

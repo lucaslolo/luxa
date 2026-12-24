@@ -67,7 +67,7 @@
     );
     const button = el("button", "btn btn-primary", "Valider mon programme Mentalité ");
     button.type = "button";
-    const arrow = el("span", "", "↗");
+    const arrow = el("span", "", "↗︎");
     arrow.setAttribute("aria-hidden", "true");
     button.append(arrow);
     button.addEventListener("click", validate);

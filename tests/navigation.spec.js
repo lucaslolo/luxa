@@ -22,10 +22,7 @@ test.describe("Pages et navigation", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
-  test("la navigation principale mène aux pages du site", async ({
-    page,
-    isMobile,
-  }) => {
+  test("la navigation principale mène aux pages du site", async ({ page }) => {
     // Quatre rubriques, identiques pour le visiteur et le membre.
     const targets = [
       { name: "Entraînement", url: /training\.html$/ },
@@ -34,16 +31,11 @@ test.describe("Pages et navigation", () => {
     ];
     for (const { name, url } of targets) {
       await page.goto("/index.html");
-      if (isMobile) {
-        await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-      }
-      // En mobile, une flèche décorative précède le libellé (« → HYROX »).
       const link = page
         .locator(".nav")
         .getByRole("link", { name: new RegExp(`${name}$`) });
       await link.click();
       await expect(page).toHaveURL(url);
-      // Le menu mobile est refermé (donc masqué) sur la nouvelle page.
       await expect(
         page.locator(".nav").getByRole("link", {
           name: new RegExp(`${name}$`),
@@ -76,19 +68,16 @@ test.describe("Pages et navigation", () => {
     page,
     isMobile,
   }) => {
+    test.skip(isMobile, "Sur téléphone, la barre mène à la page Entraînement.");
     await page.goto("/index.html");
     const list = page.locator(".nav-programs");
     for (const [name, url] of Object.entries(PROGRAMS)) {
-      if (isMobile)
-        await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-      else {
-        await page.mouse.move(0, 400);
-        await expect(list).toBeHidden();
-        await page
-          .locator(".nav")
-          .getByRole("link", { name: "Entraînement" })
-          .hover();
-      }
+      await page.mouse.move(0, 400);
+      await expect(list).toBeHidden();
+      await page
+        .locator(".nav")
+        .getByRole("link", { name: "Entraînement" })
+        .hover();
       await list.getByRole("link", { name }).click();
       await expect(page).toHaveURL(url);
       await expect(
@@ -101,7 +90,7 @@ test.describe("Pages et navigation", () => {
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, "Les programmes sont toujours visibles en mobile.");
+    test.skip(isMobile, "Sur téléphone, la barre mène à la page Entraînement.");
     await page.goto("/index.html");
     const toggle = page.getByRole("button", {
       name: "Programmes d'entraînement",
