@@ -1,6 +1,10 @@
 {
-  "version": 96,
+  "version": 101,
   "news": [
+    {
+      "version": 101,
+      "text": "L'icône de l'application montre maintenant le mot LUXA. Sur iPhone, il faut la réinstaller pour la voir."
+    },
     {
       "version": 96,
       "text": "Le menu montre mieux la page où tu es : orange pour Nutrition, violet pour Mentalité, jaune pour les autres."
