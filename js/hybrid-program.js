@@ -435,14 +435,9 @@
     return box;
   }
 
-  // ---------- Objectif très ambitieux : encadré et pop-up rouge ----------
+  // ---------- Temps visés au-delà de l'analyse : message en tête du plan ----------
   // Si l'analyse juge un des temps visés « Peu réaliste », le plan les vise
-  // quand même : un encadré en tête du plan le rappelle et une pop-up
-  // (<dialog> modal) l'annonce à la validation, puis une fois par session de
-  // navigation (clé sessionStorage par plan, posée quand on la ferme).
-  const AMBITION_TITLE = "Objectif très ambitieux";
-  const AMBITION_STATUS = "Objectif très ambitieux : la difficulté augmente nettement au fil des semaines.";
-  const WARNING_PREFIX = "luxa-hybride-warning-";
+  // quand même : un message en tête du plan explique la montée.
   function formatSecondsGain(seconds) {
     const total = Math.round(seconds);
     if (total < 60) return `−${total}\u00a0s`;
@@ -471,87 +466,13 @@
   }
   function ambitionBox(paragraphs) {
     const box = document.createElement("div");
-    box.className = "ambition-warning";
-    const icon = textElement("span", "ambition-warning-icon", "!");
-    icon.setAttribute("aria-hidden", "true");
-    const body = document.createElement("div");
-    body.append(textElement("p", "ambition-warning-title", AMBITION_TITLE), ...paragraphs.map((text) => textElement("p", "", text)));
-    box.append(icon, body);
+    box.className = "ambition-note";
+    box.append(...paragraphs.map((text) => textElement("p", "", text)));
     return box;
   }
 
-  // Avertissement du plan affiché ({ plan, paragraphs }), null sinon.
-  let currentWarning = null;
-  let ambitionDialog = null;
-  const warningKey = (plan) => `${WARNING_PREFIX}${plan}`;
-  function warningSeen(plan) {
-    try {
-      return sessionStorage.getItem(warningKey(plan)) !== null;
-    } catch {
-      return false;
-    }
-  }
-  function markWarningSeen() {
-    if (!ambitionDialog?.dataset.plan) return;
-    try {
-      sessionStorage.setItem(warningKey(ambitionDialog.dataset.plan), "1");
-    } catch {
-      // Stockage de session indisponible : la pop-up reviendra au prochain affichage.
-    }
-  }
-  function buildAmbitionDialog() {
-    const dialog = document.createElement("dialog");
-    dialog.className = "ambition-dialog";
-    dialog.setAttribute("aria-labelledby", "hybrid-ambition-title");
-    dialog.setAttribute("aria-describedby", "hybrid-ambition-text");
-    const icon = textElement("span", "ambition-dialog-icon", "!");
-    icon.setAttribute("aria-hidden", "true");
-    const title = textElement("h2", "ambition-dialog-title", AMBITION_TITLE);
-    title.id = "hybrid-ambition-title";
-    const text = document.createElement("div");
-    text.className = "ambition-dialog-text";
-    text.id = "hybrid-ambition-text";
-    const button = textElement("button", "ambition-dialog-button", "J'ai compris");
-    button.type = "button";
-    button.autofocus = true;
-    button.addEventListener("click", () => {
-      markWarningSeen();
-      dialog.close();
-    });
-    // Échap : fermeture native, retenue comme « J'ai compris ».
-    dialog.addEventListener("cancel", markWarningSeen);
-    dialog.append(icon, title, text, button);
-    document.body.append(dialog);
-    return dialog;
-  }
-  function closeAmbition() {
-    if (ambitionDialog?.open) ambitionDialog.close();
-  }
-  // Ouvre la pop-up de l'avertissement courant : à la validation (force),
-  // sinon seulement si elle n'a pas encore été fermée pendant la session.
-  function syncAmbition(force = false) {
-    if (!currentWarning) {
-      closeAmbition();
-      return;
-    }
-    if (!force && warningSeen(currentWarning.plan)) return;
-    ambitionDialog ??= buildAmbitionDialog();
-    ambitionDialog.dataset.plan = currentWarning.plan;
-    ambitionDialog
-      .querySelector(".ambition-dialog-text")
-      .replaceChildren(...currentWarning.paragraphs.map((text) => textElement("p", "", text)));
-    if (!ambitionDialog.open) ambitionDialog.showModal();
-    updateAmbitionScroll();
-  }
-  // Texte qui défile (petit écran) : atteignable au clavier, seulement s'il
-  // déborde (sinon un arrêt de tabulation inutile).
-  function updateAmbitionScroll() {
-    if (!ambitionDialog?.open) return;
-    const text = ambitionDialog.querySelector(".ambition-dialog-text");
-    if (text.scrollHeight > text.clientHeight) text.tabIndex = 0;
-    else text.removeAttribute("tabindex");
-  }
-  window.addEventListener("resize", updateAmbitionScroll);
+  // Paragraphes du message du plan affiché, null sinon.
+  let aboveProjection = null;
 
   // ---------- Ça devient trop dur : adapter ou garder ----------
   // Écart trop grand (LuxaTrainingLog.struggle) : un encadré propose de viser
@@ -669,40 +590,18 @@
     results.hidden = true;
     results.replaceChildren();
     currentPlan = null;
-    currentWarning = null;
+    aboveProjection = null;
     currentStruggle = null;
   }
 
-  // Affiche le plan validé (et sa pop-up d'avertissement si besoin). Renvoie
+  // Affiche le plan validé. Renvoie
   // false s'il ne peut pas être calculé. Un encadré « trop dur » qui apparaît
   // est annoncé une fois par le statut.
   function renderProgram() {
     const shown = drawProgram();
-    syncAmbition();
-    if (currentStruggle && !struggleAnnounced) announceStruggle();
+    if (currentStruggle && !struggleAnnounced) setStatus(struggleStatus(currentStruggle), "info");
     struggleAnnounced = Boolean(currentStruggle);
     return shown;
-  }
-
-  // Annonce l'encadré « trop dur ». Si la pop-up modale est ouverte, la page
-  // derrière est inerte : l'annonce attend sa fermeture.
-  let struggleAnnouncePending = false;
-  function announceStruggle() {
-    if (!currentStruggle) return;
-    if (!ambitionDialog?.open) {
-      setStatus(struggleStatus(currentStruggle), "info");
-      return;
-    }
-    if (struggleAnnouncePending) return;
-    struggleAnnouncePending = true;
-    ambitionDialog.addEventListener(
-      "close",
-      () => {
-        struggleAnnouncePending = false;
-        if (currentStruggle) setStatus(struggleStatus(currentStruggle), "info");
-      },
-      { once: true },
-    );
   }
 
   function drawProgram() {
@@ -793,23 +692,20 @@
         ? { plan: schedule.plan, total: struggle.total, from: schedule.current, projection, percent: struggle.ratio !== null && struggle.ratio < 0.95 ? Math.round(struggle.ratio * 100) : null, failed: struggle.failed, considered: struggle.considered }
         : null;
 
-    // Avertissement si un des temps visés est « Peu réaliste » : marche par
+    // Message si un des temps visés est « Peu réaliste » : marche par
     // semaine (allure 10 km, chrono HYROX) et date réaliste la plus tardive.
     // Pas en mode adapté : le plan vise alors la projection de l'analyse.
     if (!targetPlan.adapted && !easy && (assessment.hyrox.verdict === "irrealiste" || assessment.running.verdict === "irrealiste")) {
       const steps = Math.max(1, progress.lastLoad);
       const tenKmPace = (vdot) => Science.predict(vdot, 10000) / 10;
       const dates = [assessment.hyrox.suggestedDate, assessment.running.suggestedDate].filter(Boolean).sort();
-      currentWarning = {
-        plan: schedule.plan,
-        paragraphs: ambitionParagraphs({
-          runGain: Math.max(0, tenKmPace(vdotNow) - tenKmPace(vdotGoal)) / steps,
-          hyroxGain: Math.max(0, targetPlan.startHyrox - targetPlan.finalHyrox) / steps,
-          lastLoad: progress.lastLoad,
-          suggestedDate: dates[dates.length - 1] ?? null,
-          runUnrealistic: assessment.running.verdict === "irrealiste",
-        }),
-      };
+      aboveProjection = ambitionParagraphs({
+        runGain: Math.max(0, tenKmPace(vdotNow) - tenKmPace(vdotGoal)) / steps,
+        hyroxGain: Math.max(0, targetPlan.startHyrox - targetPlan.finalHyrox) / steps,
+        lastLoad: progress.lastLoad,
+        suggestedDate: dates[dates.length - 1] ?? null,
+        runUnrealistic: assessment.running.verdict === "irrealiste",
+      });
     }
     const speed = Log.speedAdjustment("hybrid", undefined, [...Goals.runBaseKeys([goal.distance], savedRecords()), "hyrox"]);
     function pacesFor(weekIndex) {
@@ -1504,7 +1400,7 @@
     const weekKms = kmPlan ? templates.map((_, index) => Math.round(weekSessions(index).km * 10) / 10) : null;
     if (kmPlan) heading.append(textElement("p", "hyrox-race-insight", kmPlan.summary(weekKms)));
     if (kmBox && WeeklyKm.goalKm(active)) heading.append(kmBox);
-    if (currentWarning) results.append(ambitionBox(currentWarning.paragraphs));
+    if (aboveProjection) results.append(ambitionBox(aboveProjection));
     results.append(heading, renderAssessment(goal, assessment, schedule, { raceTarget, adapted: Boolean(targetPlan.adapted) || easy }));
 
     // ----- Semaines -----
@@ -1824,13 +1720,10 @@
       lock.render();
       if (!renderProgram()) return;
       setStatus(
-        `Programme HYROX validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.${currentWarning ? ` ${AMBITION_STATUS}` : ""}`,
+        `Programme HYROX validé et enregistré : ${scheduleFor(goal, Log.activeProgram("hybrid")).weeks} semaines jusqu'à ta course du ${Goals.formatDate(goal.date)}.`,
         "success",
       );
       lock.reveal();
-      // Une nouvelle validation annonce toujours l'avertissement, même si la
-      // pop-up a déjà été fermée pendant la session.
-      if (currentWarning) syncAmbition(true);
     });
   });
 
@@ -1860,9 +1753,8 @@
 
   fillForm();
   if (renderProgram()) {
-    // L'encadré « trop dur » a déjà été annoncé par renderProgram, sauf si
-    // la pop-up ouverte retarde son annonce.
-    if (!currentStruggle || struggleAnnouncePending) {
+    // L'encadré « trop dur » a déjà été annoncé par renderProgram.
+    if (!currentStruggle) {
       setStatus("Programme chargé depuis ton objectif : il s'ouvre sur ta semaine en cours.", "loaded");
     }
   } else if (!lock.isActive()) {

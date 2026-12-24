@@ -1,6 +1,10 @@
 {
-  "version": 106,
+  "version": 108,
   "news": [
+    {
+      "version": 108,
+      "text": "HYROX : l'analyse des points faibles évolue après chaque séance, et l'alerte rouge sur l'objectif disparaît."
+    },
     {
       "version": 106,
       "text": "Classement : chaque sport a sa preuve (photos, vidéo, Strava ou temps officiel HYROX), et la Musculation y entre."
