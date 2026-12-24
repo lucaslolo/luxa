@@ -68,6 +68,28 @@ test("SBD : barre, badge et charge du rang suivant suivent la saisie", async ({
   await expect(summary(page, "strength")).not.toContainText("Aperçu");
 });
 
+test("SBD : la barre porte les bons disques, du plus lourd au plus léger", async ({
+  page,
+}) => {
+  // (127,5 - 20) / 2 = 53,75 = 25 + 25 + 2,5 + 1,25 ; (90 - 20) / 2 = 35 = 25 + 10.
+  await open(page, { bench: 90, squat: 127.5, deadlift: 110 });
+  const plates = (key) =>
+    mark(page, key)
+      .locator(".performance-plate")
+      .evaluateAll((all) => all.map((plate) => plate.getAttribute("fill")));
+  const both = (...side) => [...side, ...side];
+  const [red, blue, green, black, silver] = [
+    "#d9262e",
+    "#1f6fe0",
+    "#1fa34a",
+    "#08090a",
+    "#c3c9ce",
+  ];
+  expect(await plates("squat")).toEqual(both(red, red, black, silver));
+  expect(await plates("bench")).toEqual(both(red, green));
+  expect(await plates("deadlift")).toEqual(both(red, blue));
+});
+
 test("course : allure par kilomètre, et le rang de la distance la moins avancée", async ({
   page,
 }) => {

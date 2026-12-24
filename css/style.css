@@ -9452,6 +9452,12 @@ body[class] .text-panel h2 em {
   margin-inline: auto;
 }
 
+/* Filet clair : un disque noir reste visible sur le fond sombre. */
+.performance-plate {
+  stroke: #ffffff70;
+  stroke-width: 0.8;
+}
+
 .performance-ladder {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

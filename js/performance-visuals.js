@@ -81,15 +81,17 @@
   }
 
   // ---- Barre chargée --------------------------------------------------------
-  // Couleurs des disques de compétition : [kg, couleur, hauteur].
+  // Disques de force athlétique : [kg, couleur, hauteur], diamètres réels (450 mm = 84).
+  // 5 kg : noir, au choix du propriétaire (couleur libre dès 10 kg selon l'IPF).
+  // 2,5 kg noir et 1,25 kg argenté : disques officiels Eleiko.
   const PLATES = [
-    [25, "#e5484d", 84],
-    [20, "#3b82f6", 84],
-    [15, "#f2c230", 74],
-    [10, "#3fae62", 62],
-    [5, "#eceee8", 46],
-    [2.5, "#8b929a", 36],
-    [1.25, "#6a7078", 28],
+    [25, "#d9262e", 84],
+    [20, "#1f6fe0", 84],
+    [15, "#f5c518", 75],
+    [10, "#1fa34a", 61],
+    [5, "#08090a", 43],
+    [2.5, "#08090a", 35],
+    [1.25, "#c3c9ce", 30],
   ];
   const BAR = 20;
   function barbell(kg) {
@@ -106,7 +108,7 @@
       svg.append(shape("rect", { x: 130 + side * 61 - 3, y: 40, width: 6, height: 20, rx: 2, fill: "#d5d9dc" }));
       plates.forEach(([color, height], index) => {
         const near = 65 + index * step;
-        svg.append(shape("rect", { x: side > 0 ? 130 + near : 130 - near - step + 1, y: 50 - height / 2, width: step - 1, height, rx: Math.min(3, step / 3), fill: color }));
+        svg.append(shape("rect", { x: side > 0 ? 130 + near : 130 - near - step + 1, y: 50 - height / 2, width: step - 1, height, rx: Math.min(3, step / 3), fill: color, class: "performance-plate" }));
       });
     });
     return svg;
