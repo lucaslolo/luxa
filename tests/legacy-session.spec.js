@@ -92,9 +92,9 @@ const otherDeviceAdds = (page, day) =>
     );
   }, day);
 // Une nouvelle version du site est en ligne.
-const newVersionOnline = (page) =>
+const newVersionOnline = (page, content = {}) =>
   page.route("**/version.json", (route) =>
-    route.fulfill({ json: { version: APP_VERSION + 1 } }),
+    route.fulfill({ json: { version: APP_VERSION + 1, ...content } }),
   );
 // Le site revérifie sa version comme au retour sur un onglet ou au réseau
 // retrouvé (événement réel du navigateur, sans attendre le délai).
@@ -127,6 +127,11 @@ test("version.json et APP_VERSION portent le même numéro", async ({
   );
   expect(Number.isInteger(constant)).toBe(true);
   expect(file.version).toBe(constant);
+  // Chaque version dit au membre ce qui change, la plus récente en tête.
+  const versions = file.news.map((item) => item.version);
+  expect(versions[0]).toBe(constant);
+  expect(versions).toEqual([...versions].sort((a, b) => b - a));
+  for (const { text } of file.news) expect(text).toMatch(/^.{10,140}$/);
   // Servi tel quel par le site.
   expect(await (await request.get("/version.json")).json()).toEqual(file);
 });
@@ -185,6 +190,47 @@ test.describe("Session à jour", () => {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await expect(banner(page)).toBeVisible();
+  });
+
+  test("nouveautés : seulement les versions que l'onglet n'a pas, les plus anciennes repliées", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    await synced(page);
+    const news = [5, 4, 3, 2, 1, 0].map((step) => ({
+      version: APP_VERSION + step,
+      text: `Nouveauté <b>numéro ${step}</b> avec une phrase assez longue pour passer à la ligne sur un téléphone.`,
+    }));
+    await newVersionOnline(page, { version: APP_VERSION + 5, news });
+    await recheck(page);
+    await expect(banner(page)).toContainText("Ce qui est nouveau");
+    // Le texte est affiché tel quel, jamais lu comme du HTML.
+    const lines = banner(page).getByRole("listitem");
+    await expect(lines).toHaveText(news.slice(0, 3).map(({ text }) => text));
+    await banner(page).getByText("Voir les 2 autres nouveautés").click();
+    await expect(lines).toHaveText(news.slice(0, 5).map(({ text }) => text));
+    // Même déplié, sur l'écran le plus étroit, « Actualiser » reste atteignable.
+    await page.setViewportSize({ width: 320, height: 568 });
+    const box = await banner(page).boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    const button = banner(page).getByRole("button", { name: "Actualiser" });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
+  });
+
+  test("nouveautés absentes ou mal écrites : le bandeau s'affiche sans liste", async ({
+    page,
+  }) => {
+    await page.goto("/dashboard.html");
+    await synced(page);
+    await newVersionOnline(page, {
+      news: [null, "texte", { version: APP_VERSION + 1 }],
+    });
+    await recheck(page);
+    await expect(banner(page)).toBeVisible();
+    await expect(banner(page)).not.toContainText("Ce qui est nouveau");
   });
 
   test("8. deux appareils à jour : aucune séance perdue", async ({ page }) => {

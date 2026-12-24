@@ -72,6 +72,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 88      | Force, Course, Musculation : une séance validée garde son tableau                                                | #124 | 24/12/2026 |
 | 89      | Page « Installer LUXA sur ton téléphone », icône Android plus nette                                              |      | 24/12/2026 |
 | 93      | HYROX : temps moyen par série calculé, plus jamais saisi                                                         | #129 | 24/12/2026 |
+| 95      | Bandeau « Actualiser » : les nouveautés de la mise à jour                                                        |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -151,6 +152,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### Nouveautés dans le bandeau « Actualiser » (version 95)
+
+- **Demande du propriétaire (24 décembre 2026)** : quand le site propose d'actualiser, voir ce qui a été ajouté.
+- **Fait** : le bandeau liste les nouveautés des versions que l'onglet n'a pas encore : les 3 plus récentes, les autres repliées. Elles sont écrites dans `version.json` (`news`), une phrase par version ; un test refuse une version sans sa phrase.
+- **Limite connue** : un onglet ouvert avant la version 95 garde l'ancien bandeau, sans liste. La première liste visible est celle de la version 96.
 
 ### D-12 — Plus de flèches bleues sur téléphone (version 94)
 

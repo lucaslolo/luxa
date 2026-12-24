@@ -11386,6 +11386,8 @@ button.rank-logo:active .rank-logo-mark {
   align-items: center;
   justify-content: space-between;
   max-width: 760px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   margin: 0 auto;
   padding: 16px 20px;
   border: 1px solid var(--lime);
@@ -11399,6 +11401,32 @@ button.rank-logo:active .rank-logo-mark {
 .update-banner p {
   flex: 1 1 280px;
   margin: 0;
+}
+
+.update-banner-news {
+  flex: 1 1 100%;
+}
+
+.update-banner-news p {
+  font-weight: 700;
+}
+
+.update-banner-news ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.update-banner-news li + li {
+  margin-top: 4px;
+}
+
+.update-banner-news summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 10px 0;
+  color: var(--lime);
+  cursor: pointer;
 }
 
 .update-banner-note {
@@ -14794,6 +14822,7 @@ html:has(:is(.welcome, .tour)[open]) {
 
   .update-banner {
     bottom: calc(var(--bottom-bar) + 12px);
+    max-height: calc(100dvh - var(--bottom-bar) - 24px);
   }
 
   /* Membre : la barre remplace les liens du pied de page, qui ne garde que les réseaux. */
