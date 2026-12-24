@@ -1,6 +1,10 @@
 {
-  "version": 119,
+  "version": 124,
   "news": [
+    {
+      "version": 124,
+      "text": "Chaque rang a un nouveau son quand tu débloques un badge, de plus en plus hardcore de Bronze à Ultime."
+    },
     {
       "version": 119,
       "text": "L'entrée du site a maintenant un son techno. Sur iPhone, touche l'écran pendant l'animation pour l'entendre."
