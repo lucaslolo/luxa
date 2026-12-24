@@ -10032,7 +10032,8 @@ button.rank-logo:active .rank-logo-mark {
   display: none;
 }
 
-/* Ma semaine : une case par jour, du lundi au dimanche. */
+/* Ma semaine : une case par séance, du lundi au dimanche. La couleur dit le
+   sport (course en bleu, salle et HYROX en jaune), le remplissage dit l'état. */
 .member-week {
   display: grid;
   gap: 14px;
@@ -10081,7 +10082,8 @@ button.rank-logo:active .rank-logo-mark {
 .member-week-day {
   position: relative;
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 10px;
   color: var(--text-soft);
   font-size: 13px;
   text-align: center;
@@ -10091,27 +10093,44 @@ button.rank-logo:active .rank-logo-mark {
   display: grid;
   place-items: center;
   height: 40px;
-  border: 2px solid transparent;
+  border: 2px solid var(--week-color);
   border-radius: 8px;
-  background: #2b2f33;
   color: #10120c;
   font-size: 18px;
   font-weight: 700;
 }
 
-.member-week-day.is-done .member-week-mark {
-  background: var(--lime);
+.member-week-mark,
+.member-week-legend {
+  --week-color: var(--gym);
 }
 
-.member-week-day.is-planned .member-week-mark,
-.member-week-legend.is-planned::before {
-  background: #7cc4ff;
+.member-week-mark.is-run,
+.member-week-legend.is-run {
+  --week-color: var(--run);
 }
 
-.member-week-day.is-missed .member-week-mark,
+.member-week-mark.is-rest {
+  --week-color: transparent;
+  background: #2b2f33;
+}
+
+.member-week-mark.is-done {
+  background: var(--week-color);
+}
+
+.member-week-mark.is-planned {
+  background: color-mix(in srgb, var(--week-color) 20%, transparent);
+}
+
+.member-week-mark.is-missed,
 .member-week-legend.is-missed::before {
-  border-color: #f2b84b;
-  background: #1b1710;
+  border-style: dashed;
+}
+
+.member-week-legend.is-planned,
+.member-week-legend.is-missed {
+  --week-color: var(--text-soft);
 }
 
 .member-week-day[aria-current="date"] {
@@ -10143,9 +10162,15 @@ button.rank-logo:active .rank-logo-mark {
   width: 12px;
   height: 12px;
   margin-right: 6px;
-  border: 2px solid transparent;
+  border: 2px solid var(--week-color);
   border-radius: 4px;
+  background: var(--week-color);
   vertical-align: -2px;
+}
+
+.member-week-legend.is-planned::before,
+.member-week-legend.is-missed::before {
+  background: none;
 }
 
 @media (max-width: 760px) {
@@ -13239,6 +13264,13 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   color: var(--text-soft);
   font-size: 14px;
   text-align: right;
+}
+
+.station-progress-race {
+  grid-column: 1 / -1;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .station-progress-item.is-empty .station-progress-name,

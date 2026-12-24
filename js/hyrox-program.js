@@ -783,12 +783,17 @@
     const cap = (percentage) => (athlete.conservative || easy ? Math.min(percentage, 70) : percentage);
     const load = (oneRepMax, percentage) => Math.round((oneRepMax * (cap(percentage) / 100)) / 2.5) * 2.5;
     // Allures en secondes par km, ajustées à la vitesse réelle des dernières séances.
+    // Footings : allure tirée du cardio du membre, à partir de la semaine en cours.
+    const heartPace = window.LuxaHeartRate.easyPace((easyPace[0] + easyPace[1]) / 2);
+    const byHeart = (weekIndex) => Boolean(heartPace) && adapted(weekIndex);
     const paceSeconds = (kind, weekIndex) => {
+      if (kind === "easy" && byHeart(weekIndex)) return heartPace;
       const base = kind === "easy" ? (easyPace[0] + easyPace[1]) / 2 : kind === "fiveKm" ? fiveKmPace : kind === "tenKm" ? tenKmPace : planRunPace;
       return adapted(weekIndex) ? base / speed.factor : base;
     };
     const paceFor = (kind, weekIndex) => {
       if (kind !== "easy") return pace(paceSeconds(kind, weekIndex));
+      if (byHeart(weekIndex)) return `${pace(heartPace - 10)}–${pace(heartPace + 10)}`;
       const factor = adapted(weekIndex) ? speed.factor : 1;
       return `${pace(easyPace[0] / factor)}–${pace(easyPace[1] / factor)}`;
     };
@@ -804,7 +809,7 @@
       key,
       label,
       kind: "run",
-      target: { speed: 3600 / paceSeconds(kind, weekIndex), ...(adapted(weekIndex) ? Log.appliedTarget(speed.factor) : {}) },
+      target: { speed: 3600 / paceSeconds(kind, weekIndex), ...(adapted(weekIndex) && !(kind === "easy" && byHeart(weekIndex)) ? Log.appliedTarget(speed.factor) : {}) },
       speedLabel,
     });
 
@@ -1000,6 +1005,7 @@
       const racing = races && !calm && !week.deload;
       return kmPlan.week(weekIndex, {
         easy: paceSeconds("easy", weekIndex),
+        usual: byHeart(weekIndex) ? (easyPace[0] + easyPace[1]) / 2 / speed.factor : null,
         fixed: intervals ? 25 : 0,
         laps: week.template === 6 ? simulation.runs : circuit,
         quality: [
@@ -1017,7 +1023,8 @@
       });
     }
     const easyKm = (minutes, weekIndex) => (minutes * 60) / paceSeconds("easy", weekIndex);
-    const kmNote = (minutes, weekIndex) => (kmWeek(weekIndex) ? `≈ ${WeeklyKm.formatKm(easyKm(minutes, weekIndex))}` : "");
+    const kmNote = (minutes, weekIndex) =>
+      [kmWeek(weekIndex) && `≈ ${WeeklyKm.formatKm(easyKm(minutes, weekIndex))}`, byHeart(weekIndex) && "Allure réglée sur ton cardio."].filter(Boolean).join(" · ");
 
     const roundTo5 = (minutes) => Math.round(minutes / 5) * 5;
     // Footing court : veille et avant-veille de la course, ou à la place des

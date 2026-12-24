@@ -92,6 +92,29 @@
     return { program, choice, plan: "", start: todayISO(), current: 0, weeks: Infinity, end: null, fixed: [], final: null, recorded: new Set(), loadOf: () => week };
   }
 
+  // Séance de course à pied, sinon salle ou HYROX. Le calendrier enregistré ne le
+  // dit pas : cela se déduit de la place de la séance dans la semaine.
+  //   Hybride : la première de deux séances le même jour ; seule, d'après le jour
+  //   type (jours gardés selon le nombre de jours, voir hybrid-program.js).
+  //   HYROX : force, course, HYROX, sortie longue, lacunes, allure de course.
+  const HYBRID_DAYS = { 3: [0, 2, 4], 4: [0, 2, 4, 5], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
+  const HYBRID_RUN_DAYS = [0, 3, 5];
+  function isRun({ program, active, end, weeks }, { week, index, part, count, date, alone }) {
+    if (program === "running") return true;
+    const isLast = Boolean(end) && week === weeks - 1;
+    if (program === "hybrid") {
+      if (date === end) return false;
+      if (!alone) return part === 0;
+      // Semaine de la course : la veille, un footing d'activation.
+      if (isLast && index === count - 2) return true;
+      return HYBRID_RUN_DAYS.includes(HYBRID_DAYS[count]?.[index] ?? index);
+    }
+    if (program !== "hyrox") return false;
+    // Les deux derniers jours avant la course : footing (sauf calculs 1 et 2).
+    if (isLast && !["hyrox-1", "hyrox-2"].includes(Log.configOf(program, active).engine) && Log.daysFrom(date, end) <= 2) return true;
+    return count > 2 && index % 2 === 1;
+  }
+
   // Séances d'un programme entre deux dates. `rest` : autres jours de repos à
   // essayer ; `onlyPlan` : sans les blocs suivants d'un programme répété ;
   // `withOff` : avec les séances annulées des jours de congé.
@@ -109,7 +132,7 @@
           const day = program === "hybrid" ? 2 * index + part : index;
           // Jour de congé : séance annulée, sauf si elle est déjà enregistrée.
           if (!withOff && Rhythm.isOff(date, end) && !recorded.has(`${week}|${day}`)) return;
-          out.push({ program, week, day, date, load, done: recorded.has(`${week}|${day}`), event: date === end });
+          out.push({ program, week, day, date, load, done: recorded.has(`${week}|${day}`), event: date === end, run: isRun(item, { week, index, part, count: days.length, date, alone: days[index].length === 1 }) });
         });
       });
     }
