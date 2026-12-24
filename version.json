@@ -1,6 +1,10 @@
 {
-  "version": 122,
+  "version": 124,
   "news": [
+    {
+      "version": 124,
+      "text": "Chaque rang a un nouveau son quand tu débloques un badge, de plus en plus hardcore de Bronze à Ultime."
+    },
     {
       "version": 122,
       "text": "Tes séances se voient en un coup d'œil : la barre avec ses disques, l'allure sur un cadran et ton badge de chaque station HYROX."
