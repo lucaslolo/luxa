@@ -1,6 +1,10 @@
 {
-  "version": 115,
+  "version": 120,
   "news": [
+    {
+      "version": 120,
+      "text": "Mes programmes montre ton badge et la semaine type de chaque sport, et Nutrition affiche tes calories dans un cadran."
+    },
     {
       "version": 115,
       "text": "Course et HYROX : avec ta montre Garmin, tes footings suivent ton cardio. Tes séances rapides ne changent pas."

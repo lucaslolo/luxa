@@ -163,11 +163,24 @@
     return item;
   }
 
+  // Rang de « Mes niveaux d'entraînement » (Mes données), s'il diffère de celui
+  // d'ici : les deux échelles ont les mêmes noms et les mêmes badges.
+  function otherRank(data, discipline) {
+    const Performance = window.luxaFitPerformance;
+    const { rank } = View.headline(data, discipline);
+    if (!rank) return null;
+    const amounts = Object.fromEntries(EVENTS[discipline].map((event) => [event, Performance.getAmount(event)]));
+    const other = Performance.getObtainedRanks(amounts)[discipline].at(-1)?.key ?? null;
+    return other === rank ? null : other;
+  }
+
   function card(data, discipline) {
     const { standing } = data.disciplines[discipline];
     const node = el("article", "ranking-card");
     node.dataset.rankingCard = discipline;
     node.append(el("h2", "ranking-card-name", DISCIPLINES[discipline]), ...summaryOf(data, discipline));
+    const other = otherRank(data, discipline);
+    if (other) node.append(el("p", "ranking-text ranking-other", `${window.luxaFitPerformance.getRankName(other)} dans « Mes données » : ce n'est pas la même échelle.`));
     const slug = SLUGS[discipline];
     const foot = row("ranking-card-foot");
     if (standing.required.length && standing.status !== "none") {
@@ -247,6 +260,15 @@
         ...Proofs.around(Podium.section()),
         el("h2", "ranking-own-title", "Mes rangs"),
         el("p", "ranking-text", "Calculés avec les records de « Mes données », sans rien ressaisir."),
+        ...(View.RANKED.some((key) => otherRank(data, key))
+          ? [
+              el(
+                "p",
+                "ranking-text",
+                "Ici, ton rang te compare à des repères de ton âge et de ta catégorie. Dans « Mes données », il règle la difficulté de tes programmes : le même record peut donc donner un autre badge.",
+              ),
+            ]
+          : []),
         cards,
         row("ranking-info", why, more),
         settings,
