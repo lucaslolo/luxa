@@ -45,6 +45,26 @@ const COMPLETE = {
   Biceps: "10",
 };
 
+test("« Mes niveaux d'entraînement » suit les notes", async ({ page }) => {
+  await page.goto("/dashboard.html#saisie");
+  const level = page.locator('[data-member-rank="physique"]');
+  await expect(level).toContainText("Note tes six grands muscles");
+  await rate(page, COMPLETE);
+  await save(page);
+  await page
+    .getByRole("dialog", { name: /Musculation : rang/ })
+    .getByRole("button", { name: "Continuer" })
+    .click();
+  await expect(level.getByRole("img")).toHaveAccessibleName(
+    "Rang Musculation : Or",
+  );
+  // Moyenne 5,5 ; Elite commence à 6.
+  await expect(level).toContainText("92 % vers Elite");
+  await page.reload();
+  await expect(level).toContainText("92 % vers Elite");
+  await expect(level).toHaveCount(1);
+});
+
 test("sans note, aucun rang ni badge, et un envoi vide est refusé", async ({
   page,
 }) => {

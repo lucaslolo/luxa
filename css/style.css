@@ -1451,7 +1451,7 @@ h2,
 
 .journey-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1774,8 +1774,14 @@ h2,
   line-height: 1.5;
 }
 
+@media (min-width: 761px) and (max-width: 1180px) {
+  .journey-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Cartes étroites : le badge passe sous l'intitulé. */
-@media (max-width: 1180px) {
+@media (max-width: 1440px) {
   .journey-card-top {
     flex-direction: column;
     align-items: flex-start;
@@ -3641,7 +3647,7 @@ td > .duration-picker .duration-picker-unit {
   background-image: url("../assets/rangs-hyrox-coureur.webp");
 }
 
-:is([data-assessment], [data-badge-system="physique"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
+:is([data-assessment], [data-rank-system="physique"], [data-member-rank="physique"], [data-badge-system="physique"]) .rank-logo:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="physique"] .rank-dot {
   background-image: url("../assets/rangs-musculation.webp");
 }
@@ -3667,7 +3673,7 @@ td > .duration-picker .duration-picker-unit {
   background-image: url("../assets/rang-ultime-hyrox-coureur.webp");
 }
 
-:is([data-assessment], [data-badge-system="physique"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
+:is([data-assessment], [data-rank-system="physique"], [data-member-rank="physique"], [data-badge-system="physique"]) .rank-ultime:not(.rank-unranked) .rank-logo-mark,
 [data-performance-ranks="physique"] .rank-dot.rank-ultime {
   background-image: url("../assets/rang-ultime-musculation.webp");
 }
@@ -8850,6 +8856,18 @@ body[class] .text-panel h2 em {
   color: var(--white);
   font: 700 18px / 1 var(--display);
   text-transform: uppercase;
+}
+
+/* Mes données : en tête des performances, quatre niveaux avec Musculation. */
+.dashboard-section .member-ranks {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 48px;
+}
+
+@media (min-width: 761px) {
+  .dashboard-section .member-rank-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* Trois colonnes : le badge passe sous le sport. */

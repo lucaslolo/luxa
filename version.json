@@ -1,6 +1,10 @@
 {
-  "version": 96,
+  "version": 99,
   "news": [
+    {
+      "version": 99,
+      "text": "Dans Mes données, tes niveaux passent tout en haut avec Musculation, puis viennent SBD, course à pied et HYROX."
+    },
     {
       "version": 96,
       "text": "Le menu montre mieux la page où tu es : orange pour Nutrition, violet pour Mentalité, jaune pour les autres."
