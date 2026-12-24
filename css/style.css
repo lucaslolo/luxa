@@ -13241,6 +13241,13 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
   text-align: right;
 }
 
+.station-progress-race {
+  grid-column: 1 / -1;
+  color: var(--text-soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 .station-progress-item.is-empty .station-progress-name,
 .station-progress-item.is-empty .station-progress-time {
   color: var(--muted);

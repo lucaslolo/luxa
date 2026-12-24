@@ -101,6 +101,17 @@
     });
   }
 
+  // Course HYROX de Mes données (celle des badges, sinon la dernière ajoutée) :
+  // { <station>: secondes, run: moyenne des kilomètres notés }, ou null sans course.
+  function raceTimes() {
+    const segments = window.LuxaHyroxRaces?.list()[0]?.race.segments.filter(({ seconds }) => seconds);
+    if (!segments?.length) return null;
+    const runs = segments.filter(({ kind }) => kind === "run");
+    const times = Object.fromEntries(segments.filter(({ kind }) => kind !== "run").map(({ id, seconds }) => [id, seconds]));
+    if (runs.length) times.run = Math.round(runs.reduce((sum, { seconds }) => sum + seconds, 0) / runs.length);
+    return times;
+  }
+
   const unitOf = (key) => (key === "run" ? "/km" : "");
   const shown = (row, point) => `${point.exact ? "" : "≈ "}${clock(point.value)}${unitOf(row.key)}`;
 
@@ -110,6 +121,17 @@
     const gain = row.first.value - row.last.value;
     if (Math.abs(row.change) < 0.01) return "Stable";
     return gain > 0 ? `${clock(gain)} de gagné` : `${clock(-gain)} de perdu`;
+  }
+
+  // Temps de la course, et écart du dernier temps d'entraînement. Un temps
+  // repris de la course elle-même ne se compare pas à elle.
+  function raceText(row, seconds) {
+    const text = `En course : ${clock(seconds)}${unitOf(row.key)}`;
+    const training = row.points.filter((point) => !point.race).at(-1);
+    if (!training) return text;
+    const gain = seconds - training.value;
+    const about = training.exact ? "" : "≈ ";
+    return `${text} · entraînement ${gain ? `${about}${clock(Math.abs(gain))} plus ${gain > 0 ? "rapide" : "lent"}` : "au même temps"}`;
   }
 
   // Ce que disent les temps : station qui progresse le plus, station à
@@ -145,15 +167,16 @@
   function panel({ always = false, title = true } = {}) {
     const list = rows();
     const known = list.filter((row) => row.last);
+    const race = raceTimes();
     if (!known.length && !always) return null;
     const box = el("section", "station-progress");
     box.setAttribute("aria-label", "Ma progression par station");
     if (title) box.append(el("h3", "", "Ma progression par station"));
     if (!known.length) {
       box.append(el("p", "field-hint", "Quand tu valides une séance, note le temps de tes stations : leur progression s'affiche ici, station par station."));
-      return box;
-    }
-    box.append(el("p", "field-hint", "D'après les temps que tu notes après tes séances. « ≈ » : fait sur une partie de la station, ramené à la station complète. Touche une station pour voir le détail."));
+      if (!race) return box;
+    } else box.append(el("p", "field-hint", "D'après les temps que tu notes après tes séances. « ≈ » : fait sur une partie de la station, ramené à la station complète. Touche une station pour voir le détail."));
+    if (race) box.append(el("p", "field-hint", "« En course » : les temps de ta course HYROX notés dans Mes données. À l'entraînement, tu es souvent moins fatigué : être plus rapide est normal."));
     const notes = findings(list);
     if (notes.length) {
       const summary = el("ul", "coach-box-list station-progress-findings");
@@ -170,6 +193,7 @@
         el("strong", "station-progress-time", row.last ? shown(row, row.last) : "—"),
         el("span", `station-progress-change${trend}`, changeText(row)),
       ];
+      if (race?.[row.key]) cells.push(el("span", "station-progress-race", raceText(row, race[row.key])));
       if (!row.last) {
         item.append(...cells);
         items.append(item);
