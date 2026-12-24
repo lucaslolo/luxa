@@ -8054,6 +8054,23 @@ html:has(.session-mode[open]) {
   gap: 14px;
 }
 
+.coach-card[hidden],
+.coach-empty[hidden] {
+  display: none;
+}
+
+.coach-empty {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  max-width: 620px;
+  margin-top: 24px;
+}
+
+.coach-empty p {
+  margin: 0;
+}
+
 .coach-card h3 {
   margin: 0;
   color: var(--white);
@@ -8239,8 +8256,7 @@ html:has(.session-mode[open]) {
   /* position: relative : les éléments masqués en position absolue (en-têtes
      de tableau) restent contenus dans la piste au lieu d'élargir la page. */
   .custom-session-list[data-mobile-carousel],
-  .program-info-strip[data-mobile-carousel],
-  .coach-grid[data-mobile-carousel] {
+  .program-info-strip[data-mobile-carousel] {
     position: relative;
   }
 
@@ -8285,21 +8301,9 @@ html:has(.session-mode[open]) {
     margin: 0;
   }
 
-  /* Dashboard : objectifs en carrousel, statistiques en bandeau compact. */
-  .coach-grid[data-mobile-carousel] {
-    display: flex;
-    align-items: flex-start;
-    margin-top: 0;
-  }
-
-  .coach-grid[data-mobile-carousel] > .coach-card {
-    flex-basis: 90%;
-    width: 90%;
+  /* Progression : objectif, statistiques en bandeau compact. */
+  .coach-grid > .coach-card {
     padding: 20px 18px;
-  }
-
-  .coach-section .mobile-carousel-controls:has(.is-chips) {
-    margin-top: 20px;
   }
 
   .coach-stat-grid {

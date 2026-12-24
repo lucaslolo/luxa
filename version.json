@@ -1,6 +1,10 @@
 {
-  "version": 111,
+  "version": 113,
   "news": [
+    {
+      "version": 113,
+      "text": "Dans Progression, l'onglet Objectif montre seulement l'objectif de ton programme en cours, sans les autres disciplines."
+    },
     {
       "version": 111,
       "text": "Nouvelle entrée sur le site : les lettres du logo frappent une à une, puis l'écran se coupe en deux et s'ouvre."

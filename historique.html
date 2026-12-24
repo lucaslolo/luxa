@@ -81,7 +81,7 @@
       <section class="detail-page-hero history-hero">
         <h1>Ma progression</h1>
         <p>
-          Tes courbes, ta semaine, tes records, tes objectifs, tes badges et tes programmes
+          Tes courbes, ta semaine, tes records, ton objectif, tes badges et tes programmes
           passés, avec leurs séances. Une rubrique à la fois.
         </p>
       </section>
@@ -90,7 +90,7 @@
         <a href="#courbes">Courbes</a>
         <a href="#semaine">Semaine</a>
         <a href="#records">Records</a>
-        <a href="#ameliorer">Objectifs</a>
+        <a href="#ameliorer">Objectif</a>
         <a href="#badges">Badges</a>
         <a href="#programmes-passes">Programmes</a>
       </nav>
@@ -139,17 +139,23 @@
       >
         <div class="section-heading">
           <div>
-            <h2 id="ameliorer-title">Mes objectifs</h2>
+            <h2 id="ameliorer-title">Mon objectif</h2>
           </div>
           <p class="section-intro">
-            Fixe ta barre, ton chrono ou ton temps HYROX avec une date. LUXA FIT
-            vérifie que l&#39;objectif est réaliste, organise le programme
-            jusqu&#39;à cette date puis l&#39;adapte à chaque séance validée.
+            L&#39;objectif de ton programme en cours : où tu en es, et ce qu&#39;il
+            te reste à gagner d&#39;ici la date visée.
           </p>
         </div>
 
-        <div class="coach-grid" data-mobile-carousel="coach-goals" data-mobile-carousel-start="0" data-mobile-carousel-chips>
-          <article class="dashboard-form coach-card" data-carousel-short="Musculation" data-carousel-label="Programme Musculation" aria-labelledby="coach-physique-title">
+        <div class="coach-empty" data-goal-none hidden>
+          <p>
+            Aucun programme d&#39;entraînement en cours. Ton objectif se fixe
+            quand tu crées ton programme, puis il s&#39;affiche ici.
+          </p>
+          <a class="btn btn-primary" href="programmes.html">Choisir mon programme</a>
+        </div>
+        <div class="coach-grid">
+          <article class="dashboard-form coach-card" data-goal-card="physique" aria-labelledby="coach-physique-title">
             <p class="eyebrow">Musculation</p>
             <h3 id="coach-physique-title">Programme Musculation</h3>
             <p class="field-hint">
@@ -161,7 +167,7 @@
             <a class="text-link coach-link" href="physique.html#programme">Ouvrir mon programme Musculation <span class="link-arrow" aria-hidden="true">↗︎</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-goal-card="sbd" data-carousel-short="SBD" data-carousel-label="Objectif SBD" aria-labelledby="coach-sbd-title">
+          <article class="dashboard-form coach-card" data-goal-card="sbd" aria-labelledby="coach-sbd-title">
             <p class="eyebrow">Force</p>
             <h3 id="coach-sbd-title">Objectif SBD</h3>
             <form data-goal-form="sbd" novalidate>
@@ -196,7 +202,7 @@
             <a class="text-link coach-link" href="force.html#programme">Ouvrir mon programme SBD <span class="link-arrow" aria-hidden="true">↗︎</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-goal-card="running" data-carousel-short="Course" data-carousel-label="Objectif course" aria-labelledby="coach-running-title">
+          <article class="dashboard-form coach-card" data-goal-card="running" aria-labelledby="coach-running-title">
             <p class="eyebrow">Course à pied</p>
             <h3 id="coach-running-title">Objectif course</h3>
             <form data-goal-form="running" novalidate>
@@ -233,7 +239,7 @@
             <a class="text-link coach-link" href="course.html#programme">Ouvrir mon plan de course <span class="link-arrow" aria-hidden="true">↗︎</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-goal-card="hyrox" data-carousel-short="HYROX" data-carousel-label="Objectif HYROX" aria-labelledby="coach-hyrox-title">
+          <article class="dashboard-form coach-card" data-goal-card="hyrox" aria-labelledby="coach-hyrox-title">
             <p class="eyebrow">HYROX</p>
             <h3 id="coach-hyrox-title">Objectif HYROX</h3>
             <form data-goal-form="hyrox" novalidate>
@@ -260,7 +266,7 @@
             <a class="text-link coach-link" href="hyrox.html#programme">Ouvrir mon programme HYROX <span class="link-arrow" aria-hidden="true">↗︎</span></a>
           </article>
 
-          <article class="dashboard-form coach-card" data-goal-card="hybrid" data-carousel-short="HYROX 2/j" data-carousel-label="Objectif HYROX, 2 séances par jour" aria-labelledby="coach-hybrid-title">
+          <article class="dashboard-form coach-card" data-goal-card="hybrid" aria-labelledby="coach-hybrid-title">
             <p class="eyebrow">Course le matin, salle le soir</p>
             <h3 id="coach-hybrid-title">HYROX · 2 séances par jour</h3>
             <form data-goal-form="hybrid" novalidate>
