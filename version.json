@@ -1,6 +1,10 @@
 {
-  "version": 108,
+  "version": 109,
   "news": [
+    {
+      "version": 109,
+      "text": "Tes courbes suivent ton programme : départ, prévision et objectif, avec seulement ce qui compte pour ta discipline."
+    },
     {
       "version": 108,
       "text": "HYROX : l'analyse des points faibles évolue après chaque séance, et l'alerte rouge sur l'objectif disparaît."

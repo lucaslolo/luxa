@@ -1,6 +1,8 @@
-// Courbes de progression (accueil membre et Dashboard), dessinées en SVG à
+// Courbes de progression (accueil membre et Progression), dessinées en SVG à
 // partir du journal (js/training-log.js). Une seule série par graphique ;
 // les valeurs exactes sont lisibles au survol, au toucher et dans un tableau.
+// Avec un programme en cours, seulement les courbes de sa discipline, et son
+// niveau au départ et prévu (`panel`).
 (() => {
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Les courbes nécessitent js/training-log.js.");
@@ -42,6 +44,9 @@
     { key: "threshold", title: "Allure seuil", items: [["running", "run-tempo"], ["hybrid", "hybrid-threshold"]] },
     { key: "hyrox", title: "Intervalles HYROX", items: [["hyrox", "hyrox-run-interval"], ["hybrid", "hybrid-race-pace"]] },
   ];
+
+  const LIFT_NAMES = { squat: "Squat", bench: "Développé couché", deadlift: "Soulevé de terre" };
+  const km = (value) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(value)} km`;
 
   // Une valeur par jour (la meilleure), de la plus ancienne à la plus récente.
   function daily(points, better) {
@@ -86,11 +91,20 @@
       }));
   }
 
-  // Séries qui ont au moins deux points. `program` : seulement celles que ce
-  // programme alimente (toutes sinon).
+  // Course : distance d'une séance, mesurée ou à défaut prévue.
+  const distanceOf = (session) => session.measures?.distance ?? session.items.reduce((sum, item) => sum + (item.done || item.actual.speed ? (item.target.distance ?? 0) : 0), 0);
+  const longRuns = () =>
+    Log.list("running")
+      .filter((session) => session.items.some((item) => item.key.startsWith("run-long") && (item.done || item.actual.speed)))
+      .map((session) => ({ date: session.date, value: distanceOf(session) }))
+      .filter((point) => point.value > 0);
+
+  // Séries qui ont au moins deux points. `program` : seulement celles de la
+  // discipline de ce programme (toutes sinon). Les stations HYROX ont leur
+  // propre bloc (js/hyrox-stations.js).
   function series(program = null) {
     const list = [];
-    if (!program || ["sbd", "hyrox", "hybrid"].includes(program)) {
+    if (!program || program === "sbd") {
       LIFTS.forEach(({ key, title }) =>
         list.push({ key, title, format: kg, lowerIsBetter: false, points: daily(Log.oneRepMaxHistory(key), (a, b) => a > b) }),
       );
@@ -98,21 +112,25 @@
     RUNS.filter(({ items }) => !program || items.some(([source]) => source === program)).forEach(({ key, title, items }) =>
       list.push({ key, title, format: pace, lowerIsBetter: true, points: daily(runPoints(items), (a, b) => a < b) }),
     );
+    if (program === "running") {
+      list.push({ key: "long", title: "Sortie longue", unit: "Distance", format: km, gainText: km, lowerIsBetter: false, points: daily(longRuns(), (a, b) => a > b) });
+    }
     if (!program || program === "physique") list.push(...loadSeries());
     return list.filter((entry) => entry.points.length >= 2);
   }
 
   // Séances effectuées par semaine (lundi à dimanche), sur 8 semaines au plus.
-  function weeklySessions(program = null, count = 8) {
+  // `valueOf` : ce que chaque séance ajoute à sa semaine.
+  function weeklySessions(program = null, count = 8, valueOf = () => 1) {
     const now = new Date();
     const monday = (offset) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * offset);
-    const dates = Log.list(program)
+    const sessions = Log.list(program)
       .filter((session) => Log.isPerformed(session) && !["nutrition", "mentalite"].includes(session.program))
-      .map((session) => new Date(session.date));
+      .map((session) => ({ date: new Date(session.date), value: valueOf(session) }));
     const weeks = Array.from({ length: count }, (_, index) => {
       const start = monday(count - 1 - index);
       const end = monday(count - 2 - index);
-      return { date: start.toISOString(), value: dates.filter((date) => date >= start && date < end).length };
+      return { date: start.toISOString(), value: sessions.reduce((sum, { date, value }) => (date >= start && date < end ? sum + value : sum), 0) };
     });
     // Les semaines d'avant la première séance ne comptent pas.
     const first = weeks.findIndex((week) => week.value);
@@ -174,7 +192,7 @@
     return figure;
   }
 
-  function lineChart({ title, points, format, lowerIsBetter, unit, gainUnit = "s/km" }) {
+  function lineChart({ title, points, format, lowerIsBetter, unit, gainUnit = "s/km", gainText = kg }) {
     const values = points.map((point) => point.value);
     const low = Math.min(...values);
     const high = Math.max(...values);
@@ -196,7 +214,7 @@
         : `${Math.round(size)} ${gainUnit} ${gain > 0 ? "plus rapide" : "plus lent"}`
       : size < 0.25
         ? "stable"
-        : `${gain > 0 ? "+" : "−"}${kg(size)}`;
+        : `${gain > 0 ? "+" : "−"}${gainText(size)}`;
     return frame({
       title,
       points,
@@ -229,21 +247,21 @@
     });
   }
 
-  function barChart(points) {
+  const sessionCount = (value) => `${value} séance${value > 1 ? "s" : ""}`;
+  function barChart(points, { title = "Séances par semaine", unit = "Séances", format = sessionCount } = {}) {
     const high = Math.max(...points.map((point) => point.value));
     const step = WIDTH / points.length;
     const positions = points.map((_, index) => step * (index + 0.5));
-    const format = (value) => `${value} séance${value > 1 ? "s" : ""}`;
     const last = points[points.length - 1];
     const past = points.slice(0, -1);
     const mean = past.reduce((sum, point) => sum + point.value, 0) / past.length;
     const average = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(mean);
     const meanText = past.length > 1 ? `${average} en moyenne sur les ${past.length} semaines d'avant` : `${average} la semaine d'avant`;
     return frame({
-      title: "Séances par semaine",
+      title,
       points,
       format,
-      headings: ["Semaine", "Séances"],
+      headings: ["Semaine", unit],
       dateLabel: (point) => `Semaine du ${shortDate(point.date)}`,
       resting: `${format(last.value)} cette semaine · ${meanText}`,
       description: `${format(last.value)} cette semaine, ${meanText}.`,
@@ -270,9 +288,14 @@
   }
 
   // Grille des courbes d'un programme (ou de tous). null s'il n'y a rien.
+  // Force : les trois mouvements, rien d'autre.
   function grid(program = null) {
     const charts = series(program).map(lineChart);
-    const weeks = weeklySessions(program);
+    if (program === "running") {
+      const distances = weeklySessions(program, 8, distanceOf);
+      if (distances.length >= 2 && distances.some((week) => week.value)) charts.unshift(barChart(distances, { title: "Kilomètres par semaine", unit: "Distance", format: km }));
+    }
+    const weeks = program === "sbd" ? [] : weeklySessions(program);
     if (weeks.length >= 2) charts.unshift(barChart(weeks));
     if (!charts.length) return null;
     const box = el("div", "progress-chart-grid-box");
@@ -282,5 +305,168 @@
     return box;
   }
 
-  window.LuxaTrainingCharts = Object.freeze({ grid, series, weeklySessions, chart: lineChart });
+  // ---- Niveau au départ et prévision --------------------------------------------
+  // Régularité : séances effectuées sur séances prévues, semaines terminées
+  // seulement (adherence : null pendant la première).
+  function regularity(program, place) {
+    const past = Log.list(program, place.plan).filter((session) => !Log.isRaceDay(session) && Log.isPerformed(session) && session.week < place.current);
+    const counts = window.LuxaProgramLoad.plannedCounts(program, place);
+    const plannedPast = counts.slice(0, place.current).reduce((sum, count) => sum + count, 0);
+    return { counts, past: past.length, plannedPast, adherence: plannedPast ? Math.min(1, past.length / plannedPast) : null };
+  }
+
+  // Niveau prévu à la date visée : la projection de LuxaGoals.assess. Son gain
+  // est réduit si des séances prévues manquent, et le résultat suit les
+  // dernières séances comme les charges et les allures du programme.
+  //   part : { current, projected } de l'analyse ; un mouvement a aussi key et declared
+  //   distance : course à pied seulement
+  function projected(program, part, adherence, distance = null) {
+    const value = part.current + (part.projected - part.current) * (adherence ?? 1);
+    if (part.key) {
+      const { factor } = Log.strengthAdjustment(program, part.key);
+      // Niveau déjà relevé d'après les séances : elles n'ajoutent rien de plus.
+      return value * (part.current > part.declared ? Math.min(1, factor) : factor);
+    }
+    if (!distance) return value;
+    const keys = window.LuxaGoals.runBaseKeys([distance], window.luxaFitPerformance.getPerformance());
+    return value / Log.speedAdjustment(program, undefined, program === "hybrid" ? [...keys, "hyrox"] : keys).factor;
+  }
+
+  const longDate = (iso) => window.LuxaGoals.formatDate(iso);
+  function dashboardHint(text) {
+    const hint = el("p", "field-hint", `${text} `);
+    const link = el("a", "text-link", "Compléter mes performances");
+    link.href = "dashboard.html#saisie";
+    hint.append(link);
+    return hint;
+  }
+
+  // Diagramme des trois mouvements. Même échelle (`high`) au départ et en
+  // prévision, pour les comparer d'un coup d'œil.
+  //   lifts : [{ name, value, start, target }], null si la valeur est inconnue
+  function liftDiagram({ key, title, text, lifts, high }) {
+    const figure = el("figure", "progress-chart lift-diagram");
+    figure.dataset.liftDiagram = key;
+    const list = el("ul", "lift-diagram-bars");
+    lifts.forEach(({ name, value, start, target }) => {
+      const item = el("li");
+      const plot = el("span", "lift-diagram-plot");
+      plot.setAttribute("aria-hidden", "true");
+      const bar = (className, from, to) => {
+        const node = el("span", className);
+        node.style.bottom = `${(from / high) * 100}%`;
+        node.style.height = `${((to - from) / high) * 100}%`;
+        plot.append(node);
+      };
+      const base = Math.min(value ?? 0, start ?? value ?? 0);
+      if (value) bar("lift-diagram-bar", 0, base);
+      if (value > base) bar("lift-diagram-gain", base, value);
+      if (target) bar("lift-diagram-target", target, target);
+      item.append(plot, el("strong", "", value ? kg(value) : "—"), el("span", "lift-diagram-name", name));
+      if (start && value) {
+        const gain = Math.round(value * 2) / 2 - Math.round(start * 2) / 2;
+        item.append(el("span", `lift-diagram-change${gain > 0 ? " is-better" : ""}`, gain ? `${gain > 0 ? "+" : "−"}${kg(Math.abs(gain))}` : "stable"));
+      }
+      if (target) item.append(el("span", "lift-diagram-note", `Objectif ${kg(target)}`));
+      list.append(item);
+    });
+    figure.append(el("figcaption", "progress-chart-title", title), el("p", "progress-chart-readout", text), list);
+    return figure;
+  }
+
+  // Force : niveau au départ, puis niveau prévu à la date de l'objectif, ou
+  // sans objectif à la fin du bloc de 4 semaines.
+  function liftPanel(active, place, goal, adherence) {
+    const Goals = window.LuxaGoals;
+    const keys = Object.keys(LIFT_NAMES);
+    const start = Object.fromEntries(keys.map((key) => [key, window.LuxaProgramResult.startValue(key, active.since)]));
+    if (!keys.some((key) => start[key])) return [dashboardHint("Enregistre tes 1RM pour voir ton niveau au départ et ta prévision.")];
+    const end = goal?.date ?? (place ? Goals.addDays(place.start, 7 * place.weeks) : null);
+    const diagrams = [];
+    let lifts = [];
+    if (end && !place?.finished) {
+      const maxes = Object.fromEntries(
+        keys.map((key) => {
+          const known = window.luxaFitPerformance.getAmount(key);
+          return [key, known && known + (goal ? 0 : (Log.progressOf("sbd", key)?.kg ?? 0))];
+        }),
+      );
+      // Un mouvement sans barre visée est prévu aussi.
+      const wanted = Object.fromEntries(keys.map((key) => [key, goal?.[key] || maxes[key]]));
+      lifts = Goals.assess("sbd", { date: end, ...wanted }, maxes)?.lifts ?? [];
+    }
+    const forecast = Object.fromEntries(lifts.map((lift) => [lift.key, projected("sbd", lift, adherence)]));
+    const high = 1.05 * Math.max(...keys.flatMap((key) => [start[key] ?? 0, forecast[key] ?? 0, goal?.[key] || 0]));
+    diagrams.push(
+      liftDiagram({
+        key: "start",
+        title: "Au début du programme",
+        text: `Tes 1RM le ${longDate(active.since)}.`,
+        lifts: keys.map((key) => ({ name: LIFT_NAMES[key], value: start[key] })),
+        high,
+      }),
+    );
+    if (lifts.length) {
+      diagrams.push(
+        liftDiagram({
+          key: "forecast",
+          title: goal ? "Prévision à la date de ton objectif" : "Prévision à la fin du bloc",
+          text: `Tes 1RM estimés le ${longDate(end)}. En vert vif : ce que tu gagnes.${goal ? " Le trait : ton objectif." : ""}`,
+          lifts: keys.map((key) => ({ name: LIFT_NAMES[key], value: forecast[key] ?? null, start: start[key], target: goal?.[key] || null })),
+          high,
+        }),
+      );
+    }
+    const box = el("div", "lift-diagrams");
+    box.append(...diagrams);
+    return lifts.length ? [box, el("p", "field-hint", "La prévision est une estimation : elle est recalculée à chaque séance validée, selon tes réussites, ton effort et ta régularité.")] : [box];
+  }
+
+  // Course et HYROX : chrono au départ, prévu et visé.
+  function timePanel(program, active, place, goal, adherence) {
+    const Goals = window.LuxaGoals;
+    if (!goal || place?.finished) return [];
+    const assessment = Goals.assess(program, goal, window.luxaFitPerformance.getPerformance());
+    if (!assessment) return [dashboardHint("Il manque des performances pour estimer ton niveau à la date visée.")];
+    const run = goal.distance ? { key: Goals.RUN_DISTANCES[goal.distance].key, name: Goals.RUN_DISTANCES[goal.distance].name, distance: goal.distance } : null;
+    const race = { key: "hyrox", name: "HYROX", distance: null };
+    const parts = program === "hybrid" ? [[race, assessment.hyrox], [run, assessment.running]] : [[program === "running" ? run : race, assessment]];
+    const nodes = parts.map(([{ key, name, distance }, part]) => {
+      const box = el("section", "time-forecast");
+      const title = el("h3", "", `${name[0].toUpperCase()}${name.slice(1)}`);
+      box.setAttribute("aria-label", `Prévision ${name}`);
+      const known = window.LuxaProgramResult.startValue(key, active.since);
+      const list = el("dl", "coach-stat-grid");
+      [
+        ["Au départ", known ?? part.current, known ? "" : "estimé"],
+        ["Prévision", projected(program, part, adherence, distance), `le ${longDate(goal.date)}`],
+        ["Objectif", part.target, ""],
+      ].forEach(([term, value, note]) => {
+        const tile = el("div", "coach-stat");
+        tile.append(el("dt", "", term), el("dd", "", Goals.formatClock(value)));
+        if (note) tile.append(el("dd", "time-forecast-note", note));
+        list.append(tile);
+      });
+      box.append(title, list);
+      return box;
+    });
+    const text = program === "hyrox"
+      ? "La prévision est une estimation : elle suit ton chrono HYROX et ta régularité."
+      : `La prévision est une estimation : elle est recalculée à chaque séance validée. ${program === "hybrid" ? "HYROX suit ton chrono et ta régularité ; la course suit aussi tes allures." : "Elle suit tes allures et ta régularité."}`;
+    return [...nodes, el("p", "field-hint", text)];
+  }
+
+  // « Mes courbes d'entraînement » d'un programme en cours : son niveau au départ
+  // et prévu, puis les courbes de sa discipline. Nécessite js/program-result.js.
+  function panel(program) {
+    const active = Log.activeProgram(program);
+    const place = window.LuxaProgramCoach.position(program);
+    const goal = program === "physique" ? null : window.LuxaGoals.load(program);
+    const adherence = place ? regularity(program, place).adherence : null;
+    const nodes = program === "sbd" ? liftPanel(active, place, goal, adherence) : program === "physique" ? [] : timePanel(program, active, place, goal, adherence);
+    const charts = grid(program);
+    return [...nodes, charts ?? el("p", "member-home-empty", "Tes courbes arrivent dès ta deuxième séance du même type : valide tes séances pour voir ta progression.")];
+  }
+
+  window.LuxaTrainingCharts = Object.freeze({ grid, panel, series, weeklySessions, regularity, projected, chart: lineChart });
 })();
