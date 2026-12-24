@@ -36,6 +36,7 @@ const luxaGlobals = {
   LuxaRankingEngine: "readonly",
   LuxaRankingForm: "readonly",
   LuxaRankingPodium: "readonly",
+  LuxaRankingProofs: "readonly",
   LuxaRankingReference: "readonly",
   LuxaRankingStore: "readonly",
   LuxaRankingView: "readonly",
@@ -52,6 +53,7 @@ const luxaGlobals = {
   LuxaTrainingScience: "readonly",
   luxaFitPerformance: "readonly",
   luxaHyroxRaceData: "readonly",
+  LuxaHyroxEvents: "readonly",
   supabase: "readonly",
 };
 
