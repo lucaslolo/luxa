@@ -382,6 +382,47 @@ test.describe("progression par station", () => {
     );
   });
 
+  test("la course de Mes données se compare aux temps d'entraînement", async ({
+    page,
+  }) => {
+    await openProgram(page, "hyrox", 30);
+    await page.evaluate(() =>
+      window.luxaHyroxRaceData.updateRace({
+        run1: 280,
+        run2: 300,
+        skiErg: 290,
+        row: 240,
+        wallBalls: 420,
+      }),
+    );
+    const row = (key) => page.locator(`[data-station="${key}"]`);
+    // Avant le premier temps d'entraînement, la course s'affiche déjà.
+    await expect(row("wallBalls")).toContainText("En course : 7:00");
+    await expect(row("run")).toContainText("En course : 4:50/km");
+    await expect(row("sledPush")).not.toContainText("En course");
+
+    await record(page, [
+      [
+        1,
+        `${inDays(-6)}T12:00:00.000Z`,
+        [
+          station("skiErg", "SkiErg · station complète · prévu 4:20", 270, 260),
+          // Demi-station : ramenée à 4:20.
+          station("row", "Rameur · 500 m · prévu 2:00", 130, 120),
+        ],
+      ],
+    ]);
+    for (const path of [null, "/historique.html"]) {
+      if (path) await page.goto(path);
+      await expect(row("skiErg")).toContainText(
+        "En course : 4:50 · entraînement 0:20 plus rapide",
+      );
+      await expect(row("row")).toContainText(
+        "En course : 4:00 · entraînement ≈ 0:20 plus lent",
+      );
+    }
+  });
+
   test("sans HYROX, l'historique ne montre pas les stations", async ({
     page,
   }) => {
@@ -405,6 +446,9 @@ test.describe("mise en page", () => {
   }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await openProgram(page, "hyrox");
+    await page.evaluate(() =>
+      window.luxaHyroxRaceData.updateRace({ skiErg: 290, wallBalls: 420 }),
+    );
     // Éléments qui dépassent à droite, hors zones qui défilent.
     const wide = () =>
       page.evaluate(() =>

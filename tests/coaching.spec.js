@@ -434,37 +434,3 @@ test.describe("Suivi des séances", () => {
     expect((await readStorage(page, GOALS_KEY)).hyrox).toBeNull();
   });
 });
-
-test.describe("Mobile : programmes en carrousel", () => {
-  test("les séances d'une semaine se parcourent avec les pastilles J1, J2…", async ({
-    page,
-    isMobile,
-  }) => {
-    test.skip(!isMobile, "Carrousel réservé aux écrans étroits.");
-    await seedStorage(page, { "luxa-fit-profile-v1": SAMPLE_PROFILE });
-    await page.goto("/physique.html");
-    await page
-      .getByRole("button", { name: /Valider mon programme Musculation/ })
-      .click();
-    const week = page.locator(".sbd-week-card:not([hidden])");
-    const days = week.locator('[data-mobile-carousel="program-days"]');
-    await expect(days).toHaveAttribute("aria-roledescription", "carrousel");
-
-    const chip = week.getByRole("button", { name: /^Jour 2 ·/ });
-    await chip.click();
-    await expect(chip).toHaveAttribute("aria-current", "true");
-    await expect(days.locator(".custom-session").nth(1)).toBeInViewport();
-
-    // Une séance validée est marquée sur sa pastille.
-    const first = days.locator(".custom-session").first();
-    await week.getByRole("button", { name: /^Jour 1 ·/ }).click();
-    await first.getByText("Valider ma séance").click();
-    await first.getByRole("button", { name: "Tout est réussi" }).click();
-    await first.getByRole("button", { name: "Enregistrer la séance" }).click();
-    await expect(
-      page
-        .locator(".sbd-week-card:not([hidden])")
-        .getByRole("button", { name: /^Jour 1 · .*\(validée\)$/ }),
-    ).toBeVisible();
-  });
-});

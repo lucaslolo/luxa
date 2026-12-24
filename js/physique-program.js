@@ -676,7 +676,7 @@
         }
         sessionGrid.append(block);
       });
-      card.append(Tracker ? Tracker.carousel(sessionGrid) : sessionGrid);
+      card.append(sessionGrid);
       weekGrid.append(card);
     });
     container.append(weekGrid);
