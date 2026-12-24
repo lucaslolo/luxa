@@ -77,7 +77,8 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 97      | Séances du 25 décembre et du 1er janvier annulées dans tous les programmes                                       |      | 24/12/2026 |
 | 98      | « Classements » toujours en jaune dans le menu                                                                   | #133 | 24/12/2026 |
 | 99      | Musculation sur l'accueil visiteur ; « Mes données » : niveaux en tête, puis données par sport                   | #135 | 24/12/2026 |
-| 100     | HYROX : 4 × 4 min, fractionné varié et tours sous fatigue                                                        | #137 | 24/12/2026 |
+| 101     | Icône de l'application : le mot LUXA au lieu du L                                                                |      | 24/12/2026 |
+| 102     | HYROX : 4 × 4 min, fractionné varié et tours sous fatigue                                                        | #137 | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -393,7 +394,7 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Inchangé** : menus, adresses, ancres, données, calculs et textes des programmes.
 - **À la fusion de P-E et R-D1** : leurs rubriques « Évaluation » et « Douleurs » fonctionnent dès que leur lien est dans `.dashboard-subnav` ; retirer les numéros (« 05 · ») et ouvrir leurs tests sur leur ancre.
 
-### S-8 — Fractionné varié, 4 × 4 min et tours sous fatigue (version 100)
+### S-8 — Fractionné varié, 4 × 4 min et tours sous fatigue (version 102)
 
 - **Demande** : fractionné de 200 m à 1 km, 4 × 4 min, et tours enchaînés (1 km, 20 burpees, fentes, sled push, farmers carry, wall balls) : 2 à 3 tours en Or et Elite, 4 à 5 à partir de Champion. Aussi dans les programmes en cours, sans toucher aux séances validées.
 - **Fait** : règles dans `README.md`, « Course rapide et tours sous fatigue ». Un programme en cours change avec « Mettre à jour mon programme ».
