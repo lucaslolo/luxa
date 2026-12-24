@@ -1,6 +1,10 @@
 {
-  "version": 103,
+  "version": 104,
   "news": [
+    {
+      "version": 104,
+      "text": "Dans le menu, « Classements » est en jaune seulement quand tu es sur sa page."
+    },
     {
       "version": 103,
       "text": "Ton accueil montre aussi ton niveau en Musculation, avec Force, Course et HYROX."
