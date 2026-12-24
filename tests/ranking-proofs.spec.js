@@ -195,7 +195,7 @@ test("Musculation : plusieurs photos, réenregistrées en JPEG", async ({
   await openProofs(page, { marks: { musculation: 3 } });
   await expect(mine(page)).toContainText("À prouver : Rang Musculation (Or).");
   await openForm(page, "Musculation");
-  await expect(dialog(page)).toContainText("jamais tes photos ni tes notes");
+  await expect(dialog(page)).toContainText("jamais tes notes");
   const picker = dialog(page).locator('input[type="file"]');
   const alert = dialog(page).getByRole("alert");
   const photo = "assets/icon-192.png";
@@ -589,4 +589,46 @@ test.describe("mise en page", () => {
       await openForm(page, sport);
       expect(await overflow(page)).toEqual([0, 0]);
     });
+});
+
+test("SBD : la vidéo est aussi ajoutée à sa page, seulement si le membre le demande", async ({
+  page,
+}) => {
+  await openProofs(page);
+  await page.evaluate(() => {
+    window.__kept = [];
+    window.__fakeProofs.add_page_media = (args) => {
+      window.__kept.push(args);
+      return "copie.mp4";
+    };
+  });
+  const keep = dialog(page).getByRole("checkbox", { name: /sur ma page/ });
+  await openForm(page);
+  await expect(keep).not.toBeChecked();
+  await videoOf(page, "Bench : 100 kg").setInputFiles(video());
+  await send(page).click();
+  await expect(mine(page).getByRole("status")).toContainText("Preuve envoyée.");
+  expect(await page.evaluate(() => window.__kept)).toEqual([]);
+
+  const movie = Buffer.concat(
+    ["ftyp", "moov", "mdat"].map((type) =>
+      Buffer.from(`\0\0\0\x08${type}`, "latin1"),
+    ),
+  );
+  await openForm(page);
+  await videoOf(page, "Squat : 150 kg").setInputFiles({
+    ...video(),
+    buffer: movie,
+  });
+  await keep.check();
+  await send(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await page.evaluate(() => window.__kept)).toEqual([
+    { of_extension: "mp4", of_skill: "squat" },
+  ]);
+  const sent = await page.evaluate(() =>
+    window.__fakeSupabaseCalls.filter(([name]) => name === "upload"),
+  );
+  expect(sent.at(-1)).toEqual(["upload", "copie.mp4"]);
+  await expect(done(page)).toHaveCount(2);
 });

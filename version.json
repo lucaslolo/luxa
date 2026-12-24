@@ -1,6 +1,10 @@
 {
-  "version": 122,
+  "version": 126,
   "news": [
+    {
+      "version": 126,
+      "text": "Ajoute des photos et des vidéos à ta page : toi, et tes performances validées. Tout se passe dans Mon compte, « Ma page »."
+    },
     {
       "version": 122,
       "text": "Tes séances se voient en un coup d'œil : la barre avec ses disques, l'allure sur un cadran et ton badge de chaque station HYROX."

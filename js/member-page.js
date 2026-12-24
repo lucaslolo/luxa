@@ -144,6 +144,128 @@
   // Sans le poids, le rang d'une charge est inconnu : ni badge, ni cadenas.
   const isRankHidden = (page, system) => system === "strength" && !page.weight_kg && Object.keys(SPORTS.strength.marks).some((key) => page.marks[key]);
 
+  // ---- Photos et vidéos ------------------------------------------------------------
+  const LEVELS = ["bronze", "argent", "or", "elite", "champion", "chad", "ultime"];
+  const SKILLS = { musculation: "Rang Musculation", ...Object.assign({}, ...Object.values(SPORTS).map((sport) => sport.marks)) };
+  function markOf(skill, amount) {
+    if (skill === "musculation") return window.luxaFitPerformance?.getRankName(LEVELS[amount - 1]) ?? "";
+    return Object.hasOwn(SPORTS.strength.marks, skill) ? `${number(amount)}\u00a0kg` : clock(amount);
+  }
+  const titleOf = ({ skill, amount }) => (skill ? [SKILLS[skill], markOf(skill, amount)].filter(Boolean).join("\u00a0: ") : "");
+  async function readMedia(path) {
+    const { data, error } = await attempt(() => account.pageMedia.read(path));
+    if (error) throw error;
+    return data;
+  }
+  // Dessinée dans un <canvas>, comme la photo de profil.
+  async function paintMedia(canvas, path) {
+    const bitmap = await createImageBitmap(await readMedia(path));
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+  }
+  // Lue seulement quand elle arrive à l'écran.
+  function whenSeen(node, call) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        call();
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(node);
+  }
+  function enlarge(source, name) {
+    const dialog = el("dialog", "member-media-dialog");
+    dialog.setAttribute("aria-label", name);
+    const canvas = el("canvas");
+    canvas.width = source.width;
+    canvas.height = source.height;
+    canvas.getContext("2d").drawImage(source, 0, 0);
+    const close = el("button", "btn btn-outline", "Fermer");
+    close.type = "button";
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => event.target === dialog && dialog.close());
+    dialog.addEventListener("close", () => dialog.remove());
+    dialog.append(canvas, close);
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  function photoTile({ path }, name) {
+    const tile = el("button", "member-media-tile");
+    tile.type = "button";
+    tile.disabled = true;
+    tile.setAttribute("aria-label", `Agrandir : ${name}`);
+    const canvas = el("canvas");
+    tile.append(canvas);
+    tile.addEventListener("click", () => enlarge(canvas, name));
+    whenSeen(tile, () =>
+      paintMedia(canvas, path).then(
+        () => (tile.disabled = false),
+        (error) => {
+          console.warn("Photo non lue.", error);
+          tile.replaceChildren(el("span", "", "Photo indisponible"));
+        },
+      ),
+    );
+    return tile;
+  }
+  // Une vidéo n'est chargée que si on la demande : elle peut peser 50 Mo.
+  function videoTile({ path, size }, name) {
+    const tile = el("div", "member-media-tile");
+    const play = el("button", "member-media-play");
+    play.type = "button";
+    const label = el("span", "", "Lire la vidéo");
+    const icon = el("span", "member-media-icon", "▶\ufe0e");
+    icon.setAttribute("aria-hidden", "true");
+    const weight = el("small", "", size ? `${number(Math.max(0.1, size / 1024 / 1024))}\u00a0Mo` : "");
+    const status = el("span", "visually-hidden");
+    status.setAttribute("role", "status");
+    play.append(icon, label, el("span", "visually-hidden", ` : ${name}`), weight);
+    tile.append(play, status);
+    play.addEventListener("click", async () => {
+      play.disabled = true;
+      status.textContent = label.textContent = "Chargement…";
+      const fail = (error) => {
+        console.warn("Vidéo non lue.", error);
+        tile.replaceChildren(play, status);
+        play.disabled = false;
+        status.textContent = label.textContent = "Cette vidéo ne peut pas être lue ici. Réessayer";
+      };
+      try {
+        const video = el("video");
+        video.src = URL.createObjectURL(await readMedia(path));
+        video.controls = video.playsInline = true;
+        video.setAttribute("aria-label", name);
+        video.addEventListener("error", () => fail(video.error), { once: true });
+        status.textContent = "";
+        tile.replaceChildren(video, status);
+        video.focus();
+        video.play().catch(() => {}); // le bouton de lecture reste affiché
+      } catch (error) {
+        fail(error);
+      }
+    });
+    return tile;
+  }
+  function gallery(page) {
+    const list = el("ul", "member-page-media");
+    list.setAttribute("role", "list");
+    list.append(
+      ...page.media.map((media, index) => {
+        const isVideo = media.kind === "video";
+        const title = titleOf(media);
+        const name = title || `${isVideo ? "vidéo" : "photo"} ${index + 1} de ${page.pseudonym}`;
+        const item = el("li");
+        item.append(isVideo ? videoTile(media, name) : photoTile(media, name));
+        if (title) item.append(el("strong", "", title), el("span", "ranking-tag", "Performance validée"));
+        return item;
+      }),
+    );
+    return section(page.is_me ? "Mes photos et vidéos" : "Ses photos et vidéos", list);
+  }
+
   function badges(page, ranks) {
     const list = el("ul", "member-page-badges");
     list.setAttribute("role", "list");
@@ -233,6 +355,7 @@
     content.append(
       identity(page),
       ...(page.bio ? [section("Bio", el("p", "member-page-bio", page.bio))] : []),
+      ...(page.media?.length ? [gallery(page)] : []),
       badges(page, ranks),
       marks(page, ranks),
     );
@@ -268,11 +391,97 @@
       else state.replaceChildren("Personne ne voit ta page pour l'instant. Elle s'ouvrira depuis ton nom, pour tout le monde, si tu acceptes d'apparaître dans le ", link("classement", "classements.html"), " (à partir de 18 ans).");
     }
 
+    // ---- Photos et vidéos de la page
+    const album = card.querySelector("[data-page-media]");
+    const albumList = album.querySelector("[data-page-media-list]");
+    const albumForm = album.querySelector("[data-page-media-form]");
+    const albumStatus = album.querySelector("[data-page-media-status]");
+    const { file: picker, skill: choice } = albumForm.elements;
+    function tellAlbum(message, type = "info") {
+      albumStatus.textContent = message;
+      albumStatus.dataset.state = type;
+    }
+    function mediaRow(media) {
+      const { path, kind, skill, is_shown: isShown } = media;
+      const item = el("li");
+      const what = kind === "video" ? "Vidéo" : "Photo";
+      const name = [what, skill ? titleOf(media) : ""].filter(Boolean).join(", ");
+      if (kind === "photo") {
+        const canvas = el("canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        whenSeen(canvas, () => paintMedia(canvas, path).catch((error) => console.warn("Photo non lue.", error)));
+        item.append(canvas);
+      } else {
+        const icon = el("span", "member-media-icon", "▶\ufe0e");
+        icon.setAttribute("aria-hidden", "true");
+        item.append(icon);
+      }
+      const text = el("p", "account-sync-text");
+      text.append(el("strong", "", name), el("br"), isShown ? "Visible sur ta page" : "Cachée tant que cette performance n'est pas validée");
+      const drop = el("button", "btn btn-outline", "Retirer");
+      drop.type = "button";
+      drop.setAttribute("aria-label", `Retirer : ${name}`);
+      drop.addEventListener("click", async () => {
+        const id = owner;
+        drop.disabled = true;
+        const { error } = await attempt(() => account.pageMedia.remove(path));
+        if (owner !== id) return;
+        if (error) {
+          drop.disabled = false;
+          return tellAlbum("Rien n'a changé. Vérifie ta connexion, puis réessaie.", "error");
+        }
+        tellAlbum(`${what} retirée.`, "success");
+        await loadAlbum();
+        album.querySelector("h4").focus({ preventScroll: true });
+      });
+      item.append(text, drop);
+      return item;
+    }
+    async function loadAlbum() {
+      const id = owner;
+      const { data, error } = await attempt(account.pageMedia.mine);
+      if (owner !== id) return;
+      // Hors du classement, sa page n'existe pas : il peut seulement retirer.
+      album.hidden = Boolean(error) || (!data.marks && !data.media.length);
+      if (album.hidden) return;
+      albumForm.hidden = !data.marks;
+      const kept = choice.value;
+      choice.replaceChildren(new Option("Moi", ""), ...Object.keys(SKILLS).filter((skill) => data.marks?.[skill]).map((skill) => new Option(titleOf({ skill, amount: data.marks[skill] }), skill)));
+      choice.value = kept;
+      if (choice.selectedIndex < 0) choice.value = "";
+      albumList.replaceChildren(...data.media.map(mediaRow));
+    }
+    albumForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const [file] = picker.files;
+      const id = owner;
+      const button = albumForm.querySelector('button[type="submit"]');
+      if (!file || button.disabled) return;
+      button.disabled = true;
+      tellAlbum("Envoi en cours : garde cette page ouverte.");
+      let failure = "";
+      try {
+        await window.LuxaPageMedia.send(file, choice.value || null);
+      } catch (error) {
+        failure = error.message;
+      }
+      button.disabled = false;
+      if (owner !== id) return;
+      if (failure) return tellAlbum(failure, "error");
+      const isWaiting = Boolean(choice.value);
+      albumForm.reset();
+      tellAlbum(isWaiting ? "Ajoutée. Elle apparaît sur ta page dès que cette performance est validée." : "Ajoutée à ta page.", "success");
+      await loadAlbum();
+    });
+
     async function load({ user }) {
       const id = user?.id ?? null;
       if (id === owner) return;
       owner = id;
-      card.hidden = true;
+      card.hidden = album.hidden = true;
+      albumList.replaceChildren();
+      albumForm.reset();
+      tellAlbum("");
       form.reset();
       setPhoto(null);
       tell("");
@@ -294,6 +503,8 @@
       if (photo) drawPhoto(canvas, photo).catch((error) => console.warn("Photo illisible.", error));
       showState(address.data?.page_id);
       card.hidden = false;
+      await loadAlbum();
+      if (owner !== id) return;
       // La carte n'existait pas à l'ouverture de la page.
       if (window.location.hash === `#${card.id}`) window.LuxaScroll.to(card);
     }

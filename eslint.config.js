@@ -39,6 +39,7 @@ const luxaGlobals = {
   LuxaRankingForm: "readonly",
   LuxaRankingPodium: "readonly",
   LuxaRankingProofs: "readonly",
+  LuxaPageMedia: "readonly",
   LuxaRankingReference: "readonly",
   LuxaRankingStore: "readonly",
   LuxaRankingView: "readonly",
