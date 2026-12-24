@@ -313,10 +313,10 @@ const daysOf = (page, index) =>
       days.map((day) =>
         [...day.querySelectorAll(".hybrid-moment")].map((slot) => ({
           title: slot.querySelector("h6").textContent,
-          // Sans le bouton « Voir la vidéo », ajouté sous le nom des exercices.
+          // Sans la colonne « Vidéo », ajoutée à l'affichage seulement.
           text: slot
             .querySelector("table")
-            .textContent.replaceAll("Voir la vidéo", ""),
+            .textContent.replaceAll(/Voir la vidéo|Vidéo/g, ""),
         })),
       ),
     );
@@ -596,9 +596,9 @@ const compare = (blocks) =>
         ),
       ].map((node) => node.textContent);
       block.querySelectorAll("tbody tr").forEach((row) => {
-        const [name, dose, intensity] = [...row.cells].map((cell) =>
-          cell.firstChild.textContent.trim(),
-        );
+        const [name, dose, intensity] = [...row.cells]
+          .slice(0, 3)
+          .map((cell) => cell.firstChild.textContent.trim());
         const label = labels.find((text) =>
           text.startsWith(`${name.replace(" au poids de course", "")} · `),
         );

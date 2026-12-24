@@ -6469,6 +6469,24 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 14px;
 }
 
+/* Téléphone : sous les chiffres de l'exercice, sur toute la largeur. */
+@media (max-width: 760px) {
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:not(:empty) {
+    display: block;
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .exercise-demo-cell .rest-guide {
+    margin-top: 0;
+  }
+
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell::before,
+  .sbd-program-results .sbd-program-table td.exercise-demo-cell:empty {
+    display: none;
+  }
+}
+
 /* Explication d'un exercice (js/exercise-demos.js) : bouton, puis fenêtre. */
 .exercise-demo-open {
   display: block;
