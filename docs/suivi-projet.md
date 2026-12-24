@@ -94,6 +94,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 120     | Mes programmes : badge, couleur et semaine type ; Nutrition : cadran des calories                                |      | 24/12/2026 |
 | 121     | Progression : records et objectif dessinés ; Mon compte en onglets                                               |      | 24/12/2026 |
 | 122     | Séances : barre chargée, cadran d'allure, badge de station                                                       |      | 24/12/2026 |
+| 126     | HYROX : une vidéo pour chaque exercice des séances, sauf la course                                               |      | 24/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 

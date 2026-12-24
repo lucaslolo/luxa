@@ -1,6 +1,10 @@
 {
-  "version": 125,
+  "version": 126,
   "news": [
+    {
+      "version": 126,
+      "text": "HYROX : tous les exercices de tes séances ont leur vidéo, sauf la course. Appuie sur « Voir la vidéo »."
+    },
     {
       "version": 125,
       "text": "Sur téléphone, quand tu zoomes ou dézoomes avec le navigateur, les pages, le menu et les séances restent dans l'écran."
