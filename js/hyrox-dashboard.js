@@ -1,6 +1,8 @@
 (() => {
   const section = document.querySelector("[data-hyrox-analysis]");
   const raceData = window.luxaHyroxRaceData;
+  const Stations = window.LuxaHyroxStations;
+  const Log = window.LuxaTrainingLog;
   const table = section?.querySelector(".hyrox-splits-table");
   const tableBody = table?.querySelector("[data-hyrox-splits]");
   const emptyNote = document.querySelector("[data-hyrox-empty]");
@@ -15,6 +17,7 @@
     gender: section?.querySelector("[data-hyrox-profile-gender]"),
     ageGroup: section?.querySelector("[data-hyrox-profile-age]"),
   };
+  const basisNote = section?.querySelector("[data-hyrox-analysis-basis]");
   const benchmarkTotalLabel = section?.querySelector(
     "[data-hyrox-benchmark-label]",
   );
@@ -31,6 +34,8 @@
   if (
     !section ||
     !raceData ||
+    !Stations ||
+    !Log ||
     typeof raceData.analyze !== "function" ||
     !(table instanceof HTMLTableElement) ||
     !tableBody ||
@@ -38,6 +43,7 @@
     !calculationStatus ||
     !dataWarning ||
     !profileStatus ||
+    !basisNote ||
     !Object.values(profileInputs).every(
       (input) => input instanceof HTMLSelectElement,
     ) ||
@@ -288,7 +294,101 @@
     tableBody.replaceChildren(...rows);
   }
 
-  function renderAnalysis(profile, burpeeAdjusted) {
+  // ---- Niveau actuel : temps de course, puis séances notées depuis ------------
+  // Chacun des 3 derniers temps notés à l'entraînement pèse un quart, la course
+  // garde le reste : une station se fait plus vite fraîche qu'en pleine course.
+  // Sans temps de course, le niveau est la moyenne de ces temps d'entraînement.
+  const TRAINING_WEIGHT = 0.25;
+  const dayOf = (point) => point.date.slice(0, 10);
+  const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const formatDay = (iso) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" }).format(new Date(iso));
+
+  function currentStation(station, raceDay) {
+    const points = Stations.points(station.key);
+    // Course enregistrée avec le programme, si elle est plus récente.
+    const race = points.filter((point) => point.race && dayOf(point) > raceDay).at(-1);
+    const since = race ? dayOf(race) : raceDay;
+    const raceSeconds = race?.value ?? station.seconds;
+    const recent = points.filter((point) => !point.race && dayOf(point) > since).slice(-3);
+    if (!recent.length) return { ...station, seconds: raceSeconds, raceSeconds, last: null };
+    const training = average(recent.map((point) => point.value));
+    const share = raceSeconds === null ? 1 : recent.length * TRAINING_WEIGHT;
+    return {
+      ...station,
+      seconds: Math.round((raceSeconds ?? 0) * (1 - share) + training * share),
+      raceSeconds,
+      last: recent.at(-1),
+    };
+  }
+
+  // Même forme que raceData.analyze(), avec le niveau actuel des stations. Les
+  // programmes, eux, continuent de lire les temps de course.
+  function currentProfile(profile) {
+    const { raceId, segments } = raceData.getSnapshot();
+    const raceDay = raceId?.slice(0, 10) ?? "";
+    const stations = segments
+      .filter((segment) => segment.kind === "station")
+      .map((station) => currentStation(station, raceDay))
+      .filter((station) => station.seconds !== null)
+      .map((station) => {
+        const difference = profile.hasStationBenchmarks ? station.seconds - station.benchmarkSeconds : null;
+        return {
+          ...station,
+          benchmarkDifferenceSeconds: difference,
+          benchmarkDifferencePercent: difference === null ? null : (difference / station.benchmarkSeconds) * 100,
+        };
+      });
+    return {
+      ...profile,
+      prioritizedStations: stations.sort((first, second) =>
+        profile.hasStationBenchmarks
+          ? second.benchmarkDifferenceSeconds - first.benchmarkDifferenceSeconds
+          : second.seconds - first.seconds,
+      ),
+      stationTimesEntered: stations.length,
+      trainingRuns: recentRuns(raceDay),
+    };
+  }
+
+  // Trois dernières séances de course rapides (les footings sont lents exprès) :
+  // { count, gap (0,02 = 2 % plus vite que prévu), date }, ou null.
+  function recentRuns(raceDay) {
+    const runs = ["hyrox", "hybrid"]
+      .flatMap((program) => Log.list(program))
+      .filter((session) => dayOf(session) > raceDay)
+      .flatMap((session) =>
+        session.items
+          .filter((item) => !item.key.endsWith("-easy") && item.target.speed && item.actual.speed)
+          .map((item) => ({ date: session.date, ratio: item.actual.speed / item.target.speed })),
+      )
+      .sort((first, second) => first.date.localeCompare(second.date))
+      .slice(-3);
+    return runs.length ? { count: runs.length, gap: average(runs.map((run) => run.ratio)) - 1, date: runs.at(-1).date } : null;
+  }
+
+  const levelText = (station) => `${station.last ? "≈ " : ""}${formatSplit(station.seconds)}`;
+  function trainingText(station) {
+    if (!station.last) return "";
+    const last = `dernier temps à l'entraînement ${station.last.exact ? "" : "≈ "}${formatSplit(station.last.value)} le ${formatDay(station.last.date)}`;
+    return station.raceSeconds === null
+      ? ` D'après tes séances : ${last}.`
+      : ` Course : ${formatSplit(station.raceSeconds)}, ${last}.`;
+  }
+  function runningText(runs) {
+    const percent = Math.round(Math.abs(runs.gap) * 100);
+    const which = runs.count === 1 ? "ta dernière séance rapide est" : `tes ${runs.count} dernières séances rapides sont en moyenne`;
+    const result = percent < 1 ? "à l'allure prévue" : `${percent}\u00a0% plus ${runs.gap > 0 ? "rapide" : "lente"}${runs.count === 1 ? "" : "s"} que prévu`;
+    return ` À l'entraînement, ${which} ${result}.`;
+  }
+
+  function renderAnalysis(raceProfile, burpeeAdjusted) {
+    const profile = currentProfile(raceProfile);
+    const { trainingRuns: runs } = profile;
+    const trained = profile.prioritizedStations.filter((station) => station.last);
+    const lastDate = [...trained.map((station) => station.last.date), ...(runs ? [runs.date] : [])].sort().at(-1);
+    basisNote.textContent = lastDate
+      ? `Cette analyse évolue avec tes séances : elle part de ta course et tient compte de tes 3 derniers temps notés par station. Dernière séance prise en compte : ${formatDay(lastDate)}.`
+      : "Cette analyse évolue avec tes séances : note le temps de tes stations quand tu valides une séance.";
     const stationFocus = profile.hasStationBenchmarks
       ? profile.prioritizedStations.filter(
           (station) => station.benchmarkDifferencePercent > 5,
@@ -300,8 +400,8 @@
       .slice(0, 2)
       .map((station) =>
         profile.hasStationBenchmarks
-          ? `${station.exercise} (${formatSplit(
-              station.seconds,
+          ? `${station.exercise} (${levelText(
+              station,
             )} vs moy. ${formatSplit(
               station.benchmarkSeconds,
             )}, ${formatDifference(
@@ -309,15 +409,17 @@
             )} / ${formatPercentDifference(
               station.benchmarkDifferencePercent,
             )})`
-          : `${station.exercise} (${formatSplit(
-              station.seconds,
+          : `${station.exercise} (${levelText(
+              station,
             )})`,
       )
       .join(", ");
+    // Allures tenues à l'entraînement (à 2 % près) : un cran de moins.
+    const runningHeld = Boolean(runs) && runs.gap >= -0.02;
     const runningLevel =
       nextRunningPriority && runningPriority.seconds / profile.medianRunSeconds >= 1.15
-        ? "critical"
-        : "warning";
+        ? runningHeld ? "warning" : "critical"
+        : runningHeld ? "good" : "warning";
     const anomalyNote = profile.suspiciousRuns.length
       ? ` ${profile.suspiciousRuns
           .map((run) => run.label)
@@ -337,25 +439,25 @@
     const primaryText = !profile.stationTimesEntered
       ? "Aucun temps de station saisi. Renseigne seulement les splits que tu connais pour obtenir une comparaison."
       : primaryStation && profile.hasStationBenchmarks
-        ? `${primaryStation.label} : ${formatSplit(
-            primaryStation.seconds,
+        ? `${primaryStation.label} : ${levelText(
+            primaryStation,
           )} vs moyenne ${formatSplit(
             primaryStation.benchmarkSeconds,
           )} (${formatDifference(
             primaryStation.benchmarkDifferenceSeconds,
           )}, ${formatPercentDifference(
             primaryStation.benchmarkDifferencePercent,
-          )}). ${penaltyText} Priorité à la technique et au respect du standard.`
+          )}).${trainingText(primaryStation)}${primaryStation.key === "burpees" ? ` ${penaltyText}` : ""} Priorité à la technique et au respect du standard.`
         : primaryStation
-          ? `Aucune moyenne de référence n'est disponible pour ${profile.benchmarkGroup}. ${primaryStation.label} est le split brut le plus long (${formatSplit(
-              primaryStation.seconds,
-            )}); ce classement est indicatif, car les formats diffèrent. ${penaltyText}`
+          ? `Aucune moyenne de référence n'est disponible pour ${profile.benchmarkGroup}. ${primaryStation.label} est le split brut le plus long (${levelText(
+              primaryStation,
+            )}); ce classement est indicatif, car les formats diffèrent.${trainingText(primaryStation)}${primaryStation.key === "burpees" ? ` ${penaltyText}` : ""}`
           : `Aucune station renseignée ne dépasse de 5 % la moyenne de référence (${profile.benchmarkGroup}). ${penaltyText} Garde un travail d'entretien régulier.`;
 
     setAnalysis("primary", primaryText, primaryLevel);
     setAnalysis(
       "running",
-      !nextRunningPriority
+      (!nextRunningPriority
         ? "Renseigne au moins deux tours de course (Running 1 à 8) pour repérer ceux où tu ralentis."
         : `${runningPriority.label} est le tour${
         profile.runBaselineFallback ? "" : " valide"
@@ -363,7 +465,7 @@
         runningPriority.seconds,
       )}), suivi de ${nextRunningPriority.label} (${formatDuration(
         nextRunningPriority.seconds,
-      )}). Travaille une allure régulière après les stations.${anomalyNote}`,
+      )}). Travaille une allure régulière après les stations.${anomalyNote}`) + (runs ? runningText(runs) : ""),
       runningLevel,
     );
     setAnalysis(
@@ -374,14 +476,23 @@
         ? secondaryStations
           ? `${secondaryStations} sont les autres stations au-dessus de leur moyenne de référence.`
           : "Aucune autre station ne dépasse la moyenne fournie."
-        : `Autres temps bruts les plus longs : ${secondaryStations}. La comparaison est indicative sans moyennes de catégorie.`,
+        : !secondaryStations
+          ? "Aucune autre station renseignée."
+          : `Autres temps bruts les plus longs : ${secondaryStations}. La comparaison est indicative sans moyennes de catégorie.`,
       otherStations.length
         ? getSegmentAssessment(otherStations[0], profile).level
         : "good",
     );
+    // Station qui a le plus gagné sur son temps de course (5 s au moins).
+    const best = trained
+      .filter((station) => station.raceSeconds !== null && station.raceSeconds - station.seconds >= 5)
+      .sort((first, second) => second.raceSeconds - second.seconds - (first.raceSeconds - first.seconds))[0];
+    const progressText = best
+      ? `Plus gros progrès : ${best.exercise}, de ${formatSplit(best.raceSeconds)} en course à un niveau actuel de ${levelText(best)}. `
+      : "";
     setAnalysis(
       "positive",
-      profile.runTotalSeconds === null
+      progressText + (profile.runTotalSeconds === null
         ? "Renseigne ton temps total de course à pied pour connaître ton allure moyenne."
         : `Le Run Total est de ${formatDuration(
             profile.runTotalSeconds,
@@ -391,8 +502,8 @@
               : ` Le meilleur tour indiqué est ${formatDuration(
                   profile.bestRunSeconds,
                 )}; vise une allure répétable proche de ce repère.`
-          }`,
-      profile.runTotalSeconds === null ? "warning" : "good",
+          }`),
+      profile.runTotalSeconds === null && !best ? "warning" : "good",
     );
   }
 
@@ -413,9 +524,10 @@
       profile.roxzoneSeconds +
       profile.penaltySeconds;
 
-    // Sans aucun temps, l'analyse n'aurait que des tirets : elle laisse la place
-    // au lien vers la saisie.
+    // Sans aucun temps, ni en course ni à l'entraînement, l'analyse n'aurait que
+    // des tirets : elle laisse la place au lien vers la saisie.
     const empty =
+      !Stations.KEYS.some((key) => Stations.points(key).length) &&
       !profile.stationTimesEntered &&
       !profile.runTimesEntered &&
       [profile.runTotalSeconds, profile.roxzoneSeconds, profile.bestRunSeconds].every((seconds) => seconds === null);
@@ -538,8 +650,11 @@
   });
   syncProfileControls();
   updateTotals();
+  // Séance validée, modifiée ou effacée : l'analyse suit.
+  window.addEventListener("luxafit:trainingchange", updateTotals);
   window.addEventListener("storage", (event) => {
-    if (event.key !== raceData.storageKey) return;
+    // key null : données remplacées en bloc (connexion, déconnexion).
+    if (![null, raceData.storageKey, Log.STORAGE_KEY].includes(event.key)) return;
 
     try {
       raceData.reload();

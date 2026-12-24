@@ -4579,6 +4579,10 @@ td > .duration-picker .duration-picker-unit {
   text-transform: uppercase;
 }
 
+.hyrox-analysis > .field-hint {
+  margin: 0 0 12px;
+}
+
 .hyrox-analysis-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -7041,59 +7045,24 @@ html:has(.session-mode[open]) {
   line-height: 1.55;
 }
 
-/* Objectif très ambitieux (programme Hybride) : seul usage du rouge, pour
-   un avertissement. Encadré statique en tête du plan + pop-up animée. */
-.ambition-warning,
-.ambition-dialog {
-  --alert: #ff4d4d;
-  --alert-soft: #ff4d4d33;
-  --alert-bg: #160c0b;
-}
-
-.ambition-warning {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 14px;
-  align-items: start;
+/* Temps visés au-delà de l'analyse (programme Hybride) : message en tête du plan. */
+.ambition-note {
   margin: 18px 0;
   padding: 16px 18px;
-  border: 1px solid #ff4d4d55;
-  border-left: 3px solid var(--alert);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--lime);
   border-radius: var(--radius-small);
-  background: var(--alert-bg);
   color: var(--text-soft);
   font-size: 14px;
   line-height: 1.55;
 }
 
-.ambition-warning p {
+.ambition-note p {
   margin: 0 0 6px;
 }
 
-.ambition-warning p:last-child {
+.ambition-note p:last-child {
   margin-bottom: 0;
-}
-
-.ambition-warning-title {
-  color: var(--white);
-  font: 700 20px / 1.2 var(--display);
-  letter-spacing: 0.3px;
-}
-
-.ambition-warning-icon,
-.ambition-dialog-icon {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--alert);
-  color: #160c0b;
-  font: 800 20px / 1 var(--display);
-}
-
-.ambition-warning-icon {
-  width: 30px;
-  height: 30px;
 }
 
 /* Ça devient trop dur (programme Hybride) : choix adapter / garder, puis
@@ -7494,191 +7463,6 @@ html:has(.session-mode[open]) {
 .sbd-result-heading h3:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 4px;
-}
-
-.ambition-dialog {
-  width: min(520px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px);
-  overflow: hidden;
-  padding: 30px 28px 26px;
-  border: 1px solid #ff4d4d80;
-  border-radius: 6px;
-  background:
-    radial-gradient(120% 70% at 50% 0%, #ff4d4d1f, transparent 70%),
-    var(--alert-bg);
-  box-shadow:
-    0 0 0 1px #ff4d4d26,
-    0 24px 70px #ff4d4d2e,
-    0 12px 40px #000c;
-  color: var(--text-soft);
-  font-size: 16px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-/* Ouverte : icône, titre et bouton fixes, seul le texte défile si l'écran
-   est trop petit (le bouton reste toujours visible). */
-.ambition-dialog[open] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  animation: ambition-rise 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.ambition-dialog::backdrop {
-  background: #070708c7;
-  backdrop-filter: blur(3px);
-}
-
-.ambition-dialog[open]::backdrop {
-  animation: ambition-fade 200ms ease-out both;
-}
-
-.ambition-dialog-icon {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 16px;
-  font-size: 32px;
-  box-shadow: 0 0 0 6px var(--alert-soft);
-}
-
-/* Halo rouge : deux pulsations autour de l'icône à l'ouverture. */
-.ambition-dialog-icon::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 0 0 var(--alert);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ambition-dialog[open] .ambition-dialog-icon::after {
-  animation: ambition-halo 900ms ease-out 260ms 2;
-}
-
-.ambition-dialog-title {
-  margin: 0 0 14px;
-  color: var(--white);
-  font: 800 clamp(28px, 6vw, 36px) / 1.05 var(--display);
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-}
-
-.ambition-dialog-text {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.ambition-dialog-text p {
-  margin: 0 0 12px;
-}
-
-.ambition-dialog-icon,
-.ambition-dialog-title,
-.ambition-dialog-button {
-  flex: none;
-}
-
-.ambition-dialog-button {
-  min-height: 48px;
-  margin-top: 10px;
-  padding: 12px 28px;
-  border: 0;
-  border-radius: 0;
-  background: var(--alert);
-  color: #160c0b;
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.3px;
-  cursor: pointer;
-  transition: background 160ms ease, box-shadow 160ms ease;
-}
-
-.ambition-dialog-button:hover {
-  background: #ff6b6b;
-  box-shadow: 0 0 0 4px var(--alert-soft);
-}
-
-.ambition-dialog-button:focus-visible {
-  outline: 2px solid var(--white);
-  outline-offset: 3px;
-}
-
-@keyframes ambition-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes ambition-rise {
-  from {
-    opacity: 0;
-    transform: translateY(28px) scale(0.96);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ambition-halo {
-  0% {
-    opacity: 0.9;
-    box-shadow: 0 0 0 0 var(--alert);
-  }
-
-  100% {
-    opacity: 0;
-    box-shadow: 0 0 0 22px var(--alert);
-  }
-}
-
-@media (max-width: 480px) {
-  .ambition-dialog {
-    width: calc(100% - 24px);
-    max-height: calc(100dvh - 24px);
-    padding: 22px 18px 18px;
-    line-height: 1.5;
-  }
-
-  .ambition-dialog-icon {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 12px;
-    font-size: 26px;
-  }
-
-  .ambition-dialog-title {
-    margin-bottom: 10px;
-    font-size: 26px;
-  }
-
-  .ambition-dialog-text p {
-    margin-bottom: 10px;
-  }
-
-  .ambition-dialog-button {
-    align-self: stretch;
-    margin-top: 6px;
-  }
-
-  .ambition-warning {
-    gap: 10px;
-    padding: 14px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambition-dialog[open],
-  .ambition-dialog[open]::backdrop,
-  .ambition-dialog[open] .ambition-dialog-icon,
-  .ambition-dialog[open] .ambition-dialog-icon::after {
-    animation: none;
-  }
 }
 
 .goal-verdict {

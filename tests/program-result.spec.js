@@ -213,11 +213,7 @@ test.describe("résultat final", () => {
       page,
     }) => {
       await openProgram(page, program);
-      // Hybride, objectif ambitieux : avertissement du programme.
-      const warning = page.getByRole("dialog");
-      if (program === "hybrid")
-        await warning.getByRole("button").first().click();
-      await expect(warning).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       await selectDuration(card(page), "Temps total", "1:10:00");
       await fillSplits(page, { run: "04:40", station: "04:30" });
       // 8 × 4:40 + 8 × 4:30 = 1:13:20, plus que le total.

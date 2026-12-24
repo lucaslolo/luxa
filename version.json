@@ -1,6 +1,10 @@
 {
-  "version": 107,
+  "version": 108,
   "news": [
+    {
+      "version": 108,
+      "text": "HYROX : l'analyse des points faibles évolue après chaque séance, et l'alerte rouge sur l'objectif disparaît."
+    },
     {
       "version": 107,
       "text": "Sur téléphone, tes courbes d'entraînement tiennent de nouveau dans l'écran, dans Progression."

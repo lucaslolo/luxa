@@ -1227,7 +1227,7 @@ test.describe("Programme hybride : temps cibles", () => {
     ).toBeLessThanOrEqual(1);
     // HYROX : (5100 − 4200) / 6 = 150 s = 2 min 30 par semaine.
     await expect(
-      page.getByRole("dialog", { name: "Objectif très ambitieux" }),
+      page.locator("#hybrid-program-results .ambition-note"),
     ).toContainText("−2 min 30 par semaine");
   });
 
@@ -1265,98 +1265,46 @@ test.describe("Programme hybride : temps cibles", () => {
   });
 });
 
-test.describe("Programme hybride : pop-up objectif ambitieux", () => {
+test.describe("Programme hybride : message des temps visés", () => {
   test.beforeEach(async ({ page }) => {
     await seedStorage(page, { "luxa-fit-performance-v1": RECORDS });
   });
 
-  const dialogOf = (page) =>
-    page.getByRole("dialog", { name: "Objectif très ambitieux" });
+  const noteOf = (page) =>
+    page.locator("#hybrid-program-results .ambition-note");
 
-  test("pop-up : objectif irréaliste", async ({ page }) => {
+  test("objectif irréaliste : message en tête du plan, sans pop-up ni alerte", async ({
+    page,
+  }) => {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
+    const note = noteOf(page);
+    await expect(note).toContainText("Ton programme vise tes temps cibles");
     // Gain d'allure 10 km par semaine, sur 7 semaines de montée.
     const runGain = await page.evaluate((lastLoad) => {
       const science = window.LuxaTrainingScience;
       const tenKm = (s) => science.predict(science.vdot(10000, s), 10000) / 10;
       return Math.round((tenKm(47 * 60 + 15) - tenKm(38 * 60)) / lastLoad);
     }, LAST_LOAD);
-    await expect(dialog).toContainText(`−${runGain} s/km par semaine`);
+    await expect(note).toContainText(`−${runGain} s/km par semaine`);
     // HYROX : (5100 − 4200) / 7 ≈ 129 s ≈ 2 min 09 par semaine.
-    await expect(dialog).toContainText("−2 min 09 par semaine");
-    await expect(
-      dialog.getByRole("button", { name: "J'ai compris" }),
-    ).toBeFocused();
+    await expect(note).toContainText("−2 min 09 par semaine");
+    await expect(note).toContainText("des allures que tu n'as jamais tenues");
+    await expect(note).not.toContainText("des temps que tu n'as jamais");
     await expect(page.locator("[data-hybrid-status]")).toContainText(
-      "Objectif très ambitieux : la difficulté augmente nettement au fil des semaines.",
+      "Programme HYROX validé",
     );
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(
-      page.locator("#hybrid-program-results .ambition-warning"),
-    ).toContainText("Objectif très ambitieux");
+    for (const reload of [false, true]) {
+      if (reload) await page.reload();
+      await expect(note).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator("#programme")).not.toContainText(
+        "Objectif très ambitieux",
+      );
+    }
   });
 
-  test("pop-up : une fois par session", async ({ page }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "J'ai compris" }).click();
-    await expect(dialog).toBeHidden();
-    await page.reload();
-    const warning = page.locator("#hybrid-program-results .ambition-warning");
-    await expect(warning).toBeVisible();
-    await expect(dialog).toBeHidden();
-  });
-
-  test("pop-up : texte atteignable au clavier seulement s'il défile", async ({
-    page,
-  }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    await expect(dialogOf(page)).toBeVisible();
-    const state = await page
-      .locator(".ambition-dialog-text")
-      .evaluate((element) => ({
-        overflows: element.scrollHeight > element.clientHeight,
-        tabStop: element.getAttribute("tabindex") === "0",
-      }));
-    expect(state.tabStop).toBe(state.overflows);
-  });
-
-  test("pop-up : fermée par Échap, pas de retour dans la session", async ({
-    page,
-  }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await page.reload();
-    await expect(
-      page.locator("#hybrid-program-results .ambition-warning"),
-    ).toBeVisible();
-    await expect(dialog).toBeHidden();
-  });
-
-  test("pop-up : course irréaliste → allures jamais tenues", async ({
-    page,
-  }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toContainText("des allures que tu n'as jamais tenues");
-    await expect(dialog).not.toContainText("des temps que tu n'as jamais");
-  });
-
-  test("pop-up : HYROX seul irréaliste → temps jamais réalisés", async ({
-    page,
-  }) => {
+  test("HYROX seul irréaliste → temps jamais réalisés", async ({ page }) => {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, {
       days: 77,
@@ -1371,74 +1319,18 @@ test.describe("Programme hybride : pop-up objectif ambitieux", () => {
     });
     expect(verdicts[0]).toBe("irrealiste");
     expect(verdicts[1]).not.toBe("irrealiste");
-    const dialog = dialogOf(page);
-    await expect(dialog).toContainText("des temps que tu n'as jamais réalisés");
-    await expect(dialog).not.toContainText("des allures que tu n'as jamais");
+    await expect(noteOf(page)).toContainText(
+      "des temps que tu n'as jamais réalisés",
+    );
+    await expect(noteOf(page)).not.toContainText("des allures que tu n'as");
   });
 
-  test("pop-up : rouverte à l'ouverture tant qu'elle n'a pas été fermée", async ({
-    page,
-  }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    await expect(dialogOf(page)).toBeVisible();
-    await page.reload();
-    await expect(dialogOf(page)).toBeVisible();
-  });
-
-  test("pop-up : objectif réaliste", async ({ page }) => {
+  test("objectif réaliste : pas de message", async ({ page }) => {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, REALISTIC);
-    const results = page.locator("#hybrid-program-results");
-    await expect(results).toBeVisible();
+    await expect(page.locator("#hybrid-program-results")).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(results.locator(".ambition-warning")).toHaveCount(0);
-    await expect(page.locator("[data-hybrid-status]")).not.toContainText(
-      "Objectif très ambitieux",
-    );
-  });
-
-  test("pop-up : mouvement réduit", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
-    const animations = await dialog.evaluate((element) => {
-      const icon = element.querySelector(".ambition-dialog-icon");
-      return [
-        getComputedStyle(element).animationName,
-        getComputedStyle(element, "::backdrop").animationName,
-        getComputedStyle(icon).animationName,
-        getComputedStyle(icon, "::after").animationName,
-      ];
-    });
-    animations.forEach((name) => expect(name).toBe("none"));
-  });
-
-  test("pop-up : animée sans mouvement réduit", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
-    const name = await dialog.evaluate(
-      (element) => getComputedStyle(element).animationName,
-    );
-    expect(name).not.toBe("none");
-  });
-
-  test("pop-up : déconnexion", async ({ page }) => {
-    await page.goto("/hyrox.html?formule=2");
-    await validateHybrid(page, IRREALISTIC);
-    const dialog = dialogOf(page);
-    await expect(dialog).toBeVisible();
-    await page.evaluate(() => {
-      localStorage.clear();
-      window.dispatchEvent(new StorageEvent("storage", { key: null }));
-    });
-    await expect(dialog).toBeHidden();
-    await expect(page.locator("#hybrid-program-results")).toBeHidden();
+    await expect(noteOf(page)).toHaveCount(0);
   });
 });
 
@@ -1520,16 +1412,10 @@ test.describe("Programme hybride : ça devient trop dur", () => {
     await expect(boxOf(page)).toHaveCount(0);
   }
 
-  // Plan irréaliste validé, pop-up fermée.
+  // Plan irréaliste validé.
   async function start(page) {
     await page.goto("/hyrox.html?formule=2");
     await validateHybrid(page, IRREALISTIC);
-    const dialog = page.getByRole("dialog", {
-      name: "Objectif très ambitieux",
-    });
-    await expect(dialog).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
   }
 
   test("écart trop grand → encadré", async ({ page }) => {
@@ -1600,9 +1486,9 @@ test.describe("Programme hybride : ça devient trop dur", () => {
     expect(await morningPaceOf(page, LAST_LOAD, 0)).toBeGreaterThan(
       lastLoadBefore,
     );
-    // Plus d'avertissement « très ambitieux » : le plan vise la projection.
+    // Plus de message sur les temps cibles : le plan vise la projection.
     await expect(
-      page.locator("#hybrid-program-results .ambition-warning"),
+      page.locator("#hybrid-program-results .ambition-note"),
     ).toHaveCount(0);
     // L'objectif du Dashboard n'a pas changé.
     expect(await goalsOf(page)).toBe(goalsBefore);
@@ -1634,7 +1520,7 @@ test.describe("Programme hybride : ça devient trop dur", () => {
     // Allures de nouveau calées sur 38:00.
     expect(await morningPaceOf(page, LAST_LOAD, 0)).toBe(lastLoadBefore);
     await expect(
-      page.locator("#hybrid-program-results .ambition-warning"),
+      page.locator("#hybrid-program-results .ambition-note"),
     ).toBeVisible();
     // Retour choisi : l'encadré ne revient pas aussitôt.
     await expect(boxOf(page)).toHaveCount(0);
@@ -1661,26 +1547,6 @@ test.describe("Programme hybride : ça devient trop dur", () => {
     await expect(boxOf(page)).toHaveCount(0);
     await seedRuns(page, { from: 4, count: 1 });
     await expect(boxOf(page)).toBeVisible();
-  });
-
-  test("pop-up ouverte au chargement : l'encadré est annoncé à sa fermeture", async ({
-    page,
-  }) => {
-    await start(page);
-    await seedRuns(page);
-    await expect(boxOf(page)).toBeVisible();
-    await page.evaluate(() => sessionStorage.clear());
-    await page.reload();
-    const dialog = page.getByRole("dialog", {
-      name: "Objectif très ambitieux",
-    });
-    await expect(dialog).toBeVisible();
-    const status = page.locator("[data-hybrid-status]");
-    await expect(status).toContainText("Programme chargé");
-    await expect(status).not.toContainText("Ça devient trop dur");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toBeHidden();
-    await expect(status).toContainText("Ça devient trop dur");
   });
 
   test("garder : footing facile et mobilité ne rouvrent pas l'encadré", async ({
@@ -1727,9 +1593,6 @@ test.describe("Programme hybride : ça devient trop dur", () => {
         log.starts.hybrid = past;
         log.programs.hybrid.since = past;
         localStorage.setItem(logKey, JSON.stringify(log));
-        // Pop-up déjà vue pour ce plan (son identifiant change avec le départ).
-        const plan = `${past}_${goals.hybrid.date}`;
-        sessionStorage.setItem(`luxa-hybride-warning-${plan}`, "1");
       },
       { past, logKey: LOG_KEY },
     );
