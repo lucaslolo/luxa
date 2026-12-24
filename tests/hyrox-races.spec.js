@@ -175,7 +175,7 @@ test("Mon compte montre chaque course et supprimer celle des badges fait revenir
 }) => {
   await paste(page, results(280, 250), ADD);
   await page.evaluate(() => window.LuxaAccount.syncNow());
-  await page.goto("/compte.html");
+  await page.goto("/compte.html#performances");
   const details = page.locator("[data-history] .perf-race");
   await expect(details).toHaveCount(2);
   const best = page

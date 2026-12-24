@@ -10771,30 +10771,24 @@ button.rank-logo:active .rank-logo-mark {
 .history-records {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 1px;
+  gap: 14px;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--line);
-  background: var(--line);
   list-style: none;
 }
 
 .history-record {
-  display: grid;
-  gap: 4px;
-  padding: 16px 18px;
-  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .history-record-name {
-  color: var(--text-soft);
-  font-size: 13px;
+  color: var(--white);
+  font: 700 20px / 1.1 var(--display);
+  text-transform: uppercase;
 }
 
-.history-record-value {
-  color: var(--lime);
-  font: 700 26px / 1 var(--display);
-}
 
 .history-record-meta {
   color: var(--muted);
@@ -11930,9 +11924,10 @@ button.rank-logo:active .rank-logo-mark {
     margin-top: 18px;
   }
 
-  /* Dashboard : seule la rubrique choisie est affichée (js/main.js). À
+  /* Dashboard, Progression et Compte : seule la rubrique choisie est affichée (js/main.js). À
      l'impression, tout le Dashboard sort, comme avant. */
-  .dashboard-section.is-tab-hidden {
+  .dashboard-section.is-tab-hidden,
+  .account-dashboard > .is-tab-hidden {
     display: none !important;
   }
 }
@@ -16127,4 +16122,106 @@ a.ranking-place-text:hover {
 
 .ranking-other {
   margin: 0;
+}
+
+/* Records précédents, repliés sous la carte. */
+.history-record-older {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.history-record-older summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.history-record-older ol {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ----- Progression · Objectif : du départ au but (js/goals-dashboard.js) ----- */
+.goal-dials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+.goal-dial {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--bg);
+}
+
+.goal-dial .performance-dial-text > span {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.performance-arc-track,
+.performance-arc-fill {
+  fill: none;
+  stroke: #2b3035;
+  stroke-width: 14;
+}
+
+.performance-arc-fill {
+  stroke: var(--lime);
+}
+
+.goal-dial-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.goal-dial-ends > span {
+  display: grid;
+  gap: 2px;
+}
+
+.goal-dial-ends > :last-child {
+  text-align: right;
+}
+
+.goal-dial-ends strong {
+  color: var(--white);
+  font: 700 20px / 1 var(--display);
+}
+
+.goal-dial-left {
+  margin: 0;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ----- Mon compte : une rubrique à la fois ----- */
+.dashboard-subnav[hidden] {
+  display: none;
+}
+
+.account-panel {
+  grid-column: 1 / -1;
+}
+
+.member-page-form input[type="file"]::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 0 18px;
+  border: 1px solid #6a7078;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--white);
+  font: 700 14px var(--font);
+  cursor: pointer;
 }

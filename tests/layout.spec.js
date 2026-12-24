@@ -124,6 +124,10 @@ test.describe("membre", () => {
       .evaluateAll((nodes) => nodes.map((node) => node.id));
     expect(ids.length).toBeGreaterThan(2);
     expect(new Set(ids).size).toBe(ids.length);
+    // Objectif de 47:00 à 46:00 sans record antérieur : le cadran part de zéro.
+    const run = page.getByRole("progressbar", { name: "10 km" });
+    await expect(run).toHaveAttribute("aria-valuenow", "0");
+    await expect(run).toContainText("47:00");
   });
 });
 

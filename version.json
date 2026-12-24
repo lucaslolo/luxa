@@ -1,6 +1,10 @@
 {
-  "version": 120,
+  "version": 121,
   "news": [
+    {
+      "version": 121,
+      "text": "Dans Progression, tes records ont leur badge et leur dessin, et ton objectif son cadran. Mon compte est rangé en onglets."
+    },
     {
       "version": 120,
       "text": "Mes programmes montre ton badge et la semaine type de chaque sport, et Nutrition affiche tes calories dans un cadran."

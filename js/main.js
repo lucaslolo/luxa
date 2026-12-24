@@ -145,7 +145,7 @@ if (sectionLinks.length && "IntersectionObserver" in window) {
   linkFor.forEach((_, section) => observer.observe(section));
 }
 
-// Rubriques du Dashboard : une seule affichée à la fois, choisie par l'ancre de
+// Rubriques de Mes données, Progression et Mon compte : une seule affichée à la fois, choisie par l'ancre de
 // l'adresse (#saisie…), donc par un lien, un favori ou le bouton Retour. Une
 // ancre placée dans une rubrique (#alimentation, #hyrox-performance…) ouvre
 // cette rubrique. Le fondu de droite disparaît quand le dernier onglet est visible.
@@ -168,7 +168,16 @@ if (subnav && !document.documentElement.classList.contains("is-questionnaire")) 
       subnav.scrollLeft + subnav.clientWidth >= subnav.scrollWidth - 4,
     );
   subnav.addEventListener("scroll", updateEnd, { passive: true });
-  window.addEventListener("resize", updateEnd);
+  const center = (tab) => {
+    const left = tab.offsetLeft - (subnav.clientWidth - tab.offsetWidth) / 2;
+    subnav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+  };
+  // Changement de largeur, ou barre affichée après la connexion (Mon compte).
+  new ResizeObserver(() => {
+    const active = subnav.querySelector('[aria-current="true"]');
+    if (active) center(active);
+    updateEnd();
+  }).observe(subnav);
   updateEnd();
   const panels = tabs
     .map((tab) => ({ tab, section: document.querySelector(tab.getAttribute("href")) }))
@@ -184,8 +193,7 @@ if (subnav && !document.documentElement.classList.contains("is-questionnaire")) 
       if (isActive) tab.setAttribute("aria-current", "true");
       else tab.removeAttribute("aria-current");
     });
-    const left = active.tab.offsetLeft - (subnav.clientWidth - active.tab.offsetWidth) / 2;
-    subnav.scrollTo({ left: Math.max(0, left), behavior: "auto" });
+    center(active.tab);
   };
   const openAnchor = (moved) => {
     const target = anchor();

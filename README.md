@@ -50,7 +50,7 @@ Les cinq projets de test sont `chromium`, `firefox`, `webkit`, `mobile-chrome` e
 | `classements.html`                          | podium des membres, puis vitrine                                        | podium des membres et rangs, remplis avec les records du Dashboard ; stations HYROX, seuils        |
 | `membre.html`                               | page publique d'un membre du podium                                     | la même                                                                                            |
 | `historique.html`                           | vitrine                                                                 | courbes, records, stations HYROX, programmes en cours ou terminés                                  |
-| `compte.html`                               | connexion et inscription                                                | identité, synchronisation, effacement des données                                                  |
+| `compte.html`                               | connexion et inscription                                                | onglets Compte (identité, synchronisation), Ma page, Historique et Effacer                         |
 | `installer.html`                            | installer LUXA sur l'écran d'accueil, iPhone et Android                 | de même                                                                                            |
 | `404.html`, `hybride.html`                  | page d'erreur ; ancienne adresse d'Hybride, renvoyée vers `hyrox.html`  | de même                                                                                            |
 
@@ -66,7 +66,7 @@ Le détail des modules et de leur ordre de chargement est dans `.claude/rules/ja
 - **Données** : `training-log.js` (journal), `training-goals.js` (objectifs), `performance.js` (records et rangs), `athlete-profile.js`, `hyrox-race-data.js`, `hyrox-stations.js`, `nutrition-data.js`, `physiology.js`.
 - **Bibliothèques de contenu et calculs** : `exercise-library.js`, `training-science.js`, `physique-engine.js` (pas encore utilisé), `nutrition-science.js`, `meal-library.js`, `mindset-data.js`.
 - **Compte** : `account.js` (connexion et synchronisation), `account-gate.js` (accès aux zones privées), `account-page.js`, `account-history.js`, `supabase-config.js`.
-- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `performance-visuals.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
+- **Pages et affichage** : `main.js` (menus, menu du compte, écran de chargement), `member-home.js`, `member-programs.js`, `goals-dashboard.js`, `performance-drawings.js` (barre, cadran, badge), `performance-visuals.js`, `hyrox-times.js`, `hyrox-dashboard.js`, `nutrition-preferences.js`, `profile-notice.js`, `training-charts.js`, `week-board.js`, `rank-levelup.js`, `duration-picker.js`, `mobile-carousels.js`.
 
 ## Autres fichiers
 
