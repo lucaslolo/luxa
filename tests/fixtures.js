@@ -13,6 +13,11 @@ import { test as base, expect } from "@playwright/test";
 
 const SUPABASE_HOSTS =
   /^https?:\/\/([^/]+\.)?(supabase\.(co|in|com)|luxa-test\.invalid)(\/|$)/;
+// Programmes sans leurs jours de congé : voir l'option `daysOff`.
+const RHYTHM_WITHOUT_DAYS_OFF = readFileSync(
+  "js/program-rhythm.js",
+  "utf8",
+).replace(/const DAYS_OFF = \{.*\};/, "const DAYS_OFF = {};");
 const SDK_CDN = "https://cdn.jsdelivr.net/**";
 
 /**
@@ -689,8 +694,18 @@ export const test = base.extend({
    * les mesures. Demande un accès à internet.
    */
   realFonts: [false, { option: true }],
+  /**
+   * true pour garder les jours de congé (days-off.spec.js). Les autres tests
+   * partent souvent de la date du jour : sans cela, ils échoueraient autour du
+   * 25 décembre et du 1er janvier.
+   */
+  daysOff: [false, { option: true }],
 
-  page: async ({ page, supabaseMode, skipIntro, realFonts }, use, testInfo) => {
+  page: async (
+    { page, supabaseMode, skipIntro, realFonts, daysOff },
+    use,
+    testInfo,
+  ) => {
     const blockedRequests = [];
     const errors = [];
 
@@ -702,6 +717,14 @@ export const test = base.extend({
       blockedRequests.push(route.request().url());
       return route.abort("blockedbyclient");
     });
+    if (!daysOff) {
+      await page.route("**/js/program-rhythm.js", (route) =>
+        route.fulfill({
+          contentType: "text/javascript",
+          body: RHYTHM_WITHOUT_DAYS_OFF,
+        }),
+      );
+    }
     if (!realFonts) {
       await page.route("https://fonts.googleapis.com/**", (route) =>
         route.fulfill({ status: 200, contentType: "text/css", body: "" }),
