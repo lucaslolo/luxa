@@ -4,18 +4,13 @@
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const carouselLabels = {
     "program-weeks": "Semaines du programme",
-    "program-days": "Séances de la semaine",
     "program-infos": "Repères du programme",
     "progress-charts": "Mes courbes",
   };
 
   // Options lues sur la piste :
   //   data-mobile-carousel-start : index de l'élément affiché au départ
-  //     (sinon, l'élément du milieu) ;
-  //   data-mobile-carousel-chips : pastilles avec un texte court (attribut
-  //     data-carousel-short de chaque élément) au lieu de points.
-  // Sur chaque élément : data-carousel-label (nom lu par les lecteurs
-  // d'écran) et data-carousel-done="true" (pastille marquée comme faite).
+  //     (sinon, l'élément du milieu).
   const isFormField = (target) =>
     target instanceof HTMLElement &&
     (target.isContentEditable || ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName));
@@ -54,9 +49,8 @@
     previous.setAttribute("aria-label", `Élément précédent : ${label}`);
     previous.textContent = "←";
 
-    const chips = track.hasAttribute("data-mobile-carousel-chips");
     const dots = document.createElement("div");
-    dots.className = `mobile-carousel-dots${chips ? " is-chips" : ""}`;
+    dots.className = "mobile-carousel-dots";
     dots.setAttribute("role", "group");
     dots.setAttribute("aria-label", "Choisir un élément");
 
@@ -66,30 +60,18 @@
     next.setAttribute("aria-label", `Élément suivant : ${label}`);
     next.textContent = "→";
 
-    const dotButtons = items.map((item, index) => {
+    const dotButtons = items.map((_, index) => {
       const dot = document.createElement("button");
-      dot.className = `mobile-carousel-dot${chips ? " is-chip" : ""}`;
+      dot.className = "mobile-carousel-dot";
       dot.type = "button";
-      const itemLabel = item.dataset.carouselLabel;
-      const done = item.dataset.carouselDone === "true";
-      if (chips) {
-        dot.textContent = `${item.dataset.carouselShort || index + 1}${done ? " ✓" : ""}`;
-        if (done) dot.classList.add("is-done");
-      }
-      dot.setAttribute(
-        "aria-label",
-        itemLabel
-          ? `${itemLabel}${done ? " (validée)" : ""}`
-          : `Afficher l'élément ${index + 1} sur ${items.length} : ${label}`,
-      );
+      dot.setAttribute("aria-label", `Afficher l'élément ${index + 1} sur ${items.length} : ${label}`);
       dot.addEventListener("click", () => scrollTo(index));
       dots.append(dot);
       return dot;
     });
 
     controls.append(previous, dots, next);
-    // Les pastilles se placent au-dessus : on voit le jour avant de lire.
-    track.insertAdjacentElement(chips ? "beforebegin" : "afterend", controls);
+    track.insertAdjacentElement("afterend", controls);
 
     function currentIndex() {
       const center = track.getBoundingClientRect().left + track.clientWidth / 2;
@@ -129,25 +111,8 @@
         if (index === activeIndex) dot.setAttribute("aria-current", "true");
         else dot.removeAttribute("aria-current");
       });
-      fitHeight();
       previous.disabled = activeIndex === 0;
       next.disabled = activeIndex === items.length - 1;
-    }
-
-    // Séances d'une semaine : la piste prend la hauteur du jour affiché, sinon
-    // un jour court laisse un grand vide sous lui.
-    const fits = track.dataset.mobileCarousel === "program-days";
-    let fitFrame = 0;
-    // À l'image suivante : changer la hauteur pendant un ResizeObserver déclenche
-    // une erreur « ResizeObserver loop » sur Safari.
-    function fitHeight() {
-      if (!fits || fitFrame) return;
-      fitFrame = window.requestAnimationFrame(() => {
-        fitFrame = 0;
-        const item = items[currentIndex()];
-        const height = mobileViewport.matches && item.offsetHeight ? `${item.offsetHeight + 16}px` : "";
-        if (track.style.height !== height) track.style.height = height;
-      });
     }
 
     function scrollTo(index) {
@@ -195,11 +160,6 @@
     );
     window.requestAnimationFrame(centerMiddleItem);
     updateControls();
-
-    if (fits && "ResizeObserver" in window) {
-      const sizes = new ResizeObserver(fitHeight);
-      items.forEach((item) => sizes.observe(item));
-    }
 
     // Piste masquée au départ (semaine non affichée) : on se place sur
     // l'élément de départ dès qu'elle devient visible.

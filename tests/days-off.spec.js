@@ -109,6 +109,10 @@ for (const program of Object.keys(PROGRAMS)) {
       await expect(off).toHaveCount(1);
       await expect(off).toContainText(`Jour de congé (${name})`);
       await expect(off.locator(".session-tracker, table")).toHaveCount(0);
+      // Son bouton n'annonce plus la séance annulée.
+      await expect(
+        page.locator(`.week-strip-day:has(+ [data-session-date="${date}"])`),
+      ).toHaveAttribute("aria-label", /^Jour \d+.* : Repos \(jour de congé\)$/);
     }
     // Les autres jours ne bougent pas.
     for (const date of ["2026-12-24", "2026-12-31", "2027-01-08"])

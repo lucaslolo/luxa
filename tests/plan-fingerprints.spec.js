@@ -36,11 +36,22 @@ async function planFingerprint(page, selector, minWeeks = 5) {
       .map((card, week) => {
         // Le mode d'emploi des séries et des repos (demande du propriétaire,
         // 2026-12-22) s'ajoute à l'affichage sans rien changer au plan : il
-        // est retiré pour comparer le plan à son empreinte d'origine.
+        // est retiré pour comparer le plan à son empreinte d'origine. De même
+        // pour les boutons des jours (demande du propriétaire, 2026-12-24), qui
+        // répètent les titres des séances. Ils remplacent les pastilles « J1 »,
+        // « J2 »… du téléphone, comptées dans l'empreinte d'origine : leur texte
+        // est remis à la même place.
         const plan = card.cloneNode(true);
         plan
-          .querySelectorAll(".rest-guide, .rest-guide-cell")
+          .querySelectorAll(".rest-guide, .rest-guide-cell, .week-strip-day")
           .forEach((node) => node.remove());
+        const hint = plan.querySelector(".week-strip-hint");
+        if (hint) {
+          const days = [...plan.querySelectorAll(".custom-session h5")].map(
+            (title) => `J${/^Jour (\d+)/.exec(title.textContent)[1]}`,
+          );
+          hint.textContent = `←${days.join("")}→`;
+        }
         return (
           plan.textContent
             .replace(/\s+/g, " ")
