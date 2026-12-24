@@ -68,7 +68,9 @@
   // terminé ou si sa page ne l'a jamais écrit.
   function describe(program) {
     const place = Coach.position(program);
-    if (!place || place.finished) return null;
+    return !place || place.finished ? null : itemOf(program, place);
+  }
+  function itemOf(program, place) {
     const { active, weeks, counts, loads, end, plan, start, current, fixed } = place;
     const choice = Rhythm.read(active);
     const daysIn = (week) => (program === "hybrid" ? (choice.sessions ?? 6) : counts[week]);
@@ -91,8 +93,9 @@
   }
 
   // Séances d'un programme entre deux dates. `rest` : autres jours de repos à
-  // essayer ; `onlyPlan` : sans les blocs suivants d'un programme répété.
-  function sessionsOf(item, { from, to, rest = item.choice.rest, onlyPlan = false }) {
+  // essayer ; `onlyPlan` : sans les blocs suivants d'un programme répété ;
+  // `withOff` : avec les séances annulées des jours de congé.
+  function sessionsOf(item, { from, to, rest = item.choice.rest, onlyPlan = false, withOff = false }) {
     const { program, choice, start, weeks, end, final, recorded } = item;
     const out = [];
     const inRange = (date) => date >= from && date <= to;
@@ -104,6 +107,8 @@
         if (!inRange(date)) return;
         [...days[index]].forEach((load, part) => {
           const day = program === "hybrid" ? 2 * index + part : index;
+          // Jour de congé : séance annulée, sauf si elle est déjà enregistrée.
+          if (!withOff && Rhythm.isOff(date, end) && !recorded.has(`${week}|${day}`)) return;
           out.push({ program, week, day, date, load, done: recorded.has(`${week}|${day}`), event: date === end });
         });
       });
@@ -126,6 +131,21 @@
     return activeItems()
       .items.filter((item) => !plan || item.plan === plan)
       .flatMap((item) => sessionsOf(item, { from, to, onlyPlan: Boolean(plan) }));
+  }
+
+  // Séances prévues de chaque semaine, sans celles qu'un jour de congé annule.
+  //   place : voir LuxaProgramCoach.position, ou { active, ...agenda } d'un
+  //   programme terminé.
+  function plannedCounts(program, place) {
+    const item = itemOf(program, place);
+    const counts = [...place.counts];
+    Object.keys(Rhythm.DAYS_OFF)
+      .flatMap((date) => sessionsOf(item, { from: date, to: date, onlyPlan: true, withOff: true }))
+      .filter(({ date, done, race }) => !done && !race && Rhythm.isOff(date, item.end))
+      .forEach(({ week }) => {
+        counts[week] -= 1;
+      });
+    return counts;
   }
 
   // ---- Analyse de sept jours -----------------------------------------------------
@@ -557,5 +577,5 @@
     if (body.scrollHeight > body.clientHeight) body.tabIndex = 0;
   }
 
-  window.LuxaProgramLoad = Object.freeze({ entries, week, suggest, box, renderWeek, check });
+  window.LuxaProgramLoad = Object.freeze({ entries, plannedCounts, week, suggest, box, renderWeek, check });
 })();
