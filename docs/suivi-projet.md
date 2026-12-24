@@ -152,6 +152,11 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 ## Journal des lots
 
+### D-12 — Plus de flèches bleues sur téléphone (version 94)
+
+- **Demande** (24 décembre 2026) : supprimer les flèches bleues sur la version mobile.
+- **Fait** : toutes les flèches ↗ et ↘ des liens et des boutons portent la classe `link-arrow`, cachée jusqu'à 760 px. Elles restent sur ordinateur.
+
 ### Capture ROXFIT pour les temps HYROX (version 91)
 
 - **Demande du propriétaire (24 décembre 2026)** : sur téléphone, remplacer le copier-coller du site HYROX par ROXFIT et son bouton « Partager les résultats ».

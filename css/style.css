@@ -15402,3 +15402,11 @@ a.ranking-place-text:hover {
 .hyrox-races .field-hint {
   margin: 0;
 }
+
+/* Téléphone : pas de flèche « ↗ » ni « ↘ » à la fin des liens et des boutons.
+   L'iPhone les dessine comme des pastilles bleues. */
+@media (max-width: 760px) {
+  .link-arrow {
+    display: none !important;
+  }
+}

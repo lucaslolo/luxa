@@ -139,3 +139,59 @@ for (const name of ["programmes", "classements", "historique"]) {
     );
   });
 }
+
+// L'iPhone dessine ↗ et ↘ comme des pastilles bleues : aucune sur téléphone.
+const visibleArrows = (page) =>
+  page.evaluate(() => {
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const found = [];
+    while (walker.nextNode()) {
+      const parent = walker.currentNode.parentElement;
+      if (
+        /[↗↘]/.test(walker.currentNode.data) &&
+        parent.checkVisibility() &&
+        !parent.closest("script, style")
+      )
+        found.push(parent.parentElement.textContent.trim());
+    }
+    return found;
+  });
+
+for (const mode of ["fake", "member"]) {
+  test.describe(`flèches des liens, ${mode === "member" ? "membre" : "visiteur"}`, () => {
+    test.use({ supabaseMode: mode });
+
+    test("aucune sur téléphone, toujours là sur ordinateur", async ({
+      page,
+    }) => {
+      test.slow();
+      for (const path of [
+        "index",
+        "training",
+        "physique",
+        "force",
+        "course",
+        "hyrox",
+        "nutrition",
+        "mentalite",
+        "programmes",
+        "dashboard",
+        "historique",
+        "compte",
+        "404",
+      ]) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(`/${path}.html`);
+        await expect(page.locator("body")).toBeVisible();
+        await expect(page.locator(".link-arrow").first()).toBeAttached();
+        expect(await visibleArrows(page), path).toEqual([]);
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/mentalite.html");
+      expect(await visibleArrows(page)).not.toEqual([]);
+    });
+  });
+}

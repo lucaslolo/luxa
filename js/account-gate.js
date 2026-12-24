@@ -151,10 +151,10 @@
     const actions = el("div", "hero-actions account-gate-actions");
     const signUp = el("a", "btn btn-primary", "Créer mon compte ");
     signUp.href = "compte.html#inscription";
-    signUp.append(el("span", "", "↗︎"));
+    signUp.append(el("span", "link-arrow", "↗︎"));
     const signIn = el("a", "text-link", "J'ai déjà un compte ");
     signIn.href = "compte.html";
-    signIn.append(el("span", "", "↗︎"));
+    signIn.append(el("span", "link-arrow", "↗︎"));
     actions.append(signUp, signIn);
     intro.append(eyebrow, title, lead, actions, status);
 
