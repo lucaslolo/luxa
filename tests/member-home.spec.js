@@ -298,7 +298,11 @@ test.describe("Accueil membre", () => {
       dashboard.locator('[data-member-rank="strength"]').getByRole("img"),
     ).toHaveAccessibleName("Rang Force : Argent");
     expect(onHome).toHaveLength(3);
-    expect(await rankNames(dashboard)).toEqual(onHome);
+    // Mes données ajoute Musculation en premier.
+    expect(await rankNames(dashboard)).toEqual([
+      "Rang Musculation : En progression",
+      ...onHome,
+    ]);
   });
 
   test("mise à jour", async ({ page }) => {
