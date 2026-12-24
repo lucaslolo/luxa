@@ -172,8 +172,42 @@ test.describe("menu visiteur", () => {
   }
 });
 
+// Une rubrique à la fois (js/main.js) : la page s'ouvre sur Entraînement.
+const openPillar = (page, name) =>
+  page
+    .getByRole("navigation", { name: "Rubriques de mes programmes" })
+    .getByRole("link", { name })
+    .click();
+
 test.describe("Mes programmes", () => {
   test.use({ supabaseMode: "member" });
+
+  test("Entraînement seul à l'ouverture, Nutrition dans son onglet ou par son lien", async ({
+    page,
+  }) => {
+    await page.goto("/programmes.html");
+    await expect(page.locator(MEMBER)).toBeAttached();
+    const pillar = (name) => page.getByRole("region", { name, exact: true });
+    await expect(pillar("Entraînement")).toBeVisible();
+    await expect(pillar("Nutrition")).toBeHidden();
+    await expect(pillar("Mentalité")).toBeHidden();
+    await openPillar(page, "Nutrition");
+    await expect(pillar("Nutrition")).toBeVisible();
+    await expect(pillar("Entraînement")).toBeHidden();
+    // Lien de l'accueil membre.
+    await page.goto("/index.html");
+    await page.goto("/programmes.html#nutrition");
+    await expect(pillar("Nutrition")).toBeVisible();
+    await expect(pillar("Entraînement")).toBeHidden();
+    // Le titre ne passe pas sous l'en-tête et les onglets collants.
+    const bar = await page
+      .getByRole("navigation", { name: "Rubriques de mes programmes" })
+      .boundingBox();
+    const title = await pillar("Nutrition")
+      .getByRole("heading", { name: "Nutrition", level: 2 })
+      .boundingBox();
+    expect(title.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+  });
 
   test("sans programme : les catégories de chaque pilier, Mentalité bientôt disponible", async ({
     page,
@@ -195,6 +229,7 @@ test.describe("Mes programmes", () => {
         href,
       );
     }
+    await openPillar(page, "Nutrition");
     const nutrition = page.getByRole("region", { name: "Nutrition" });
     for (const name of [/^Sèche/, /^Maintien calorique/, /^Prise de masse/]) {
       await expect(nutrition.getByRole("link", { name })).toHaveAttribute(
@@ -202,6 +237,7 @@ test.describe("Mes programmes", () => {
         "nutrition.html#programme",
       );
     }
+    await openPillar(page, "Mentalité");
     const mindset = page.getByRole("region", { name: "Mentalité" });
     await expect(mindset.getByText("Bientôt disponible")).toBeVisible();
     await expect(mindset.getByRole("link")).toHaveCount(0);
@@ -225,6 +261,7 @@ test.describe("Mes programmes", () => {
       await expect(choices.getByRole("link", { name })).toContainText(
         "Pas encore de rang",
       );
+    await openPillar(page, "Nutrition");
     await expect(
       page.getByRole("link", { name: /^Prise de masse/ }),
     ).toContainText("Au-dessus de ta dépense");
@@ -290,6 +327,7 @@ test.describe("Mes programmes", () => {
     await expect(training).toContainText(
       "termine-le depuis sa page ou abandonne-le ici",
     );
+    await openPillar(page, "Nutrition");
     const nutrition = page.getByRole("region", { name: "Nutrition" });
     const plan = nutrition.getByRole("article", { name: "Nutrition" });
     await expect(plan).toContainText("Sèche");
@@ -335,6 +373,7 @@ test.describe("Mes programmes", () => {
       }),
     );
     await page.goto("/programmes.html");
+    await openPillar(page, "Mentalité");
     const mindset = page.getByRole("region", { name: "Mentalité" });
     await expect(
       mindset.getByRole("article", { name: "Mentalité" }),
