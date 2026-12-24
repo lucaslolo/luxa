@@ -177,7 +177,7 @@ grant execute on function public.add_page_media(text, text) to authenticated;
 
 -- ---- Fichiers ---------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('pages', 'pages', false, 52428800,
+values ('pages', 'pages', false, 20971520,
   array['image/jpeg', 'video/mp4', 'video/quicktime']);
 
 -- La réponse ne dit que si un fichier est montré, jamais à qui il est.

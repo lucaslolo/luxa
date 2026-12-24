@@ -230,6 +230,9 @@ test("Ma page : fichiers refusés et panne, rien ne reste", async ({ page }) => 
     await add.click();
     await expect(status).toContainText(message);
   }
+  await picker.setInputFiles(video(Buffer.alloc(20 * 1024 * 1024 + 1)));
+  await add.click();
+  await expect(status).toContainText("dépasse 20 Mo");
   expect(await rows(page)).toEqual([]);
   await page.evaluate(() => {
     window.__fakeSupabaseFail = { upload: "panne" };

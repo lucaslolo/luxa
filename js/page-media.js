@@ -5,7 +5,7 @@
 (() => {
   const account = window.LuxaAccount;
   // Mêmes limites que l'espace « pages » de Supabase.
-  const MAX_SIZE = 50 * 1024 * 1024;
+  const MAX_SIZE = 20 * 1024 * 1024;
   const VIDEOS = { "video/mp4": "mp4", "video/quicktime": "mov" };
   const EXTENSIONS = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime" };
   const PHOTO_SIDE = 1600;
@@ -87,7 +87,7 @@
     const extension = file.name.split(".").at(-1).toLowerCase();
     const type = file.type || EXTENSIONS[extension] || "";
     if (Object.hasOwn(VIDEOS, type)) {
-      if (file.size > MAX_SIZE) throw new Error("Cette vidéo dépasse 50 Mo. Coupe-la pour ne garder que l'essentiel, ou filme en 1080p ou en 720p.");
+      if (file.size > MAX_SIZE) throw new Error("Cette vidéo dépasse 20 Mo, le maximum pour ta page. Coupe-la pour ne garder que l'essentiel, ou filme en 1080p ou en 720p.");
       try {
         return { file: await withoutPlace(file, type), extension: VIDEOS[type] };
       } catch (error) {

@@ -211,7 +211,7 @@
     );
     return tile;
   }
-  // Une vidéo n'est chargée que si on la demande : elle peut peser 50 Mo.
+  // Une vidéo n'est chargée que si on la demande : elle peut peser 20 Mo.
   function videoTile({ path, size }, name) {
     const tile = el("div", "member-media-tile");
     const play = el("button", "member-media-play");

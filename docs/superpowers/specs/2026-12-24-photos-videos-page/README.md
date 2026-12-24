@@ -28,13 +28,14 @@ mettre des photos de soi. en gros les performances qu'on a validé et aussi les 
   caché ou retiré n'est plus lisible aussitôt, même avec son nom. Ce nom ne contient pas
   l'identifiant du compte.
 - Le fichier est effacé avant sa ligne : sans elle, plus personne n'y a accès.
-- Photo : redessinée en JPEG, 1 600 px au plus. Vidéo : MP4 ou MOV, 50 Mo au plus. Le lieu
+- Photo : redessinée en JPEG, 1 600 px au plus. Vidéo : MP4 ou MOV, 20 Mo au plus. Le lieu
   noté par le téléphone est vidé dans le navigateur avant l'envoi (`js/page-media.js`) ; une
   vidéo illisible, ou avec un parcours GPS de caméra d'action, est refusée. La date peut
   rester.
 - Lecture par le SDK, puis `<canvas>` ou adresse `blob:` : la politique de sécurité du site
   n'est pas élargie.
-- Offre gratuite de Supabase, 1 Go : 12 photos et 3 vidéos par membre, 600 Mo pour les pages,
+- Offre gratuite de Supabase (le propriétaire ne veut pas payer pour l'instant), 1 Go et
+  5 Go de lecture par mois : 12 photos et 3 vidéos par membre, 600 Mo pour les pages,
   900 Mo avec les preuves.
 
 ## Limites
