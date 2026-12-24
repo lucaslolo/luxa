@@ -279,15 +279,15 @@ test("SBD : la barre montre les disques de la charge", async ({ page }) => {
 test("Course : l'allure visée est sur un cadran", async ({ page }) => {
   await openProgram(page, "running");
   await expect(
-    firstSession(page).locator("tbody .performance-dial-text"),
-  ).toHaveText(/^\d:\d\dmin\/km$/);
+    firstSession(page).locator("tbody .performance-dial-text strong"),
+  ).toHaveAttribute("data-text", /^\d:\d\d$/);
 });
 
 test("HYROX : chaque station montre le badge du membre", async ({ page }) => {
   await openProgram(page, "hyrox");
   await expect(
-    page.locator(".session-visual.is-station").first(),
-  ).toContainText("Badge à débloquer");
+    page.getByRole("img", { name: "Badge à débloquer" }).first(),
+  ).toBeAttached();
 });
 
 test.describe("Mode séance", () => {

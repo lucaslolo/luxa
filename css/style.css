@@ -16299,6 +16299,9 @@ a.ranking-place-text:hover {
   margin: 0 0 14px;
 }
 
+.session-visual [data-text]::before {
+  content: attr(data-text);
+
 /* ----- Zoom du navigateur sur téléphone -----
    À 150 % et plus, la page n'a plus que 130 à 280 px de large : elle se
    resserre au lieu de dépasser de l'écran. */

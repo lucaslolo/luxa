@@ -65,11 +65,23 @@
     return box;
   }
 
-  // Ajoute à chaque ligne d'un tableau de séance le dessin de son exercice.
+  // Ajoute à chaque ligne d'un tableau de séance le dessin de son exercice. La
+  // ligne dit déjà la charge et l'allure : les textes du dessin passent en CSS
+  // (data-text) et son nom, s'il apprend quelque chose, dans aria-label.
   function decorate(table, items) {
     [...table.tBodies[0].rows].forEach((row, index) => {
       const drawing = visual(items[index]);
-      if (drawing) row.cells[0].append(drawing);
+      if (!drawing) return;
+      if (drawing.classList.contains("is-station")) {
+        drawing.setAttribute("role", "img");
+        drawing.setAttribute("aria-label", drawing.textContent);
+      } else drawing.setAttribute("aria-hidden", "true");
+      drawing.querySelectorAll("strong, span").forEach((node) => {
+        if (node.children.length || !node.textContent) return;
+        node.dataset.text = node.textContent;
+        node.textContent = "";
+      });
+      row.cells[0].append(drawing);
     });
   }
 
