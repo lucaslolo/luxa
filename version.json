@@ -1,6 +1,10 @@
 {
-  "version": 113,
+  "version": 114,
   "news": [
+    {
+      "version": 114,
+      "text": "Sur ton accueil, « Ma semaine » montre une case par séance : la course en bleu, le HYROX et la salle en jaune."
+    },
     {
       "version": 113,
       "text": "Dans Progression, l'onglet Objectif montre seulement l'objectif de ton programme en cours, sans les autres disciplines."
