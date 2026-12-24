@@ -968,17 +968,17 @@ test.describe("Programme hybride : corrections", () => {
     expect(await vmaPaceOf(page, 1)).toBe(before);
   });
 
-  test("catégorie choisie : prioritaire sur le sexe du profil", async ({
+  test("sexe non précisé : la catégorie choisie règle les poids", async ({
     page,
   }) => {
     await seedStorage(page, {
       "luxa-fit-performance-v1": RECORDS,
-      "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, sex: "femme" },
+      "luxa-fit-profile-v1": { ...SAMPLE_PROFILE, sex: "autre" },
     });
     await page.goto("/hyrox.html?formule=2");
     const form = page.locator("[data-program-questionnaire]");
-    await expect(form.getByLabel("Catégorie")).toHaveValue("women");
-    await form.getByLabel("Catégorie").selectOption("men");
+    await expect(form.getByLabel("Catégorie")).toHaveValue("men");
+    await form.getByLabel("Catégorie").selectOption("women");
     await validateHybrid(page, { days: 70 });
     const results = page.locator("#hybrid-program-results");
     await expect(results).toBeVisible();
@@ -986,17 +986,17 @@ test.describe("Programme hybride : corrections", () => {
       (key) => JSON.parse(localStorage.getItem(key)).programs.hybrid.settings,
       LOG_KEY,
     );
-    expect(settings.gender).toBe("men");
+    expect(settings.gender).toBe("women");
     await expect(results).toContainText(
-      "Poids de course Open Homme : traîneau poussé 152 kg",
+      "Poids de course Open Femme : traîneau poussé 102 kg",
     );
-    // Semaine 1, lundi soir : 152 kg + 15 % ≈ 175 kg (Homme).
+    // Semaine 1, lundi soir : 102 kg + 15 % ≈ 117,5 kg (Femme).
     await expect(
       results
         .locator(".sbd-week-card")
         .first()
         .locator("tr", { hasText: "Sled Push lourd" }),
-    ).toContainText("175 kg");
+    ).toContainText("117,5 kg");
   });
 
   test("plan de 4 semaines : la semaine 2 reste sous le pic", async ({

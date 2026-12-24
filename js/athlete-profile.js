@@ -146,6 +146,21 @@
     return { profile: { ...DEFAULTS }, saved: false, error: true };
   }
 
+  // Homme ou femme : le choix ne se change plus. Le propriétaire du site le corrige
+  // dans la base, à la demande du membre (20261225000000_sex_lock.sql).
+  const isSexFixed = (profile) => profile?.sex === "homme" || profile?.sex === "femme";
+
+  // Liste des catégories HYROX : celle de l'autre sexe ne se choisit pas, sauf si
+  // elle est déjà enregistrée. Renvoie la catégorie du profil, ou null.
+  function limitCategories(select) {
+    const { profile, saved } = load();
+    const own = { homme: "men", femme: "women" }[saved ? profile.sex : ""] ?? null;
+    [...select.options].forEach((option) => {
+      option.disabled = Boolean(own) && ![own, "mixed", select.value].includes(option.value);
+    });
+    return own;
+  }
+
   function save(profile) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
     window.dispatchEvent(
@@ -314,6 +329,8 @@
     const summary = document.querySelector("[data-profile-summary]");
     const birthDate = form.elements.namedItem("birthDate");
     const ageHint = form.querySelector("[data-profile-age]");
+    const sexInput = form.elements.namedItem("sex");
+    const sexHint = form.querySelector("[data-profile-sex]");
     const today = new Date();
     const yearsAgo = (years, days = 0) =>
       isoDay(new Date(today.getFullYear() - years, today.getMonth(), today.getDate() + days));
@@ -335,7 +352,21 @@
           : `Âge accepté : de ${MIN_AGE} à ${MAX_AGE} ans.`;
     }
 
+    // Avant le premier choix, prévenir ; ensuite, dire à qui écrire.
+    function renderSex(profile, saved) {
+      const isFixed = saved && isSexFixed(profile);
+      sexInput.disabled = isFixed;
+      sexHint.textContent = isFixed ? "Homme ou femme ne se change plus. Une erreur ? Écris à " : "Choisis bien : une fois enregistré, homme ou femme ne se change plus.";
+      if (!isFixed) return;
+      const link = document.createElement("a");
+      link.className = "text-link";
+      link.href = "mailto:fitluxa@gmail.com?subject=Corriger%20homme%20ou%20femme";
+      link.textContent = "fitluxa@gmail.com";
+      sexHint.append(link, ".");
+    }
+
     function fill(profile, saved) {
+      renderSex(profile, saved);
       birthDate.value = profile.birthDate || "";
       renderAge(profile, saved);
       ["sex", "goal", "experience", "equipment", "priority"].forEach((name) => {
@@ -491,6 +522,7 @@
         setStatus("Impossible d'enregistrer le profil dans ce navigateur.", "error");
         return;
       }
+      renderSex(profile, true);
       renderSummary(profile, true);
       setStatus("Profil enregistré : tes programmes sont adaptés.", "success");
     });
@@ -503,6 +535,8 @@
     OPTIONS,
     load,
     normalize,
+    isSexFixed,
+    limitCategories,
     flags,
     bmi,
     adaptations,

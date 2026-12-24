@@ -96,6 +96,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 122     | Séances : barre chargée, cadran d'allure, badge de station                                                       |      | 24/12/2026 |
 | 126     | HYROX : une vidéo pour chaque exercice des séances, sauf la course                                               |      | 24/12/2026 |
 | 127     | Page d'un membre : photos de son physique, photo de profil à cadrer                                              | #160 | 24/12/2026 |
+| 131     | Homme ou femme ne se change plus une fois enregistré                                                             |      | 25/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -257,6 +258,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 
 - **Demande** : une seule photo avant et une seule après sur l'accueil visiteur.
 - **Fait** : la photo des débuts, puis celle de face avec les lunettes de course, choisie par le propriétaire. Une ligne lime passe de l'une à l'autre ; deux boutons, « Avant » et « Après », remplacent les cinq vignettes et rejouent l'animation dans les deux sens. Les trois autres photos sont retirées du site et du dépôt (elles restent dans l'historique Git).
+
+### K-15 — Homme ou femme ne se change plus (version 131)
+
+- **Demande du propriétaire (24 décembre 2026)** : un homme ne peut pas passer dans la catégorie femme, ni l'inverse ; le choix de « Mes données » est définitif, et un membre qui s'est trompé écrit à l'adresse de contact.
+- **Fait** : champ verrouillé après le premier choix, avec l'adresse ; page HYROX et classements limités à la catégorie du profil ; le choix du compte l'emporte sur celui de l'appareil ; « Effacer mes données en ligne » le garde.
+- **Correction par le propriétaire** : Supabase, Table Editor, `profiles`, colonne `sex` (`homme` ou `femme`).
+- **En attente** : la migration `20261225000000_sex_lock.sql` n'est pas installée. Sans elle, le site bloque le changement, mais une écriture directe dans l'API reste possible. Essais : `docs/superpowers/specs/2026-12-25-genre-verrouille/test-base.mjs`.
 
 ### K-14 — Photos de son physique sur la page d'un membre (version 127)
 

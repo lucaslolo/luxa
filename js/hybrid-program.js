@@ -1598,6 +1598,7 @@
         genderInput.value = race.gender === "women" ? "women" : "men";
       }
     }
+    window.LuxaAthleteProfile.limitCategories(genderInput);
   }
 
   // L'Hybride remplace Course et HYROX : jamais deux à la fois. Renvoie le

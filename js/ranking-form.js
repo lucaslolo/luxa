@@ -1017,9 +1017,15 @@
   // ---- Catégorie et distances ------------------------------------------------
   const categoryChoice = (category) => ({ kind: "category", discipline: null, performance_id: null, value: { category } });
 
+  // Homme ou femme ne se change plus : seul un classement resté dans l'autre
+  // catégorie que celle du profil peut la rejoindre.
+  function canChangeCategory() {
+    const { profile, saved } = window.LuxaAthleteProfile.load();
+    return saved && window.LuxaAthleteProfile.isSexFixed(profile) && profile.sex !== View.read().category;
+  }
   function openCategory() {
     const { category, performances } = View.read();
-    const other = category === "homme" ? "femme" : "homme";
+    const other = window.LuxaAthleteProfile.load().profile.sex;
     const affected = performances.filter(({ row, isAlive }) => isAlive && row.category === category).length;
     const frame = openWindow("Changer de catégorie");
     const line = errorLine();
@@ -1030,7 +1036,7 @@
           ? `Ta performance enregistrée dans la catégorie ${View.CATEGORIES[category]} reste visible, mais ne comptera plus dans ton classement actuel.`
           : "Tes prochaines performances seront comparées aux repères de cette catégorie.";
     frame.body.append(
-      el("p", "ranking-lead", `Passer à la catégorie ${View.CATEGORIES[other]} ? ${effect} Tu pourras revenir en arrière. Rien n'est effacé.`),
+      el("p", "ranking-lead", `Passer à la catégorie ${View.CATEGORIES[other]} ? ${effect} Rien n'est effacé.`),
       line,
       actions(
         button("Annuler", "btn btn-outline", frame.close),
@@ -1079,7 +1085,7 @@
   }
 
   window.LuxaRankingForm = Object.freeze({
-    openWindow, openAdd, openConfirm, openWithdraw, openRecords, openCategory, openDistances,
+    openWindow, openAdd, openConfirm, openWithdraw, openRecords, openCategory, canChangeCategory, openDistances,
     pills, field, save, errorLine, categoryChoice, distancesChoice, knownOn, rowFrom, previews, refresh, close,
   });
 })();

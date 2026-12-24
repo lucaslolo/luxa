@@ -1,7 +1,7 @@
 // Outils communs aux tests de « Classements » : ranking-page.spec.js (Course
 // et Force) et ranking-hyrox.spec.js.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, inDays, useRankings } from "./fixtures.js";
+import { expect, inDays, SAMPLE_PROFILE, useRankings } from "./fixtures.js";
 
 // ---- Données ----------------------------------------------------------------
 export const DAY = inDays(-10);
@@ -53,6 +53,26 @@ export async function open(page, hash = "", options) {
   await expect(page.locator('html[data-account="member"]')).toBeAttached();
   await expect(view(page)).not.toContainText("Chargement");
 }
+// Homme ou femme corrigé par le propriétaire, dans la base : le profil suit à la
+// synchronisation, et la page propose alors de changer de catégorie. Sans profil
+// dans le compte, il est créé.
+export const correctSex = (page, sex) =>
+  page.evaluate(
+    async ([profile, value]) => {
+      await window.LuxaAccount.syncNow();
+      const row = window.__fakeSupabaseTables.profiles?.[0];
+      if (row?.goal) {
+        row.sex = value;
+        row.updated_at = window.__fakeSupabaseStamp();
+      } else
+        localStorage.setItem(
+          "luxa-fit-profile-v1",
+          JSON.stringify({ ...profile, sex: value }),
+        );
+      await window.LuxaAccount.syncNow();
+    },
+    [SAMPLE_PROFILE, sex],
+  );
 // Catégorie, distances et versions suivies, puis les performances.
 export async function seed(
   page,
