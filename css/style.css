@@ -16061,8 +16061,11 @@ a.ranking-place-text:hover {
 }
 
 .member-pose-frame img {
-  opacity: 0.3;
   pointer-events: none;
+}
+
+.member-pose-frame.is-framing img {
+  opacity: 0.4;
 }
 
 .member-pose-frame.is-framing {

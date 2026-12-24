@@ -457,7 +457,7 @@
       title.tabIndex = -1;
       const view = el("div", "member-pose-frame");
       const guide = el("img");
-      Object.assign(guide, { src: `assets/pose-${pose}.svg`, alt: "", width: 300, height: 400, decoding: "async" });
+      Object.assign(guide, { src: `assets/pose-${pose}.webp`, alt: "", width: 600, height: 800, decoding: "async" });
       const picture = el("canvas");
       Object.assign(picture, { width: 900, height: 1200, hidden: true });
       picture.setAttribute("role", "img");

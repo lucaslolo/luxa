@@ -10,7 +10,7 @@ représente comment on doit être ».
 ## Règles
 
 - Trois photos au plus, une par pose. Le cadre vide montre la silhouette à imiter
-  (`assets/pose-*.svg`) ; après le choix d'une photo, elle reste par-dessus pour s'aligner
+  (`assets/pose-*.webp`, corps MakeHuman, licence CC0) ; après le choix d'une photo, elle reste par-dessus pour s'aligner
   (glisser, deux doigts, molette ou clavier), puis disparaît une fois la photo enregistrée.
   Rien ne vérifie la pose.
 - Des photos seulement, jamais de vidéo : l'espace de fichiers n'accepte que le JPEG.
