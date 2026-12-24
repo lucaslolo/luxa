@@ -188,6 +188,8 @@ test("mode séance : les stations restent des détails du tour", async ({
 test("un temps par série : la moyenne est calculée, jamais saisie", async ({
   page,
 }) => {
+  // Sans défilement animé : le clic qui suit une erreur tomberait à côté.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await openProgram(page, "hybrid");
   const slot = week(page, 0)
     .locator(".hybrid-moment")
