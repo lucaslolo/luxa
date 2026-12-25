@@ -281,6 +281,110 @@ for (const program of ["hyrox", "hybrid"]) {
   });
 }
 
+// Temps noté sur un quart de station (12,5 m ou 20 m…), programme HYROX.
+const quarter = (key, seconds, planned) => ({
+  key: `station-${key}`,
+  label: `Station · 3 × 1 en 1:00`,
+  kind: "time",
+  done: true,
+  target: { seconds: planned },
+  actual: { seconds },
+});
+const RACE = {
+  skiErg: 260,
+  sledPush: 275,
+  sledPull: 368,
+  burpees: 491,
+  row: 278,
+  farmersCarry: 130,
+  sandbagLunges: 296,
+  wallBalls: 486,
+};
+const goalCard = (page, kind) => page.locator(`[data-goal-card="${kind}"]`);
+
+test("Objectif HYROX : chrono estimé et prévision des 8 stations", async ({
+  page,
+}) => {
+  await openProgress(page, "hybrid", {
+    sessions: [0, 1].map((week) => ({
+      week,
+      items: [
+        quarter("sledPush", 25, 50),
+        quarter("sandbagLunges", 60, 75),
+        quarter("skiErg", 65, 66),
+      ],
+    })),
+  });
+  await page.evaluate((race) => {
+    for (const [key, seconds] of Object.entries(race))
+      window.luxaHyroxRaceData.updateSegment(key, seconds);
+  }, RACE);
+  await page.goto("/historique.html#ameliorer");
+  await page.reload();
+  const card = goalCard(page, "hybrid");
+  const cells = (key) =>
+    card.locator(`[data-station-forecast="${key}"] td`).allInnerTexts();
+  await expect(card.locator("[data-station-forecast]")).toHaveCount(8);
+  // Beaucoup plus vite à l'entraînement : gain limité à 15 % de la course.
+  expect((await cells("sledPush")).slice(0, 2)).toEqual(["4:35", "3:54"]);
+  // 60 s le quart : 4:13 la station, 4:51 en course avec la fatigue.
+  expect((await cells("sandbagLunges")).slice(0, 2)).toEqual(["4:56", "4:51"]);
+  // Pas mieux qu'en course, ou jamais noté : le temps de la course reste.
+  expect((await cells("skiErg")).slice(0, 2)).toEqual(["4:20", "4:20"]);
+  expect((await cells("wallBalls")).slice(0, 2)).toEqual(["8:06", "8:06"]);
+  const seconds = (text) =>
+    text.split(":").reduce((sum, part) => sum * 60 + Number(part), 0);
+  for (const key of Object.keys(RACE)) {
+    const [, today, later] = (await cells(key)).map(seconds);
+    expect(later, key).toBeLessThan(today);
+  }
+  // 41 s et 5 s gagnées sur le chrono de 1:15:00.
+  const dial = card.locator(".goal-dial").first();
+  await expect(dial).toContainText("1:14:14");
+  await expect(dial).toContainText("Estimé aujourd'hui");
+  // La même prévision que dans les courbes.
+  const forecast = await dial.locator(".goal-dial-forecast strong").innerText();
+  await page.getByRole("link", { name: "Courbes", exact: true }).click();
+  await expect(
+    zone(page).getByRole("region", { name: "Prévision HYROX" }),
+  ).toContainText(forecast);
+});
+
+test("Objectif HYROX sans course ni temps noté : rien d'inventé", async ({
+  page,
+}) => {
+  await openProgress(page, "hyrox");
+  await page.goto("/historique.html#ameliorer");
+  const card = goalCard(page, "hyrox");
+  await expect(card.locator(".goal-dial")).toContainText("1:15:00");
+  await expect(card.locator(".goal-dial")).not.toContainText("Estimé");
+  await expect(card.locator('[data-station-forecast="skiErg"] td')).toHaveText([
+    "—",
+    "—",
+    "—",
+  ]);
+});
+
+test("Objectif Course : chrono estimé d'après les séances, avec prévision", async ({
+  page,
+}) => {
+  await openProgress(page, "running", {
+    sessions: [0, 1].map((week) => ({
+      week,
+      items: [{ ...run("run-quality", 15), actual: { speed: 15.3 } }],
+    })),
+  });
+  await page.goto("/historique.html#ameliorer");
+  const card = goalCard(page, "running");
+  // 46:00 au départ, séances courues 2 % plus vite que prévu.
+  await expect(card.locator(".goal-dial")).toContainText("45:06");
+  await expect(card.locator(".goal-dial")).toContainText("Estimé aujourd'hui");
+  await expect(card.locator(".goal-dial-forecast")).toContainText(
+    "Prévision le",
+  );
+  await expect(card.locator("[data-station-forecast]")).toHaveCount(0);
+});
+
 test("Musculation : séances et charges, rien d'autre", async ({ page }) => {
   await openProgress(page, "physique", {
     goal: false,
