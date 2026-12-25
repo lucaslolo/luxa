@@ -152,7 +152,7 @@
         item.append(el("span", "", label), el("strong", "", clock(seconds)));
         figures.append(item);
       });
-      course.replaceChildren(line, figures);
+      course.replaceChildren(el("h4", "performance-group-title", "Ma course en un coup d'œil"), line, figures);
       if (profile.format !== "solo") course.append(el("p", "field-hint", "En duo, les stations se partagent : ces temps ne donnent pas de badge de station."));
     }
     stations.replaceChildren(
