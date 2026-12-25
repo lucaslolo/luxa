@@ -89,7 +89,7 @@
   }
 
   const STEPS = [
-    { key: "identite", title: "Faisons connaissance.", intro: "Quelques questions pour adapter tes programmes. Tu pourras tout modifier ensuite dans Mes données.", save: checkIdentity },
+    { key: "identite", title: "Faisons connaissance.", intro: "Quelques questions pour adapter tes programmes. Tu pourras les modifier ensuite dans Mes données, sauf homme ou femme.", save: checkIdentity },
     { key: "entrainement", title: "Ton entraînement.", intro: "Ce que tu veux, le temps que tu as, et ce qui te gêne.", save: () => send(profileForm, "data-profile-status") },
     { key: "force", title: "Tes charges.", intro: "Le maximum que tu soulèves une fois. Facultatif : laisse vide ce que tu ne connais pas.", save: savePerformance },
     { key: "course", title: "Tes temps de course.", intro: "Tes meilleurs chronos. Facultatif : laisse à zéro les distances que tu n'as pas courues.", save: saveRunning },

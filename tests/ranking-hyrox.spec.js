@@ -10,6 +10,7 @@ import {
   fact,
   view,
   card,
+  correctSex,
   block,
   dialog,
   load,
@@ -247,6 +248,7 @@ test.describe("Rien de mélangé", () => {
     );
     // Changer de catégorie échange les deux, sans rien effacer.
     await page.goto("/classements.html");
+    await correctSex(page, "femme");
     await page.getByRole("button", { name: "Changer de catégorie" }).click();
     await dialog(page).getByRole("button", { name: "Passer à Femme" }).click();
     await page.goto("/classements.html#hyrox");

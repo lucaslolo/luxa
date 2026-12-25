@@ -105,7 +105,7 @@
     let chosen = null;
     const line = Form.errorLine();
     const category = Form.pills("À quels repères te comparer ?", Object.entries(CATEGORIES), {
-      help: "Les seuils sont différents pour chaque catégorie. Tu pourras changer d'avis, rien ne sera effacé.",
+      help: "Les seuils sont différents pour chaque catégorie. Choisis bien : tu ne pourras plus en changer.",
       onChange: (value) => {
         chosen = value;
         line.textContent = "";
@@ -250,7 +250,7 @@
     const settings = row(
       "ranking-setting",
       el("span", "", `Catégorie de référence : ${CATEGORIES[data.category]}`),
-      action("Changer de catégorie", "ranking-link", "category", Form.openCategory),
+      Form.canChangeCategory() ? action("Changer de catégorie", "ranking-link", "category", Form.openCategory) : null,
     );
     return {
       ...HOME,
@@ -366,7 +366,7 @@
       const settings = row(
         "ranking-setting",
         el("span", "", `Catégorie : ${CATEGORIES[data.category]} · Seuils ${versionText(version.version, version.state)}`),
-        action("Changer de catégorie", "ranking-link", "category", Form.openCategory),
+        Form.canChangeCategory() ? action("Changer de catégorie", "ranking-link", "category", Form.openCategory) : null,
         discipline === "running" ? action("Choisir mes distances", "ranking-link", "distances", Form.openDistances) : null,
         link("Seuils et conditions", "#seuils"),
       );

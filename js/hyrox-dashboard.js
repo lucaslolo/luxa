@@ -119,6 +119,9 @@
         ? "ATTENTION"
         : "BON";
 
+  // Le duo mixte n'existe pas en Solo : la catégorie du profil prend sa place.
+  const soloCategory = () => window.LuxaAthleteProfile.limitCategories(profileInputs.gender) ?? "men";
+
   function syncProfileControls() {
     const profile = raceData.getSnapshot().profile;
     for (const [key, input] of Object.entries(profileInputs)) {
@@ -130,6 +133,7 @@
     if (!mixedOption) {
       throw new Error("L’option de catégorie mixte est manquante.");
     }
+    window.LuxaAthleteProfile.limitCategories(profileInputs.gender);
     mixedOption.disabled = profile.format === "solo";
     profileInputs.gender.querySelector('option[value="men"]').textContent =
       profile.format === "doubles" ? "Homme-Homme · doubles" : "Homme";
@@ -147,7 +151,7 @@
     };
     const resetMixedCategory =
       nextProfile.format === "solo" && nextProfile.gender === "mixed";
-    if (resetMixedCategory) nextProfile.gender = "men";
+    if (resetMixedCategory) nextProfile.gender = soloCategory();
 
     try {
       raceData.updateProfile(nextProfile);
@@ -155,7 +159,7 @@
       updateTotals();
       if (resetMixedCategory) {
         profileStatus.textContent =
-          "La catégorie Mixte est réservée aux Doubles; Homme a été sélectionné pour le format Solo.";
+          `La catégorie Mixte est réservée aux Doubles; ${nextProfile.gender === "women" ? "Femme" : "Homme"} a été sélectionné pour le format Solo.`;
       }
     } catch (error) {
       console.error("Impossible de modifier le profil HYROX.", error);

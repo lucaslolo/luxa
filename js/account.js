@@ -626,6 +626,11 @@
     if (kind === "profile") rememberName(row?.display_name || "");
     if (kind === "log") repairLog();
     let local = readJson(KEYS[kind]);
+    // Homme ou femme ne se change plus : celui du compte l'emporte toujours.
+    if (kind === "profile" && isPlain(local) && ["homme", "femme"].includes(row?.sex) && local.sex !== row.sex) {
+      local = { ...local, sex: row.sex };
+      writeLocal(KEYS.profile, local);
+    }
     let remote =
       kind === "profile" ? rowToProfile(row, local) : kind === "performance" ? rowToPerformance(row, local) : (row?.data ?? null);
     if (kind === "log" && remote) {
@@ -1484,7 +1489,8 @@
       const tasks = {
         profile: writeProfile(
           {
-            sex: null, birth_date: null, age: null, weight_kg: null, height_cm: null, goal: null,
+            // Sans `sex` : il reste dans le compte, sinon il suffirait d'effacer pour en changer.
+            birth_date: null, age: null, weight_kg: null, height_cm: null, goal: null,
             experience: null, days_per_week: null, session_minutes: null,
             equipment: null, priority_muscle: "aucun", limitations: [],
           },

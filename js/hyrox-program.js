@@ -265,11 +265,15 @@
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
   // ---------- Profil de course ----------
+  // Le duo mixte n'existe pas en Solo : la catégorie du profil prend sa place.
+  const soloCategory = () => window.LuxaAthleteProfile.limitCategories(profileInputs.gender) ?? "men";
+
   function syncProfileControls() {
     const profile = raceData.getSnapshot().profile;
     for (const [key, input] of Object.entries(profileInputs)) input.value = profile[key];
     const mixedOption = profileInputs.gender.querySelector('option[value="mixed"]');
     if (!mixedOption) throw new Error("L’option Doubles Mixte est manquante.");
+    window.LuxaAthleteProfile.limitCategories(profileInputs.gender);
     mixedOption.disabled = profile.format !== "doubles";
     profileInputs.gender.options[0].textContent = profile.format === "doubles" ? "Homme-Homme" : "Homme";
     profileInputs.gender.options[1].textContent = profile.format === "doubles" ? "Femme-Femme" : "Femme";
@@ -285,12 +289,12 @@
       gender: profileInputs.gender.value,
     };
     const resetMixedCategory = nextProfile.format === "solo" && nextProfile.gender === "mixed";
-    if (resetMixedCategory) nextProfile.gender = "men";
+    if (resetMixedCategory) nextProfile.gender = soloCategory();
     try {
       raceData.updateProfile(nextProfile);
       syncProfileControls();
       profileStatus.textContent = resetMixedCategory
-        ? "La catégorie Mixte est réservée aux Doubles; Homme a été sélectionné pour le format Solo."
+        ? `La catégorie Mixte est réservée aux Doubles; ${nextProfile.gender === "women" ? "Femme" : "Homme"} a été sélectionné pour le format Solo.`
         : "Profil enregistré et synchronisé avec tes splits HYROX.";
       renderProgram(currentPerformance);
     } catch (error) {

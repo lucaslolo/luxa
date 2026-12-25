@@ -120,7 +120,7 @@
               <div class="performance-input-grid profile-grid-4">
                 <label class="performance-field"
                   >Sexe
-                  <select class="sbd-level-select" name="sex" required>
+                  <select class="sbd-level-select" name="sex" required aria-describedby="profile-sex">
                     <option value="homme">Homme</option>
                     <option value="femme">Femme</option>
                     <option value="autre">Non précisé</option>
@@ -145,6 +145,7 @@
                   >
                 </label>
               </div>
+              <p class="field-hint" id="profile-sex" data-profile-sex></p>
               <p class="field-hint" id="profile-age" data-profile-age></p>
             </fieldset>
             <fieldset class="performance-fieldset" data-question="entrainement">

@@ -10,6 +10,7 @@ import {
   axe,
   block,
   card,
+  correctSex,
   dialog,
   load,
   open,
@@ -341,6 +342,7 @@ test("changer de catégorie : les records suivent, sans doublon au retour", asyn
   await open(page);
   await validated(page);
   const swap = async (name) => {
+    await correctSex(page, name === "Passer à Femme" ? "femme" : "homme");
     await page.getByRole("button", { name: "Changer de catégorie" }).click();
     await dialog(page).getByRole("button", { name }).click();
     await expect(dialog(page)).toHaveCount(0);
