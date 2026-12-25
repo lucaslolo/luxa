@@ -82,12 +82,20 @@
         <h1>Mes programmes</h1>
         <p>
           Un programme à la fois par pilier : entraînement, nutrition et
-          mentalité. Retrouve celui qui est en cours ou choisis le suivant.
+          mentalité. Une rubrique à la fois.
         </p>
       </section>
 
+      <nav class="dashboard-subnav" aria-label="Rubriques de mes programmes" data-requires-account="programmes">
+        <a href="#entrainement">Entraînement</a>
+        <a href="#nutrition">Nutrition</a>
+        <a href="#mentalite">Mentalité</a>
+      </nav>
+
       <section class="dashboard-section programs-pillars" aria-label="Mes programmes par pilier" data-requires-account="programmes">
-        <div data-programs-pillars></div>
+        <section class="programs-pillar" id="entrainement" aria-label="Entraînement" data-programs-pillar="entrainement"></section>
+        <section class="programs-pillar" id="nutrition" aria-label="Nutrition" data-programs-pillar="nutrition"></section>
+        <section class="programs-pillar" id="mentalite" aria-label="Mentalité" data-programs-pillar="mentalite"></section>
         <p class="visually-hidden" data-programs-status role="status" aria-live="polite"></p>
       </section>
     </main>

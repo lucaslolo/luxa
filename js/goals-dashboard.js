@@ -71,8 +71,9 @@
   let progressCount = 0;
   // Chemin fait entre le niveau du départ et l'objectif, en cadran. `less` : une
   // valeur plus petite est meilleure (chronos). Sans niveau de départ connu, le
-  // niveau actuel en tient lieu.
-  function goalDial(label, { start, current, target, less, format }) {
+  // niveau actuel en tient lieu. `estimated` : niveau d'après les séances, pas
+  // encore prouvé par un chrono. `forecast` : niveau prévu à la date `on`.
+  function goalDial(label, { start, current, target, less, format, estimated = false, forecast = null, on }) {
     const from = start ?? current;
     const gap = less ? from - target : target - from;
     const left = less ? current - target : target - current;
@@ -89,7 +90,7 @@
     wrap.setAttribute("aria-valuemax", "100");
     wrap.setAttribute("aria-valuenow", String(Math.round(share * 100)));
     const center = el("span", "performance-dial-text");
-    center.append(el("strong", "", format(current)), el("span", "", "Aujourd'hui"));
+    center.append(el("strong", "", format(current)), el("span", "", estimated ? "Estimé aujourd'hui" : "Aujourd'hui"));
     wrap.append(window.LuxaPerformanceDrawings.arc(share), center);
     const ends = el("p", "goal-dial-ends");
     [["Départ", from], ["Objectif", target]].forEach(([text, value]) => {
@@ -97,7 +98,48 @@
       end.append(el("span", "", text), " ", el("strong", "", format(value)));
       ends.append(end);
     });
-    box.append(name, wrap, ends, el("p", "goal-dial-left", left <= 0 ? "Objectif atteint" : `Encore ${format(left)} à gagner`));
+    box.append(name, wrap, ends, el("p", "goal-dial-left", left <= 0 ? (estimated ? "Objectif à ta portée, à confirmer" : "Objectif atteint") : `Encore ${format(left)} à gagner`));
+    if (forecast) {
+      const line = el("p", "goal-dial-forecast", `Prévision le ${Goals.formatDate(on)} : `);
+      line.append(el("strong", "", format(forecast)));
+      box.append(line);
+    }
+    return box;
+  }
+
+  // Les 8 stations HYROX : temps de la course, estimé aujourd'hui, prévu à la
+  // date visée. `ratio` : part du chrono HYROX d'aujourd'hui prévue ce jour-là.
+  function stationForecast(ratio, date) {
+    const box = el("section", "station-forecast");
+    const title = el("h4", "", "Prévision de tes 8 stations");
+    title.id = "station-forecast-title";
+    box.setAttribute("aria-labelledby", title.id);
+    const table = el("table");
+    const head = el("tr");
+    const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(Goals.parseISODate(date));
+    ["Station", "Ta course", "Aujourd'hui", day].forEach((text) => {
+      const cell = el("th", "", text);
+      cell.scope = "col";
+      head.append(cell);
+    });
+    const body = el("tbody");
+    window.LuxaHyroxStations.estimates().forEach(({ key, name, race, today }) => {
+      const row = el("tr");
+      row.dataset.stationForecast = key;
+      const heading = el("th", "", name);
+      heading.scope = "row";
+      const clock = (seconds) => (seconds ? Goals.formatClock(seconds) : "—");
+      row.append(heading, el("td", "", clock(race)), el("td", "", clock(today)), el("td", "is-forecast", clock(today && today * ratio)));
+      body.append(row);
+    });
+    const thead = el("thead");
+    thead.append(head);
+    table.append(thead, body);
+    box.append(
+      title,
+      table,
+      el("p", "field-hint", "Estimation prudente, d'après les temps notés après tes séances. À l'entraînement tu es moins fatigué qu'en course : le gain compté est limité à 15 % par station. «\u00a0—\u00a0» : note un temps pour avoir ta prévision."),
+    );
     return box;
   }
 
@@ -141,24 +183,45 @@
 
     const since = Log.activeProgram(kind)?.since ?? goal.start;
     const dials = el("div", "goal-dials");
-    const clockDial = (label, key, { current, target }) => goalDial(label, { start: window.LuxaProgramResult.startValue(key, since), current, target, less: true, format: Goals.formatClock });
+    // Prévision du programme en cours, la même que dans « Courbes » et sur
+    // l'accueil (LuxaTrainingCharts.projected).
+    const Charts = window.LuxaTrainingCharts;
+    const place = Log.activeProgram(kind) ? window.LuxaProgramCoach.position(kind) : null;
+    const isRunning = Boolean(place && !place.finished && schedule.daysLeft > 0);
+    const adherence = isRunning ? Charts.regularity(kind, place).adherence : null;
+    const forecastOf = (part, distance) => (isRunning ? { forecast: Charts.projected(kind, part, adherence, distance), on: goal.date } : {});
+    const clockDial = (label, key, part, distance = null) => {
+      const current = isRunning ? Charts.today(kind, part, distance) : part.current;
+      return goalDial(label, {
+        start: window.LuxaProgramResult.startValue(key, since),
+        current,
+        target: part.target,
+        less: true,
+        format: Goals.formatClock,
+        estimated: Math.round(current) !== Math.round(part.current),
+        ...forecastOf(part, distance),
+      });
+    };
     const runKey = { 5: "fiveKm", 10: "tenKm", 21: "halfMarathon", 42: "marathon" }[goal.distance];
     if (assessment) report.append(dials);
     if (kind === "sbd" && assessment) {
       assessment.lifts.forEach((lift) => {
         const half = (kg) => formatKg(Math.round(kg * 2) / 2);
-        dials.append(goalDial(lift.label, { start: window.LuxaProgramResult.startValue(lift.key, since), current: lift.current, target: lift.target, less: false, format: half }));
+        dials.append(goalDial(lift.label, { start: window.LuxaProgramResult.startValue(lift.key, since), current: lift.current, target: lift.target, less: false, format: half, ...forecastOf(lift) }));
       });
     } else if (kind === "hybrid" && assessment) {
       [
         ["HYROX", "hyrox", assessment.hyrox],
-        [Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()), runKey, assessment.running],
-      ].forEach(([label, key, part]) => dials.append(clockDial(label, key, part)));
+        [Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()), runKey, assessment.running, goal.distance],
+      ].forEach(([label, key, part, distance]) => dials.append(clockDial(label, key, part, distance)));
     } else if (assessment) {
-      dials.append(clockDial(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", kind === "running" ? runKey : "hyrox", assessment));
+      dials.append(clockDial(kind === "running" ? Goals.RUN_DISTANCES[goal.distance].name.replace(/^./, (c) => c.toUpperCase()) : "HYROX", kind === "running" ? runKey : "hyrox", assessment, goal.distance));
     } else {
       report.append(el("p", "field-hint", "Renseigne tes performances actuelles ci-dessus pour analyser cet objectif."));
     }
+
+    const race = kind === "hybrid" ? assessment?.hyrox : kind === "hyrox" ? assessment : null;
+    if (race && isRunning) report.append(stationForecast(Charts.projected(kind, race, adherence) / Charts.today(kind, race), goal.date));
 
     const plan = kind === "running" && !(goal.weeklyKm && goal.longestKm && goal.frequency)
       ? "Complète ton volume et ta fréquence sur la page Course pour générer le plan."
