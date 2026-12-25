@@ -112,6 +112,34 @@
     return times;
   }
 
+  // ---- Niveau estimé aujourd'hui, en course ---------------------------------------
+  // Une station faite à l'entraînement, moins fatigué et souvent par morceaux, va
+  // plus vite qu'en course : son temps est allongé de 15 %, et le gain compté sur
+  // le temps de la course ne dépasse jamais 15 %. Sans nouveau temps depuis le
+  // dernier record HYROX, le temps de la course reste le repère.
+  const FRESH = 1.15;
+  const MAX_GAIN = 0.15;
+  // [{ key, name, race, today }] en secondes, null si rien n'est connu.
+  // Course : celle des badges, chargée aussi sur l'accueil (js/hyrox-race-data.js).
+  function estimates() {
+    const since = Log.lastRecord(["hyrox"])?.at ?? "";
+    const segments = window.luxaHyroxRaceData?.getSnapshot().segments ?? [];
+    return KEYS.map((key) => {
+      const race = segments.find(({ id }) => id === key)?.seconds ?? null;
+      const recent = points(key).filter((point) => !point.race && point.date > since).slice(-3);
+      const trained = recent.length ? (recent.reduce((sum, { value }) => sum + value, 0) / recent.length) * FRESH : null;
+      const today = race && trained ? Math.min(race, Math.max(race * (1 - MAX_GAIN), trained)) : (race ?? trained);
+      return { key, name: STATIONS[key], race, today };
+    });
+  }
+  // Secondes gagnées depuis la course : stations, et kilomètres courus au rythme
+  // des dernières séances (`speed` : facteur de vitesse). 0 sans course détaillée.
+  function gainSince(speed) {
+    const segments = window.luxaHyroxRaceData?.getSnapshot().segments ?? [];
+    const runs = segments.reduce((sum, { kind, seconds }) => sum + (kind === "run" ? (seconds ?? 0) : 0), 0);
+    return estimates().reduce((sum, { race, today }) => sum + (race ? race - today : 0), runs * (1 - 1 / speed));
+  }
+
   const unitOf = (key) => (key === "run" ? "/km" : "");
   const shown = (row, point) => `${point.exact ? "" : "≈ "}${clock(point.value)}${unitOf(row.key)}`;
 
@@ -390,5 +418,5 @@
     return box;
   }
 
-  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, findings, panel, drill, lap, recorded, easyStations, fastRun, circuitRounds, circuitRows, updateBox });
+  window.LuxaHyroxStations = Object.freeze({ STATIONS, KEYS, points, runPoints, rows, estimates, gainSince, findings, panel, drill, lap, recorded, easyStations, fastRun, circuitRounds, circuitRows, updateBox });
 })();
