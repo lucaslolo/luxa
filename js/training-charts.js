@@ -315,6 +315,15 @@
     return { counts, past: past.length, plannedPast, adherence: plannedPast ? Math.min(1, past.length / plannedPast) : null };
   }
 
+  // Chrono estimé aujourd'hui : celui de l'analyse, ajusté par les dernières
+  // séances. Course : comme les allures du programme. HYROX (sans distance) :
+  // temps des stations et allures notés depuis la course.
+  function today(program, part, distance = null) {
+    const keys = window.LuxaGoals.runBaseKeys([distance ?? 10], window.luxaFitPerformance.getPerformance());
+    const { factor } = Log.speedAdjustment(program, undefined, program === "running" ? keys : [...keys, "hyrox"]);
+    return distance ? part.current / factor : part.current - window.LuxaHyroxStations.gainSince(factor);
+  }
+
   // Niveau prévu à la date visée : la projection de LuxaGoals.assess. Son gain
   // est réduit si des séances prévues manquent, et le résultat suit les
   // dernières séances comme les charges et les allures du programme.
@@ -327,9 +336,7 @@
       // Niveau déjà relevé d'après les séances : elles n'ajoutent rien de plus.
       return value * (part.current > part.declared ? Math.min(1, factor) : factor);
     }
-    if (!distance) return value;
-    const keys = window.LuxaGoals.runBaseKeys([distance], window.luxaFitPerformance.getPerformance());
-    return value / Log.speedAdjustment(program, undefined, program === "hybrid" ? [...keys, "hyrox"] : keys).factor;
+    return (value / part.current) * today(program, part, distance);
   }
 
   const longDate = (iso) => window.LuxaGoals.formatDate(iso);
@@ -451,8 +458,8 @@
       return box;
     });
     const text = program === "hyrox"
-      ? "La prévision est une estimation : elle suit ton chrono HYROX et ta régularité."
-      : `La prévision est une estimation : elle est recalculée à chaque séance validée. ${program === "hybrid" ? "HYROX suit ton chrono et ta régularité ; la course suit aussi tes allures." : "Elle suit tes allures et ta régularité."}`;
+      ? "La prévision est une estimation : elle suit ton chrono HYROX, tes stations, tes allures et ta régularité."
+      : `La prévision est une estimation : elle est recalculée à chaque séance validée. ${program === "hybrid" ? "HYROX suit aussi tes temps de station ; la course suit tes allures et ta régularité." : "Elle suit tes allures et ta régularité."}`;
     return [...nodes, el("p", "field-hint", text)];
   }
 
@@ -468,5 +475,5 @@
     return [...nodes, charts ?? el("p", "member-home-empty", "Tes courbes arrivent dès ta deuxième séance du même type : valide tes séances pour voir ta progression.")];
   }
 
-  window.LuxaTrainingCharts = Object.freeze({ grid, panel, series, weeklySessions, regularity, projected, chart: lineChart });
+  window.LuxaTrainingCharts = Object.freeze({ grid, panel, series, weeklySessions, regularity, today, projected, chart: lineChart });
 })();

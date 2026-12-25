@@ -16420,6 +16420,61 @@ a.ranking-place-text:hover {
   font-weight: 700;
 }
 
+.goal-dial-forecast {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.goal-dial-forecast strong {
+  color: var(--lime);
+}
+
+.station-forecast {
+  display: grid;
+  gap: 12px;
+}
+
+.station-forecast h4 {
+  margin: 0;
+  color: var(--white);
+  font-size: 18px;
+}
+
+.station-forecast table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.station-forecast :is(th, td) {
+  padding: 9px 0 9px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.station-forecast :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.station-forecast thead th {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.station-forecast tbody th {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.station-forecast .is-forecast {
+  color: var(--lime);
+  font-weight: 700;
+}
+
 /* ----- Mon compte : une rubrique à la fois ----- */
 .dashboard-subnav[hidden] {
   display: none;
