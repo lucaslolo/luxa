@@ -42,7 +42,7 @@
   // Version du site, la même que dans /version.json : l'augmenter dans les deux
   // fichiers à chaque mise en ligne. Envoyée avec chaque requête (en-tête
   // x-luxa-client) : la base refuse les écritures d'une version trop ancienne.
-  const APP_VERSION = 131;
+  const APP_VERSION = 132;
   // Message du refus de la base (déclencheur require_current_client).
   const OUTDATED = "luxa-client-outdated";
   // Tables ajoutées par supabase/migrations/20261207000000_goals_training_log.sql
@@ -1426,19 +1426,11 @@
     // Supabase, { data, error }. La base décide qui est administrateur.
     proofs: Object.freeze({
       mine: () => client.rpc("my_proofs"),
-      upload: (path, file) => client.storage.from("preuves").upload(path, file, { contentType: file.type }),
-      submit: (path, skills, more, details) => client.rpc("submit_proof", { of_path: path, of_skills: skills, of_more: more, of_details: details }),
+      submit: (path, skills, details) => client.rpc("submit_proof", { of_path: path, of_skills: skills, of_details: details }),
       cancel: (skill, status) => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("skill", skill).eq("status", status),
       cancelPending: () => client.from("ranking_proofs").delete().eq("user_id", state.user.id).eq("status", "pending"),
       queue: () => client.rpc("proof_queue"),
-      // Adresses privées, valables une heure.
-      links: (paths) => client.storage.from("preuves").createSignedUrls(paths, 3600),
       decide: (path, skills, isApproved, reason) => client.rpc("decide_proof", { of_path: path, of_skills: skills, is_approved: isApproved, of_reason: reason || null }),
-      // Efface les fichiers qui n'attendent plus de décision.
-      async clean() {
-        const { data, error } = await client.rpc("unused_proofs");
-        return error || !data.length ? { data, error } : client.storage.from("preuves").remove(data);
-      },
     }),
     // Page d'un membre (js/member-page.js) : réponses de Supabase, { data, error }.
     memberPage: Object.freeze({

@@ -100,6 +100,7 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 129     | Mes programmes : un onglet par pilier ; Mes données : partie HYROX rangée                                        |      | 25/12/2026 |
 | 130     | Progression, Objectif : prévisions en course, en HYROX et pour les 8 stations                                    |      | 25/12/2026 |
 | 131     | Homme ou femme ne se change plus une fois enregistré                                                             |      | 25/12/2026 |
+| 132     | Preuves du classement : photos et vidéos par e-mail                                                              |      | 25/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -282,6 +283,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Fait** : section « Photos » de la page, gérée dans « Ma page » (Mon compte). À la demande du propriétaire, la photo de profil se déplace et se zoome dans le rond avant l'enregistrement.
 - **Données** : migrations `20261224213000_page_photos.sql` et `20261224223000_page_photo_poses.sql`, installées et vérifiées le 24 décembre 2026. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-24-photos-page/README.md`.
 - **Limite connue** : pas de signalement ; l'administrateur retire une photo depuis Storage.
+
+### K-14 — Photos et vidéos de preuve par e-mail (version 132)
+
+- **Demande du propriétaire (25 décembre 2026)** : « je veux qu'ils envoient les preuves sur le mail car il y aura pas assez de place sur la bdd ».
+- **Fait** : la demande est enregistrée sans fichier, puis le membre envoie un e-mail déjà rempli à `fitluxa@gmail.com`, avec un numéro que l'administrateur retrouve dans « Performances à valider ». Strava et HYROX ne changent pas.
+- **Données** : migration `20261225010000_proofs_by_mail.sql`, installée et vérifiée en production le 25 décembre 2026. Plus aucun fichier n'entre dans l'espace `preuves`, déjà vide. L'administrateur supprime lui-même les e-mails.
 
 ### K-13 — Preuves demandées selon le sport (version 106)
 

@@ -1,5 +1,5 @@
 // Preuves du classement (classements.html, avec js/ranking-podium.js). Chaque sport demande
-// la sienne : photos, vidéo, lien Strava, ou de quoi retrouver un temps officiel HYROX. Les
+// la sienne : photos ou vidéo par e-mail, lien Strava, ou de quoi retrouver un temps officiel HYROX. Les
 // performances n'entrent dans le classement qu'une fois validées dans « Performances à valider », section réservée à l'administrateur.
 // Le site ne fait qu'afficher : c'est la base qui lit les records, vérifie qui est
 // administrateur et ne classe que ce qui est validé. Rien n'est gardé sur l'appareil.
@@ -16,21 +16,18 @@
     musculation: {
       name: "Musculation",
       skills: ["musculation"],
-      photos: 4,
-      proof: "des photos récentes de toi, en tenue de sport : de face, de dos et de profil.",
+      proof: "des photos récentes de toi, en tenue de sport : de face, de dos et de profil. Elles s'envoient par e-mail.",
     },
     strength: {
       name: "SBD",
       skills: EVENTS.strength,
-      isSplit: true,
-      proof: "une vidéo par mouvement, en entier, avec les disques visibles. Tu peux n'en envoyer qu'une.",
+      proof: "une vidéo par mouvement, en entier, avec les disques visibles. Tu peux n'en envoyer qu'une. Elles s'envoient par e-mail.",
     },
     running: {
       name: "Course à pied",
       skills: EVENTS.running,
-      photos: 4,
       hasLink: true,
-      proof: "le lien de ta sortie Strava, ou une photo de ta montre (Garmin ou autre) ou de ton résultat en compétition.",
+      proof: "le lien de ta sortie Strava ou, par e-mail, une photo de ta montre (Garmin ou autre) ou de ton résultat en compétition.",
     },
     hyrox: {
       name: "HYROX",
@@ -50,18 +47,16 @@
   const DIVISIONS = window.LuxaRankingHyrox.DIVISIONS;
   const SEXES = { homme: "Homme", femme: "Femme" };
 
-  // Même limite que l'espace « preuves » de Supabase : le plus que permet l'offre gratuite.
-  const MAX_SIZE = 50 * 1024 * 1024;
-  const VIDEOS = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
-  const EXTENSIONS = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" };
-  const PHOTO_SIDE = 2000;
+  // Boîte de l'éditeur, la même que sur confidentialite.html. Les photos et les vidéos y
+  // arrivent : la base n'en garde aucune.
+  const MAIL = "fitluxa@gmail.com";
   // Mêmes adresses que submit_proof.
   const STRAVA = /^https:\/\/((www\.)?strava\.com\/activities\/\d{1,20}|strava\.app\.link\/[A-Za-z0-9]{1,40})$/;
   const RESULTS = "https://results.hyrox.com/";
 
   let owner = null; // membre auquel appartient tout ce qui suit
   let mine = null; // réponse de my_proofs
-  let queue = null; // performances à valider, par fichier ; null : pas encore lues
+  let queue = null; // performances à valider, par envoi ; null : pas encore lues
   let isQueueFailed = false;
   let turn = 0; // seule la dernière lecture compte
   let isOpen = false;
@@ -120,23 +115,14 @@
     const { proofs } = window.LuxaAccount;
     const { data: rows, error } = await attempt(proofs.queue);
     if (error) return null;
-    const files = group(rows);
-    if (!files.length) return [];
-    // Sans fichier, un lien Strava ou une course officielle est dans « details ».
-    const entries = files.map(([path, marks]) => ({ path, marks, details: marks[0].details, paths: marks[0].details ? [] : [path, ...(marks[0].more ?? [])] }));
-    const paths = entries.flatMap((entry) => entry.paths);
-    const { data: links } = paths.length ? await attempt(() => proofs.links(paths)) : {};
-    const urls = Object.fromEntries((links ?? []).map(({ path, signedUrl }) => [path, signedUrl]));
-    return entries.map((entry) => ({ ...entry, urls: entry.paths.map((path) => urls[path]) }));
+    // Une course officielle, un lien Strava ou un e-mail à chercher : tout est dans « details ».
+    return group(rows).map(([path, marks]) => ({ path, marks, details: marks[0].details }));
   }
   function group(rows) {
     const files = new Map();
     rows.forEach((row) => files.set(row.path, [...(files.get(row.path) ?? []), row]));
     return [...files];
   }
-  // Fichiers jugés, annulés ou remplacés. Un échec se rattrape à la prochaine visite.
-  const clean = () => attempt(window.LuxaAccount.proofs.clean);
-
   // ---- Membre ------------------------------------------------------------------
   const proofOf = (skill, status) => mine.proofs.find((proof) => proof.skill === skill && proof.status === status);
   // Même règle que submit_proof : un record déclaré, pas en attente, et mieux que celui
@@ -152,7 +138,7 @@
   }
   const STATES = { pending: "En attente", approved: "Validée", refused: "Refusée" };
   function proofRow(proof) {
-    const { skill, status, amount, division, reason } = proof;
+    const { skill, status, amount, division, reason, reference } = proof;
     const item = el("li", "ranking-proof");
     const text = el("div", "ranking-text");
     text.append(el("strong", "", `${nameOf(skill)} : ${markOf(skill, amount)}`));
@@ -160,6 +146,11 @@
     if (status === "refused" && reason) text.append(el("br"), `Motif : ${reason}`);
     const side = el("div", "ranking-buttons");
     side.append(el("span", "ranking-tag", STATES[status]));
+    if (reference) {
+      const again = button("Voir l'e-mail", "ranking-link", () => openMail(reference, mine.proofs.filter((other) => other.reference === reference)));
+      again.setAttribute("aria-label", `Voir l'e-mail à envoyer : ${nameOf(skill)}`);
+      side.append(again);
+    }
     if (status !== "refused") {
       const label = status === "pending" ? "Annuler l'envoi" : "Retirer";
       const remove = button(label, "ranking-link", () => cancel(proof, remove));
@@ -222,38 +213,10 @@
     }
     memberCard.status.textContent = status === "pending" ? `Envoi annulé : ${nameOf(skill)}.` : `${nameOf(skill)} n'est plus dans le classement.`;
     if (status === "approved") Podium.refresh();
-    await clean();
     await load();
   }
 
   // ---- Envoi -------------------------------------------------------------------
-  // Une photo est redessinée : plus légère, et sans le lieu de la prise de vue.
-  async function readPhoto(file) {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
-    const canvas = el("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const photo = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-    if (!photo) throw new Error("Photo illisible.");
-    return { file: photo, extension: "jpg" };
-  }
-  async function prepare(file, sport) {
-    const extension = file.name.split(".").at(-1).toLowerCase();
-    const type = file.type || EXTENSIONS[extension] || "";
-    if (sport.photos) {
-      try {
-        return await readPhoto(file);
-      } catch (error) {
-        console.warn("Photo refusée.", error);
-        throw new Error(`« ${file.name} » ne peut pas être lu. Choisis une photo JPEG ou PNG.`, { cause: error });
-      }
-    }
-    if (!Object.hasOwn(VIDEOS, type)) throw new Error("Il faut une vidéo MP4, MOV ou WebM.");
-    if (file.size > MAX_SIZE) throw new Error("Cette vidéo dépasse 50 Mo. Coupe-la pour ne garder que l'essentiel, ou filme en 1080p ou en 720p.");
-    return { file: file.type ? file : new Blob([file], { type }), extension: VIDEOS[type] };
-  }
   function field(label, values) {
     const node = el("label", "ranking-field");
     const input = Object.assign(el("input"), values);
@@ -261,62 +224,47 @@
     return { node, input };
   }
 
-  // Une vidéo par mouvement ; un champ vide n'est pas envoyé. read() : un envoi par vidéo.
-  function videoFields(sport, skills) {
-    const pickers = skills.map((skill) => ({ skill, ...field(`${nameOf(skill)} : ${markOf(skill, mine.marks[skill])}`, { type: "file", accept: Object.keys(VIDEOS).join() }) }));
+  // Photos ou vidéo par e-mail ; en course à pied, un lien Strava les remplace. read() : ce
+  // qui est enregistré, ou { failure, input } s'il manque quelque chose.
+  function mailFields(sport) {
+    const link = sport.hasLink ? field("Lien de ta sortie Strava (facultatif)", { type: "url", inputMode: "url", placeholder: "https://www.strava.com/activities/…" }) : null;
     return {
       nodes: [
-        ...pickers.map(({ node }) => node),
-        el("p", "ranking-help", `Il faut ${sport.proof} 50 Mo au plus par vidéo.`),
-        el("p", "ranking-help", "Seul LUXA FIT regarde tes vidéos. Elles sont effacées dès que la décision est prise."),
+        ...(link ? [link.node, el("p", "ranking-help", "Ta sortie Strava doit être visible par tous. Sans lien, tu enverras une photo par e-mail à l'étape suivante.")] : []),
+        el("p", "ranking-help", `Il faut ${sport.proof}`),
       ],
       read() {
-        const filled = pickers.filter(({ input }) => input.files.length);
-        if (!filled.length) return { failure: "Choisis au moins une vidéo.", input: pickers.find(({ input }) => !input.disabled).input };
-        return {
-          sends: filled.map(({ skill, input }) => ({
-            skills: [skill],
-            files: [...input.files],
-            // Déjà partie si la suivante échoue : elle ne repart pas.
-            onSent() {
-              input.value = "";
-              input.disabled = true;
-            },
-          })),
-        };
+        // Un lien partagé porte souvent des paramètres de suivi : ils ne servent à rien.
+        const address = link?.input.value.trim().replace(/\/?([?#].*)?$/, "") ?? "";
+        if (!address) return { details: { mail: true } };
+        return STRAVA.test(address) ? { details: { link: address } } : { failure: "Colle le lien d'une sortie Strava, comme https://www.strava.com/activities/123456.", input: link.input };
       },
     };
   }
-
-  // Photos de Musculation ou de course à pied, ou lien Strava. read() : ce qui est
-  // envoyé, ou { failure, input } s'il manque quelque chose.
-  function fileFields(sport) {
-    const { photos, hasLink } = sport;
-    const link = hasLink ? field("Lien de ta sortie Strava", { type: "url", inputMode: "url", placeholder: "https://www.strava.com/activities/…" }) : null;
-    const picker = field(`${hasLink ? "Ou photos" : "Photos"} (${photos} au plus)`, {
-      type: "file",
-      accept: "image/*",
-      multiple: true,
+  // L'e-mail à envoyer, déjà rempli. Son numéro permet à l'administrateur de le retrouver.
+  function openMail(reference, marks) {
+    const frame = Form.openWindow("Envoie ta preuve par e-mail");
+    const subject = `Preuve ${reference} : ${marks.map(({ skill, amount }) => `${nameOf(skill)} ${markOf(skill, amount)}`).join(", ")}`;
+    const text = "Je joins ma preuve (photos ou vidéo) à cet e-mail.";
+    const facts = el("dl", "ranking-proof-race");
+    facts.append(el("dt", "", "À"), el("dd", "", MAIL), el("dt", "", "Objet"), el("dd", "", subject));
+    const write = Object.assign(el("a", "btn btn-primary", "Écrire l'e-mail"), { href: `mailto:${MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}` });
+    const status = el("p", "ranking-text");
+    status.setAttribute("role", "status");
+    const copy = button("Copier l'adresse et l'objet", "btn btn-outline", async () => {
+      const { error } = await attempt(async () => (await navigator.clipboard.writeText(`${MAIL}\n${subject}`), {}));
+      status.textContent = error ? "La copie n'a pas marché : recopie l'adresse et l'objet." : "Adresse et objet copiés.";
     });
-    return {
-      nodes: [
-        ...(link ? [link.node] : []),
-        picker.node,
-        el("p", "ranking-help", `Il faut ${sport.proof}`),
-        ...(link ? [el("p", "ranking-help", "Ta sortie Strava doit être visible par tous, sinon elle ne pourra pas être vérifiée.")] : []),
-        el("p", "ranking-help", `Seul LUXA FIT regarde tes photos${link ? " et ton lien" : ""}. Tout est effacé dès que la décision est prise.`),
-      ],
-      read() {
-        const files = [...picker.input.files];
-        // Un lien partagé porte souvent des paramètres de suivi : ils ne servent à rien.
-        const address = link?.input.value.trim().replace(/\/?([?#].*)?$/, "") ?? "";
-        if (address && files.length) return { failure: "Envoie le lien Strava ou des photos, pas les deux.", input: link.input };
-        if (address) return STRAVA.test(address) ? { details: { link: address } } : { failure: "Colle le lien d'une sortie Strava, comme https://www.strava.com/activities/123456.", input: link.input };
-        if (!files.length) return { failure: hasLink ? "Colle un lien Strava ou choisis une photo." : "Choisis au moins une photo.", input: link?.input ?? picker.input };
-        if (files.length > photos) return { failure: `${photos} photos au plus.`, input: picker.input };
-        return { files };
-      },
-    };
+    const row = el("div", "ranking-buttons");
+    row.append(write, copy);
+    frame.body.append(
+      el("p", "ranking-text", "Ta demande est enregistrée. Il reste à envoyer cet e-mail, avec tes photos ou ta vidéo en pièce jointe. Garde le numéro dans l'objet."),
+      facts,
+      row,
+      status,
+      el("p", "ranking-help", "Un e-mail contient 25 Mo au plus. Pour une vidéo plus lourde, colle un lien de partage (Google Drive, iCloud). Tu retrouves cet e-mail dans « Mes preuves »."),
+      el("p", "ranking-help", "Seul LUXA FIT regarde tes photos et tes vidéos. Ton e-mail est supprimé une fois la décision prise."),
+    );
   }
   // Un temps HYROX se vérifie dans les résultats officiels : aucun fichier.
   function raceFields() {
@@ -349,12 +297,14 @@
     };
   }
 
+  // Même calcul que my_proofs.
+  const referenceOf = (code) => code.slice(0, 8).toUpperCase();
   function openForm(sport, skills) {
     const frame = Form.openWindow(`Envoyer une preuve\u00a0: ${sport.name}`);
     const form = el("form", "ranking-proof-form");
     form.noValidate = true;
     const choice = el("fieldset", "ranking-choice");
-    choice.append(el("legend", "", sport.isOfficial ? "Temps de cette course" : "Performances prouvées par cet envoi"));
+    choice.append(el("legend", "", sport.isOfficial ? "Temps de cette course" : "Performances à prouver"));
     const pills = el("div", "ranking-pills");
     const inputs = skills.map((skill) => {
       const pill = el("label", "ranking-pill");
@@ -366,15 +316,13 @@
       return input;
     });
     choice.append(pills);
-    const fields = sport.isOfficial ? raceFields() : sport.isSplit ? videoFields(sport, skills) : fileFields(sport);
+    const fields = sport.isOfficial ? raceFields() : mailFields(sport);
     const line = Form.errorLine();
     const progress = el("p", "ranking-text");
     progress.setAttribute("role", "status");
     const submit = el("button", "btn btn-primary", "Envoyer");
     submit.type = "submit";
-    // Une vidéo par mouvement : le champ rempli dit déjà lequel.
-    if (!sport.isSplit) form.append(choice);
-    form.append(...fields.nodes);
+    form.append(choice, ...fields.nodes);
     if (sport.name === "Musculation") form.append(el("p", "ranking-help", "Une fois validé, ton rang Musculation est visible par tous dans le classement, jamais tes photos ni tes notes."));
     form.append(line, progress, submit);
     form.addEventListener("submit", async (event) => {
@@ -382,7 +330,7 @@
       if (submit.disabled) return;
       line.textContent = "";
       const chosen = inputs.filter((input) => input.checked).map((input) => input.value);
-      if (!sport.isSplit && !chosen.length) {
+      if (!chosen.length) {
         line.textContent = "Choisis au moins une performance.";
         return inputs[0]?.focus();
       }
@@ -392,67 +340,30 @@
         return proof.input.focus();
       }
       submit.disabled = true;
-      progress.textContent = "Envoi en cours : garde cette page ouverte.";
-      const sends = proof.sends ?? [{ ...proof, skills: chosen }];
-      let failure = "";
-      let sent = 0;
-      for (const one of sends) {
-        failure = await send(sport, one.skills, one);
-        if (failure !== "") break;
-        sent += 1;
-        one.onSent?.();
-      }
+      progress.textContent = "Enregistrement…";
+      const id = owner;
+      // L'adresse ne fait que désigner l'envoi ; son début est le numéro de l'e-mail.
+      const code = crypto.randomUUID();
+      const { error } = await attempt(() => window.LuxaAccount.proofs.submit(`${id}/${code}`, chosen, proof.details));
       submit.disabled = false;
       progress.textContent = "";
-      if (failure === null) return; // déconnecté pendant l'envoi
-      if (failure) {
-        line.textContent = sends.length > 1 ? `${nameOf(sends[sent].skills[0])} : ${failure}` : failure;
-        if (sent) load();
+      if (owner !== id) return; // déconnecté pendant l'envoi
+      if (error) {
+        console.warn("Preuve refusée par la base.", error);
+        line.textContent = /luxa-proof-record/.test(error.message)
+          ? "Tes records ont changé entre-temps. Recharge la page, puis recommence."
+          : "L'envoi n'a pas abouti. Vérifie ta connexion, puis réessaie.";
         return;
       }
-      memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée.";
-      frame.close();
-      // Un envoi refusé vient peut-être d'être remplacé, avec son fichier.
-      await clean();
+      if (proof.details.mail) openMail(referenceOf(code), chosen.map((skill) => ({ skill, amount: mine.marks[skill] })));
+      else {
+        memberCard.status.textContent = "Preuve envoyée. Ta performance apparaîtra dans le classement une fois validée.";
+        frame.close();
+      }
       await load();
     });
     frame.body.append(form);
   }
-  // "" : envoyé ; null : le membre a changé ; sinon, ce qui empêche l'envoi.
-  async function send(sport, skills, { files = [], details = null }) {
-    const id = owner;
-    const { proofs } = window.LuxaAccount;
-    const ready = [];
-    try {
-      for (const file of files) ready.push(await prepare(file, sport));
-    } catch (error) {
-      return error.message;
-    }
-    // Sans fichier, l'adresse ne fait que désigner l'envoi.
-    const paths = ready.length ? ready.map(({ extension }) => `${id}/${crypto.randomUUID()}.${extension}`) : [`${id}/${crypto.randomUUID()}`];
-    for (const [index, { file }] of ready.entries()) {
-      if (owner !== id) return null;
-      const sent = await attempt(() => proofs.upload(paths[index], file));
-      if (owner !== id) return null;
-      if (sent.error) {
-        console.warn("Preuve non envoyée.", sent.error);
-        await clean(); // les photos déjà parties
-        return /row-level security/i.test(sent.error.message)
-          ? "Trop de preuves attendent déjà une décision. Réessaie quand elles auront été regardées."
-          : "Le fichier n'a pas pu être envoyé. Vérifie ta connexion, puis réessaie.";
-      }
-    }
-    if (owner !== id) return null;
-    const { error } = await attempt(() => proofs.submit(paths[0], skills, paths.slice(1), details));
-    if (owner !== id) return null;
-    if (!error) return "";
-    console.warn("Preuve refusée par la base.", error);
-    await clean();
-    return /luxa-proof-record/.test(error.message)
-      ? "Tes records ont changé entre-temps. Recharge la page, puis recommence."
-      : "L'envoi n'a pas abouti. Vérifie ta connexion, puis réessaie.";
-  }
-
   // ---- Administrateur ------------------------------------------------------------
   function drawQueue() {
     const nodes = [];
@@ -467,9 +378,9 @@
     return Object.assign(link, { href, target: "_blank", rel: "noopener noreferrer" });
   }
   // Ce que l'administrateur doit regarder.
-  function evidence({ paths, urls, details, marks }) {
+  function evidence({ path, details, marks }) {
     if (details?.link) return STRAVA.test(details.link) ? [outside("Voir la sortie Strava", details.link)] : [el("p", "ranking-error", "Ce lien n'est pas valable. Refuse l'envoi pour en demander un autre.")];
-    if (details) {
+    if (details?.last_name) {
       const facts = el("dl", "ranking-proof-race");
       const [{ sex, division }] = marks;
       Object.entries({
@@ -480,11 +391,11 @@
       }).forEach(([name, value]) => facts.append(el("dt", "", name), el("dd", "", value)));
       return [facts, outside("Ouvrir les résultats officiels HYROX", RESULTS)];
     }
-    if (!urls.every(Boolean)) return [el("p", "ranking-error", "Le fichier n'est pas disponible. Recharge la page, ou refuse l'envoi pour en demander un autre.")];
-    const nodes = urls.map((url, index) => outside(paths[index].endsWith(".jpg") ? (urls.length > 1 ? `Voir la photo ${index + 1}` : "Voir la photo") : "Voir la vidéo", url));
-    const row = el("div", "ranking-buttons");
-    row.append(...nodes);
-    return [row];
+    const reference = referenceOf(path.split("/").at(-1));
+    return [
+      el("p", "ranking-text", `Preuve par e-mail : cherche le numéro ${reference} dans ${MAIL}. S'il n'y est pas encore, attends avant de décider.`),
+      outside("Chercher l'e-mail", `https://mail.google.com/mail/?authuser=${MAIL}#search/${reference}`),
+    ];
   }
   function fileCard(entry) {
     const { marks } = entry;
@@ -538,7 +449,7 @@
     frame.body.append(form);
   }
   let isDeciding = false;
-  async function decide({ path, marks }, skills, isApproved, reason) {
+  async function decide({ path, marks, details }, skills, isApproved, reason) {
     if (isDeciding) return;
     isDeciding = true;
     const id = owner;
@@ -552,9 +463,8 @@
       return;
     }
     const names = `${marks[0].pseudonym}, ${skills.map(nameOf).join(", ")}`;
-    status.textContent = count ? `${isApproved ? "Accepté" : "Refusé"} : ${names}.` : `${names} : cet envoi a été annulé ou remplacé entre-temps.`;
+    status.textContent = count ? `${isApproved ? "Accepté" : "Refusé"} : ${names}.${details?.mail ? " Pense à supprimer son e-mail." : ""}` : `${names} : cet envoi a été annulé ou remplacé entre-temps.`;
     if (isApproved && count) Podium.refresh();
-    await clean();
     await load();
   }
 
@@ -581,7 +491,6 @@
     // Il quitte le classement : ce qui attendait ne sera pas regardé.
     if (!detail.isIn) {
       await attempt(window.LuxaAccount.proofs.cancelPending);
-      await clean();
     }
     load();
   });
@@ -594,7 +503,7 @@
       if (!isOpen) {
         isOpen = true;
         lastSync = synced;
-        load().then(() => mine?.is_admin && clean());
+        load();
       }
       return [adminCard.node, podium, memberCard.node];
     },

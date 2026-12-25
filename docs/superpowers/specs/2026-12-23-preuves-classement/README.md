@@ -5,6 +5,29 @@ que tshoney, qui est l'admin, valide les performances de la personne. La personn
 envoyer les preuves photo ou vidéo, de préférence vidéo », puis « une section uniquement
 pour tshoney avec validation des performances ».
 
+## Photos et vidéos par e-mail (25 décembre 2026)
+
+Demande du propriétaire : « je veux qu'ils envoient les preuves sur le mail car il y aura
+pas assez de place sur la bdd ». **Cette section remplace tout ce qui suit sur les fichiers.**
+
+1. Le membre choisit ses performances. La base enregistre la demande (`details` vaut
+   `{"mail": true}`), sans fichier.
+2. Le site affiche un e-mail déjà rempli vers `fitluxa@gmail.com`, l'adresse de contact du
+   site, avec un numéro : le début de l'identifiant de l'envoi. Le membre y joint sa preuve.
+3. L'administrateur lit le même numéro dans « Performances à valider », cherche l'e-mail,
+   décide, puis supprime l'e-mail lui-même.
+
+- Le numéro n'est donné qu'au membre et à l'administrateur : il relie l'e-mail au compte,
+  sans montrer l'adresse du compte.
+- Lien Strava et course officielle HYROX : inchangés, ce ne sont que des lignes de texte.
+- `can_send_proof` refuse tout : aucun fichier n'entre plus dans l'espace `preuves`. Il était
+  vide le 25 décembre 2026. L'espace et ses droits restent, pour un retour en arrière.
+- Gmail limite un e-mail à 25 Mo : au-delà, le membre envoie un lien de partage.
+- Le site ne sait pas si l'e-mail est parti : une demande peut attendre sans e-mail.
+
+Migration : `20261225010000_proofs_by_mail.sql`, installée et vérifiée en production le 25 décembre 2026. Test :
+`test-mail.mjs`. Retour en arrière : `retour-preuves-par-mail.sql`.
+
 ## Preuves demandées selon le sport (24 décembre 2026)
 
 Demande du propriétaire : « musculation des photos de la personne, sbd vidéo, course à pied
@@ -71,8 +94,7 @@ recharger. Test : `test-sports.mjs`. Retour en arrière : `retour-preuves-par-sp
 
 ## Limites
 
-- Personne n'est prévenu par e-mail : l'administrateur ouvre Classements pour voir ce qui
-  attend, et le membre pour lire la décision.
+- Le membre n'est pas prévenu par e-mail : il ouvre Classements pour lire la décision.
 - Une vidéo HEVC d'iPhone peut ne pas se lire dans certains navigateurs d'ordinateur : le
   fichier se télécharge alors.
 - Après effacement du fichier, il ne reste que la décision : une preuve ne se relit pas.

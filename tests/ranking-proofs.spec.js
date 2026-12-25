@@ -48,8 +48,10 @@ async function openProofs(
               user_id: "member-1",
               skill,
               path,
-              more: rest.of_more,
               status: "pending",
+              reference: rest.of_details.mail
+                ? path.split("/")[1].slice(0, 8).toUpperCase()
+                : null,
               amount: given.marks[skill],
               division: null,
               reason: null,
@@ -67,16 +69,6 @@ async function openProofs(
           );
           return before - window.__queue.length;
         },
-        unused_proofs: () =>
-          (tables["storage.objects"] || [])
-            .map(({ name }) => name)
-            .filter(
-              (name) =>
-                !rows().some(
-                  ({ path, more = [], status }) =>
-                    [path, ...more].includes(name) && status === "pending",
-                ) && !window.__queue.some(({ path }) => path === name),
-            ),
       };
     },
     {
@@ -96,11 +88,6 @@ const done = (page) =>
   mine(page).locator(".ranking-proof", { has: page.locator(".ranking-tag") });
 const files = (page) =>
   page.evaluate(() => window.__fakeSupabaseTables["storage.objects"] || []);
-const video = (size = 1000, name = "squat.mp4", mimeType = "video/mp4") => ({
-  name,
-  mimeType,
-  buffer: Buffer.alloc(size),
-});
 const send = (page) =>
   dialog(page).getByRole("button", { name: "Envoyer", exact: true });
 const openForm = (page, sport = "SBD") =>
@@ -108,131 +95,93 @@ const openForm = (page, sport = "SBD") =>
     .getByRole("button", { name: `Envoyer une preuve : ${sport}` })
     .click();
 
-const videoOf = (page, name) => dialog(page).getByLabel(name);
+const MAIL = "fitluxa@gmail.com";
+const step = (page) =>
+  page.getByRole("dialog", { name: "Envoie ta preuve par e-mail" });
 
-test("SBD : une vidéo par mouvement, une seule si le membre veut", async ({
-  page,
-}) => {
+test("SBD : demande enregistrée, puis e-mail déjà rempli", async ({ page }) => {
   await openProofs(page);
   await expect(mine(page)).toContainText(
     "SBDÀ prouver : Squat (150 kg), Bench (100 kg).Il faut une vidéo par mouvement",
   );
   await expect(toValidate(page)).toBeHidden();
   await openForm(page);
+  await expect(dialog(page).locator('input[type="file"]')).toHaveCount(0);
   await send(page).click();
   await expect(dialog(page).getByRole("alert")).toHaveText(
-    "Choisis au moins une vidéo.",
+    "Choisis au moins une performance.",
   );
-  await videoOf(page, "Bench : 100 kg").setInputFiles(video());
+  await dialog(page).getByRole("checkbox", { name: "Bench : 100 kg" }).check();
   await send(page).click();
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(mine(page).getByRole("status")).toContainText("Preuve envoyée.");
+  await expect(step(page)).toBeVisible();
+  const { reference } = await page.evaluate(
+    () => window.__fakeSupabaseTables.ranking_proofs[0],
+  );
+  expect(reference).toMatch(/^[0-9A-F]{8}$/);
+  expect(await page.evaluate(() => window.__sent)).toEqual({
+    of_details: { mail: true },
+  });
+  const subject = `Preuve ${reference} : Bench 100 kg`;
+  await expect(step(page)).toContainText(MAIL);
+  await expect(step(page)).toContainText(subject);
+  const href = await step(page)
+    .getByRole("link", { name: "Écrire l'e-mail" })
+    .getAttribute("href");
+  expect(href.startsWith(`mailto:${MAIL}?`)).toBe(true);
+  expect(new URL(href).searchParams.get("subject")).toBe(subject);
+  expect(await files(page)).toEqual([]);
+
+  // Fenêtre fermée trop tôt : l'e-mail se retrouve dans « Mes preuves ».
+  await page.keyboard.press("Escape");
   await expect(done(page)).toHaveText([/Bench : 100 kg\s*En attente/]);
   await expect(mine(page)).toContainText("À prouver : Squat (150 kg).");
-  const [file, ...others] = await files(page);
-  expect(others).toEqual([]);
-  expect(file.name).toMatch(/^member-1\/[0-9a-f-]{36}\.mp4$/);
+  await mine(page)
+    .getByRole("button", { name: "Voir l'e-mail à envoyer : Bench" })
+    .click();
+  await expect(step(page)).toContainText(subject);
+  await page.keyboard.press("Escape");
   await mine(page)
     .getByRole("button", { name: "Annuler l'envoi : Bench" })
     .click();
   await expect(done(page)).toHaveCount(0);
-  await expect.poll(() => files(page)).toEqual([]);
 });
 
-test("SBD : deux vidéos d'un coup ; la deuxième échoue, la première reste", async ({
-  page,
-}) => {
-  await openProofs(page);
-  await openForm(page);
-  await videoOf(page, "Squat : 150 kg").setInputFiles(video());
-  await videoOf(page, "Bench : 100 kg").setInputFiles(
-    video(10, "a.avi", "video/x-msvideo"),
-  );
-  await send(page).click();
-  await expect(dialog(page).getByRole("alert")).toHaveText(
-    "Bench : Il faut une vidéo MP4, MOV ou WebM.",
-  );
-  await expect(videoOf(page, "Squat : 150 kg")).toBeDisabled();
-  await videoOf(page, "Bench : 100 kg").setInputFiles(video());
-  await send(page).click();
-  await expect(dialog(page)).toHaveCount(0);
-  await expect(done(page)).toHaveText([/Squat/, /Bench/]);
-  // Chaque mouvement a sa vidéo.
-  expect(await files(page)).toHaveLength(2);
-});
-
-test("SBD : seulement une vidéo, de 50 Mo au plus", async ({ page }) => {
-  await openProofs(page, { marks: { squat: 150 } });
-  await openForm(page);
-  const picker = dialog(page).locator('input[type="file"]');
-  const alert = dialog(page).getByRole("alert");
-  // Un Buffer de plus de 50 Mo dépasse la limite de Playwright : fichier créé ici.
-  await picker.evaluate((input) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(
-      new File([new Uint8Array(50 * 1024 * 1024 + 1)], "long.mov", {
-        type: "video/quicktime",
-      }),
-    );
-    input.files = transfer.files;
-  });
-  await send(page).click();
-  await expect(alert).toContainText("dépasse 50 Mo");
-  for (const file of [
-    video(10, "a.avi", "video/x-msvideo"),
-    "assets/icon-192.png",
-  ]) {
-    await picker.setInputFiles(file);
-    await send(page).click();
-    await expect(alert).toHaveText("Il faut une vidéo MP4, MOV ou WebM.");
-  }
-  expect(await files(page)).toEqual([]);
-});
-
-test("Musculation : plusieurs photos, réenregistrées en JPEG", async ({
-  page,
-}) => {
+test("adresse et objet copiés, ou à recopier", async ({ page }) => {
   await openProofs(page, { marks: { musculation: 3 } });
   await expect(mine(page)).toContainText("À prouver : Rang Musculation (Or).");
   await openForm(page, "Musculation");
   await expect(dialog(page)).toContainText("jamais tes photos ni tes notes");
-  const picker = dialog(page).locator('input[type="file"]');
-  const alert = dialog(page).getByRole("alert");
-  const photo = "assets/icon-192.png";
-  await picker.setInputFiles(video(10, "a.jpg", "image/jpeg"));
   await send(page).click();
-  await expect(alert).toContainText("« a.jpg » ne peut pas être lu");
-  await picker.setInputFiles(
-    [1, 2, 3, 4, 5].map((n) => video(10, `${n}.jpg`, "image/jpeg")),
-  );
-  await send(page).click();
-  await expect(alert).toHaveText("4 photos au plus.");
-  expect(await files(page)).toEqual([]);
-
-  await picker.setInputFiles([photo, "assets/icon-512.png"]);
-  await send(page).click();
-  await expect(dialog(page)).toHaveCount(0);
-  const sent = await files(page);
-  expect(sent.map(({ type }) => type)).toEqual(["image/jpeg", "image/jpeg"]);
-  expect(await page.evaluate(() => window.__sent)).toEqual({
-    of_more: [sent[1].name],
-    of_details: null,
+  await page.evaluate(() => {
+    window.__copied = [];
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          if (window.__copied.length) throw new Error("refusé");
+          window.__copied.push(text);
+        },
+      },
+    });
   });
-  await expect(done(page)).toHaveText([/Rang Musculation : Or\s*En attente/]);
-  await mine(page)
-    .getByRole("button", { name: /Annuler l'envoi/ })
-    .click();
-  await expect.poll(() => files(page)).toEqual([]);
+  const copy = step(page).getByRole("button", { name: /Copier/ });
+  await copy.click();
+  await expect(step(page).getByRole("status")).toHaveText(
+    "Adresse et objet copiés.",
+  );
+  expect(await page.evaluate(() => window.__copied[0])).toMatch(
+    /^fitluxa@gmail\.com\nPreuve [0-9A-F]{8} : Rang Musculation Or$/,
+  );
+  await copy.click();
+  await expect(step(page).getByRole("status")).toContainText("recopie");
 });
 
-test("Course à pied : lien Strava ou photo de la montre", async ({ page }) => {
-  await openProofs(page, { marks: { fiveKm: 1200 } });
+test("Course à pied : lien Strava, ou photo par e-mail", async ({ page }) => {
+  await openProofs(page, { marks: { fiveKm: 1200, tenKm: 2600 } });
   await openForm(page, "Course à pied");
   const link = dialog(page).getByLabel("Lien de ta sortie Strava");
-  const picker = dialog(page).locator('input[type="file"]');
   const alert = dialog(page).getByRole("alert");
-  await send(page).click();
-  await expect(alert).toHaveText("Colle un lien Strava ou choisis une photo.");
+  await dialog(page).getByRole("checkbox", { name: "5 km : 20:00" }).check();
   for (const wrong of [
     "https://strava.com.pirate.fr/activities/1",
     "https://www.strava.com/athletes/1",
@@ -243,17 +192,15 @@ test("Course à pied : lien Strava ou photo de la montre", async ({ page }) => {
     await expect(alert).toContainText("Colle le lien d'une sortie Strava");
   }
   await link.fill("https://www.strava.com/activities/123456/?utm_source=app");
-  await picker.setInputFiles("assets/icon-192.png");
   await send(page).click();
-  await expect(alert).toContainText("pas les deux");
-  await picker.setInputFiles([]);
-  await send(page).click();
-  await expect(dialog(page)).toHaveCount(0);
-  expect(await files(page)).toEqual([]);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(mine(page).getByRole("status")).toContainText("Preuve envoyée.");
   expect(await page.evaluate(() => window.__sent)).toEqual({
-    of_more: [],
     of_details: { link: "https://www.strava.com/activities/123456" },
   });
+  await openForm(page, "Course à pied");
+  await send(page).click();
+  await expect(step(page)).toContainText("10 km");
 });
 
 test("HYROX : temps officiel, sans fichier", async ({ page }) => {
@@ -289,24 +236,18 @@ test("envoi coupé : rien n'est perdu, le membre peut recommencer", async ({
 }) => {
   await openProofs(page, { marks: { squat: 150 } });
   await openForm(page);
-  await dialog(page).locator('input[type="file"]').setInputFiles(video());
-  for (const [failure, text] of [
-    ["réseau coupé", "Vérifie ta connexion"],
-    [
-      "new row violates row-level security policy",
-      "Trop de preuves attendent déjà",
-    ],
-  ]) {
-    await page.evaluate((message) => {
-      window.__fakeSupabaseFail = { upload: message };
-    }, failure);
-    await send(page).click();
-    await expect(dialog(page).getByRole("alert")).toContainText(text);
-  }
+  await page.evaluate(() => {
+    window.__fakeSupabaseFail = { submit_proof: "réseau coupé" };
+  });
+  await send(page).click();
+  await expect(dialog(page).getByRole("alert")).toContainText(
+    "Vérifie ta connexion",
+  );
   await page.evaluate(() => {
     window.__fakeSupabaseFail = null;
   });
   await send(page).click();
+  await expect(step(page)).toBeVisible();
   await expect(done(page)).toHaveText([/En attente/]);
 });
 
@@ -347,7 +288,7 @@ test("refus expliqué, record battu à prouver, performance validée retirée", 
 
 const QUEUE = [
   {
-    path: "ana/1.mp4",
+    path: "ana/abcdef01-0000-4000-8000-000000000000",
     pseudonym: "Ana",
     sex: "femme",
     division: null,
@@ -355,9 +296,10 @@ const QUEUE = [
     amount: 95,
     previous: 90,
     sent_at: "2026-12-22T10:00:00+00:00",
+    details: { mail: true },
   },
   {
-    path: "ana/1.mp4",
+    path: "ana/abcdef01-0000-4000-8000-000000000000",
     pseudonym: "Ana",
     sex: "femme",
     division: null,
@@ -365,9 +307,10 @@ const QUEUE = [
     amount: 55,
     previous: null,
     sent_at: "2026-12-22T10:00:00+00:00",
+    details: { mail: true },
   },
   {
-    path: "tom/2.jpg",
+    path: "tom/abcdef02-0000-4000-8000-000000000000",
     pseudonym: "Tom",
     sex: "homme",
     division: "open",
@@ -375,10 +318,11 @@ const QUEUE = [
     amount: 250,
     previous: null,
     sent_at: "2026-12-23T10:00:00+00:00",
+    details: { mail: true },
   },
 ];
 
-test("administrateur : voir la preuve, accepter, refuser avec un motif", async ({
+test("administrateur : retrouver l'e-mail, accepter, refuser avec un motif", async ({
   page,
 }) => {
   await openProofs(page, { admin: true, queue: QUEUE });
@@ -387,15 +331,18 @@ test("administrateur : voir la preuve, accepter, refuser avec un motif", async (
   await expect(cards).toHaveCount(2);
   const ana = cards.nth(0);
   await expect(ana).toContainText("Squat : 95 kgDéjà validé : 90 kg");
+  await expect(ana).toContainText("cherche le numéro ABCDEF01");
   await expect(
-    ana.getByRole("link", { name: "Voir la vidéo (nouvel onglet)" }),
-  ).toHaveAttribute("href", /preuves\/ana\/1\.mp4\?token=/);
+    ana.getByRole("link", { name: "Chercher l'e-mail (nouvel onglet)" }),
+  ).toHaveAttribute(
+    "href",
+    `https://mail.google.com/mail/?authuser=${MAIL}#search/ABCDEF01`,
+  );
   await expect(cards.nth(1)).toContainText("SkiErg : 4:10 (Open)");
-  await expect(cards.nth(1).getByRole("link")).toHaveText(/Voir la photo/);
 
   await ana.getByRole("button", { name: "Accepter : Squat, Ana" }).click();
   await expect(toValidate(page).getByRole("status")).toHaveText(
-    "Accepté : Ana, Squat.",
+    "Accepté : Ana, Squat. Pense à supprimer son e-mail.",
   );
   await expect(ana.locator(".ranking-proof")).toHaveCount(1);
   await expect(
@@ -414,19 +361,19 @@ test("administrateur : voir la preuve, accepter, refuser avec un motif", async (
   );
   expect(await page.evaluate(() => window.__decisions)).toEqual([
     {
-      of_path: "ana/1.mp4",
+      of_path: "ana/abcdef01-0000-4000-8000-000000000000",
       of_skills: ["squat"],
       is_approved: true,
       of_reason: null,
     },
     {
-      of_path: "ana/1.mp4",
+      of_path: "ana/abcdef01-0000-4000-8000-000000000000",
       of_skills: ["bench"],
       is_approved: false,
       of_reason: "Barre coupée",
     },
     {
-      of_path: "tom/2.jpg",
+      of_path: "tom/abcdef02-0000-4000-8000-000000000000",
       of_skills: ["skiErg"],
       is_approved: true,
       of_reason: null,
@@ -434,24 +381,20 @@ test("administrateur : voir la preuve, accepter, refuser avec un motif", async (
   ]);
 });
 
-test("administrateur : photos, lien Strava et course officielle", async ({
-  page,
-}) => {
+test("administrateur : lien Strava et course officielle", async ({ page }) => {
   const row = (path, skill, amount, values) => ({
     ...QUEUE[2],
     path,
     skill,
     amount,
     division: null,
-    more: [],
-    details: null,
     ...values,
   });
   const link = "https://www.strava.com/activities/123456";
   await openProofs(page, {
     admin: true,
     queue: [
-      row("tom/1.jpg", "musculation", 7, { more: ["tom/2.jpg"] }),
+      row("tom/mail", "musculation", 7, {}),
       row("tom/lien", "fiveKm", 1200, { details: { link } }),
       row("tom/faux", "tenKm", 2700, { details: { link: "javascript:1" } }),
       row("tom/course", "hyrox", 4500, {
@@ -467,10 +410,6 @@ test("administrateur : photos, lien Strava et course officielle", async ({
   });
   const cards = toValidate(page).locator(".ranking-proof-file");
   await expect(cards.nth(0)).toContainText("Rang Musculation : Ultime");
-  await expect(cards.nth(0).getByRole("link")).toHaveText([
-    /Voir la photo 1/,
-    /Voir la photo 2/,
-  ]);
   await expect(cards.nth(1).getByRole("link")).toHaveAttribute("href", link);
   await expect(cards.nth(2).getByRole("link")).toHaveCount(0);
   await expect(cards.nth(2)).toContainText("Ce lien n'est pas valable");
@@ -521,9 +460,10 @@ test("hors du classement, rien à prouver ; quitter le classement efface l'atten
   await expect(dialog(page)).toContainText("tes photos, tes vidéos");
   await dialog(page).getByRole("button", { name: "J'accepte" }).click();
   await openForm(page);
-  await videoOf(page, "Squat : 150 kg").setInputFiles(video());
+  await dialog(page).getByRole("checkbox", { name: "Squat : 150 kg" }).check();
   await send(page).click();
   await expect(done(page)).toHaveCount(1);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Ne plus apparaître" }).click();
   await expect(mine(page)).toBeHidden();
   await expect.poll(() => files(page)).toEqual([]);
@@ -558,6 +498,12 @@ test.describe("Accessibilité (axe-core)", () => {
     await axe(page, "mes preuves");
     await openForm(page);
     await axe(page, "fenêtre d'envoi");
+    await dialog(page)
+      .getByRole("checkbox", { name: "Squat : 150 kg" })
+      .check();
+    await send(page).click();
+    await expect(step(page)).toBeVisible();
+    await axe(page, "e-mail à envoyer");
   });
   test("fenêtre d'une course officielle", async ({ page }) => {
     await openProofs(page, { marks: { hyrox: 4500 } });
@@ -587,6 +533,10 @@ test.describe("mise en page", () => {
         marks: { musculation: 3, squat: 150, fiveKm: 1200, hyrox: 4500 },
       });
       await openForm(page, sport);
+      expect(await overflow(page)).toEqual([0, 0]);
+      if (sport === "HYROX") return;
+      await send(page).click();
+      await expect(step(page)).toBeVisible();
       expect(await overflow(page)).toEqual([0, 0]);
     });
 });
