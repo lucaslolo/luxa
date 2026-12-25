@@ -470,6 +470,7 @@
               <p class="assessment-intro">Ta course complète donne ton rang HYROX. Chaque station a aussi son badge, d'après tes temps.</p>
               <div class="assessment-summary" data-performance-summary="hyrox" data-badge-system="hyrox" aria-live="polite"></div>
               <div class="performance-course" data-performance-course hidden></div>
+              <h4 class="performance-group-title">Mes badges de station</h4>
               <ul class="performance-stations" data-performance-stations aria-label="Mes badges de station"></ul>
               <div data-questionnaire data-hyrox-raced role="radiogroup" aria-labelledby="hyrox-raced-label">
                 <p class="questionnaire-question" id="hyrox-raced-label">As-tu déjà fait un HYROX ?</p>
@@ -478,6 +479,7 @@
                   <label class="rhythm-option"><input type="radio" name="hyroxRaced" value="non" /><span class="rhythm-option-text"><strong>Non, pas encore</strong><small>Rien d'autre à remplir ici.</small></span></label>
                 </div>
               </div>
+              <h4 class="performance-group-title">Modifier ma course</h4>
               <div class="hyrox-races" data-hyrox-races hidden>
                 <label class="performance-field"
                   >Course affichée
@@ -490,75 +492,84 @@
                 </p>
                 <p class="field-hint" data-hyrox-races-status role="status"></p>
               </div>
-              <label class="performance-field"
-                >Ta catégorie
-                <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
-                  <option value="">Choisis ta catégorie</option>
-                  <optgroup label="Seul (Solo)">
-                    <option value="solo-open-men">Open homme</option>
-                    <option value="solo-open-women">Open femme</option>
-                    <option value="solo-pro-men">Pro homme</option>
-                    <option value="solo-pro-women">Pro femme</option>
-                  </optgroup>
-                  <optgroup label="En duo (Doubles)">
-                    <option value="doubles-open-men">Duo homme</option>
-                    <option value="doubles-open-women">Duo femme</option>
-                    <option value="doubles-open-mixed">Duo mixte</option>
-                    <option value="doubles-pro-men">Duo Pro homme</option>
-                    <option value="doubles-pro-women">Duo Pro femme</option>
-                  </optgroup>
-                </select>
-              </label>
-              <p class="field-hint" id="hyrox-category-hint">
-                Celle de ta dernière course, ou celle que tu vises. Elle règle
-                les poids des stations. Débutant : choisis Open.
-              </p>
-              <p class="field-hint" data-hyrox-category-status role="status"></p>
-              <label class="performance-field"
-                >Ta course
-                <select class="sbd-level-select" data-hyrox-race aria-describedby="hyrox-race-hint"></select>
-              </label>
-              <p class="field-hint" id="hyrox-race-hint">
-                Là où tu as fait ces temps. Les courses depuis janvier 2025, la
-                plus récente en premier.
-              </p>
-              <p class="field-hint" data-hyrox-race-status role="status"></p>
-              <label class="performance-field"
-                >Meilleur chrono
-                <span class="performance-input-wrap"
-                  ><input
-                    name="hyrox"
-                    type="text"
-                    data-duration="hms"
-                    aria-describedby="hyrox-format"
-                  /></span
-                >
-              </label>
-              <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
-              <div class="hyrox-penalty-control">
-                <label class="performance-field" for="dashboard-hyrox-penalty"
-                  >Pénalité
-                  <span class="performance-input-wrap"
-                    ><input
-                      id="dashboard-hyrox-penalty"
-                      data-hyrox-times-penalty
-                      type="number"
-                      min="0"
-                      max="3600"
-                      step="1"
-                      value="0"
-                      required
-                      inputmode="numeric"
-                      aria-describedby="hyrox-penalty-hint"
-                    /><span>secondes</span></span
-                  >
-                </label>
-                <p class="field-hint" id="hyrox-penalty-hint">Laisse 0 si tu n'en as pas eu. Exemple : 15 pour « BBJ (15s) » sur ta page de résultats.</p>
-                <p class="field-hint" data-hyrox-penalty-status role="status"></p>
+              <div class="hyrox-race-fields">
+                <div>
+                  <label class="performance-field"
+                    >Meilleur chrono
+                    <span class="performance-input-wrap"
+                      ><input
+                        name="hyrox"
+                        type="text"
+                        data-duration="hms"
+                        aria-describedby="hyrox-format"
+                      /></span
+                    >
+                  </label>
+                  <p class="field-hint" id="hyrox-format">Exemple : 1 h 32 min 00 s</p>
+                </div>
+                <div>
+                  <label class="performance-field"
+                    >Ta course
+                    <select class="sbd-level-select" data-hyrox-race aria-describedby="hyrox-race-hint"></select>
+                  </label>
+                  <p class="field-hint" id="hyrox-race-hint">
+                    Là où tu as fait ces temps. Les courses depuis janvier 2025, la
+                    plus récente en premier.
+                  </p>
+                  <p class="field-hint" data-hyrox-race-status role="status"></p>
+                </div>
+                <div>
+                  <label class="performance-field"
+                    >Ta catégorie
+                    <select class="sbd-level-select" data-hyrox-category aria-describedby="hyrox-category-hint">
+                      <option value="">Choisis ta catégorie</option>
+                      <optgroup label="Seul (Solo)">
+                        <option value="solo-open-men">Open homme</option>
+                        <option value="solo-open-women">Open femme</option>
+                        <option value="solo-pro-men">Pro homme</option>
+                        <option value="solo-pro-women">Pro femme</option>
+                      </optgroup>
+                      <optgroup label="En duo (Doubles)">
+                        <option value="doubles-open-men">Duo homme</option>
+                        <option value="doubles-open-women">Duo femme</option>
+                        <option value="doubles-open-mixed">Duo mixte</option>
+                        <option value="doubles-pro-men">Duo Pro homme</option>
+                        <option value="doubles-pro-women">Duo Pro femme</option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <p class="field-hint" id="hyrox-category-hint">
+                    Celle de ta dernière course, ou celle que tu vises. Elle règle
+                    les poids des stations. Débutant : choisis Open.
+                  </p>
+                  <p class="field-hint" data-hyrox-category-status role="status"></p>
+                </div>
+                <div>
+                  <label class="performance-field" for="dashboard-hyrox-penalty"
+                    >Pénalité
+                    <span class="performance-input-wrap"
+                      ><input
+                        id="dashboard-hyrox-penalty"
+                        data-hyrox-times-penalty
+                        type="number"
+                        min="0"
+                        max="3600"
+                        step="1"
+                        value="0"
+                        required
+                        inputmode="numeric"
+                        aria-describedby="hyrox-penalty-hint"
+                      /><span>secondes</span></span
+                    >
+                  </label>
+                  <p class="field-hint" id="hyrox-penalty-hint">Laisse 0 si tu n'en as pas eu. Exemple : 15 pour « BBJ (15s) » sur ta page de résultats.</p>
+                  <p class="field-hint" data-hyrox-penalty-status role="status"></p>
+                </div>
               </div>
               <p class="dashboard-status hyrox-total-check" data-hyrox-total-check role="status"></p>
               <details class="hyrox-splits dashboard-times" data-hyrox-times>
                 <summary>Temps de course et de stations <span>À coller ou à saisir</span></summary>
+                <div class="hyrox-times-layout">
                 <div class="hyrox-paste" data-hyrox-paste>
                   <p class="hyrox-paste-title">Remplir d'un coup avec mes résultats</p>
                   <div class="hyrox-capture" data-hyrox-capture>
@@ -601,10 +612,11 @@
                     <button class="btn btn-outline" type="button" data-hyrox-paste-cancel>Annuler</button>
                   </div>
                 </div>
+                <div class="hyrox-times-manual">
+                  <p class="hyrox-paste-title">Saisir ou corriger à la main</p>
                 <p class="field-hint hyrox-edit-hint">
-                  Ces temps sont facultatifs. Laisse 00 min 00 s si tu ne
-                  connais pas un split; l'analyse indiquera qu'il manque au
-                  lieu de le compter comme un temps réel.
+                  Tout est facultatif : laisse 00 min 00 s pour un temps que tu
+                  ne connais pas.
                 </p>
                 <table
                   class="hyrox-splits-table"
@@ -628,6 +640,8 @@
                   role="status"
                   aria-live="polite"
                 ></p>
+                </div>
+                </div>
                 <a class="text-link" href="hyrox.html#analyse-temps">Voir mon analyse HYROX <span class="link-arrow" aria-hidden="true">↗︎</span></a>
               </details>
             </fieldset>

@@ -1,4 +1,4 @@
-// « Mes programmes » (programmes.html, [data-programs-pillars]) et « Historique »
+// « Mes programmes » (programmes.html, [data-programs-pillar]) et « Historique »
 // (historique.html) : les programmes du membre rangés par pilier (refonte,
 // R-B). Un programme en cours par pilier, avec le lien vers sa page ; sans
 // programme, les catégories du pilier. L'historique (R-H1) réunit les courbes
@@ -9,13 +9,13 @@
 // LuxaTrainingLog. Un programme s'abandonne ici (avec confirmation) ou sur sa page, qui propose aussi
 // « J'ai terminé ce programme ».
 (() => {
-  const pillarsBody = document.querySelector("[data-programs-pillars]");
+  const pillarSections = [...document.querySelectorAll("[data-programs-pillar]")];
   const historyBody = document.querySelector("[data-history-past]");
   const progressBody = document.querySelector("[data-history-progress]");
   const recordsBody = document.querySelector("[data-history-records]");
   const stationsBody = document.querySelector("[data-history-stations]");
   const runsBlock = document.querySelector("[data-history-runs-block]");
-  if (!pillarsBody && !historyBody) return;
+  if (!pillarSections.length && !historyBody) return;
   const Log = window.LuxaTrainingLog;
   if (!Log) throw new Error("Mes programmes et l'historique nécessitent js/training-log.js.");
   const status = document.querySelector("[data-programs-status]");
@@ -25,7 +25,7 @@
   // Badges du membre, sur les cartes des programmes et des records.
   const Performance = window.luxaFitPerformance;
   const Engine = window.LuxaPhysiqueEngine;
-  if (pillarsBody && (!Goals || !Performance || !Engine)) throw new Error("Mes programmes nécessite js/training-goals.js, js/performance.js et js/physique-engine.js.");
+  if (pillarSections.length && (!Goals || !Performance || !Engine)) throw new Error("Mes programmes nécessite js/training-goals.js, js/performance.js et js/physique-engine.js.");
   // Confirmation d'abandon ouverte : la fin d'une synchronisation ne la referme pas.
   let confirming = false;
 
@@ -253,13 +253,10 @@
     return grid;
   }
 
-  function pillarSection(pillar) {
-    const section = el("section", "programs-pillar");
-    section.id = pillar.key;
-    const heading = el("h2", "", pillar.title);
-    heading.id = `pillar-${pillar.key}`;
-    section.setAttribute("aria-labelledby", heading.id);
-    section.append(heading, el("p", "field-hint", pillar.intro));
+  // Une rubrique à la fois : l'onglet choisi est gardé par js/main.js.
+  function renderPillar(section) {
+    const pillar = PILLARS.find(({ key }) => key === section.dataset.programsPillar);
+    section.replaceChildren(el("h2", "", pillar.title), el("p", "field-hint", pillar.intro));
     const active = Log.activeOfPillar(pillar.key);
     if (active.length) {
       const grid = el("div", "member-home-grid programs-active-grid");
@@ -277,7 +274,6 @@
       soon.append(el("p", "member-home-empty", "Bientôt disponible"), el("p", "field-hint", "Les programmes de préparation mentale arrivent bientôt sur LUXA FIT."));
       section.append(soon);
     }
-    return section;
   }
 
   // ---- Historique ---------------------------------------------------------------
@@ -439,7 +435,7 @@
 
   // ---- Rendu --------------------------------------------------------------------
   function render(announce) {
-    if (pillarsBody) pillarsBody.replaceChildren(...PILLARS.map(pillarSection));
+    pillarSections.forEach(renderPillar);
     if (historyBody) historyBody.replaceChildren(historyList());
     const program = currentTraining();
     if (progressBody) progressBody.replaceChildren(...progress(program));

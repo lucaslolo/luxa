@@ -3532,12 +3532,18 @@ td > .duration-picker .duration-picker-unit {
   margin-top: 10px;
 }
 
-.dashboard-times .hyrox-splits-table th:nth-child(1) {
-  width: 65%;
+.hyrox-times-manual .hyrox-splits-table th:nth-child(1) {
+  width: 48%;
 }
 
-.dashboard-times .hyrox-splits-table th:nth-child(2) {
-  width: 35%;
+.hyrox-times-manual .hyrox-splits-table th:nth-child(2) {
+  width: 52%;
+}
+
+/* Les 8 stations ressortent entre les 8 courses. */
+.hyrox-times-manual tr:nth-child(-n + 16):nth-child(even) td:first-child {
+  color: var(--white);
+  font-weight: 700;
 }
 
 .dashboard-local-note {
@@ -4636,22 +4642,6 @@ td > .duration-picker .duration-picker-unit {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.hyrox-penalty-control {
-  margin-top: 18px;
-  padding: 14px;
-  border: 1px solid #3d4247;
-  background: #0e0f10;
-}
-
-.hyrox-penalty-control .performance-field {
-  max-width: 280px;
-  color: var(--white);
-}
-
-.hyrox-penalty-control .dashboard-status {
-  margin-bottom: 0;
 }
 
 .hyrox-total-grid {
@@ -10529,13 +10519,8 @@ button.rank-logo:active .rank-logo-mark {
   color: var(--text-soft);
 }
 
-/* « Mes programmes » et « Historique » (js/member-programs.js) : un bloc par
+/* « Mes programmes » et « Historique » (js/member-programs.js) : un onglet par
    pilier, les cartes de l'accueil membre et les cartes de programme. */
-.programs-pillars > div {
-  display: grid;
-  gap: clamp(40px, 5vw, 64px);
-}
-
 .programs-pillar {
   display: grid;
   gap: 14px;
@@ -11876,9 +11861,10 @@ button.rank-logo:active .rank-logo-mark {
     margin-top: 18px;
   }
 
-  /* Dashboard, Progression et Compte : seule la rubrique choisie est affichée (js/main.js). À
+  /* Dashboard, Progression, Compte et Mes programmes : seule la rubrique choisie est affichée (js/main.js). À
      l'impression, tout le Dashboard sort, comme avant. */
   .dashboard-section.is-tab-hidden,
+  .programs-pillar.is-tab-hidden,
   .account-dashboard > .is-tab-hidden {
     display: none !important;
   }
@@ -11974,7 +11960,8 @@ button.rank-logo:active .rank-logo-mark {
 
 /* Une ancre du Dashboard s'arrête sous l'en-tête et les onglets collants. */
 main .dashboard-section[data-requires-account="dashboard"],
-main .dashboard-section[data-requires-account="dashboard"] [id] {
+main .dashboard-section[data-requires-account="dashboard"] [id],
+main .programs-pillar[id] {
   scroll-margin-top: 150px;
 }
 
@@ -13289,7 +13276,7 @@ main .dashboard-section[data-requires-account="dashboard"] [id] {
 html:not(.is-questionnaire) [data-questionnaire],
 .is-questionnaire main [hidden],
 .is-questionnaire:not([data-account="visitor"]) .dashboard-hero,
-.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment, .performance-panel > :is(.assessment-intro, .assessment-summary, .performance-course, .performance-stations), .performance-mark-visual),
+.is-questionnaire :is(.dashboard-subnav, .coach-section, .profile-summary, .member-ranks, .performance-date, .dashboard-local-note, .assessment, .performance-panel > :is(.assessment-intro, .assessment-summary, .performance-course, .performance-stations, .performance-group-title), .performance-mark-visual),
 .is-questionnaire .dashboard-section .section-heading,
 .is-questionnaire .dashboard-form-footer:not([data-vitals-form] *),
 .is-questionnaire :is([data-profile-status], [data-performance-status], [data-weekly-km-status], [data-nutrition-status]):not([data-state="error"]) {
@@ -15928,8 +15915,20 @@ a.ranking-place-text:hover {
 }
 
 .member-page-photos li {
-  display: grid;
-  gap: 8px;
+  position: relative;
+}
+
+.member-photo-view {
+  position: absolute;
+  inset: auto 1px 1px;
+  padding: 40px 14px 12px;
+  background: linear-gradient(transparent, rgba(9, 10, 11, 0.88));
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 .member-photo-tile {
@@ -16138,6 +16137,71 @@ a.ranking-place-text:hover {
 
 .hyrox-races .field-hint {
   margin: 0;
+}
+
+/* Mes données, HYROX : résultat, badges, course puis temps détaillés. */
+.performance-group-title {
+  margin: 0 0 12px;
+  color: var(--white);
+  font: 700 22px / 1.1 var(--display);
+  text-transform: uppercase;
+}
+
+.hyrox-race-fields {
+  display: grid;
+  gap: 18px 20px;
+  margin-top: 18px;
+}
+
+.hyrox-race-fields > div {
+  min-width: 0;
+}
+
+.hyrox-race-fields .field-hint:empty {
+  margin: 0;
+}
+
+.hyrox-times-manual {
+  min-width: 0;
+}
+
+/* Minutes et secondes sur une ligne, même sur un petit téléphone. */
+@media (max-width: 380px) {
+  .hyrox-times-manual .hyrox-splits-table th:nth-child(1) {
+    width: 36%;
+  }
+
+  .hyrox-times-manual .hyrox-splits-table th:nth-child(2) {
+    width: 64%;
+  }
+}
+
+@media (min-width: 761px) {
+  .hyrox-races {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+
+  .hyrox-races .field-hint {
+    grid-column: 1 / -1;
+  }
+
+  .hyrox-race-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .hyrox-times-layout {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 28px;
+  }
+
+  .hyrox-times-manual {
+    padding-top: 26px;
+  }
 }
 
 /* Téléphone : pas de flèche « ↗ » ni « ↘ » à la fin des liens et des boutons.

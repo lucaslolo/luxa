@@ -236,7 +236,7 @@
   const isRankHidden = (page, system) => system === "strength" && !page.weight_kg && Object.keys(SPORTS.strength.marks).some((key) => page.marks[key]);
 
   // ---- Photos de son physique --------------------------------------------------------
-  const POSES = { face: "De face", dos: "De dos", cote: "De côté" };
+  const POSES = { face: "de face", dos: "de dos", cote: "de profil" };
   // Dessinée dans un <canvas>, comme la photo de profil.
   function drawWhole(canvas, bitmap) {
     canvas.width = bitmap.width;
@@ -280,7 +280,7 @@
     list.setAttribute("role", "list");
     list.append(
       ...shownPoses(page).map((pose) => {
-        const name = `${page.pseudonym}, ${POSES[pose].toLowerCase()}`;
+        const name = `${page.pseudonym}, ${POSES[pose]}`;
         const tile = el("button", "member-photo-tile");
         tile.type = "button";
         tile.disabled = true;
@@ -299,7 +299,7 @@
           ),
         );
         const item = el("li");
-        item.append(tile, el("span", "member-page-text", POSES[pose]));
+        item.append(tile, el("span", "member-photo-view", `Vue ${POSES[pose]}`));
         return item;
       }),
     );
@@ -453,7 +453,7 @@
     function photoSlot(pose) {
       const name = POSES[pose];
       const node = el("li", "member-pose");
-      const title = el("h5", "", name);
+      const title = el("h5", "", `Vue ${name}`);
       title.tabIndex = -1;
       const view = el("div", "member-pose-frame");
       const guide = el("img");
@@ -461,7 +461,7 @@
       const picture = el("canvas");
       Object.assign(picture, { width: 900, height: 1200, hidden: true });
       picture.setAttribute("role", "img");
-      picture.setAttribute("aria-label", `Ma photo ${name.toLowerCase()}`);
+      picture.setAttribute("aria-label", `Ma photo ${name}`);
       picture.setAttribute("aria-describedby", "cadrage-pose");
       view.append(picture, guide);
       const pick = el("label", "btn btn-outline");
@@ -469,11 +469,11 @@
       const file = el("input", "visually-hidden");
       Object.assign(file, { type: "file", accept: "image/*" });
       file.setAttribute("aria-describedby", "cadrage-pose");
-      pick.append(pickText, el("span", "visually-hidden", ` : ${name.toLowerCase()}`), file);
+      pick.append(pickText, el("span", "visually-hidden", ` : ${name}`), file);
       const action = (text, className, call) => {
         const node = el("button", `btn ${className}`, text);
         node.type = "button";
-        node.setAttribute("aria-label", `${text} : ${name.toLowerCase()}`);
+        node.setAttribute("aria-label", `${text} : ${name}`);
         node.addEventListener("click", call);
         return node;
       };
@@ -492,7 +492,7 @@
         if (owner !== id) return;
         await loadAlbum();
         if (!isDone) return tellAlbum("La photo n'a pas pu être retirée. Vérifie ta connexion, puis réessaie.", "error");
-        tellAlbum(`Photo ${name.toLowerCase()} retirée.`, "success");
+        tellAlbum(`Photo ${name} retirée.`, "success");
         title.focus({ preventScroll: true });
       });
       node.append(title, view, pick, save, cancel, drop);
@@ -536,7 +536,7 @@
           const bitmap = await createImageBitmap(chosen);
           if (owner !== id) return;
           frame.start(bitmap);
-          tellAlbum(`Photo ${name.toLowerCase()} : aligne-toi sur la silhouette, puis enregistre.`);
+          tellAlbum(`Photo ${name} : aligne-toi sur la silhouette, puis enregistre.`);
         } catch (error) {
           console.warn("Photo refusée.", error);
           tellAlbum("Cette image ne peut pas être lue. Choisis une photo JPEG ou PNG.", "error");
@@ -554,7 +554,7 @@
         if (failure) return tellAlbum(failure, "error");
         if (frame.current() === chosen) frame.stop();
         await loadAlbum();
-        tellAlbum(`Photo ${name.toLowerCase()} ajoutée à ta page.`, "success");
+        tellAlbum(`Photo ${name} ajoutée à ta page.`, "success");
         title.focus({ preventScroll: true });
       }
       // "" : envoyée. L'ancienne ne s'efface qu'une fois la nouvelle arrivée.

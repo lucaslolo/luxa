@@ -96,6 +96,8 @@ Dernière mise à jour : 23 décembre 2026, avec les classements remplis par le 
 | 122     | Séances : barre chargée, cadran d'allure, badge de station                                                       |      | 24/12/2026 |
 | 126     | HYROX : une vidéo pour chaque exercice des séances, sauf la course                                               |      | 24/12/2026 |
 | 127     | Page d'un membre : photos de son physique, photo de profil à cadrer                                              | #160 | 24/12/2026 |
+| 128     | Page d'un membre : titres des photos, vue de face, de dos et de profil                                           |      | 25/12/2026 |
+| 129     | Mes programmes : un onglet par pilier ; Mes données : partie HYROX rangée                                        |      | 25/12/2026 |
 
 Sans nouveau numéro, le 22/12/2026 : choix de 1 ou 2 séances HYROX dans le questionnaire (#34), badges de rang par sport (#37), rang Ultime (#39), migrations de protection de la base (#36), tests GitHub en parallèle (#38), scripts étrangers bloqués par le navigateur (#40), instructions de Claude allégées et rangées par zone (#43).
 
@@ -175,6 +177,13 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - Un échec isolé de « Valider ma séance » sur Safari (2 tests, machine surchargée, 21 décembre 2026) n'a pas pu être reproduit en 20 essais chacun sous charge. Cause probable : clic pendant le défilement du carrousel ; non prouvée.
 
 ## Journal des lots
+
+### D-16 — Mes programmes en onglets, HYROX rangé (version 129)
+
+- **Demande** (25 décembre 2026) : pas de case Nutrition sur la page Entraînement ; refaire la partie HYROX des performances, désordonnée.
+- « Mes programmes » s'ouvre sur Entraînement seul. Nutrition et Mentalité ont leur onglet (`#nutrition`, `#mentalite`), pour rester accessibles.
+- « Mes données », HYROX, dans l'ordre : rang et chrono, course en un coup d'œil, badges de station, « Modifier ma course » (chrono, course, catégorie, pénalité), puis temps détaillés. Sur ordinateur, coller et saisir à la main sont côte à côte.
+- Aucun champ retiré, aucun calcul ni donnée modifié.
 
 ### Zoom sur téléphone (version 125)
 

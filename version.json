@@ -1,6 +1,14 @@
 {
-  "version": 127,
+  "version": 129,
   "news": [
+    {
+      "version": 129,
+      "text": "Mes programmes : l'entraînement et la nutrition ont chacun leur onglet. Dans Mes données, la partie HYROX est mieux rangée."
+    },
+    {
+      "version": 128,
+      "text": "Page d'un membre : les photos portent un titre plus soigné, vue de face, de dos et de profil."
+    },
     {
       "version": 127,
       "text": "Dans Mon compte, « Ma page » : ajoute tes photos de face, de dos et de côté, et cadre ta photo de profil dans le rond."
