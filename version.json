@@ -1,6 +1,10 @@
 {
-  "version": 132,
+  "version": 133,
   "news": [
+    {
+      "version": 133,
+      "text": "Confidentialité : la page explique la copie chiffrée qui permettra de remettre le site en marche après une panne."
+    },
     {
       "version": 132,
       "text": "Classement : tes photos et vidéos de preuve s'envoient maintenant par e-mail. Le site te prépare le message."
