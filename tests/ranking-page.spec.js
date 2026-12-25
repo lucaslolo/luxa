@@ -12,6 +12,7 @@ import {
   choice,
   view,
   card,
+  correctSex,
   block,
   dialog,
   load,
@@ -556,9 +557,15 @@ test.describe("Mes performances", () => {
   }) => {
     await open(page);
     await seed(page, SBD);
+    // Même catégorie que le profil : rien à changer.
+    await expect(view(page)).toContainText("Catégorie de référence : Homme");
+    await expect(
+      page.getByRole("button", { name: "Changer de catégorie" }),
+    ).toHaveCount(0);
+    await correctSex(page, "femme");
     await page.getByRole("button", { name: "Changer de catégorie" }).click();
     await expect(dialog(page)).toContainText(
-      "Tes 3 performances enregistrées dans la catégorie Homme restent visibles, mais ne compteront plus dans ton classement actuel. Tu pourras revenir en arrière. Rien n'est effacé.",
+      "Tes 3 performances enregistrées dans la catégorie Homme restent visibles, mais ne compteront plus dans ton classement actuel. Rien n'est effacé.",
     );
     await dialog(page).getByRole("button", { name: "Passer à Femme" }).click();
     await expect(view(page)).toContainText("Catégorie de référence : Femme");
@@ -576,6 +583,7 @@ test.describe("Mes performances", () => {
       "Catégorie de référence changée · 3 performances ne comptent plus",
     );
     await page.goto("/classements.html");
+    await correctSex(page, "homme");
     await page.getByRole("button", { name: "Changer de catégorie" }).click();
     await dialog(page).getByRole("button", { name: "Passer à Homme" }).click();
     await expect(card(page, "strength")).toContainText("Elite");
@@ -1032,9 +1040,11 @@ test.describe("Accessibilité (axe-core)", () => {
       await axe(page, hash || "vue d'ensemble");
     }
     await page.goto("/classements.html");
+    await correctSex(page, "femme");
     await page.getByRole("button", { name: "Changer de catégorie" }).click();
     await axe(page, "changer de catégorie");
     await page.keyboard.press("Escape");
+    await correctSex(page, "homme");
     await openForm(page);
     await submit(page);
     await axe(page, "ajouter une performance");

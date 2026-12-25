@@ -1,6 +1,10 @@
 {
-  "version": 130,
+  "version": 131,
   "news": [
+    {
+      "version": 131,
+      "text": "Dans Mes données, homme ou femme ne se change plus une fois enregistré. Une erreur ? Écris à fitluxa@gmail.com."
+    },
     {
       "version": 130,
       "text": "Progression, onglet Objectif : ton temps estimé aujourd'hui et ta prévision à la date de ton objectif, avec les 8 stations HYROX."
