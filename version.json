@@ -1,6 +1,10 @@
 {
-  "version": 129,
+  "version": 132,
   "news": [
+    {
+      "version": 132,
+      "text": "Classement : tes photos et vidéos de preuve s'envoient maintenant par e-mail. Le site te prépare le message."
+    },
     {
       "version": 129,
       "text": "Mes programmes : l'entraînement et la nutrition ont chacun leur onglet. Dans Mes données, la partie HYROX est mieux rangée."
