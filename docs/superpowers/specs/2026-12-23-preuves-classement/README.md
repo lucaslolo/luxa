@@ -5,6 +5,29 @@ que tshoney, qui est l'admin, valide les performances de la personne. La personn
 envoyer les preuves photo ou vidéo, de préférence vidéo », puis « une section uniquement
 pour tshoney avec validation des performances ».
 
+## Photos et vidéos par e-mail (25 décembre 2026)
+
+Demande du propriétaire : « je veux qu'ils envoient les preuves sur le mail car il y aura
+pas assez de place sur la bdd ». **Cette section remplace tout ce qui suit sur les fichiers.**
+
+1. Le membre choisit ses performances. La base enregistre la demande (`details` vaut
+   `{"mail": true}`), sans fichier.
+2. Le site affiche un e-mail déjà rempli vers `fitluxa@gmail.com`, l'adresse de contact du
+   site, avec un numéro : le début de l'identifiant de l'envoi. Le membre y joint sa preuve.
+3. L'administrateur lit le même numéro dans « Performances à valider », cherche l'e-mail,
+   décide, puis supprime l'e-mail lui-même.
+
+- Le numéro n'est donné qu'au membre et à l'administrateur : il relie l'e-mail au compte,
+  sans montrer l'adresse du compte.
+- Lien Strava et course officielle HYROX : inchangés, ce ne sont que des lignes de texte.
+- `can_send_proof` refuse tout : aucun fichier n'entre plus dans l'espace `preuves`. Il était
+  vide le 25 décembre 2026. L'espace et ses droits restent, pour un retour en arrière.
+- Gmail limite un e-mail à 25 Mo : au-delà, le membre envoie un lien de partage.
+- Le site ne sait pas si l'e-mail est parti : une demande peut attendre sans e-mail.
+
+Migration : `20261225010000_proofs_by_mail.sql`, installée et vérifiée en production le 25 décembre 2026. Test :
+`test-mail.mjs`. Retour en arrière : `retour-preuves-par-mail.sql`.
+
 ## Preuves demandées selon le sport (24 décembre 2026)
 
 Demande du propriétaire : « musculation des photos de la personne, sbd vidéo, course à pied
@@ -68,29 +91,6 @@ recharger. Test : `test-sports.mjs`. Retour en arrière : `retour-preuves-par-sp
   Une vidéo part telle quelle.
 - Le fichier s'ouvre dans un nouvel onglet : la politique de sécurité du site
   (`_headers`) n'est pas élargie.
-
-## E-mail à l'administrateur (25 décembre 2026)
-
-Demande du propriétaire : « pour les vérifications des records on pourrait les envoyer sur
-mon mail ». Lecture retenue : un e-mail prévient qu'une preuve attend ; la preuve reste
-dans l'espace privé et se juge sur le site.
-
-- Après un envoi, le site appelle la fonction `proof-alert`. Elle vérifie, avec les droits
-  du membre, qu'une preuve à lui attend, puis envoie l'e-mail par [Resend](https://resend.com).
-- L'e-mail ne contient ni nom, ni performance, ni fichier. Au plus un par membre et par heure.
-- Si l'e-mail ne part pas, la preuve est enregistrée quand même et attend sur Classements.
-- Sans nom de domaine, Resend n'écrit qu'à l'adresse du compte Resend
-  ([limite](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)). Offre
-  gratuite : [100 e-mails par jour](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
-
-Installation, avec l'accord du propriétaire, **avant** de publier le site :
-
-1. Par le propriétaire : créer un compte Resend avec l'adresse qui doit recevoir les
-   e-mails, puis une clé limitée à l'envoi (« Sending access »).
-2. Par le propriétaire, dans Supabase > Edge Functions > Secrets : `RESEND_API_KEY`, la
-   clé, et `ALERT_EMAIL`, cette même adresse. Jamais dans le dépôt ni dans un message.
-3. Déployer `supabase/functions/proof-alert/index.js`, « Verify JWT » activé.
-4. Vérifier avec un compte de test. Retirer : supprimer la fonction, les secrets et la clé.
 
 ## Limites
 

@@ -274,6 +274,12 @@ Références : conception Musculation V2 `docs/superpowers/specs/2026-12-17-phys
 - **Données** : migrations `20261224213000_page_photos.sql` et `20261224223000_page_photo_poses.sql`, installées et vérifiées le 24 décembre 2026. Aucune ligne existante modifiée. Règles : `docs/superpowers/specs/2026-12-24-photos-page/README.md`.
 - **Limite connue** : pas de signalement ; l'administrateur retire une photo depuis Storage.
 
+### K-14 — Photos et vidéos de preuve par e-mail (version 132)
+
+- **Demande du propriétaire (25 décembre 2026)** : « je veux qu'ils envoient les preuves sur le mail car il y aura pas assez de place sur la bdd ».
+- **Fait** : la demande est enregistrée sans fichier, puis le membre envoie un e-mail déjà rempli à `fitluxa@gmail.com`, avec un numéro que l'administrateur retrouve dans « Performances à valider ». Strava et HYROX ne changent pas.
+- **Données** : migration `20261225010000_proofs_by_mail.sql`, installée et vérifiée en production le 25 décembre 2026. Plus aucun fichier n'entre dans l'espace `preuves`, déjà vide. L'administrateur supprime lui-même les e-mails.
+
 ### K-13 — Preuves demandées selon le sport (version 106)
 
 - **Demande du propriétaire (24 décembre 2026)** : Musculation, des photos de la personne ; SBD, une vidéo par mouvement, une seule si on veut ; course à pied, Strava, ou une photo de la montre ou de la compétition ; HYROX, seulement le temps officiel, avec le lieu, la catégorie, le nom, le prénom et la date.
